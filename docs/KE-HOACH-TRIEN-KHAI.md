@@ -187,7 +187,7 @@ Một `package.json` ở gốc:
 components.json                 # shadcn: new-york, zinc, css web/src/index.css, alias @/ → web/src
 shared/protocol.ts              # zod schema + type mọi message WS + body REST
 server/src/
-  index.ts  env.ts  config.ts (DEFAULT_PIN_SHA256 = hash của PIN mặc định, TV_LIST, cổng)
+  index.ts  env.ts  config.ts (DEFAULT_PIN_SHA256 = hash của PIN mặc định, cổng)
   routes/        controlRoutes obsRoutes tickerRoutes restreamRoutes tvRoutes deviceRoutes statusRoutes systemRoutes
   controllers/   (tương ứng; chỉ gọi service)
   services/      controlLock obsService tickerService restreamService mediamtxService presenceService deviceReportService systemService internetService
@@ -292,7 +292,7 @@ Quy tắc chung:
 - `mocks/dashboardMock.ts`: 4 thiết bị **đang xem** (Tầng 1 Samsung TV, Tầng 2 Laptop, Tầng 3 LG TV, Ngoài trời Android TV) + 1 thiết bị kết nối nhưng chưa xem (để kiểm tra lọc). `tickerPresets.ts`: 5 câu mẫu.
 
 **Trang `/dieu-khien`** (nền sáng kiểu shadcn; desktop 2 cột, điện thoại 1 cột; bố cục Daniel duyệt 15/12 ở `.claude/rules/design-system.md` mục A):
-- `SiteHeader`: "LIVE GIÁNG SINH" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
+- `SiteHeader`: "LIVE TRỰC TUYẾN" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
 - `ShareLinkCard` (cột phải, cạnh khung Xem live; **1 link chung** cho mọi máy, kèm dòng "Mở link → nhập tên thiết bị → bấm XEM LIVE"):
   - Dòng chính: "Link xem live cho máy khác: **http://192.168.1.10**" + nút to [Sao chép] → toast "Đã sao chép".
   - Dòng phụ nhỏ: "Link dự phòng: http://192.168.1.10:8889/live" + [Sao chép].
@@ -350,7 +350,7 @@ Quy tắc chung:
 
 ### T3. Server khung (17/12)
 - `shared/protocol.ts` + `protocol.test.ts`.
-- `config.ts`: `DEFAULT_PIN_SHA256 = '93e2a45037eb149bd13e633f2cdd848b0caaa04a4f048df7c49de10fb41a3d16'` (hash của PIN mặc định), `TV_LIST`.
+- `config.ts`: `DEFAULT_PIN_SHA256 = '93e2a45037eb149bd13e633f2cdd848b0caaa04a4f048df7c49de10fb41a3d16'` (hash của PIN mặc định).
 - `env.ts`: `process.loadEnvFile('.env')` nếu có → zod. `CONTROL_PIN` tuỳ chọn (`^\d{4,8}$`, có thì hash lúc khởi động để dùng thay mặc định). `PORT` mặc định 80. `LAN_IP` tuỳ chọn.
 - `index.ts`: express json, `/api/*`, `express.static('web/dist')`, SPA fallback, `ws/hub.ts`, khởi động poller. Lỗi cổng 80 → gợi ý `PORT=3000`.
 - `lanUrl`: `http://${LAN_IP}` (cổng ≠ 80 thì thêm `:PORT`). Thiếu `LAN_IP` → `os.networkInterfaces()`: IPv4 không internal, dải riêng (192.168/10/172.16–31), bỏ adapter tên chứa `vEthernet|VirtualBox|VMware|WSL|Hyper-V`.

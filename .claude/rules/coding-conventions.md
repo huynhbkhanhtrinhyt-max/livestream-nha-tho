@@ -15,7 +15,7 @@
 - Thêm component shadcn: `npx shadcn@latest add <tên>`. Không sửa tay file trong `components/ui/` trừ khi cần thiết, và phải ghi lý do trong commit.
 - Định tuyến: `App.tsx` switch theo `location.pathname` (`/`, `/dieu-khien`, `/kiem-tra`). Không thêm react-router khi chưa có lý do.
 - Gọi dữ liệu **chỉ qua `@/services/serviceFactory`** (xem `mock-strategy.md`). Component không gọi `fetch`/`WebSocket` trực tiếp.
-- Hằng số cấu hình (cổng, path, `TV_LIST`, `TICKER_POSITION`, `TICKER_SPEED`) đặt trong `web/src/config.ts`.
+- Hằng số cấu hình (cổng, path, `TICKER_POSITION`, `TICKER_SCREEN_CROSS_SECONDS`) đặt trong `web/src/config.ts`.
 
 ## Server (`server/`, Node + Express + ws)
 - Chạy TypeScript trực tiếp bằng **`tsx`** (không build server).

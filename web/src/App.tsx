@@ -12,7 +12,7 @@ export default function App() {
   useLayoutEffect(() => {
     // Trang TV nền tối; trang điều khiển nền sáng như mẫu shadcn dashboard.
     document.documentElement.classList.toggle('dark', !isControl)
-    document.title = isControl ? 'Điều khiển · Live Giáng sinh' : 'Live Giáng sinh'
+    document.title = isControl ? 'Điều khiển · Live Trực Tuyến' : 'Live Trực Tuyến'
   }, [isControl])
 
   if (isControl) return <ControlPage />

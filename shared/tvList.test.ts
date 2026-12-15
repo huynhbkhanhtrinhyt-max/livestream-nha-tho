@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tvIdSchema } from './protocol'
-import { TV_LIST, toTvId } from './tvList'
+import { toTvId } from './tvList'
 
 describe('toTvId', () => {
   it('bỏ dấu tiếng Việt và chữ đ', () => {
@@ -16,9 +16,5 @@ describe('toTvId', () => {
     for (const name of ['Tầng 5 bên trái', 'x'.repeat(80), 'Ngoài trời']) {
       expect(tvIdSchema.safeParse(toTvId(name)).success).toBe(true)
     }
-  })
-
-  it('id trong TV_LIST hợp lệ', () => {
-    for (const tv of TV_LIST) expect(tvIdSchema.safeParse(tv.id).success).toBe(true)
   })
 })

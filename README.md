@@ -1,4 +1,4 @@
-# Live Giáng sinh: phát hình và tiếng tới TV các tầng
+# Live Trực Tuyến: phát hình và tiếng tới TV các tầng
 
 Phần mềm này đưa **hình từ camera và tiếng từ mixer** ở phòng nhóm chính tới **TV ở các tầng và khu ngoài trời** qua mạng wifi/dây mạng của nhà thờ. Hình trên TV chậm chưa tới 1 giây so với thực tế. Không cần internet để xem trong nhà thờ. Nếu có internet, phần mềm còn phát được lên **Facebook** và **YouTube**.
 

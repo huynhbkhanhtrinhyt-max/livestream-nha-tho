@@ -28,7 +28,7 @@ export function StartOverlay({ defaultName, onStart }: Props) {
       }}
     >
       <Star className="size-16 fill-amber-400 text-amber-400" />
-      <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem live Giáng sinh</h1>
+      <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem Live Trực Tuyến</h1>
       <div className="flex w-full max-w-2xl flex-col gap-3">
         <label htmlFor="device-name" className="text-2xl text-zinc-300">
           Tên thiết bị này

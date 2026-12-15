@@ -37,7 +37,7 @@ export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdo
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6">
         <Star className="size-6 fill-amber-400 text-amber-500" />
-        <span className="text-lg font-bold tracking-tight">LIVE GIÁNG SINH</span>
+        <span className="text-lg font-bold tracking-tight">LIVE TRỰC TUYẾN</span>
         <Badge variant="outline" className="ml-auto hidden h-8 px-3 sm:inline-flex">
           Đang điều khiển: {deviceName}
         </Badge>
