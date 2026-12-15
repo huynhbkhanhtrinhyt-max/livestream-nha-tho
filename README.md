@@ -50,7 +50,7 @@ Mở **PowerShell** (bấm Start, gõ `PowerShell`, Enter), chạy lần lượt
    Cài xong thì **đóng PowerShell và mở lại** để máy nhận các lệnh mới.
 2. **Tải code** (bản ổn định, nhánh `main`) về `C:\LiveStream` và dựng trang web:
    ```powershell
-   git clone https://github.com/huynhbkhanhtrinhyt-max/livestream-giang-sinh.git C:\LiveStream
+   git clone https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream
    cd C:\LiveStream
    npm ci
    npm run build

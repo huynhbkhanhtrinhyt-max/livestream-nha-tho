@@ -28,7 +28,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 **Quyết định quan trọng & lý do:**
 - Hệ thống dùng cho nhiều chương trình nên bỏ chữ Giáng sinh khỏi tên. Trang trí Giáng sinh tự bật theo ngày để đêm 24/12 vẫn có không khí mà không ai phải chỉnh.
-- Tên repo GitHub vẫn là `livestream-giang-sinh` (đổi hay không do Daniel quyết).
+- Daniel đổi tên repo GitHub thành `livestream-nha-tho` (16/12). Đã đổi remote `origin`, link tải code trong README, tên gói trong `package.json` và kế hoạch. Link cũ vẫn tự chuyển sang link mới.
 - Quy tắc báo cáo khi thử OBS ghi vào `CLAUDE.md` (không chỉ bộ nhớ máy dev) để phiên sau, kể cả trên máy khác, đều theo.
 
 ### 2026-12-16 (rạng sáng) — UI điện thoại + trạng thái OBS, xong T3, phần code T2; đẩy lên main + dev
@@ -60,7 +60,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 ### 2026-12-15 (khuya) — Daniel duyệt lại UI: bố cục mới trang người vận hành, máy xem không cài gì
 
 **Đã hoàn thành:**
-- Push GitHub lần đầu: `main` (T0) + `dev` (T1) lên https://github.com/huynhbkhanhtrinhyt-max/livestream-giang-sinh (quét bí mật sạch).
+- Push GitHub lần đầu: `main` (T0) + `dev` (T1) lên https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho (quét bí mật sạch).
 - Daniel chọn qua hộp câu hỏi (mockup ASCII): bố cục mới cho `/dieu-khien` = Trạng thái → [Xem live + nút đổi cảnh ngay dưới hình | Link chung + Thiết bị xem live] → [Chữ chạy | FB/YT] → Chi tiết kỹ thuật. Đo bằng Playwright 1366×650 (laptop 1366×768 trừ thanh trình duyệt): thấy đủ trạng thái, nút đổi cảnh, link, 4 thiết bị, không cần cuộn.
 - Màn hình xem `/`: bỏ bước chọn tầng (`FloorPicker`) và `?tv=`/`?auto=1`. Giờ là 1 màn: ô "Tên thiết bị này" + nút XEM LIVE (`StartOverlay`). Tên lưu localStorage; lần sau điền sẵn và focus vào nút (TV chỉ cần bấm OK).
 - Tài liệu + kế hoạch: bỏ `Cai-dat-may-xem.cmd`, `xem-live.ps1`, Edge kiosk; thêm mục "Thay đổi so với plan ban đầu" trong `docs/KE-HOACH-TRIEN-KHAI.md`.

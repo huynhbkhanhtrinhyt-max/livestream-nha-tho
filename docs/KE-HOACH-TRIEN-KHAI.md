@@ -39,6 +39,7 @@
   - Màn chờ trên TV: chữ to **"Chào mừng quý ông bà anh chị em"** (thay "Mừng Chúa Giáng Sinh"); dòng dưới vẫn là `STANDBY_TEXT`.
   - **Trang trí tự đổi theo mùa** (`web/src/lib/season.ts`): từ 1/12 tới hết 6/1 có tuyết rơi, ngôi sao, nền đỏ/xanh; ngày khác nền tối trơn + hình nhà thờ. Xem trước bằng `?season=christmas` hoặc `?season=normal`.
   - Các tên nằm ở `web/src/config.ts` (`APP_NAME`, `LAUNCHER_NAME`, `STANDBY_TITLE`, `CHRISTMAS_DECOR`).
+  - **Repo GitHub đổi tên** thành `livestream-nha-tho` (Daniel đổi trên GitHub): https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho. Link cũ `livestream-giang-sinh` vẫn tự chuyển sang link mới, với điều kiện không tạo repo mới trùng tên cũ.
 
 ---
 
@@ -294,7 +295,7 @@ Quy tắc chung:
 - `git init`, `.gitignore` (`node_modules`, `web/dist`, `.env`, `mediamtx/*.exe`, `mediamtx/*.zip`, `data/`, `logs/`).
 - Viết đủ các file ở mục "Bộ file .md" với nội dung thật (rules lấy từ plan). Copy `code-reviewer.md`, `start-session.md`, `end-session.md` từ acapella, `mock-strategy.md` từ FiuSound rồi sửa lại. Copy plan vào `docs/KE-HOACH-TRIEN-KHAI.md`. `HUONG-DAN-*.md` chỉ tạo khung, viết đầy đủ ở T10.
 - Scaffold: `package.json` (react, react-dom, hls.js, zod, express, ws, obs-websocket-js, lucide-react, sonner, clsx, tailwind-merge, class-variance-authority, @fontsource/be-vietnam-pro; dev: vite, @vitejs/plugin-react, typescript, tailwindcss, @tailwindcss/vite, tsx, vitest, @types/*, eslint). `tsconfig` alias `@/*` → `web/src/*`. `web/vite.config.ts`: root `web/`, outDir `web/dist`, proxy `/api` + `/ws` (ws:true) → `http://localhost:80`. `components.json` → `npx shadcn@latest add card button badge input textarea select table separator alert-dialog collapsible tooltip label sonner toggle-group`. CLI lỗi vì thư mục `web/` thì chép mã component từ docs shadcn.
-- **GitHub:** anh tạo repo **công khai trống** (không tick README) tên `livestream-giang-sinh` ở github.com/new rồi gửi link. Claude kiểm tra không có bí mật (`git grep` stream key/mật khẩu; PIN chỉ có dạng hash) → `git remote add origin` → push `main` + `dev`.
+- **GitHub:** anh tạo repo **công khai trống** (không tick README) tên `livestream-giang-sinh` (16/12 đổi thành `livestream-nha-tho`) ở github.com/new rồi gửi link. Claude kiểm tra không có bí mật (`git grep` stream key/mật khẩu; PIN chỉ có dạng hash) → `git remote add origin` → push `main` + `dev`.
 - **Xong khi:** `npm run build` pass; repo trên GitHub có đủ file `.md`.
 
 ### T1. UI với dữ liệu giả (shadcn): DỪNG để anh duyệt (15–16/12)
