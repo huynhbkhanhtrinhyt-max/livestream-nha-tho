@@ -1,0 +1,125 @@
+﻿# Hàm dùng chung cho các script LiveStream. Dùng: . "$PSScriptRoot\lib\common.ps1"
+# Tương thích Windows PowerShell 5.1. Lưu UTF-8 có BOM để tiếng Việt hiện đúng.
+
+$ErrorActionPreference = 'Stop'
+# Thanh tiến trình làm Invoke-WebRequest chậm hẳn trên PowerShell 5.1.
+$ProgressPreference = 'SilentlyContinue'
+
+$LiveRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$LogDir = Join-Path $LiveRoot 'logs'
+$script:LogFile = $null
+
+function Initialize-Log([string]$Name) {
+    if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
+    $script:LogFile = Join-Path $LogDir "$Name.log"
+}
+
+function Write-LogLine([string]$Level, [string]$Message) {
+    if (-not $script:LogFile) { return }
+    $line = '{0} [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
+    Add-Content -Path $script:LogFile -Value $line -Encoding UTF8
+}
+
+function Write-Step([string]$Message) { Write-Host $Message; Write-LogLine 'INFO' $Message }
+function Write-Ok([string]$Message) { Write-Host $Message -ForegroundColor Green; Write-LogLine 'OK' $Message }
+function Write-Warn([string]$Message) { Write-Host $Message -ForegroundColor Yellow; Write-LogLine 'WARN' $Message }
+
+# Báo lỗi bằng lời dễ hiểu, giữ cửa sổ lại để người dùng chụp màn hình, rồi thoát.
+function Stop-WithError([string]$Message) {
+    Write-Host ''
+    Write-Host $Message -ForegroundColor Red
+    Write-LogLine 'ERROR' $Message
+    Write-Host 'Hãy chụp màn hình này gửi anh Daniel.' -ForegroundColor Red
+    Read-Host 'Bấm Enter để đóng' | Out-Null
+    exit 1
+}
+
+function Test-IsAdmin {
+    $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Chạy lại script đang gọi với quyền Admin (Windows hỏi Yes/No) rồi thoát bản hiện tại.
+# Gọi: Invoke-SelfElevate $PSCommandPath
+function Invoke-SelfElevate([string]$ScriptPath) {
+    if (Test-IsAdmin) { return }
+    Write-Host 'Cần quyền quản trị (Admin): bấm "Yes" khi Windows hỏi.' -ForegroundColor Yellow
+    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`""
+    exit
+}
+
+# IP mạng nội bộ của máy chính: card đang bật, có gateway, ưu tiên cắm dây (802.3) trước wifi.
+# Bỏ card ảo và USB chia sẻ mạng từ điện thoại (4G dự phòng không phải mạng nội bộ).
+function Get-LanIp {
+    $configs = @(Get-NetIPConfiguration | Where-Object {
+            $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and
+            $_.InterfaceAlias -notmatch 'vEthernet|VirtualBox|VMware|WSL|Hyper-V' -and
+            $_.NetAdapter.InterfaceDescription -notmatch 'Hyper-V|VirtualBox|VMware|Remote NDIS|Apple Mobile Device'
+        })
+    $sorted = $configs | Sort-Object @{ Expression = { if ($_.NetAdapter.PhysicalMediaType -eq '802.3') { 0 } else { 1 } } }
+    foreach ($config in $sorted) {
+        $ip = $config.IPv4Address | ForEach-Object { $_.IPAddress } |
+            Where-Object { $_ -match '^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)' } |
+            Select-Object -First 1
+        if ($ip) { return $ip }
+    }
+    return $null
+}
+
+function Test-PortListening([int]$Port) {
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
+# Đọc file .env ở thư mục gốc thành hashtable (bỏ dòng chú thích và "# ..." cuối dòng).
+function Read-DotEnv {
+    $values = @{}
+    $file = Join-Path $LiveRoot '.env'
+    if (-not (Test-Path $file)) { return $values }
+    foreach ($line in Get-Content -Path $file -Encoding UTF8) {
+        $text = $line.Trim()
+        if (-not $text -or $text.StartsWith('#')) { continue }
+        $eq = $text.IndexOf('=')
+        if ($eq -lt 1) { continue }
+        $value = $text.Substring($eq + 1).Trim()
+        if ($value -match '^"(.*)"$' -or $value -match "^'(.*)'$") { $value = $Matches[1] }
+        else { $value = ($value -replace '(^|\s)#.*$', '').Trim() }
+        $values[$text.Substring(0, $eq).Trim()] = $value
+    }
+    return $values
+}
+
+# Chờ tới khi địa chỉ web trả lời (tối đa $TimeoutSec giây).
+function Wait-Http([string]$Url, [int]$TimeoutSec = 20) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 -Uri $Url | Out-Null
+            return $true
+        } catch {
+            Start-Sleep -Milliseconds 500
+        }
+    }
+    return $false
+}
+
+# File logs\<tên>.pid giữ số tiến trình do start-all.ps1 bật, để stop-all.ps1 tắt đúng tiến trình.
+function Get-PidFile([string]$Name) { return (Join-Path $LogDir "$Name.pid") }
+
+function Save-Pid([string]$Name, [int]$ProcessId) {
+    Set-Content -Path (Get-PidFile $Name) -Value $ProcessId -Encoding ASCII
+}
+
+function Remove-PidFile([string]$Name) {
+    Remove-Item -Path (Get-PidFile $Name) -ErrorAction SilentlyContinue
+}
+
+# Tiến trình đã lưu còn chạy và đúng tên chương trình (tránh nhầm khi Windows dùng lại số tiến trình).
+function Get-SavedProcess([string]$Name, [string[]]$ExpectedNames) {
+    $file = Get-PidFile $Name
+    if (-not (Test-Path $file)) { return $null }
+    $processId = 0
+    if (-not [int]::TryParse((Get-Content -Path $file -Raw).Trim(), [ref]$processId)) { return $null }
+    $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+    if ($process -and ($ExpectedNames -contains $process.ProcessName)) { return $process }
+    return $null
+}

@@ -6,9 +6,9 @@
 
 - [ ] Bước 0: Thông báo về điện thoại (Daniel bật 2 toggle push trong `/config` + `/remote-control`; Claude gửi thử PushNotification)
 - [x] T0: File .md + khung project, đã push GitHub (`main` + `dev`)
-- [x] T1: UI với dữ liệu giả (shadcn). 15/12 tối Daniel duyệt bố cục qua hộp câu hỏi (xem mục "Thay đổi so với plan ban đầu"); chờ anh xem bản thật trên nhánh `dev`
-- [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ)
-- [ ] T3: Server khung
+- [x] T1: UI với dữ liệu giả (shadcn). 15/12 tối Daniel duyệt bố cục qua hộp câu hỏi (xem mục "Thay đổi so với plan ban đầu"). 16/12 thêm UI điện thoại (người vận hành + xem live) và trạng thái kết nối OBS; đã đưa lên `main`
+- [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ). **16/12 phần code xong:** MediaMTX v1.22.1 + `mediamtx/mediamtx.yml`, script tải MediaMTX / bật / tắt / mở tường lửa / phát thử. Đã chạy thử trên máy dev: player có sẵn của MediaMTX phát được hình + tiếng. **Còn phần anh làm ở nhà thờ:** mạng, cài OBS, thử từ laptop tầng khác (`docs/HUONG-DAN-CAI-DAT.md` mục 6)
+- [x] T3: Server khung (16/12): `/api/status`, WebSocket máy xem + danh sách thiết bị theo từng kết nối, dashboard, đo MediaMTX mỗi 2 giây. Trang điều khiển nối thật sau T7 (đăng nhập/khoá)
 - [ ] T4: Player thật (WHEP + HLS)
 - [ ] T5: Điều khiển OBS
 - [ ] T6: Chữ chạy thật
@@ -24,6 +24,15 @@
   - Máy xem live (TV, laptop, điện thoại) **không cài gì**: mở 1 link chung → nhập tên thiết bị → bấm **XEM LIVE**. Bỏ `Cai-dat-may-xem.cmd`, `xem-live.ps1`, Edge kiosk, bước chọn tầng (`FloorPicker`), `?tv=`, `?auto=1`.
   - Hệ quả: mỗi lần mở trang phải bấm XEM LIVE 1 lần (trình duyệt chặn tự phát có tiếng); máy chính phải bật hệ thống trước, TV mở trước thì bấm F5.
   - Trang người vận hành: bố cục mới để laptop thấy ngay phần quan trọng (`.claude/rules/design-system.md` mục A). Chỉ **1 link chung**, không có link riêng từng tầng.
+- **16/12 (rạng sáng), Daniel chốt:**
+  - Chữ "Live Giáng sinh" đổi thành **"Live Trực Tuyến"** (tiêu đề trang, thanh trên cùng, màn nhập tên). Tên biểu tượng **PHÁT SÓNG GIÁNG SINH** và chữ "Mừng Chúa Giáng Sinh" trên màn chờ giữ nguyên.
+  - Xoá `FloorPicker.tsx` và `TV_LIST`. Repo chỉ có 2 nhánh `main` + `dev`. Daniel cho đẩy code lên cả `main` lẫn `dev`.
+  - **Người vận hành dùng điện thoại:** 4 tab dưới cùng (Phát sóng · Chữ chạy · FB/YT · Thiết bị) thay cho trang cuộn dài.
+  - **Xem live trên điện thoại:** bố cục dọc + "Kiểm tra nhanh" (hình, vạch tiếng, mạng), mặc định tắt tiếng, xoay ngang thành toàn màn hình như TV.
+  - **Trang điều khiển trên máy chính mở thành cửa sổ riêng như phần mềm:** Edge chế độ ứng dụng `msedge --app=http://localhost/dieu-khien`, không thanh địa chỉ, không tab. Người vận hành chỉ bấm đúp biểu tượng, không gõ URL (làm ở T10).
+  - **Trạng thái kết nối OBS** trên giao diện: chưa mở / đang mở / lỗi kết nối (kèm lý do) / sẵn sàng. Báo "Máy chủ chưa nhận được hình" khi OBS phát quá 12 giây mà máy chủ chưa có hình. Báo "Máy chủ hình chưa chạy" khi MediaMTX tắt. Giao thức: `ObsState.connected` → `status` + `problem`; `StreamStats` thêm `mediamtxUp`.
+  - MediaMTX: RTSP chỉ nghe ở `127.0.0.1:8554`, chỉ TCP, vì chỉ ffmpeg trên máy chính dùng (chi tiết ở `.claude/rules/streaming-pipeline.md`).
+  - Tài liệu: thêm **cấu hình tối thiểu** máy chính / điện thoại / máy xem vào `docs/HUONG-DAN-SU-DUNG.md`; README có hướng dẫn cài đặt và sử dụng cụ thể.
 
 ---
 
@@ -432,7 +441,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
   - Đã chạy thì bỏ qua: cổng 80 đang nghe, tiến trình mediamtx đang chạy.
   - Lấy IPv4 LAN → đặt `MTX_WEBRTCADDITIONALHOSTS` và `LAN_IP` → chạy MediaMTX ẩn → chờ API.
   - Chạy `npm start` ẩn, log vào `logs/`. `stop-all.ps1` dừng cả hai.
-- `Phat-song.cmd`: gọi `start-all` (hiện cửa sổ nhỏ "Đang khởi động hệ thống live…") → mở OBS nếu chưa mở (`--disable-shutdown-check --minimize-to-tray`, cwd thư mục OBS) → mở `http://localhost/dieu-khien` bằng trình duyệt mặc định.
+- `Phat-song.cmd`: gọi `start-all` (hiện cửa sổ nhỏ "Đang khởi động hệ thống live…") → mở OBS nếu chưa mở (`--disable-shutdown-check --minimize-to-tray`, cwd thư mục OBS) → mở trang điều khiển thành **cửa sổ riêng như phần mềm**: `msedge.exe --app=http://localhost/dieu-khien --no-first-run` (Daniel chọn 16/12; không thanh địa chỉ, không tab, có biểu tượng riêng dưới taskbar).
 - `Cap-nhat.cmd`:
   - Hệ thống đang phát (API báo `streaming`) thì từ chối.
   - Không thì: `stop-all` (nếu đang chạy) → `git pull --ff-only origin main` (lỗi thì báo gọi anh Daniel, không tự reset) → `npm ci` → `npm run build` → "Xong. Bấm PHÁT SÓNG GIÁNG SINH khi cần phát".

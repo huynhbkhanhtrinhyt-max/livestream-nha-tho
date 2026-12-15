@@ -1,0 +1,156 @@
+// WebSocket /ws: máy xem (role=viewer) và trang điều khiển (role=control&token=...). Giao thức: shared/protocol.ts
+import { randomUUID } from 'node:crypto'
+import type { IncomingMessage, Server } from 'node:http'
+import type { Duplex } from 'node:stream'
+import { WebSocket, WebSocketServer, type RawData } from 'ws'
+import {
+  clientMessageSchema,
+  type ClientMessage,
+  type Dashboard,
+  type ServerToControlMessage,
+  type ServerToViewerMessage,
+} from '../../../shared/protocol'
+import { INTERVALS } from '../config'
+import { log } from '../lib/log'
+import type { PresenceService } from '../services/presenceService'
+import type { ViewerState } from '../services/statusService'
+
+/** Phiên điều khiển không hợp lệ: trang điều khiển về màn hình khoá/đăng nhập, không tự nối lại. */
+export const WS_CLOSE_INVALID_TOKEN = 4001
+const WS_CLOSE_UNKNOWN_ROLE = 4000
+
+export interface HubDeps {
+  presence: PresenceService
+  getViewerState(): ViewerState
+  buildDashboard(): Dashboard
+  /** T7 (controlLock) thay bằng kiểm tra thật. Trước T7 luôn trả false. */
+  verifyControlToken(token: string): boolean
+  /** T7: `control:ping` giữ khoá điều khiển. */
+  onControlPing?(token: string): void
+  heartbeatMs?: number
+  dashboardMs?: number
+}
+
+function rawToText(raw: RawData): string {
+  if (Buffer.isBuffer(raw)) return raw.toString('utf8')
+  if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8')
+  return Buffer.from(raw).toString('utf8')
+}
+
+function parseClientMessage(raw: RawData): ClientMessage | null {
+  let data: unknown
+  try {
+    data = JSON.parse(rawToText(raw))
+  } catch {
+    log.warn('WebSocket: bỏ qua tin nhắn không phải JSON')
+    return null
+  }
+  const parsed = clientMessageSchema.safeParse(data)
+  if (parsed.success) return parsed.data
+  const type = typeof data === 'object' && data !== null && 'type' in data ? String(data.type).slice(0, 40) : '?'
+  log.warn(`WebSocket: bỏ qua tin nhắn sai định dạng (type=${type})`)
+  return null
+}
+
+export function createHub(server: Server, deps: HubDeps) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
+  const viewers = new Map<WebSocket, string>()
+  const controls = new Set<WebSocket>()
+  const alive = new WeakSet<WebSocket>()
+
+  const sendTo = (sockets: Iterable<WebSocket>, message: ServerToViewerMessage | ServerToControlMessage) => {
+    const text = JSON.stringify(message)
+    for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(text)
+  }
+
+  function pushDashboard(): void {
+    if (controls.size === 0) return
+    sendTo(controls, { type: 'dashboard', dashboard: deps.buildDashboard() })
+  }
+
+  function acceptViewer(ws: WebSocket) {
+    const connId = randomUUID()
+    viewers.set(ws, connId)
+    sendTo([ws], { type: 'state', ...deps.getViewerState() })
+    ws.on('message', (raw) => {
+      const msg = parseClientMessage(raw)
+      if (msg?.type === 'viewer:hello') {
+        const presence = deps.presence.join(connId, { tvId: msg.tvId, tvName: msg.tvName, device: msg.device })
+        log.info(`Thiết bị vào xem: ${presence.tvName} (${presence.device.label})`)
+        pushDashboard()
+      } else if (msg?.type === 'viewer:status') {
+        if (deps.presence.update(connId, msg.playback, msg.state)) pushDashboard()
+      }
+    })
+    ws.on('close', () => {
+      viewers.delete(ws)
+      const left = deps.presence.leave(connId)
+      if (!left) return
+      log.info(`Thiết bị rời: ${left.tvName}`)
+      pushDashboard()
+    })
+  }
+
+  function acceptControl(ws: WebSocket, token: string) {
+    if (!deps.verifyControlToken(token)) {
+      ws.close(WS_CLOSE_INVALID_TOKEN, 'invalid-token')
+      return
+    }
+    controls.add(ws)
+    sendTo([ws], { type: 'dashboard', dashboard: deps.buildDashboard() })
+    ws.on('message', (raw) => {
+      if (parseClientMessage(raw)?.type === 'control:ping') deps.onControlPing?.(token)
+    })
+    ws.on('close', () => controls.delete(ws))
+  }
+
+  const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    if (url.pathname !== '/ws') {
+      socket.destroy()
+      return
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      alive.add(ws)
+      ws.on('pong', () => alive.add(ws))
+      ws.on('error', (error) => log.warn(`WebSocket lỗi: ${error.message}`))
+      const role = url.searchParams.get('role')
+      if (role === 'viewer') acceptViewer(ws)
+      else if (role === 'control') acceptControl(ws, url.searchParams.get('token') ?? '')
+      else ws.close(WS_CLOSE_UNKNOWN_ROLE, 'unknown-role')
+    })
+  }
+  server.on('upgrade', onUpgrade)
+
+  // Máy không trả lời ping 2 lần liền (TV mất wifi, tắt nguồn) thì ngắt để danh sách thiết bị đúng.
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.has(ws)) {
+        ws.terminate()
+        continue
+      }
+      alive.delete(ws)
+      ws.ping()
+    }
+  }, deps.heartbeatMs ?? INTERVALS.wsHeartbeatMs)
+
+  const dashboardTimer = setInterval(pushDashboard, deps.dashboardMs ?? INTERVALS.dashboardPushMs)
+
+  return {
+    broadcastViewers(message: ServerToViewerMessage): void {
+      sendTo(viewers.keys(), message)
+    },
+    pushDashboard,
+    viewerCount: (): number => viewers.size,
+    controlCount: (): number => controls.size,
+    close(): void {
+      clearInterval(heartbeat)
+      clearInterval(dashboardTimer)
+      server.off('upgrade', onUpgrade)
+      for (const ws of wss.clients) ws.terminate()
+      wss.close()
+    },
+  }
+}
+
+export type Hub = ReturnType<typeof createHub>

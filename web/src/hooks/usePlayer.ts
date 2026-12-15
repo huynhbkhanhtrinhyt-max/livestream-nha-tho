@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { PlaybackMode, PlayerState } from '@shared/protocol'
 import { choosePlayback, getFeatures } from '@/lib/detectDevice'
 import { mockDriver } from '@/lib/player/mockDriver'
-import type { PlayerDriver } from '@/lib/player/types'
+import type { PlayerDriver, PlayerStats } from '@/lib/player/types'
 import { USE_MOCK } from '@/services/serviceFactory'
 
 /** Thử lại sau 2 → 4 → 8 → 10 giây (giữ 10 giây). */
@@ -24,13 +24,18 @@ interface Options {
   enabled: boolean
   streamOnline: boolean
   restartSignal: number
+  /** Có cần số đo cho "Kiểm tra nhanh" (điện thoại) không. TV không cần nên khỏi vẽ lại liên tục. */
+  withStats?: boolean
 }
 
 /**
- * Điều khiển việc phát trên màn hình TV: chọn cách phát, kết nối, tự thử lại.
+ * Điều khiển việc phát trên màn hình xem: chọn cách phát, kết nối, tự thử lại.
  * `restartSignal` đổi giá trị (lệnh "Kết nối lại các thiết bị") thì khởi động lại trong trang.
  */
-export function usePlayer(videoRef: RefObject<HTMLVideoElement | null>, { enabled, streamOnline, restartSignal }: Options) {
+export function usePlayer(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  { enabled, streamOnline, restartSignal, withStats = false }: Options,
+) {
   const mode = useMemo<PlaybackMode>(() => {
     if (new URLSearchParams(window.location.search).get('mode') === 'hls') return 'hls'
     return choosePlayback(getFeatures())
@@ -38,6 +43,12 @@ export function usePlayer(videoRef: RefObject<HTMLVideoElement | null>, { enable
   const [retry, setRetry] = useState(0)
   const [failures, setFailures] = useState(0)
   const [outcome, setOutcome] = useState<'playing' | 'offline' | 'error' | null>(null)
+  const [stats, setStats] = useState<PlayerStats | null>(null)
+  // Xoay máy (đổi bố cục) không được khởi động lại player, nên đọc qua ref.
+  const withStatsRef = useRef(withStats)
+  useLayoutEffect(() => {
+    withStatsRef.current = withStats
+  })
   const active = enabled && streamOnline && mode !== 'none'
 
   useEffect(() => {
@@ -50,26 +61,31 @@ export function usePlayer(videoRef: RefObject<HTMLVideoElement | null>, { enable
       setOutcome(reason)
       setFailures((n) => n + 1)
     }
-    pickDriver()
-      .start(video, {
-        onPlaying: () => {
-          if (cancelled) return
-          setOutcome('playing')
-          setFailures(0)
-        },
-        onFail: fail,
-      })
-      .then(
-        (stopFn) => {
-          if (cancelled) stopFn()
-          else stop = stopFn
-        },
-        () => fail('error'),
-      )
+    const begin = async () => {
+      try {
+        const stopFn = await pickDriver().start(video, {
+          onPlaying: () => {
+            if (cancelled) return
+            setOutcome('playing')
+            setFailures(0)
+          },
+          onFail: fail,
+          onStats: (next) => {
+            if (!cancelled && withStatsRef.current) setStats(next)
+          },
+        })
+        if (cancelled) stopFn()
+        else stop = stopFn
+      } catch {
+        fail('error')
+      }
+    }
+    void begin()
     return () => {
       cancelled = true
       stop?.()
       setOutcome(null)
+      setStats(null)
     }
   }, [active, restartSignal, retry, videoRef])
 
@@ -86,5 +102,5 @@ export function usePlayer(videoRef: RefObject<HTMLVideoElement | null>, { enable
   else if (!streamOnline) state = 'offline'
   else state = outcome ?? 'connecting'
 
-  return { state, mode }
+  return { state, mode, stats: state === 'playing' ? stats : null }
 }

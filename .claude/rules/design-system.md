@@ -16,7 +16,12 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
   - Hàng 1: trái `LivePreview` (trên desktop khung hình cao tối đa `36svh`) có `SceneButtons` ngay dưới hình, cùng 1 Card; phải `ShareLinkCard` (**1 link chung** cho mọi máy + link dự phòng) rồi `WatchingDevices` (mỗi thiết bị 1 dòng, nút [Kết nối lại] ở góc tiêu đề).
   - Hàng 2: `TickerCard` | `RestreamCard`.
   - Cuối trang: `TechDetails` (Collapsible, mặc định đóng).
-  - Điện thoại (< `lg`) chỉ **1 cột** theo đúng thứ tự trên.
+  - Máy tính bảng (768–1023px): **1 cột** theo đúng thứ tự trên.
+  - **Điện thoại** (< 768px, `PHONE_QUERY` trong `hooks/useMediaQuery.ts`; Daniel chọn 15/12): `MobileControl` với **4 tab dưới cùng** (`MobileTabBar`), không cuộn dài:
+    - **Phát sóng** (`MobileBroadcastTab`): `BroadcastStatus` → `PreviewVideo` → `SceneButtons` (nút Bật tiếng ở góc tiêu đề) → `BroadcastActionButton` (BẮT ĐẦU/DỪNG PHÁT rộng hết thẻ). Chấm đỏ trên icon tab khi đang phát.
+    - **Chữ chạy** (`TickerCard`) · **FB/YT** (`RestreamCard`) · **Thiết bị** (`ShareLinkCard` + `WatchingDevices` + `TechDetails`; huy hiệu xanh = số máy đang xem).
+    - Các tab luôn được giữ (chỉ `hidden`) để chữ đang gõ không mất; video xem trước chỉ chạy khi tab Phát sóng đang mở.
+- **Trạng thái phát sóng** (`describeBroadcast` trong `components/control/broadcastView.ts`, có test): OBS chưa mở → [Mở OBS] · Đang mở OBS… (vòng xoay, nút khoá) · Không kết nối được OBS + lý do → [Thử kết nối lại] · Chưa phát sóng, OBS đã sẵn sàng → [BẮT ĐẦU PHÁT] · Máy chủ hình chưa chạy (MediaMTX tắt) → khoá BẮT ĐẦU PHÁT, chỉ cách bật lại · Đang kết nối… → sau 12 giây vẫn chưa có hình thì "Máy chủ chưa nhận được hình" · ĐANG PHÁT SÓNG + thời gian + chất lượng. Máy tính dùng `BroadcastHero` (trạng thái + nút cùng 1 thẻ).
 - **Nút:**
   - Hành động chính (BẮT ĐẦU PHÁT / DỪNG PHÁT): `size="lg"`, cao ≥ 56px, chữ in hoa đậm, chiếm cả chiều ngang thẻ trên điện thoại.
   - Nút khác cao ≥ 40px.
@@ -52,7 +57,13 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - `LiveBadge`: "● LIVE · Tầng 2" nhỏ ở góc dưới trái, mờ dần sau 5 giây.
 - `StandbyScreen` (khi chưa phát): gradient đỏ/xanh tối, tuyết rơi bằng CSS (nhẹ, ≤ 40 bông), `standbyText` to ở giữa, đồng hồ lớn bên dưới.
 - `UnsupportedScreen`: "Thiết bị này không xem được, hãy dùng laptop + dây HDMI".
+- **Điện thoại dọc** (`PHONE_PORTRAIT_QUERY`; Daniel chọn 15/12 "Dọc + Kiểm tra nhanh", để người vận hành đi các tầng kiểm tra):
+  - `PhoneTopBar` ("● LIVE" + tên máy) → khung 16:9 (chữ chạy bản thu nhỏ nằm **trên hình**; `PhoneStageOverlay` thay cho màn chờ/đang kết nối/không xem được) → `PhoneViewerPanel`: [Bật tiếng] [Toàn màn hình] + `QuickCheck` (Hình · Tiếng có vạch đo mức · Mạng) + [Đổi tên máy].
+  - Mở trang khi điện thoại đang dọc thì **mặc định tắt tiếng**. TV/laptop luôn có tiếng.
+  - Xoay ngang → bố cục TV. Đang tắt tiếng thì có nút nhỏ "Bật tiếng" ở góc (`MuteFab`), TV không bao giờ thấy nút này.
+  - **Chỉ 1 thẻ `<video>`** ở cùng vị trí cho cả 2 bố cục (`ViewerScreen`), nên xoay máy không làm mất kết nối.
+  - Số đo của `QuickCheck` lấy từ `usePlayer(..., { withStats })` (driver gọi `onStats`). Mock đã có; driver thật đo bằng `getStats()` ở T4.
 - `/kiem-tra`: danh sách kiểm tra chữ to, ✓ xanh / ✗ đỏ, nút thử phát, nút "Gửi kết quả về máy chính".
 
 ## Khung "Xem live" trên trang điều khiển
-`LivePreview` dùng khung 16:9 nền đen bo góc trong một Card, đè `TickerOverlay` (cùng component với TV, bản thu nhỏ theo khung) để người vận hành thấy đúng như TV. Mặc định **tắt tiếng**; nút [Bật tiếng] kèm chú thích "đeo tai nghe để tránh vọng". Nút đổi cảnh (`SceneButtons`) nằm ngay dưới hình, trong cùng Card.
+`LivePreview` dùng khung 16:9 nền đen bo góc trong một Card, đè `TickerOverlay` (cùng component với TV, bản thu nhỏ theo khung) để người vận hành thấy đúng như TV. Mặc định **tắt tiếng**; nút [Bật tiếng] kèm chú thích "đeo tai nghe để tránh vọng". Nút đổi cảnh (`SceneButtons`) nằm ngay dưới hình, trong cùng Card. Khung hình là `PreviewVideo`, nút tiếng là `MuteToggle`; bản điện thoại dùng lại cả hai.

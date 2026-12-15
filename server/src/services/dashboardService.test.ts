@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { dashboardSchema } from '../../../shared/protocol'
+import { createDashboardService } from './dashboardService'
+import type { MediamtxState } from './mediamtxService'
+import { createPresenceService } from './presenceService'
+
+const media = (patch: Partial<MediamtxState>): MediamtxState => ({
+  mediamtxUp: true,
+  online: false,
+  aacReady: false,
+  bitrateKbps: 0,
+  readers: 0,
+  ...patch,
+})
+
+describe('dashboardService', () => {
+  it('dựng dashboard hợp lệ theo protocol, có link xem live', () => {
+    const presence = createPresenceService(() => 1)
+    presence.join('c', {
+      tvId: 'tang-1',
+      tvName: 'Tầng 1',
+      device: { kind: 'desktop', label: 'Máy tính', webrtc: true, hlsNative: false, mse: true, ua: 'x', screen: '1x1' },
+    })
+    const service = createDashboardService({
+      lanUrl: 'http://192.168.1.10',
+      mediamtx: { getState: () => media({ online: true, bitrateKbps: 3400, readers: 2 }) },
+      presence,
+      restreamConfigured: { facebook: true, youtube: false },
+    })
+    const dashboard = service.build()
+    expect(dashboardSchema.safeParse(dashboard).success).toBe(true)
+    expect(dashboard.lanUrl).toBe('http://192.168.1.10')
+    expect(dashboard.stream).toEqual({ mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2 })
+    expect(dashboard.viewers.map((v) => v.tvName)).toEqual(['Tầng 1'])
+    expect(dashboard.restream.facebook).toMatchObject({ configured: true, state: 'stopped' })
+    expect(dashboard.restream.youtube.configured).toBe(false)
+    expect(dashboard.obs.status).toBe('off')
+  })
+
+  it('không có hình thì bitrate = 0', () => {
+    const service = createDashboardService({
+      lanUrl: 'http://localhost',
+      mediamtx: { getState: () => media({ online: false, bitrateKbps: 999 }) },
+      presence: createPresenceService(),
+      restreamConfigured: { facebook: false, youtube: false },
+    })
+    expect(service.build().stream.bitrateKbps).toBe(0)
+  })
+})

@@ -13,7 +13,7 @@ paths:
 ```
 OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
                  ├─ WebRTC/WHEP :8889  → trình duyệt (trễ < 1s)          [đường chính]
-                 ├─ runOnReady ffmpeg: Opus → AAC → path "live-aac"
+                 ├─ runOnAvailable ffmpeg: Opus → AAC → path "live-aac"
                  │     ├─ HLS :8888 (mpegts, trễ ~5s)  → TV không có WebRTC [đường phụ]
                  │     └─ RTSP :8554 → ffmpeg restream → Facebook/YouTube
                  └─ API :9997 (127.0.0.1) → mediamtxService (online?, bitrate)
@@ -24,12 +24,20 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - **Audio Opus** 48 kHz trên path `live` (bắt buộc cho WebRTC). Path `live-aac` là **AAC 160k 48 kHz** cho HLS (TV đọc AAC tốt hơn Opus) và cho FB/YT (RTMP/FLV cần AAC).
 - Restream FB/YT dùng `-c copy` từ `live-aac`, **không mã hoá lại** (máy chính chỉ mã hoá 1 lần ở OBS).
 
-## MediaMTX (`mediamtx/mediamtx.yml`)
-- Lấy file mặc định **đúng phiên bản đã tải**, chỉ sửa các khoá ghi trong T2 của plan. Tên khoá thay đổi giữa các phiên bản: đối chiếu trước khi sửa.
+## MediaMTX (`mediamtx/mediamtx.yml`, bản **v1.22.1**)
+- Lấy file mặc định **đúng phiên bản đã tải**, chỉ sửa các dòng đánh dấu `# [LiveStream]`. Tên khoá đổi giữa các phiên bản: đối chiếu trước khi sửa. `scripts/tai-mediamtx.ps1` tải đúng v1.22.1; muốn lên bản mới thì dựng lại yml từ file mặc định của bản đó.
+- Đã sửa so với mặc định:
+  - `api: true`, `apiAddress: 127.0.0.1:9997`.
+  - `rtspAddress: 127.0.0.1:8554` + `rtspTransports: [tcp]`: RTSP chỉ cho ffmpeg trên máy này, không mở UDP 8000/8001. ffmpeg đọc/ghi RTSP luôn kèm `-rtsp_transport tcp`.
+  - `rtmp: false`, `srt: false`, `moq: false` (v1.22 bật sẵn MoQ ở cổng 8892/8893, không dùng).
+  - `hlsVariant: mpegts`. Giữ mặc định: `webrtcAddress: :8889`, `webrtcLocalUDPAddress: :8189`, `hlsAddress: :8888`, `hlsSegmentDuration: 1s`.
 - `authInternalUsers`: publish/api/metrics/pprof chỉ từ `127.0.0.1`/`::1`; read/playback cho mọi IP.
-- `paths`: chỉ `live` và `live-aac` (bỏ `all_others`).
-- IP LAN được bơm qua biến môi trường `MTX_WEBRTCADDITIONALHOSTS` lúc khởi động (`start-all.ps1`), không ghi cứng trong yml.
-- Field API (`ready`, `bytesReceived`, `readers`…): **curl `http://127.0.0.1:9997/v3/paths/list` xác nhận** trước khi code.
+- `paths`: chỉ `live` và `live-aac` (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
+- IP LAN được bơm qua biến môi trường `MTX_WEBRTCADDITIONALHOSTS` lúc khởi động (`start-all.ps1`), không ghi cứng trong yml. Biến `MTX_<TÊN KHOÁ VIẾT HOA>` ghi đè được mọi khoá.
+- **API `GET /v3/paths/list` (đã curl với v1.22.1):** mỗi item có `name`, `online` (đang có hình), `available`, `inboundBytes`, `outboundBytes`, `readerCount`, `tracks2`. Trường cũ `ready`, `bytesReceived`, `readers`, `tracks` vẫn còn nhưng đã lỗi thời: `mediamtxService` đọc trường mới, thiếu mới dùng trường cũ.
+- **HLS v1.22:** lần đầu gọi `.../index.m3u8` trả **302** sang `?cookieCheck=1` rồi mới 200 (lần đầu ~3s để tạo muxer). hls.js và trình duyệt tự theo redirect; kiểm lại trên TV thật ở T9.
+- Đo thử 16/12 trên máy dev (luồng test 720p): `live-aac` có hình sau `live` ~2,5s; server báo có hình ~1,7s sau khi bật luồng, mất hình < 0,2s sau khi tắt (chu kỳ hỏi 2s nên tối đa ~2s). Player có sẵn `http://127.0.0.1:8889/live` chạy được trong Chromium (1280×720, có tiếng).
+- Thử trên máy dev mà **không** bật hộp hỏi tường lửa của Windows: đặt `MTX_WEBRTCADDRESS=127.0.0.1:8889`, `MTX_HLSADDRESS=127.0.0.1:8888`, `MTX_WEBRTCLOCALUDPADDRESS=127.0.0.1:8189` (thêm `MTX_WEBRTCIPSFROMINTERFACES=false` và `MTX_WEBRTCADDITIONALHOSTS=127.0.0.1` nếu cần xem WebRTC) trước khi bật MediaMTX.
 
 ## Trình duyệt (web/src/lib)
 - **URL luôn dựng từ `location.hostname`** (cùng 1 bản build chạy với mọi IP):

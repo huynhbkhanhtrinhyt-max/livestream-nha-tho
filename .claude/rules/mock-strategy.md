@@ -36,7 +36,15 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 - `DeviceService.report(report)`.
 
 ## Tình huống giả lập qua URL (chỉ khi mock)
-`/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `0000`, `1111`), `?obs=off` (OBS chưa mở), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key). Gộp được: `?pin=1&obs=off`.
+`/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `0000`, `1111`), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key). Gộp được: `?pin=1&obs=off`.
+
+Kết nối OBS và máy chủ hình:
+- `?obs=off`: OBS chưa mở. Bấm [Mở OBS] → "Đang mở OBS…" 3 giây → sẵn sàng.
+- `?obs=starting`: vào trang lúc OBS đang mở dở, 5 giây sau sẵn sàng.
+- `?obs=error`: OBS mở nhưng không nối được ("Sai mật khẩu kết nối OBS."). [Thử kết nối lại] → đang mở → sẵn sàng.
+- `?obs=nosignal`: bấm BẮT ĐẦU PHÁT thì OBS phát nhưng máy chủ không nhận được hình; sau 12 giây trang báo lỗi.
+- `?obs=noscene`: OBS chưa có cảnh nào.
+- `?mediamtx=down`: máy chủ hình (MediaMTX) không chạy; nút BẮT ĐẦU PHÁT bị khoá.
 
 ## Dữ liệu giả (`web/src/mocks/`)
 - `lanUrl = 'http://192.168.1.10'`, `internet = 'ok'`.
@@ -45,14 +53,15 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
   - Mock **không chứa PIN thật** (repo công khai): mọi PIN 4–8 chữ số đều đúng, trừ 2 PIN đặc biệt dưới đây.
   - PIN `0000` giả lập "đang có máy khác giữ": lỗi 409 `holder: 'Điện thoại Android'`, `since` = 18:30, `canTakeover` = true nếu là máy chính.
   - PIN `1111` giả lập sai PIN: lỗi 401.
-- **OBS:** cảnh `Màn chờ`, `Camera 1`, `Camera 2`; ban đầu `connected: true, streaming: false`. `startStream()` → `streaming: true`, 1 giây sau `stream.online: true`. `stopStream()` làm ngược lại.
+- **OBS:** cảnh `Màn chờ`, `Camera 1`, `Camera 2`; ban đầu `status: 'ready', streaming: false`, `stream.mediamtxUp: true`. `startStream()` → `streaming: true`, 1 giây sau `stream.online: true`. `stopStream()` làm ngược lại. `launchObs()` → `status: 'starting'` → 3 giây sau `'ready'`.
 - **Dashboard:** đẩy mỗi 2 giây; bitrate dao động 3.200–3.800 kbps khi đang phát.
 - **Restream:** Facebook `configured: true`, YouTube `configured: true`. `start` → `starting` → 2 giây sau `running` (`since` = lúc đó). `stop` → `stopped`.
 - **Thiết bị** (`dashboardMock.ts`, ID tĩnh):
   - 4 thiết bị `state: 'playing'`: Tầng 1 (Samsung TV, webrtc), Tầng 2 (Laptop, webrtc), Tầng 3 (LG TV, hls), Ngoài trời (Android TV, webrtc).
   - 1 thiết bị `state: 'connecting'` (Tầng 4, Samsung TV), dùng để kiểm tra rằng "Thiết bị xem live" **chỉ** hiện máy đang xem.
 - **Chữ chạy:** ban đầu `null`. `tickerPresets.ts` có 5 câu mẫu: giữ trật tự, thánh lễ bắt đầu sau 15 phút, mời thiếu nhi về tầng 3, tắt chuông điện thoại, cảm ơn.
-- **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, sau khi bấm XEM LIVE; ẩn bằng `?clean=1`) có các nút chuyển trạng thái: Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
+- **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, sau khi bấm XEM LIVE; ẩn bằng `?clean=1`; bấm tiêu đề để thu gọn, điện thoại dọc thì thu gọn sẵn) có các nút chuyển trạng thái: Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
+- **Số đo "Kiểm tra nhanh"** (điện thoại dọc): `mockDriver` gửi `onStats` mỗi 300ms, hình Tốt, mạng Tốt, mức tiếng lên xuống như người đang nói (hàm sin, không random).
 
 ## Checklist chuyển mock → thật (mỗi service)
 1. Viết `real*Service` gọi REST/WS theo `ws-protocol.md`, đúng interface.

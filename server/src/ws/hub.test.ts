@@ -1,0 +1,134 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WebSocket } from 'ws'
+import { serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { createDashboardService } from '../services/dashboardService'
+import { createPresenceService, type PresenceService } from '../services/presenceService'
+import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
+
+const device: DeviceInfo = { kind: 'mobile', label: 'Điện thoại', webrtc: true, hlsNative: true, mse: true, ua: 'x', screen: '390x844' }
+
+async function waitFor(check: () => boolean, timeoutMs = 2000) {
+  const start = Date.now()
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error('Hết giờ chờ')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
+let server: Server
+let hub: Hub
+let presence: PresenceService
+let port: number
+
+function connect(query: string) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?${query}`)
+  const messages: unknown[] = []
+  ws.on('message', (raw) => messages.push(JSON.parse(raw.toString())))
+  const opened = new Promise<void>((resolve) => ws.once('open', () => resolve()))
+  const closed = new Promise<number>((resolve) => ws.once('close', (code) => resolve(code)))
+  return { ws, messages, opened, closed }
+}
+
+beforeEach(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  presence = createPresenceService()
+  const mediamtx = { getState: () => ({ mediamtxUp: true, online: false, aacReady: false, bitrateKbps: 0, readers: 0 }) }
+  const dashboard = createDashboardService({
+    lanUrl: 'http://192.168.1.10',
+    mediamtx,
+    presence,
+    restreamConfigured: { facebook: false, youtube: false },
+  })
+  server = createServer()
+  hub = createHub(server, {
+    presence,
+    getViewerState: () => ({ streamOnline: false, standbyText: 'Sắp bắt đầu', ticker: null }),
+    buildDashboard: dashboard.build,
+    verifyControlToken: (token) => token === 'token-dung',
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  port = (server.address() as AddressInfo).port
+})
+
+afterEach(async () => {
+  hub.close()
+  await new Promise((resolve) => server.close(resolve))
+  vi.restoreAllMocks()
+})
+
+describe('hub (WebSocket /ws)', () => {
+  it('máy xem nhận "state" ngay khi kết nối', async () => {
+    const viewer = connect('role=viewer')
+    await waitFor(() => viewer.messages.length > 0)
+    const first = serverToViewerSchema.parse(viewer.messages[0])
+    expect(first).toEqual({ type: 'state', streamOnline: false, standbyText: 'Sắp bắt đầu', ticker: null })
+    viewer.ws.close()
+  })
+
+  it('chào → có trong danh sách; báo trạng thái → cập nhật; đóng → biến mất', async () => {
+    const viewer = connect('role=viewer')
+    await viewer.opened
+    viewer.ws.send(JSON.stringify({ type: 'viewer:hello', tvId: 'tang-2', tvName: 'Tầng 2', device }))
+    await waitFor(() => presence.list().length === 1)
+    viewer.ws.send(JSON.stringify({ type: 'viewer:status', playback: 'webrtc', state: 'playing' }))
+    await waitFor(() => presence.list()[0]?.state === 'playing')
+    viewer.ws.close()
+    await waitFor(() => presence.list().length === 0)
+  })
+
+  it('tin nhắn hỏng hoặc sai định dạng bị bỏ qua, kết nối vẫn sống', async () => {
+    const viewer = connect('role=viewer')
+    await viewer.opened
+    viewer.ws.send('khong-phai-json')
+    viewer.ws.send(JSON.stringify({ type: 'viewer:hello', tvId: 'CHU HOA', tvName: 'x', device }))
+    viewer.ws.send(JSON.stringify({ type: 'viewer:hello', tvId: 'tang-3', tvName: 'Tầng 3', device }))
+    await waitFor(() => presence.list().length === 1)
+    expect(presence.list()[0].tvName).toBe('Tầng 3')
+    expect(viewer.ws.readyState).toBe(WebSocket.OPEN)
+    viewer.ws.close()
+  })
+
+  it('broadcastViewers gửi tới mọi máy xem', async () => {
+    const a = connect('role=viewer')
+    const b = connect('role=viewer')
+    await Promise.all([a.opened, b.opened])
+    hub.broadcastViewers({ type: 'stream:status', online: true })
+    await waitFor(() => a.messages.length === 2 && b.messages.length === 2)
+    expect(a.messages[1]).toEqual({ type: 'stream:status', online: true })
+    a.ws.close()
+    b.ws.close()
+  })
+
+  it('trang điều khiển sai token bị đóng với mã 4001', async () => {
+    const control = connect('role=control&token=sai')
+    expect(await control.closed).toBe(WS_CLOSE_INVALID_TOKEN)
+    expect(hub.controlCount()).toBe(0)
+  })
+
+  it('trang điều khiển đúng token nhận dashboard, thấy máy xem mới vào', async () => {
+    const control = connect('role=control&token=token-dung')
+    await waitFor(() => control.messages.length === 1)
+    const first = serverToControlSchema.parse(control.messages[0])
+    expect(first.type === 'dashboard' && first.dashboard.lanUrl).toBe('http://192.168.1.10')
+
+    const viewer = connect('role=viewer')
+    await viewer.opened
+    viewer.ws.send(JSON.stringify({ type: 'viewer:hello', tvId: 'ngoai-troi', tvName: 'Ngoài trời', device }))
+    await waitFor(() =>
+      control.messages.some((m) => {
+        const parsed = serverToControlSchema.safeParse(m)
+        return parsed.success && parsed.data.type === 'dashboard' && parsed.data.dashboard.viewers.length === 1
+      }),
+    )
+    viewer.ws.close()
+    control.ws.close()
+  })
+
+  it('role lạ bị đóng', async () => {
+    const stranger = connect('role=ai-do')
+    expect(await stranger.closed).toBe(4000)
+  })
+})

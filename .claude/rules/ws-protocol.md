@@ -13,8 +13,11 @@ paths:
 ## WebSocket `ws://<host>/ws`
 - Query `?role=viewer` (TV/laptop xem) hoặc `?role=control&token=<token>` (trang điều khiển).
 - Mọi message là JSON `{type, ...}`. Bên nhận **parse bằng zod**; message sai thì bỏ qua (log 1 dòng), không làm sập kết nối.
-- Client tự nối lại sau 2s khi mất kết nối.
-- Control gửi sai token thì server `close(4001)`. Client nhận 4001 thì về màn hình khoá/đăng nhập.
+- Client tự nối lại sau 2s khi mất kết nối (`web/src/lib/wsClient.ts`). Mỗi lần nối (kể cả nối lại), viewer gửi `viewer:hello` rồi `viewer:status` gần nhất (`realViewerService`).
+- Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Trước T7 (`controlLock`), server từ chối mọi `role=control` bằng 4001.
+- Server ping mỗi 15s; máy không trả lời 2 lần liền (TV mất wifi, tắt nguồn) bị ngắt, nên "Thiết bị xem live" luôn đúng. Tin nhắn tối đa 16 KB.
+- Danh sách thiết bị theo **từng kết nối WS** (`presenceService`), không theo `tvId`: 2 máy trùng tên vẫn là 2 dòng.
+- Server code: `server/src/ws/hub.ts` (+ `hub.test.ts` chạy WebSocket thật trên cổng tạm).
 
 | Chiều | `type` | Nội dung |
 |---|---|---|
@@ -29,10 +32,13 @@ paths:
 | Server → Control | `dashboard` | `{dashboard: Dashboard}` (xem dưới); gửi khi có thay đổi + mỗi 2s |
 | Server → Control | `control:revoked` | `{reason: 'takeover'\|'expired'\|'shutdown'}` |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null}`
+
+Trong T3 server mới điền thật `lanUrl`, `stream`, `viewers`; `obs` = `{status: 'off', ...}` tới T5, `internet` = `'unknown'` tới T8, `restream` = `stopped` (chỉ `configured` là thật) tới T8, `ticker` = `null` tới T6.
 
 ### Kiểu dữ liệu
-- `ObsState = {connected, streaming, startedAt: number|null, scenes: string[], currentScene: string|null}`. `scenes` đã bỏ cảnh tên bắt đầu bằng `_`.
+- `ObsState = {status: 'off'|'starting'|'ready'|'error', problem: string|null, streaming, startedAt: number|null, scenes: string[], currentScene: string|null}`. `problem` là lý do bằng lời đời thường khi `status = 'error'`. `scenes` đã bỏ cảnh tên bắt đầu bằng `_`.
+- `stream.mediamtxUp`: API MediaMTX trả lời được (thành `false` sau 2 lần hỏi lỗi liên tiếp). `stream.online`: path `live` đang có hình.
 - `Ticker = {id, text (1..200 ký tự), repeat (1..5), startedAt}`.
 - `RestreamStatus = {configured, state: 'stopped'|'starting'|'running'|'retrying'|'error', since: number|null, lastError: string|null}`. `lastError` đã che stream key.
 - `DeviceInfo = {kind, label, webrtc, hlsNative, mse, ua (≤300 ký tự), screen}`. `kind` ∈ `samsung-tizen | lg-webos | fire-tv | android-tv | smart-tv | mobile | desktop`.
@@ -44,7 +50,7 @@ Body được validate bằng zod **ở route**. Có `Bearer` nghĩa là cần h
 
 | Method + path | Quyền | Kết quả |
 |---|---|---|
-| `GET /api/status` | công khai | `{streamOnline, standbyText}`; laptop xem dùng để chờ máy chính sẵn sàng |
+| `GET /api/status` | công khai | `{streamOnline, standbyText}`; `start-all.ps1` gọi để chờ server sẵn sàng |
 | `POST /api/control/login` `{pin?, deviceName}` | công khai; 5 lần sai/phút/IP; **máy chính không cần PIN** | 200 `{token, isMainPc}` · 401 · 409 `{holder, since, canTakeover}` · 429 |
 | `POST /api/control/takeover` `{deviceName}` | chỉ máy chính | 200 `{token, isMainPc}` · 403 |
 | `POST /api/control/logout` | Bearer | 204 |

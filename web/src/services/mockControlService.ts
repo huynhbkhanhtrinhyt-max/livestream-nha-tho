@@ -1,8 +1,7 @@
 // Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ, trễ ~300ms.
 import type { Dashboard, RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
-import { createInitialDashboard, readScenario } from '@/mocks/dashboardMock'
-import { todayAt } from '@/mocks/dashboardMock'
+import { createInitialDashboard, MOCK_SCENES, readScenario, todayAt } from '@/mocks/dashboardMock'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -32,6 +31,17 @@ function tick() {
 function setRestream(target: RestreamTarget, patch: Partial<Dashboard['restream']['facebook']>) {
   update((d) => ({ ...d, restream: { ...d.restream, [target]: { ...d.restream[target], ...patch } } }))
 }
+
+/** OBS mở xong và đã nối được: hiện các cảnh để chọn. */
+function obsReady() {
+  update((d) => ({
+    ...d,
+    obs: { ...d.obs, status: 'ready', problem: null, scenes: MOCK_SCENES, currentScene: d.obs.currentScene ?? MOCK_SCENES[0] },
+  }))
+}
+
+// ?obs=starting: lúc vào trang OBS đang mở dở, 5 giây sau sẵn sàng (chỉ hẹn giờ 1 lần).
+let startingScheduled = false
 
 function ok(deviceName: string): LoginResult {
   sessionStorage.setItem(STORAGE_KEYS.token, `mock-token:${deviceName}`)
@@ -74,6 +84,10 @@ export const mockControlService: ControlService = {
     listeners.add(onData)
     onData(dashboard)
     timer ??= setInterval(tick, 2000)
+    if (scenario.obs === 'starting' && !startingScheduled) {
+      startingScheduled = true
+      setTimeout(obsReady, 5000)
+    }
     return () => {
       listeners.delete(onData)
       if (listeners.size === 0 && timer) {
@@ -85,9 +99,15 @@ export const mockControlService: ControlService = {
 
   async startStream() {
     await delay()
-    if (!dashboard.obs.connected) throw new ServiceError('OBS chưa mở. Bấm "Mở OBS" rồi thử lại.')
+    if (dashboard.obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
+    if (!dashboard.stream.mediamtxUp) throw new ServiceError('Máy chủ hình chưa chạy. Tắt hệ thống live rồi bật lại.')
     update((d) => ({ ...d, obs: { ...d.obs, streaming: true, startedAt: Date.now() } }))
-    setTimeout(() => update((d) => ({ ...d, stream: { online: true, bitrateKbps: 3480, readers: d.viewers.length + 1 } })), 1000)
+    // ?obs=nosignal: OBS phát nhưng máy chủ không nhận được hình (sai cài đặt Stream trong OBS)
+    if (scenario.obs === 'nosignal') return
+    setTimeout(
+      () => update((d) => ({ ...d, stream: { ...d.stream, online: true, bitrateKbps: 3480, readers: d.viewers.length + 1 } })),
+      1000,
+    )
   },
 
   async stopStream() {
@@ -95,7 +115,7 @@ export const mockControlService: ControlService = {
     update((d) => ({
       ...d,
       obs: { ...d.obs, streaming: false, startedAt: null },
-      stream: { online: false, bitrateKbps: 0, readers: 0 },
+      stream: { ...d.stream, online: false, bitrateKbps: 0, readers: 0 },
       restream: {
         facebook: { ...d.restream.facebook, state: 'stopped', since: null },
         youtube: { ...d.restream.youtube, state: 'stopped', since: null },
@@ -109,8 +129,11 @@ export const mockControlService: ControlService = {
   },
 
   async launchObs() {
-    await delay(1500)
-    update((d) => ({ ...d, obs: { ...d.obs, connected: true, scenes: ['Màn chờ', 'Camera 1', 'Camera 2'], currentScene: 'Màn chờ' } }))
+    await delay()
+    if (dashboard.obs.status === 'ready') return
+    // Bấm "Mở OBS" hoặc "Thử kết nối lại": đang mở khoảng 3 giây rồi sẵn sàng
+    update((d) => ({ ...d, obs: { ...d.obs, status: 'starting', problem: null } }))
+    setTimeout(obsReady, 3000)
   },
 
   async showTicker(text, repeat) {

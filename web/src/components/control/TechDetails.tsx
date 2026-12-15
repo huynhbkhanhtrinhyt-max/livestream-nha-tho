@@ -1,11 +1,18 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import type { Dashboard, PlayerState } from '@shared/protocol'
+import type { Dashboard, ObsStatus, PlayerState } from '@shared/protocol'
 import { Card, CardContent } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatBitrate, formatClock } from '@/lib/format'
 import { cn } from '@/lib/utils'
+
+const OBS_LABEL: Record<ObsStatus, string> = {
+  off: 'Chưa mở',
+  starting: 'Đang mở / đang kết nối',
+  ready: 'Đã kết nối',
+  error: 'Lỗi kết nối',
+}
 
 const STATE_LABEL: Record<PlayerState, string> = {
   idle: 'Chưa bấm xem',
@@ -21,7 +28,9 @@ export function TechDetails({ dashboard }: { dashboard: Dashboard }) {
   const [open, setOpen] = useState(false)
   const { obs, stream, viewers, restream, internet } = dashboard
   const rows: Array<[string, string]> = [
-    ['OBS', obs.connected ? 'Đã kết nối' : 'Chưa kết nối'],
+    ['OBS', OBS_LABEL[obs.status]],
+    ['Lỗi OBS', obs.problem ?? '—'],
+    ['Máy chủ hình (MediaMTX)', stream.mediamtxUp ? 'Đang chạy' : 'Không chạy'],
     ['Máy chủ nhận hình', stream.online ? 'Có' : 'Không'],
     ['Bitrate', stream.online ? formatBitrate(stream.bitrateKbps) : '—'],
     ['Số kết nối tới máy chủ', String(stream.readers)],

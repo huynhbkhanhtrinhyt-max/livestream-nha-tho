@@ -1,12 +1,10 @@
-// Service thật sẽ được viết ở T3–T9 (realViewerService, realControlService, realDeviceService).
+// Service thật còn lại sẽ viết ở T7 (realControlService) và T9 (realDeviceService). realViewerService: realViewerService.ts.
 // Trong lúc chờ, các hàm báo lỗi rõ ràng để không ai tưởng là đã chạy được.
-import { ServiceError, type ControlService, type DeviceService, type ViewerService } from './types'
+import { ServiceError, type ControlService, type DeviceService } from './types'
 
 const notReady = () => {
   throw new ServiceError('Chưa nối server (đang ở giai đoạn làm giao diện)')
 }
-
-export const realViewerService: ViewerService = { connect: notReady }
 
 export const realControlService: ControlService = {
   resume: notReady,

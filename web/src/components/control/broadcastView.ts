@@ -1,0 +1,76 @@
+import type { ObsState, StreamStats } from '@shared/protocol'
+import type { Tone } from './tone'
+
+/** OBS đã phát mà sau chừng này máy chủ vẫn chưa nhận được hình thì báo lỗi cho người vận hành. */
+export const NO_SIGNAL_AFTER_MS = 12_000
+
+/** Nút lớn của khối trạng thái: mở OBS, đang mở, thử nối lại, bắt đầu phát, dừng phát. */
+export type BroadcastAction = 'launch' | 'launching' | 'retry' | 'start' | 'stop'
+
+export interface BroadcastView {
+  tone: Tone
+  title: string
+  /** Câu giải thích / việc cần làm (không hiện khi đang phát, lúc đó hiện chất lượng hình). */
+  detail: string
+  live: boolean
+  /** Đang chờ một việc tự xong (mở OBS, đang kết nối): hiện vòng xoay thay cho chấm màu. */
+  waiting: boolean
+  action: BroadcastAction
+  actionDisabled: boolean
+}
+
+const MEDIAMTX_DOWN_HINT = 'Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp PHÁT SÓNG GIÁNG SINH để bật lại.'
+
+/** Đổi trạng thái OBS + máy chủ hình thành chữ đời thường và nút cần bấm. Hàm thuần để test được. */
+export function describeBroadcast(obs: ObsState, stream: StreamStats, now: number): BroadcastView {
+  const base = { live: false, waiting: false, actionDisabled: false }
+
+  if (obs.status === 'off') {
+    return { ...base, tone: 'off', title: 'OBS chưa mở', detail: 'Bấm "Mở OBS" rồi chờ khoảng 10 giây', action: 'launch' }
+  }
+  if (obs.status === 'starting') {
+    return {
+      ...base,
+      tone: 'warn',
+      title: 'Đang mở OBS…',
+      detail: 'Chờ khoảng 10 giây, không cần bấm gì',
+      waiting: true,
+      action: 'launching',
+      actionDisabled: true,
+    }
+  }
+  if (obs.status === 'error') {
+    const reason = obs.problem ?? 'OBS đang mở nhưng trang này chưa điều khiển được.'
+    return {
+      ...base,
+      tone: 'live',
+      title: 'Không kết nối được OBS',
+      detail: `${reason} Bấm "Thử kết nối lại"; vẫn lỗi thì nhờ người kỹ thuật (anh Daniel).`,
+      action: 'retry',
+    }
+  }
+
+  if (obs.streaming) {
+    if (stream.online) return { ...base, tone: 'live', title: 'ĐANG PHÁT SÓNG', detail: '', live: true, action: 'stop' }
+    if (!stream.mediamtxUp) {
+      return { ...base, tone: 'live', title: 'Máy chủ hình chưa chạy', detail: `TV không xem được. Bấm DỪNG PHÁT. ${MEDIAMTX_DOWN_HINT}`, action: 'stop' }
+    }
+    const elapsed = obs.startedAt === null ? 0 : now - obs.startedAt
+    if (elapsed >= NO_SIGNAL_AFTER_MS) {
+      return {
+        ...base,
+        tone: 'live',
+        title: 'Máy chủ chưa nhận được hình',
+        detail:
+          'OBS đang phát nhưng hình chưa tới máy chủ. Bấm DỪNG PHÁT rồi BẮT ĐẦU PHÁT lại; vẫn lỗi thì nhờ người kỹ thuật kiểm tra mục Stream trong OBS.',
+        action: 'stop',
+      }
+    }
+    return { ...base, tone: 'warn', title: 'Đang kết nối…', detail: 'Chờ vài giây để TV các tầng nhận hình', waiting: true, action: 'stop' }
+  }
+
+  if (!stream.mediamtxUp) {
+    return { ...base, tone: 'live', title: 'Máy chủ hình chưa chạy', detail: `TV sẽ không xem được. ${MEDIAMTX_DOWN_HINT}`, action: 'start', actionDisabled: true }
+  }
+  return { ...base, tone: 'off', title: 'Chưa phát sóng', detail: 'OBS đã sẵn sàng · TV các tầng đang hiện màn hình chờ', action: 'start' }
+}

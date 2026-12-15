@@ -2,7 +2,8 @@
 import { mockControlService } from './mockControlService'
 import { mockDeviceService } from './mockDeviceService'
 import { mockViewerService } from './mockViewerService'
-import { realControlService, realDeviceService, realViewerService } from './realServices'
+import { realControlService, realDeviceService } from './realServices'
+import { realViewerService } from './realViewerService'
 import type { ControlService, DeviceService, ViewerService } from './types'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'

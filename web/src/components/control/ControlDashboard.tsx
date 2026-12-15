@@ -2,10 +2,12 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { useDashboard } from '@/hooks/useDashboard'
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { RevokeReason } from '@/services/types'
 import { controlService } from '@/services/serviceFactory'
 import { BroadcastHero } from './BroadcastHero'
 import { LivePreview } from './LivePreview'
+import { MobileControl } from './MobileControl'
 import { RestreamCard } from './RestreamCard'
 import { SceneButtons } from './SceneButtons'
 import { ShareLinkCard } from './ShareLinkCard'
@@ -25,6 +27,8 @@ interface Props {
 /** Bố cục trang điều khiển (xem .claude/rules/design-system.md mục A). */
 export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, onShutdownDone }: Props) {
   const dashboard = useDashboard(onRevoked)
+  // Điện thoại: 4 tab dưới cùng (Daniel chọn 15/12); máy tính/máy tính bảng: bố cục 2 cột như cũ.
+  const isPhone = useMediaQuery(PHONE_QUERY)
 
   const shutdown = async () => {
     try {
@@ -48,6 +52,8 @@ export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, on
         <div className="flex items-center justify-center gap-2 p-16 text-muted-foreground">
           <Loader2 className="size-5 animate-spin" /> Đang tải…
         </div>
+      ) : isPhone ? (
+        <MobileControl dashboard={dashboard} />
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />

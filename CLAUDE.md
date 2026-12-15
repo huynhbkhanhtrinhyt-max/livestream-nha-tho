@@ -98,8 +98,8 @@ Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nh�
 
 ## Tài liệu
 
-- [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): cài máy chính, laptop xem, Smart TV, chuẩn bị mạng.
-- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): 1 trang in ra cho người vận hành + bảng "Nếu… thì…".
+- [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): cài máy chính, máy xem, chuẩn bị mạng, thử hạ tầng (T2).
+- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): cấu hình tối thiểu, các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
 - [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md): dựng cảnh OBS, lời bài hát, cài đặt phát.
 
 ## Rules

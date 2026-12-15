@@ -52,8 +52,16 @@ export const tvPresenceSchema = z.object({
   connectedAt: z.number(),
 })
 
+/**
+ * Kết nối tới OBS: `off` OBS chưa mở · `starting` đang mở / đang nối · `ready` sẵn sàng ·
+ * `error` OBS mở rồi nhưng không nối được (vd sai mật khẩu, chưa bật WebSocket).
+ */
+export const obsStatusSchema = z.enum(['off', 'starting', 'ready', 'error'])
+
 export const obsStateSchema = z.object({
-  connected: z.boolean(),
+  status: obsStatusSchema,
+  /** Khi `status = 'error'`: lý do bằng lời đời thường cho người vận hành, vd "Sai mật khẩu kết nối OBS". */
+  problem: z.string().max(200).nullable(),
   streaming: z.boolean(),
   startedAt: z.number().nullable(),
   scenes: z.array(z.string()),
@@ -72,6 +80,8 @@ export const restreamStatusSchema = z.object({
 export const internetStateSchema = z.enum(['ok', 'slow', 'down', 'unknown'])
 
 export const streamStatsSchema = z.object({
+  /** MediaMTX có đang chạy không (API trả lời được). `false` thì TV không xem được dù OBS đang phát. */
+  mediamtxUp: z.boolean(),
   online: z.boolean(),
   bitrateKbps: z.number(),
   readers: z.number().int(),
@@ -165,6 +175,7 @@ export type PlaybackMode = z.infer<typeof playbackModeSchema>
 export type PlayerState = z.infer<typeof playerStateSchema>
 export type Ticker = z.infer<typeof tickerSchema>
 export type TvPresence = z.infer<typeof tvPresenceSchema>
+export type ObsStatus = z.infer<typeof obsStatusSchema>
 export type ObsState = z.infer<typeof obsStateSchema>
 export type RestreamTarget = z.infer<typeof restreamTargetSchema>
 export type RestreamStatus = z.infer<typeof restreamStatusSchema>

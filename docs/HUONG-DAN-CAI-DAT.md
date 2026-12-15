@@ -40,3 +40,20 @@
 - Bấm đúp **PHÁT SÓNG GIÁNG SINH** → trang điều khiển mở ra → **BẮT ĐẦU PHÁT**.
 - TV các tầng thấy hình, nghe tiếng, trễ dưới 1 giây.
 - Link dự phòng: `http://<IP máy chính>:8889/live`.
+
+## 6. Thử hạ tầng trên máy chính (T2, trước khi có bộ cài)
+Dùng để kiểm tra mạng nhà thờ khi **chưa có OBS/camera**. Cần sẵn: Node.js, FFmpeg (`winget install Gyan.FFmpeg`), code đã tải về và đã chạy `npm ci` rồi `npm run build` trong thư mục LiveStream.
+
+Mở **PowerShell** trong thư mục LiveStream, chạy lần lượt từng dòng:
+
+1. Tải MediaMTX: `powershell -ExecutionPolicy Bypass -File scripts\tai-mediamtx.ps1`
+2. Mở tường lửa (bấm **Yes** khi Windows hỏi quyền): `powershell -ExecutionPolicy Bypass -File scripts\open-firewall.ps1`
+3. Bật hệ thống: `powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1`. Màn hình in ra **Link xem live** (ví dụ `http://192.168.1.10`).
+4. Phát hình thử (sọc màu + tiếng bíp): `powershell -ExecutionPolicy Bypass -File scripts\test-stream.ps1`. Để cửa sổ này chạy; bấm **Ctrl+C** khi muốn dừng.
+5. Trên laptop/điện thoại **ở tầng khác**, mở `http://<IP máy chính>:8889/live` (trang xem có sẵn của MediaMTX): phải thấy sọc màu, nghe tiếng bíp, trễ dưới 1 giây. Được như vậy là **đường dự phòng** đã chạy.
+6. Tắt hết: `powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1`
+
+- Trang xem live của mình (`http://<IP máy chính>`) chưa hiện hình thật ở bước này (phần phát hình làm ở T4). Bước 5 dùng trang có sẵn của MediaMTX.
+- Tầng khác không mở được: trên laptop đó chạy `ping <IP máy chính>`. Không ping được thì xem lại mục 1 (cùng dải IP, tắt client isolation).
+- Script báo cổng 80 bận: mở file `.env`, thêm dòng `PORT=3000`, chạy lại bước 2 và 3; link xem live lúc đó có thêm `:3000`.
+- Có lỗi: xem `logs\start-all.log`, `logs\mediamtx.log`, `logs\server.log`, chụp màn hình gửi anh Daniel.

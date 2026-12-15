@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import type { ObsState, StreamStats } from '@shared/protocol'
+import { describeBroadcast, NO_SIGNAL_AFTER_MS } from './broadcastView'
+
+const NOW = 1_000_000
+
+const obs = (patch: Partial<ObsState> = {}): ObsState => ({
+  status: 'ready',
+  problem: null,
+  streaming: false,
+  startedAt: null,
+  scenes: ['Màn chờ', 'Camera 1'],
+  currentScene: 'Màn chờ',
+  ...patch,
+})
+
+const stream = (patch: Partial<StreamStats> = {}): StreamStats => ({
+  mediamtxUp: true,
+  online: false,
+  bitrateKbps: 0,
+  readers: 0,
+  ...patch,
+})
+
+describe('describeBroadcast', () => {
+  it('OBS chưa mở → nút Mở OBS', () => {
+    const view = describeBroadcast(obs({ status: 'off' }), stream(), NOW)
+    expect(view).toMatchObject({ title: 'OBS chưa mở', action: 'launch', actionDisabled: false })
+  })
+
+  it('đang mở OBS → chờ, nút bị khoá', () => {
+    const view = describeBroadcast(obs({ status: 'starting' }), stream(), NOW)
+    expect(view).toMatchObject({ waiting: true, action: 'launching', actionDisabled: true })
+  })
+
+  it('lỗi kết nối OBS → hiện lý do + nút thử lại', () => {
+    const view = describeBroadcast(obs({ status: 'error', problem: 'Sai mật khẩu kết nối OBS.' }), stream(), NOW)
+    expect(view.action).toBe('retry')
+    expect(view.detail).toContain('Sai mật khẩu kết nối OBS.')
+  })
+
+  it('OBS sẵn sàng, chưa phát → BẮT ĐẦU PHÁT', () => {
+    const view = describeBroadcast(obs(), stream(), NOW)
+    expect(view).toMatchObject({ title: 'Chưa phát sóng', action: 'start', actionDisabled: false, live: false })
+  })
+
+  it('máy chủ hình không chạy → khoá nút BẮT ĐẦU PHÁT, chỉ cách bật lại', () => {
+    const view = describeBroadcast(obs(), stream({ mediamtxUp: false }), NOW)
+    expect(view).toMatchObject({ title: 'Máy chủ hình chưa chạy', action: 'start', actionDisabled: true })
+  })
+
+  it('OBS phát + máy chủ có hình → ĐANG PHÁT SÓNG', () => {
+    const view = describeBroadcast(obs({ streaming: true, startedAt: NOW - 5000 }), stream({ online: true }), NOW)
+    expect(view).toMatchObject({ live: true, action: 'stop', tone: 'live' })
+  })
+
+  it('OBS vừa phát, máy chủ chưa có hình → đang kết nối', () => {
+    const view = describeBroadcast(obs({ streaming: true, startedAt: NOW - 3000 }), stream(), NOW)
+    expect(view).toMatchObject({ title: 'Đang kết nối…', waiting: true, action: 'stop' })
+  })
+
+  it(`quá ${NO_SIGNAL_AFTER_MS / 1000} giây vẫn chưa có hình → báo lỗi, gợi ý dừng rồi phát lại`, () => {
+    const view = describeBroadcast(obs({ streaming: true, startedAt: NOW - NO_SIGNAL_AFTER_MS }), stream(), NOW)
+    expect(view).toMatchObject({ title: 'Máy chủ chưa nhận được hình', action: 'stop', waiting: false })
+  })
+})

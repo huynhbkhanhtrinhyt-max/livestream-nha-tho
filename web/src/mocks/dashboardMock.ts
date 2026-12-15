@@ -1,5 +1,5 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
-import type { Dashboard, DeviceInfo, InternetState, TvPresence } from '@shared/protocol'
+import type { Dashboard, DeviceInfo, InternetState, ObsState, TvPresence } from '@shared/protocol'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY_TEXT = 'Chương trình Giáng sinh sẽ bắt đầu lúc 19:00'
@@ -31,22 +31,48 @@ export const MOCK_VIEWERS: TvPresence[] = [
   { tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', connectedAt: todayAt(18, 50) },
 ]
 
+/** Tình huống OBS để duyệt giao diện kết nối OBS. */
+export type MockObsScenario = 'ready' | 'off' | 'starting' | 'error' | 'nosignal' | 'noscene'
+
+const OBS_SCENARIOS: MockObsScenario[] = ['off', 'starting', 'error', 'nosignal', 'noscene']
+
+export const MOCK_OBS_PROBLEM = 'Sai mật khẩu kết nối OBS.'
+
 export interface MockScenario {
-  obsOff: boolean
+  obs: MockObsScenario
+  mediamtxDown: boolean
   internet: InternetState
   noViewers: boolean
   facebookMissing: boolean
 }
 
-/** Đọc tình huống giả lập từ URL: ?obs=off ?internet=down|slow ?empty=1 ?fb=none */
+/**
+ * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
+ * ?internet=down|slow ?empty=1 ?fb=none (xem .claude/rules/mock-strategy.md).
+ */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
   const internet = p.get('internet')
+  const obs = p.get('obs')
   return {
-    obsOff: p.get('obs') === 'off',
+    obs: OBS_SCENARIOS.find((s) => s === obs) ?? 'ready',
+    mediamtxDown: p.get('mediamtx') === 'down',
     internet: internet === 'down' || internet === 'slow' ? internet : 'ok',
     noViewers: p.get('empty') === '1',
     facebookMissing: p.get('fb') === 'none',
+  }
+}
+
+function initialObs(s: MockObsScenario): ObsState {
+  const status = s === 'off' || s === 'starting' || s === 'error' ? s : 'ready'
+  const scenes = status === 'ready' && s !== 'noscene' ? MOCK_SCENES : []
+  return {
+    status,
+    problem: s === 'error' ? MOCK_OBS_PROBLEM : null,
+    streaming: false,
+    startedAt: null,
+    scenes,
+    currentScene: scenes[0] ?? null,
   }
 }
 
@@ -54,14 +80,8 @@ export function createInitialDashboard(s: MockScenario): Dashboard {
   return {
     lanUrl: MOCK_LAN_URL,
     internet: s.internet,
-    obs: {
-      connected: !s.obsOff,
-      streaming: false,
-      startedAt: null,
-      scenes: s.obsOff ? [] : MOCK_SCENES,
-      currentScene: s.obsOff ? null : 'Màn chờ',
-    },
-    stream: { online: false, bitrateKbps: 0, readers: 0 },
+    obs: initialObs(s.obs),
+    stream: { mediamtxUp: !s.mediamtxDown, online: false, bitrateKbps: 0, readers: 0 },
     viewers: s.noViewers ? [] : MOCK_VIEWERS,
     restream: {
       facebook: { configured: !s.facebookMissing, state: 'stopped', since: null, lastError: null },
