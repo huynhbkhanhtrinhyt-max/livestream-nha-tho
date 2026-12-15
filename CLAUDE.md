@@ -1,0 +1,117 @@
+# CLAUDE.md
+
+Hướng dẫn cho Claude Code khi làm việc trong repo này.
+
+**LiveStream Giáng sinh**: phát **hình + tiếng realtime** từ phòng nhóm chính của nhà thờ tới TV ở 4 tầng và khu ngoài trời qua **mạng nội bộ (LAN/wifi)**, trễ < 1 giây, không phụ thuộc internet. Đồng thời phát được lên Facebook/YouTube. Hạn chót: **đêm 24/12/2026**.
+
+**Người vận hành là thành viên nhà thờ không biết code.** Mọi thao tác phải là bấm đúp biểu tượng Desktop hoặc bấm nút to trên **một** trang web. Chữ trên UI viết bằng lời đời thường. Thuật ngữ kỹ thuật chỉ nằm trong mục "Chi tiết kỹ thuật".
+
+- **Kế hoạch + checklist tiến độ (nguồn sự thật cho scope, task T0–T11):** [docs/KE-HOACH-TRIEN-KHAI.md](docs/KE-HOACH-TRIEN-KHAI.md). File dài: `Grep "^###"` để tìm task rồi `Read` đúng đoạn.
+- **Nhật ký tiến độ:** [.claude/progress-log.md](.claude/progress-log.md) (`/start-session` đọc, `/end-session` ghi).
+- **Quy tắc theo chủ đề:** `.claude/rules/`. File có `paths:` chỉ nạp khi chạm file khớp.
+
+## Kiến trúc
+
+```
+Mixer → soundcard USB ─┐
+Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (bắt đầu/dừng phát, đổi cảnh) ── Node server
+                       │   │ WHIP http://127.0.0.1:8889/live/whip (H264 baseline + Opus)
+                       │   ▼
+                       │  MediaMTX ── "live" → WebRTC/WHEP :8889 (<1s) → TV/laptop + khung Xem live
+                       │           ── runOnReady ffmpeg Opus→AAC → "live-aac" → HLS :8888 (~5s) → TV không có WebRTC
+                       │           ── API :9997 (chỉ localhost)
+                       └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra) + WebSocket /ws
+                                         → ffmpeg đẩy "live-aac" lên Facebook (RTMPS) / YouTube (RTMP)
+```
+
+Mọi thứ **chỉ chạy khi bấm "PHÁT SÓNG GIÁNG SINH"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
+
+| Cổng | Ai dùng | Mở firewall |
+|---|---|---|
+| 80/tcp | Node: web + API + `/ws` | Có |
+| 8889/tcp · 8189/udp | MediaMTX WebRTC (WHIP/WHEP) · media ICE | Có |
+| 8888/tcp | MediaMTX HLS | Có |
+| 8554/tcp | RTSP nội bộ cho ffmpeg | Không |
+| 9997/tcp | MediaMTX API (`127.0.0.1`) | Không |
+| 4455/tcp | OBS WebSocket (chỉ server Node cùng máy dùng) | Không |
+
+**Không đổi cổng.** Script, firewall, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này.
+
+## Lệnh
+
+```bash
+npm run dev:web      # Vite (vite --host) http://localhost:5173. Mặc định dùng DỮ LIỆU GIẢ (mock)
+npm run dev:server   # tsx watch server/src/index.ts (cổng 80; bận thì PORT=3000 trong .env)
+npm run build        # tsc -b && vite build → web/dist (server phục vụ thư mục này)
+npm start            # tsx server/src/index.ts (bản chạy thật trên máy nhà thờ)
+npm test             # vitest run (test đặt cạnh file nguồn: foo.ts ↔ foo.test.ts)
+npm run lint
+```
+
+- Luồng test khi chưa có OBS/camera: `scripts/test-stream.ps1` (ffmpeg phát test pattern + tiếng 440 Hz vào `rtsp://127.0.0.1:8554/live`).
+- Khởi động/dừng đủ bộ trên Windows: `scripts/start-all.ps1` / `scripts/stop-all.ps1` (bản đầu ở T2, hoàn thiện ở T10).
+
+## Cấu trúc
+
+```
+shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT của giao thức)
+server/src/               index.ts env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts
+web/src/                  pages/ components/{ui,viewer,control,devicecheck} services/ mocks/ lib/ hooks/ config.ts
+mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
+scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên
+docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code
+```
+
+## Dữ liệu giả (mock)
+
+- Điểm switch duy nhất: `web/src/services/serviceFactory.ts` với `USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'`.
+- `web/.env.development` = `true` (đang làm UI), `web/.env.production` = `false`. Muốn dev với server thật thì tạo `web/.env.development.local` chứa `VITE_USE_MOCK=false`.
+- Mock và real phải cùng chữ ký hàm. Chi tiết ở [mock-strategy.md](.claude/rules/mock-strategy.md).
+
+## Git & GitHub (repo CÔNG KHAI)
+
+- Làm và commit trên nhánh **`dev`**. **`main`** là bản ổn định mà máy nhà thờ lấy về qua biểu tượng "CẬP NHẬT PHẦN MỀM". Chỉ merge `dev` → `main` khi Daniel duyệt. Không bao giờ `--force`.
+- Repo công khai, nên **không bao giờ commit**: `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/`. Tài liệu không ghi PIN mà ghi "hỏi anh Daniel".
+- PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts`. Đây là quyết định có chủ đích của Daniel (15/12/2026), ngoại lệ với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
+- Trước mỗi lần push: chạy `git grep` tìm bí mật (lệnh ở [mandatory-rules.md](.claude/rules/mandatory-rules.md)).
+
+## Thông báo cho Daniel
+
+Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nhận/trả lời**. Viết 1 dòng < 200 ký tự, việc cần làm đặt lên đầu (vd "T1 xong: UI dữ liệu giả đã push dev, mời anh duyệt 3 trang"). Không gửi cho tiến độ lặt vặt.
+
+## Xong một task nghĩa là
+
+1. `npm run build` + `npm test` pass (giai đoạn cuối: thử trên TV thật).
+2. Ghi `.claude/progress-log.md`, tick checklist trong `docs/KE-HOACH-TRIEN-KHAI.md`.
+3. Commit + push `dev` (kiểm bí mật trước).
+4. `PushNotification`.
+
+## Gotchas (Windows)
+
+- **Vitest: chạy từ ổ `D:` viết HOA.** Đường dẫn chữ thường (`d:\...`, như Git Bash `/d/...` hay VS Code hay mở) có thể làm vitest nạp 2 bản `@vitest/runner`. Khi đó mọi test fail ở `describe` với `Cannot read properties of undefined (reading 'config')`, không phải lỗi code. Chạy: PowerShell `Set-Location 'D:\CodeProject\LiveStream'; npx vitest run` (bài học từ dự án FiuSound).
+- **Git Bash đổi tham số bắt đầu bằng `/`** (vd `/dieu-khien`) thành đường dẫn Windows. Khi truyền URL path cho `node`/script thì đặt `MSYS_NO_PATHCONV=1`.
+- **Cổng 80** trên Windows không cần quyền Admin nhưng có thể bị chiếm (IIS, Skype…). Server in gợi ý đặt `PORT=3000`.
+- **Clipboard API** chỉ chạy trên `localhost`/https. Điện thoại mở qua `http://<IP>` thì dùng `lib/copyText.ts` (fallback `execCommand('copy')`).
+- **Wake Lock API** cần https nên không dùng được. TV/laptop phải tắt chế độ ngủ (ghi trong runbook).
+- **Tự phát có tiếng cần thao tác người dùng.** Vì vậy `player:restart` phải khởi động lại player **trong trang**, không `location.reload()`. Laptop kiosk dùng cờ Edge `--autoplay-policy=no-user-gesture-required`.
+- **MediaMTX/OBS đổi tên field theo phiên bản.** Xác nhận bằng `curl http://127.0.0.1:9997/v3/paths/list` và gọi thử OBS WebSocket trước khi code theo plan.
+
+## Tài liệu
+
+- [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): cài máy chính, laptop xem, Smart TV, chuẩn bị mạng.
+- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): 1 trang in ra cho người vận hành + bảng "Nếu… thì…".
+- [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md): dựng cảnh OBS, lời bài hát, cài đặt phát.
+
+## Rules
+
+- [mandatory-rules.md](.claude/rules/mandatory-rules.md): luật cứng (LAN-only, cổng, bí mật, git, UI cho người không biết code)
+- [coding-conventions.md](.claude/rules/coding-conventions.md): TS/React/Tailwind/shadcn, routes→controllers→services, zod
+- [design-system.md](.claude/rules/design-system.md): trang điều khiển kiểu shadcn + UI cho TV (remote, chữ to)
+- [mock-strategy.md](.claude/rules/mock-strategy.md): dữ liệu giả, serviceFactory
+- [streaming-pipeline.md](.claude/rules/streaming-pipeline.md): OBS → MediaMTX → WHEP/HLS, codec, retry/fallback
+- [ws-protocol.md](.claude/rules/ws-protocol.md): message WebSocket + REST
+- [windows-scripts.md](.claude/rules/windows-scripts.md): quy ước PowerShell/.cmd
+
+Agents: [code-reviewer](.claude/agents/code-reviewer.md), [qa-tester](.claude/agents/qa-tester.md). Lệnh: `/start-session`, `/end-session`, `/kiem-tra-he-thong`.
+
+Khi các nguồn mâu thuẫn: rule trong `.claude/rules/*` thắng `~/.claude/CLAUDE.md` (global của Daniel) với những gì riêng của dự án này.

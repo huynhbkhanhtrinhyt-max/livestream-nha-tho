@@ -1,0 +1,12 @@
+node_modules/
+web/dist/
+.env
+.env.local
+web/.env.*.local
+mediamtx/*.exe
+mediamtx/*.zip
+data/
+logs/
+*.log
+.DS_Store
+Thumbs.db

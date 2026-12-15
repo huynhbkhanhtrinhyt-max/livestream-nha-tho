@@ -1,0 +1,503 @@
+# Kế hoạch triển khai: Hệ thống phát live nội bộ dịp Giáng sinh (LiveStream)
+
+> Bản chép từ plan đã duyệt ngày 15/12/2026. Tick checklist khi xong mỗi task (`/end-session`). Repo công khai nên **PIN thật không ghi ở đây** (hỏi anh Daniel); riêng phần mock đã chỉnh theo `.claude/rules/mock-strategy.md`.
+
+## Checklist tiến độ
+
+- [ ] Bước 0: Thông báo về điện thoại (Daniel bật 2 toggle push trong `/config` + `/remote-control`; Claude gửi thử PushNotification)
+- [x] T0: File .md + khung project (còn chờ link repo GitHub để push)
+- [x] T1: UI với dữ liệu giả (shadcn), **đang chờ Daniel duyệt** (nhánh `dev`)
+- [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ)
+- [ ] T3: Server khung
+- [ ] T4: Player thật (WHEP + HLS)
+- [ ] T5: Điều khiển OBS
+- [ ] T6: Chữ chạy thật
+- [ ] T7: Đăng nhập + khoá 1 máy + tắt hệ thống
+- [ ] T8: Facebook/YouTube + báo Internet
+- [ ] T9: /kiem-tra thật
+- [ ] T10: Cài đặt 1 chạm + biểu tượng + tài liệu
+- [ ] T11: Kiểm thử tổng + chạy thử thật (20/12 Chúa nhật, 23/12 tổng duyệt, 24/12 đêm Giáng sinh)
+
+---
+
+
+## Context
+
+Nhà thờ có 4 tầng + khu ngoài trời; tầng nào cũng có wifi và TV. Phòng nhóm chính có mixer, soundcard và camera USB. Mục tiêu: phát **hình + tiếng realtime** từ phòng chính tới TV các tầng qua **wifi nội bộ** (trễ < 1 giây, không phụ thuộc internet), đồng thời phát được lên Facebook/YouTube. **Người vận hành là thành viên nhà thờ không biết code**, nên mọi thao tác phải là bấm đúp biểu tượng hoặc bấm nút to trên 1 trang web. Code để công khai trên GitHub để máy nhà thờ tải về. Hạn chót: **đêm 24/12/2026** (hôm nay 15/12, còn ~9 ngày).
+
+Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có git (tài khoản `huynhbkhanhtrinhyt-max`) và Node 24; chưa có `gh`, ffmpeg, OBS. Tham khảo `.claude/` của `D:\CodeProject\FiuSound` (rules, agents, `mock-strategy.md`) và `D:\CodeProject\acapella-tool-main` (rules có `paths:`, progress-log, start/end-session, nhánh main/dev).
+
+## Thứ tự làm (anh yêu cầu)
+
+0. **Thông báo về điện thoại** (ngay sau khi duyệt plan, xem mục riêng bên dưới).
+1. **T0**: tạo các file `.md` + copy plan này vào `docs/KE-HOACH-TRIEN-KHAI.md` + dựng khung project + đẩy lên GitHub.
+2. **T1**: code **toàn bộ UI với dữ liệu giả** (shadcn, theo mẫu https://ui.shadcn.com/examples/dashboard) → **dừng để anh duyệt**.
+3. **T2–T11**: code logic thật. Hạ tầng T2 anh làm song song ở nhà thờ.
+
+## Quyết định đã chốt
+
+| Chủ đề | Chốt |
+|---|---|
+| Luồng tín hiệu | Mixer → soundcard + camera USB → **OBS** → WHIP → **MediaMTX** (cùng máy) → trình duyệt TV/laptop qua LAN |
+| Vận hành | **Mọi thứ trên 1 trang web**: trang điều khiển bật/tắt phát sóng và chuyển camera trong OBS qua **OBS WebSocket** (có sẵn trong OBS ≥28). Người vận hành không cần đụng OBS |
+| Khởi động | **Chỉ chạy khi cần**: không chạy ngầm khi bật máy. Bấm đúp **"PHÁT SÓNG GIÁNG SINH"** → khởi động MediaMTX + server + OBS + mở trang điều khiển (máy chính vào thẳng, không hỏi PIN). Xong lễ bấm **"Tắt hệ thống live"** trên trang (hoặc tắt máy) |
+| Thiết bị xem | Laptop cắm TV: biểu tượng **"XEM LIVE"** tự chờ máy chính sẵn sàng rồi mở toàn màn hình, có tiếng, không cần bấm. Smart TV: dấu trang → bấm OK. Web tự chọn WebRTC, lỗi thì HLS |
+| Giao diện | shadcn/ui. Trang điều khiển: **bản dễ dùng**, chữ đời thường, nút to, số kỹ thuật giấu trong "Chi tiết kỹ thuật". Trang TV nền tối |
+| Trang điều khiển | **Link xem live + [Sao chép]** · Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) · Đang chiếu (nút chọn camera) · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
+| Màn hình TV | Video toàn màn hình, chữ chạy **đè lên hình** ở mép trên, không thanh nền, chạy hết số lần thì **tự biến mất** |
+| Lời bài hát | Làm trong OBS (Text source) → hiện ở mọi nơi kể cả FB/YT. Chữ chạy **chỉ trên TV nội bộ** |
+| FB/YouTube | Nút trên trang điều khiển; ffmpeg đẩy lại luồng đang phát |
+| Code | **GitHub công khai**. Máy nhà thờ chỉ lấy nhánh `main` (bản ổn định), cập nhật bằng biểu tượng **"CẬP NHẬT PHẦN MỀM"** khi cần, **không tự cập nhật**. Dev trên nhánh `dev` |
+| Lúc chạy | Không cloud: chạy hoàn toàn trong LAN. Internet chỉ cần khi cài/cập nhật và khi phát FB/YT |
+| Mã PIN | **PIN mặc định (hỏi anh Daniel)**, ghi cứng trong code dưới dạng **hash SHA-256** (`93e2a45037eb149bd13e633f2cdd848b0caaa04a4f048df7c49de10fb41a3d16`); `.env` `CONTROL_PIN` (tuỳ chọn) ghi đè được. Tính năng đổi PIN trên web để sau, khi anh yêu cầu |
+| Bảo mật | Chỉ 1 máy giữ quyền điều khiển; chỉ máy chính phát được lên MediaMTX; `.env` (stream key, mật khẩu OBS) không lên GitHub; tài liệu công khai không ghi PIN ("hỏi anh Daniel") |
+| Thông báo | Claude gửi thông báo về **app Claude trên điện thoại** khi xong việc hoặc cần anh xác nhận (Remote Control + push) |
+| Mạng khi đông người | Thiết bị live được **giữ chỗ IP** + **ưu tiên băng thông**; giáo dân dùng **wifi khách** giới hạn tốc độ; máy chính (bắt buộc) và TV (nên) **cắm dây**; internet yếu thì **4G dự phòng** cho FB/YT; trang điều khiển báo "Internet: Tốt / Chậm / Mất" |
+
+## Trả lời câu hỏi của anh
+
+- **PIN mặc định:** ghi cứng trong code dạng hash SHA-256, chưa có chức năng đổi PIN (làm sau khi anh yêu cầu). Lưu ý thật: repo **công khai** mà PIN chỉ có 4 số, nên hash không giấu được PIN với người biết code (thử 10.000 số mất chưa tới 1 giây). Rủi ro thấp vì kẻ đó còn phải đang ở trong wifi nhà thờ. Nếu cần chắc hơn: ghi PIN khác vào `.env` trên máy nhà thờ, không cần sửa code.
+- **1 máy điều khiển:** máy vào trước giữ khoá. Máy khác bị chặn, thấy *"Đang có <tên máy> điều khiển từ 18:30"*.
+  - Khoá tự nhả sau 30 giây mất kết nối.
+  - Chỉ máy chính có nút **"Giành quyền"**.
+  - Máy chính vào thẳng không cần PIN.
+- **Có làm máy nhà thờ chậm khi không phát không?** Không, vì giờ hệ thống **chỉ chạy khi bấm "PHÁT SÓNG GIÁNG SINH"**. Lúc không phát thì không có gì chạy ngầm. Khi đang chạy mà chưa ai xem, server Node + MediaMTX dùng khoảng 100 MB RAM và gần 0% CPU. WebSocket chỉ là một cổng chờ kết nối, nó chỉ làm việc khi có trang mở. OBS WebSocket nằm trong OBS, tắt OBS là tắt nó. Phần nặng thật lúc phát là OBS mã hoá video, việc này livestream kiểu nào cũng phải có.
+- **Thông báo qua app Claude trên điện thoại:** được, nhưng dùng tính năng có sẵn của Claude Code chứ **không phải hook**. Hook không gửi được vào app Claude; hook chỉ gửi qua app khác như ntfy/Telegram, để làm phương án dự phòng. Cách cài ở mục "Thông báo về điện thoại".
+- **Chặn máy khác phát sóng:** MediaMTX chỉ nhận luồng từ 127.0.0.1.
+- **Nhận diện TV:** dùng User-Agent kết hợp thử năng lực thật. Trang `/kiem-tra` gửi kết quả từng TV về máy chính.
+- **Mạng nhà thờ đông người, làm sao thiết bị live vẫn tự vào mạng và đủ internet?** Phải tách 2 chuyện:
+  - **Xem nội bộ (TV các tầng) không cần internet.** Giáo dân dùng internet nhiều cũng không làm hỏng, trừ khi sóng wifi tầng đó bị nghẽn. Vì vậy TV/laptop nên **cắm dây** vào cổng LAN của router tầng đó; máy chính **bắt buộc** cắm dây.
+  - **Luôn vào được mạng:** khi quá đông, router có thể hết địa chỉ IP để cấp, và máy mới kết nối sẽ bị từ chối. Cách xử lý: **giữ chỗ IP** (DHCP reservation) cho máy chính, TV/laptop xem, điện thoại người vận hành. Thiết bị đã lưu mật khẩu wifi sẽ tự kết nối như bình thường.
+  - **Ưu tiên băng thông** (QoS) trên router cho máy chính và TV.
+  - **Tách wifi:** giáo dân dùng **wifi khách** có giới hạn tốc độ mỗi máy và thời gian thuê IP ngắn (1 giờ). Thiết bị live dùng wifi chính có mật khẩu riêng.
+  - **Facebook/YouTube cần upload ổn định ~5 Mbps.** Đo speedtest lúc đông người (Chúa nhật 20/12). Yếu thì dùng **4G dự phòng**: điện thoại phát hotspot hoặc cắm USB vào máy chính, script đặt Windows dùng 4G cho internet, còn TV vẫn đi qua dây LAN như cũ.
+  - Mấy việc này làm trên router. Anh có quyền vào trang quản trị router thì chụp model router gửi tôi để hướng dẫn từng bước; không có quyền thì vẫn làm được: cắm dây + 4G dự phòng.
+
+## Thông báo về điện thoại (bước 0)
+
+- Anh làm 1 lần (~2 phút):
+  1. Cài app Claude trên điện thoại, đăng nhập cùng tài khoản, cho phép thông báo.
+  2. Trong ô chat Claude Code gõ `/config` → bật **"Push when actions required"** (câu hỏi/xin quyền) và **"Push when Claude decides"** (xong việc).
+  3. Gõ `/remote-control` để nối phiên này với điện thoại. Từ đó anh trả lời câu hỏi ngay trên điện thoại được.
+  4. Cần Claude Code bản ≥ 2.1.110.
+- Claude: gọi `PushNotification` (1 dòng, < 200 ký tự) khi **xong một task** hoặc **cần anh xác nhận**. Ghi quy tắc này vào `CLAUDE.md` + `mandatory-rules.md` để các phiên sau (kể cả model thấp hơn) làm theo, và lưu vào memory.
+- Thông báo bị bỏ qua khi anh đang nhìn terminal (tránh trùng). Có báo cáo lỗi push không tới máy trên Windows/iOS; nếu thử mà không nhận được thì dự phòng bằng hook `Stop` + `Notification` gửi qua app **ntfy** (dùng skill `update-config`, cần anh đồng ý vì gửi qua dịch vụ ngoài).
+
+## Cách vận hành (cho người không biết code)
+
+```
+CÀI 1 LẦN (anh Daniel, ~30 phút)
+  Máy chính: tải Cai-dat.cmd từ GitHub → bấm đúp → tự cài Git, Node, FFmpeg, OBS,
+    tải code, hỏi stream key FB/YT (Enter để bỏ qua), mở firewall, bật OBS WebSocket,
+    tạo biểu tượng Desktop. (PIN mặc định có sẵn, không cần nhập.)
+    Dựng cảnh OBS 1 lần theo docs/OBS-HUONG-DAN.md (Màn chờ, Camera 1, Camera 2).
+  Laptop các tầng: chạy Cai-dat-may-xem.cmd → hỏi IP máy chính + tầng
+    → tạo biểu tượng "XEM LIVE" (tuỳ chọn: tự mở khi bật máy).
+  Smart TV: mở link xem live (sao chép từ trang điều khiển) → chọn tầng → lưu dấu trang.
+
+ĐÊM GIÁNG SINH
+  Máy chính (làm TRƯỚC): bật máy → bấm đúp "PHÁT SÓNG GIÁNG SINH"
+    → trang điều khiển mở ra → bấm [BẮT ĐẦU PHÁT]
+    → chuyển camera bằng nút [Camera 1] [Camera 2] [Màn chờ].
+  Mỗi tầng: laptop bấm đúp "XEM LIVE" (tự chờ máy chính) | Smart TV: dấu trang → OK.
+  Máy mới muốn xem: bấm [Sao chép] link trên trang điều khiển → gửi Zalo/nhắn tin.
+  Kết thúc: [DỪNG PHÁT] (có xác nhận) → [Tắt hệ thống live].
+```
+
+## Kiến trúc
+
+```
+[Mixer]→[Soundcard USB]─┐
+[Camera USB 1..n]───────┼→ OBS Studio ◄── OBS WebSocket :4455 (start/stop, đổi cảnh) ──┐
+                        │     │ WHIP http://127.0.0.1:8889/live/whip (H264 + Opus)       │
+                        │     ▼                                                          │
+                        │  MediaMTX                                                      │
+                        │     ├─ "live"     → WebRTC/WHEP :8889 (<1s) ← TV/laptop + khung Xem live
+                        │     ├─ runOnReady ffmpeg Opus→AAC → "live-aac" → HLS :8888 (~5s) ← TV không có WebRTC
+                        │     └─ API :9997 (localhost)                                   │
+                        └→ Node server :80 ──────────────────────────────────────────────┘
+                              ├─ web React: / (TV) · /dieu-khien · /kiem-tra
+                              ├─ WebSocket /ws: chữ chạy, thiết bị đang xem, trạng thái
+                              └─ spawn ffmpeg: live-aac → Facebook (RTMPS) / YouTube (RTMP)
+(Tất cả chỉ chạy sau khi bấm "PHÁT SÓNG GIÁNG SINH"; "Tắt hệ thống live" dừng hết.)
+```
+
+Dự phòng: (1) web của mình → (2) player có sẵn của MediaMTX `http://<IP>:8889/live` → (3) laptop + dây HDMI.
+
+## Công nghệ
+
+| Thứ | Dùng làm gì | Ghi chú |
+|---|---|---|
+| OBS Studio (mới nhất) | Trộn camera + tiếng + lời bài hát; phát WHIP; WebSocket server | Có sẵn WHIP và WebSocket |
+| MediaMTX (Windows zip) | Nhận WHIP, phát WebRTC (WHEP) + HLS | 1 .exe + `mediamtx.yml` |
+| FFmpeg (winget `Gyan.FFmpeg`) | Opus→AAC cho HLS; đẩy FB/YT | Trong PATH |
+| Node.js LTS + TypeScript (`tsx`) | Express + `ws` + `zod` + `obs-websocket-js` (v5) | Không cần build server |
+| React + Vite + TS + Tailwind v4 + **shadcn/ui** (+ `lucide-react`, `sonner`) | 3 trang web | Đóng gói hết, không tải gì từ internet lúc chạy |
+| `@fontsource/be-vietnam-pro`, `hls.js` | Font tiếng Việt; HLS fallback | |
+| Vitest | Unit test logic thuần, để cạnh file nguồn | |
+| Git + **GitHub công khai** | Phân phối code về máy nhà thờ | `main` ổn định, `dev` phát triển |
+| PowerShell + `.cmd` | Cài 1 chạm, biểu tượng Desktop, bật/tắt hệ thống, cập nhật | `winget`, WScript.Shell |
+| Microsoft Edge (có sẵn trên Windows) | Chế độ kiosk cho laptop xem | `--kiosk --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required` |
+| Claude Code Remote Control + app Claude | Thông báo về điện thoại khi xong việc/cần xác nhận | Bật trong `/config` |
+
+## Bộ file `.md` (T0)
+
+```
+CLAUDE.md                       # gốc: tổng quan, lệnh, bảng cổng, kiến trúc, gotchas, git main/dev,
+                                #  quy tắc PushNotification (xong task / cần xác nhận), link rules (≤150 dòng)
+README.md                       # cho người nhà thờ: dự án là gì, tải Cai-dat.cmd ở đâu, link tài liệu
+.env.example
+.claude/
+  settings.json                 # allow: npm run *, npx vitest *, npx shadcn@latest add *, git status/diff/log
+  progress-log.md
+  rules/
+    mandatory-rules.md          # chỉ LAN lúc chạy; không đổi cổng; không xoá file; publish chỉ localhost; file ≤200 dòng;
+                                #  repo CÔNG KHAI → không commit .env/stream key/mật khẩu, tài liệu không ghi PIN;
+                                #  máy nhà thờ chỉ dùng main, merge main khi anh duyệt; UI viết cho người không biết code;
+                                #  gửi PushNotification khi xong task hoặc cần anh xác nhận
+    design-system.md            # (paths: web/src/**) shadcn cho /dieu-khien (chữ đời thường, nút to, kỹ thuật giấu đi);
+                                #  UI TV cho / và /kiem-tra (chữ to, remote: focus/Enter, không hover, nền tối, màu Giáng sinh)
+    mock-strategy.md            # (paths: web/src/services/**, web/src/mocks/**) 1 điểm switch, mock = cùng chữ ký với real
+    streaming-pipeline.md       # (paths: mediamtx/**, web/src/lib/**, server/src/services/*stream*, *mediamtx*, *obs*)
+    ws-protocol.md              # (paths: shared/**, server/src/ws/**, web/src/services/**)
+    coding-conventions.md       # TS strict, React function, Tailwind + shadcn, routes→controllers→services, zod ở route
+    windows-scripts.md          # (paths: scripts/**) PowerShell 5.1 tương thích, idempotent, tự xin quyền Admin, log ra logs/
+  commands/
+    start-session.md · end-session.md (hỏi trước khi commit/push) · kiem-tra-he-thong.md
+  agents/
+    code-reviewer.md · qa-tester.md (Playwright chụp 3 trang, đọc lỗi console)
+docs/
+  KE-HOACH-TRIEN-KHAI.md        # bản copy plan này, tick từng task
+  HUONG-DAN-CAI-DAT.md          # cho anh Daniel: cài máy chính, laptop xem, Smart TV
+  HUONG-DAN-SU-DUNG.md          # 1 trang in ra được cho người vận hành: các bước + bảng "Nếu… thì…"
+  OBS-HUONG-DAN.md              # cho người kỹ thuật: dựng cảnh, lời bài hát, cài đặt phát
+```
+
+## Cấu trúc code
+
+Một `package.json` ở gốc:
+
+```
+components.json                 # shadcn: new-york, zinc, css web/src/index.css, alias @/ → web/src
+shared/protocol.ts              # zod schema + type mọi message WS + body REST
+server/src/
+  index.ts  env.ts  config.ts (DEFAULT_PIN_SHA256 = hash của PIN mặc định, TV_LIST, cổng)
+  routes/        controlRoutes obsRoutes tickerRoutes restreamRoutes tvRoutes deviceRoutes statusRoutes systemRoutes
+  controllers/   (tương ứng; chỉ gọi service)
+  services/      controlLock obsService tickerService restreamService mediamtxService presenceService deviceReportService systemService internetService
+  middleware/    requireControl rateLimit isLocalRequest
+  ws/hub.ts
+web/
+  index.html  vite.config.ts  .env.development (VITE_USE_MOCK=true)  .env.production (VITE_USE_MOCK=false)
+  src/main.tsx App.tsx (switch pathname: / , /dieu-khien , /kiem-tra) config.ts index.css
+  src/components/ui/            # shadcn sinh ra
+  src/components/viewer/        FloorPicker StartOverlay VideoStage StandbyScreen UnsupportedScreen TickerOverlay LiveBadge MockStatePanel
+  src/components/control/       SiteHeader ShareLinkCard BroadcastHero LivePreview SceneButtons WatchingDevices TickerCard RestreamCard TechDetails PinLogin LockedScreen
+  src/components/devicecheck/   CheckList PlaybackTest
+  src/pages/                    ViewerPage ControlPage DeviceCheckPage
+  src/services/                 serviceFactory types mock*Service real*Service (viewer, control, device)
+  src/mocks/                    dashboardMock tickerPresets
+  src/lib/                      utils (cn) whepClient hlsPlayer detectDevice wsClient copyText
+  src/hooks/                    usePlayer useViewerState useDashboard useControlSession
+mediamtx/mediamtx.yml           # commit; .exe gitignore
+scripts/
+  Cai-dat.cmd  cai-dat.ps1                  # cài máy chính (tự xin Admin)
+  Cai-dat-may-xem.cmd  cai-dat-may-xem.ps1  # cài laptop xem (chỉ cần Edge)
+  xem-live.ps1                              # laptop xem: chờ máy chính sẵn sàng rồi mở Edge kiosk
+  Phat-song.cmd  phat-song.ps1              # biểu tượng PHÁT SÓNG GIÁNG SINH
+  Cap-nhat.cmd  cap-nhat.ps1                # biểu tượng CẬP NHẬT PHẦN MỀM
+  start-all.ps1  stop-all.ps1  open-firewall.ps1  test-stream.ps1  lib/common.ps1
+  uu-tien-4g.ps1                            # (người kỹ thuật) bật/tắt: internet đi 4G, LAN vẫn đi dây
+logs/  data/                    # gitignore
+```
+
+npm scripts: `dev:web` (`vite --host`), `dev:server` (`tsx watch server/src/index.ts`), `build` (`tsc -b && vite build`), `start` (`tsx server/src/index.ts`), `test` (`vitest run`), `lint`.
+
+### Bảng cổng
+
+| Cổng | Ai dùng | Mở firewall |
+|---|---|---|
+| 80/tcp | Node: web + API + `/ws` | Có |
+| 8889/tcp · 8189/udp | MediaMTX WebRTC (WHIP/WHEP) · media ICE | Có |
+| 8888/tcp | MediaMTX HLS | Có |
+| 8554/tcp | RTSP nội bộ cho ffmpeg | Không |
+| 9997/tcp | MediaMTX API (`127.0.0.1`) | Không |
+| 4455/tcp | OBS WebSocket (chỉ server Node trên cùng máy dùng) | Không |
+
+### Giao thức (`shared/protocol.ts`, chi tiết ở rule `ws-protocol.md`)
+
+WS `ws://<host>/ws?role=viewer` hoặc `?role=control&token=…`; `{type, ...}`, parse zod, bỏ qua message sai:
+
+- Viewer→Server: `viewer:hello {tvId, tvName, device: DeviceInfo}` · `viewer:status {playback:'webrtc'|'hls'|'none', state:'idle'|'connecting'|'playing'|'offline'|'error'}`
+- Control→Server: `control:ping {}` (mỗi 10s)
+- Server→Viewer: `state {streamOnline, standbyText, ticker|null}` · `stream:status {online}` · `ticker:show Ticker` · `ticker:hide` · `player:restart`
+- Server→Control: `dashboard {lanUrl, internet:'ok'|'slow'|'down'|'unknown', obs: ObsState, stream:{online, bitrateKbps, readers}, viewers: TvPresence[], restream:{facebook, youtube}: RestreamStatus, ticker|null}` (khi đổi + mỗi 2s) · `control:revoked {reason}`
+- `ObsState = {connected, streaming, startedAt|null, scenes: string[], currentScene|null}` (ẩn cảnh tên bắt đầu bằng `_`) · `Ticker = {id, text(1..200), repeat(1..5), startedAt}` · `RestreamStatus = {configured, state:'stopped'|'starting'|'running'|'retrying'|'error', since|null, lastError|null}` · `DeviceInfo = {kind, label, webrtc, hlsNative, mse, ua(≤300), screen}` · `TvPresence = {tvId, tvName, device, playback, state, connectedAt}`
+
+| REST | Quyền | Kết quả |
+|---|---|---|
+| `GET /api/status` | công khai | `{streamOnline, standbyText}` (laptop xem dùng để chờ máy chính sẵn sàng) |
+| `POST /api/control/login {pin?, deviceName}` | công khai, 5 lần sai/phút/IP. **Máy chính không cần PIN** | 200 `{token, isMainPc}` · 401 · 409 `{holder, since, canTakeover}` · 429 |
+| `POST /api/control/takeover {deviceName}` | chỉ máy chính | 200 `{token, isMainPc}` · 403 |
+| `POST /api/control/logout` | Bearer | 204 |
+| `POST /api/obs/stream/start\|stop` · `POST /api/obs/scene {sceneName}` · `POST /api/obs/launch` | Bearer | 200 `ObsState` · 503 OBS chưa kết nối |
+| `POST /api/ticker {text, repeat}` · `DELETE /api/ticker` | Bearer | 200 / 204 |
+| `POST /api/restream/:target/start\|stop` | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
+| `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` |
+| `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → MediaMTX → server) · 409 nếu đang phát |
+| `POST /api/devices/report` | công khai, giới hạn | 204, ghi `data/device-reports.json` |
+
+### `.env.example`
+
+```
+PORT=80
+CONTROL_PIN=                 # để trống = dùng PIN mặc định trong code; điền 4-8 chữ số để ghi đè
+LAN_IP=                      # start-all.ps1 tự điền lúc chạy; dùng cho "Link xem live"
+STANDBY_TEXT=Chương trình Giáng sinh sẽ bắt đầu lúc 19:00
+MEDIAMTX_API=http://127.0.0.1:9997
+RESTREAM_SOURCE=rtsp://127.0.0.1:8554/live-aac
+OBS_WS_URL=ws://127.0.0.1:4455
+OBS_WS_PASSWORD=             # trình cài đặt tự sinh và ghi vào cấu hình OBS
+OBS_PATH=C:\Program Files\obs-studio\bin\64bit\obs64.exe
+FB_RTMP_URL=                 # rtmps://live-api-s.facebook.com:443/rtmp/<stream-key> (khoá luồng cố định)
+YT_RTMP_URL=                 # rtmp://a.rtmp.youtube.com/live2/<stream-key>
+```
+
+## Các task
+
+Quy tắc chung:
+- Đọc `CLAUDE.md` + rule liên quan trước khi làm.
+- Mỗi file ≤200 dòng; async/await; `const/let`; chữ trên UI viết cho người không biết code.
+- Xong mỗi task: `npm run build` + `npm test` pass, ghi `progress-log`, tick `docs/KE-HOACH-TRIEN-KHAI.md`, commit + push nhánh `dev`. Merge `main` chỉ khi anh duyệt.
+- Xong task hoặc cần anh xác nhận → **`PushNotification`**.
+
+### T0. File .md + khung project + GitHub (15/12)
+- `git init`, `.gitignore` (`node_modules`, `web/dist`, `.env`, `mediamtx/*.exe`, `mediamtx/*.zip`, `data/`, `logs/`).
+- Viết đủ các file ở mục "Bộ file .md" với nội dung thật (rules lấy từ plan). Copy `code-reviewer.md`, `start-session.md`, `end-session.md` từ acapella, `mock-strategy.md` từ FiuSound rồi sửa lại. Copy plan vào `docs/KE-HOACH-TRIEN-KHAI.md`. `HUONG-DAN-*.md` chỉ tạo khung, viết đầy đủ ở T10.
+- Scaffold: `package.json` (react, react-dom, hls.js, zod, express, ws, obs-websocket-js, lucide-react, sonner, clsx, tailwind-merge, class-variance-authority, @fontsource/be-vietnam-pro; dev: vite, @vitejs/plugin-react, typescript, tailwindcss, @tailwindcss/vite, tsx, vitest, @types/*, eslint). `tsconfig` alias `@/*` → `web/src/*`. `web/vite.config.ts`: root `web/`, outDir `web/dist`, proxy `/api` + `/ws` (ws:true) → `http://localhost:80`. `components.json` → `npx shadcn@latest add card button badge input textarea select table separator alert-dialog collapsible tooltip label sonner toggle-group`. CLI lỗi vì thư mục `web/` thì chép mã component từ docs shadcn.
+- **GitHub:** anh tạo repo **công khai trống** (không tick README) tên `livestream-giang-sinh` ở github.com/new rồi gửi link. Claude kiểm tra không có bí mật (`git grep` stream key/mật khẩu; PIN chỉ có dạng hash) → `git remote add origin` → push `main` + `dev`.
+- **Xong khi:** `npm run build` pass; repo trên GitHub có đủ file `.md`.
+
+### T1. UI với dữ liệu giả (shadcn): DỪNG để anh duyệt (15–16/12)
+**Lớp mock** (`mock-strategy.md`): `services/types.ts` có interface `ViewerService`, `ControlService` (login, takeover, logout, subscribeDashboard, startStream, stopStream, setScene, launchObs, showTicker, hideTicker, startRestream, stopRestream, restartTvs, shutdownSystem), `DeviceService`. `serviceFactory.ts`: `USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'`. Mock: trạng thái trong bộ nhớ, trễ 300ms, ID tĩnh.
+- Máy chính (`localhost`) đăng nhập thẳng. Mock không chứa PIN thật (repo công khai): mọi PIN 4–8 số đều đúng, trừ `0000` (giả lập "đang có máy khác giữ") và `1111` (giả lập sai PIN).
+- `lanUrl = 'http://192.168.1.10'`.
+- Bắt đầu phát → OBS `streaming` → 1s sau stream online. Cảnh: `Màn chờ`, `Camera 1`, `Camera 2`.
+- Dashboard 2s/lần, bitrate dao động 3,2–3,8 Mbps.
+- Restream: `starting` → 2s → `running`.
+- `mocks/dashboardMock.ts`: 4 thiết bị **đang xem** (Tầng 1 Samsung TV, Tầng 2 Laptop, Tầng 3 LG TV, Ngoài trời Android TV) + 1 thiết bị kết nối nhưng chưa xem (để kiểm tra lọc). `tickerPresets.ts`: 5 câu mẫu.
+
+**Trang `/dieu-khien`** (nền sáng kiểu shadcn; desktop 2 cột, điện thoại 1 cột):
+- `SiteHeader`: "LIVE GIÁNG SINH" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
+- `ShareLinkCard` (dải ngay dưới header, luôn thấy):
+  - Dòng chính: "Link xem live cho máy khác: **http://192.168.1.10**" + nút to [Sao chép] → toast "Đã sao chép".
+  - Dòng phụ nhỏ: "Link dự phòng: http://192.168.1.10:8889/live" + [Sao chép].
+  - `lib/copyText.ts`: dùng `navigator.clipboard.writeText` (chỉ chạy trên localhost/https). Không có thì tạo `textarea` ẩn → `select()` → `document.execCommand('copy')` (điện thoại mở qua http). Vẫn lỗi thì bôi chọn sẵn chữ để copy tay.
+- `BroadcastHero` (Card đầu trang): trạng thái to bằng chữ đời thường kèm màu. Các trạng thái: "● ĐANG PHÁT SÓNG 00:42:10" (đỏ), "Chưa phát sóng" (xám), "Đang kết nối…", "OBS chưa mở" kèm nút [Mở OBS]. Dòng "Chất lượng: Tốt/Trung bình/Yếu" (≥2000 / 800–2000 / <800 kbps). Nút rất to [BẮT ĐẦU PHÁT] (xanh) / [DỪNG PHÁT] (đỏ, AlertDialog: "Dừng phát? Tất cả TV và Facebook/YouTube sẽ mất hình").
+- `LivePreview` (Card "Xem live"): khung 16:9 phát luồng thật bằng WHEP (mock: gradient + "VIDEO LIVE (mô phỏng)"), đè `TickerOverlay` để thấy đúng như TV. Mặc định tắt tiếng, có nút [Bật tiếng] kèm ghi chú "đeo tai nghe để tránh vọng". Chưa phát → "Chưa phát sóng".
+- `SceneButtons` (Card "Đang chiếu"): `ToggleGroup` nút to theo `obs.scenes`, cảnh hiện tại tô đậm; bấm là đổi ngay.
+- `WatchingDevices` (Card **"Thiết bị xem live (4)"**): **chỉ thiết bị `state==='playing'`**, mỗi dòng gồm tên (Tầng 2) và nhãn nhỏ (Samsung TV). Rỗng → "Chưa có thiết bị nào đang xem". Nút [Kết nối lại các thiết bị] (có xác nhận).
+- `TickerCard` (Card "Chữ chạy trên TV"): Textarea ≤200 ký tự có bộ đếm, Select câu có sẵn, Select số lần 1–5 (mặc định 2), [HIỆN CHỮ] [Ẩn], dòng "Đang hiện: …".
+- `RestreamCard` (Card "Facebook / YouTube"): đầu thẻ ghi "Internet: Tốt / Chậm / Mất" (mock: Tốt; khi Mất thì nút Phát bị mờ kèm chữ "Nhà thờ đang mất internet, TV nội bộ vẫn xem bình thường"); mỗi dòng: chấm trạng thái + chữ ("Chưa phát" / "Đang phát 00:42" / "Đang thử lại…"), [Phát lên Facebook]/[Dừng] (Dừng có xác nhận). Lỗi viết bằng chữ dễ hiểu. Chưa cấu hình → "Chưa có stream key (nhờ anh Daniel thêm)".
+- `TechDetails` (`Collapsible` "Chi tiết kỹ thuật", mặc định đóng): bitrate, OBS kết nối, MediaMTX sẵn sàng, số kết nối, bảng thiết bị đầy đủ (loại, WebRTC/HLS, trạng thái), lỗi FB/YT gốc.
+- `PinLogin` (Card giữa màn hình, chỉ ô PIN số + nút "Vào điều khiển"; tên máy tự đoán từ UA). `LockedScreen` ("Đang có X điều khiển từ HH:mm", [Thử lại], [Giành quyền] chỉ máy chính). Toast `sonner` sau mỗi thao tác.
+
+**Trang `/`** (TV, nền tối, dùng được bằng remote: `autoFocus`, ↑↓ chuyển `[data-nav]`, Enter):
+- `FloorPicker`: chưa có `?tv=` và localStorage → nút lớn Tầng 1–4, Ngoài trời, Khác (nhập tên).
+- `StartOverlay`: "▶ Bấm để xem" rất to + tên tầng + link "Đổi tầng". `?auto=1` (laptop kiosk) → tự phát luôn, `play()` bị chặn thì mới hiện nút.
+- `VideoStage` (`<video playsInline>` full màn hình `object-contain`; mock: gradient), `TickerOverlay` (mép trên 5%, khối chữ `inline-block` `bg-black/40 rounded-full px-6` ôm sát chữ, trắng đậm `clamp(28px,3.2vw,56px)`, `text-shadow`; Web Animations API chạy phải→trái `iterations = repeat`, xong/`ticker:hide` → gỡ khỏi DOM), `LiveBadge` (góc dưới trái, mờ sau 5s), `StandbyScreen` (gradient đỏ/xanh, tuyết CSS, `standbyText`, đồng hồ), `UnsupportedScreen`. Con trỏ ẩn sau 3s.
+- `MockStatePanel` (chỉ khi mock, ẩn bằng `?clean=1`): chuyển trạng thái để duyệt (Chọn tầng / Chưa bấm xem / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu).
+
+**Trang `/kiem-tra`** (nền tối, chữ to): `CheckList` (loại TV, UA, độ phân giải, WebRTC/HLS/MSE ✓/✗); `PlaybackTest` ([Thử WebRTC] [Thử HLS], mock thành công sau 1s); [Gửi kết quả về máy chính]. `lib/detectDevice.ts` viết thật luôn (hàm thuần) + test ≥6 UA mẫu, regex theo thứ tự:
+  - `/Tizen/i` → `samsung-tizen` "Samsung TV"
+  - `/Web0S|webOS|NetCast/i` → `lg-webos` "LG TV"
+  - `/AFT[A-Z]/` → `fire-tv`
+  - `/Android TV|GoogleTV|BRAVIA|SHIELD/i` → `android-tv`
+  - `/SMART-TV|SmartTV|HbbTV/i` → `smart-tv`
+  - `/Mobi|Android/i` → `mobile`
+  - còn lại → `desktop`
+
+  `getFeatures()`: `webrtc = typeof RTCPeerConnection==='function'`, `hlsNative = !!video.canPlayType('application/vnd.apple.mpegurl')`, `mse = 'MediaSource' in window || 'ManagedMediaSource' in window`.
+
+- **Xong khi:** `npm run dev:web` → anh mở `http://localhost:5173/`, `/dieu-khien`, `/kiem-tra` (và thử trên 1 TV qua `http://<IP máy dev>:5173`), bấm được mọi nút, sao chép link chạy cả trên điện thoại. `qa-tester` chụp ảnh 3 trang. Push `dev`. **PushNotification → dừng chờ anh duyệt/sửa UI.**
+
+### T2. Hạ tầng: MediaMTX + ffmpeg + OBS + mạng (16–17/12, ở nhà thờ, song song T3)
+- `mediamtx/mediamtx.yml`: **lấy file mặc định đúng phiên bản đã tải**, chỉ sửa (đối chiếu tên khoá):
+  - `api: yes`, `apiAddress: 127.0.0.1:9997`, `rtmp: no`, `srt: no`
+  - `webrtcAddress: :8889`, `webrtcLocalUDPAddress: :8189` (IP LAN bơm qua `MTX_WEBRTCADDITIONALHOSTS`)
+  - `hlsAddress: :8888`, `hlsVariant: mpegts`, `hlsSegmentDuration: 1s`
+  - `authInternalUsers`: `any` + `ips: ['127.0.0.1','::1']` → `publish, api, metrics, pprof`; `any` mọi IP → `read, playback`
+  - `paths`: chỉ `live`, `live-aac`. `live.runOnReady` (1 dòng): `ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -c:v copy -c:a aac -b:a 160k -ar 48000 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/live-aac`; `runOnReadyRestart: yes`
+- `scripts/start-all.ps1` (bản đầu, hoàn thiện ở T10), `open-firewall.ps1` (Admin; `New-NetFirewallRule` Inbound Allow `-Profile Any`, tên `LiveStream-*`, xoá trùng trước: TCP 80/8888/8889, UDP 8189), `test-stream.ps1` (`ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 -c:v libx264 -profile:v baseline -bf 0 -g 60 -tune zerolatency -b:v 2500k -c:a libopus -ar 48000 -f rtsp rtsp://127.0.0.1:8554/live`).
+- Anh làm tay (Claude hướng dẫn):
+  - **Mạng:** máy chính cắm dây LAN, IP cố định (DHCP reservation). Laptop ở từng tầng và ngoài trời phải cùng dải IP và `ping` được máy chính; khác dải → router tầng đó chuyển AP mode. Tắt client isolation trên wifi chính.
+  - **Mạng khi đông người** (anh chụp model router gửi Claude để có hướng dẫn đúng máy):
+    - Giữ chỗ IP (DHCP reservation) cho máy chính, TV/laptop xem, điện thoại người vận hành.
+    - QoS ưu tiên máy chính + TV.
+    - Bật **wifi khách** cho giáo dân: giới hạn ~2 Mbps/máy, lease 1 giờ, cách ly với mạng chính. Đổi mật khẩu wifi chính chỉ thiết bị live dùng.
+    - TV/laptop tầng nào gần router thì **cắm dây** vào cổng LAN của router đó.
+    - Không có quyền quản trị router → chỉ làm phần cắm dây + 4G dự phòng.
+  - **Internet cho FB/YT:** đo speedtest upload trên máy chính (cần ≥5 Mbps ổn định). Chuẩn bị 1 điện thoại 4G/5G làm dự phòng (hotspot hoặc USB tethering).
+  - **OBS:**
+    - Stream: chọn **WHIP**, Server `http://127.0.0.1:8889/live/whip`.
+    - Output: x264/NVENC, CBR 3500 kbps, keyframe 2s, profile **baseline**, **B-frames 0**, zerolatency.
+    - Video 1920×1080 (máy yếu 1280×720) 30fps; Audio 48 kHz.
+    - Tools → WebSocket Server Settings: bật, cổng 4455, mật khẩu = `OBS_WS_PASSWORD`.
+- **Xong khi:** laptop tầng khác mở `http://<IP>:8889/live` thấy hình + tiếng < 1s (đây đã là **dự phòng chạy được**).
+
+### T3. Server khung (17/12)
+- `shared/protocol.ts` + `protocol.test.ts`.
+- `config.ts`: `DEFAULT_PIN_SHA256 = '93e2a45037eb149bd13e633f2cdd848b0caaa04a4f048df7c49de10fb41a3d16'` (hash của PIN mặc định), `TV_LIST`.
+- `env.ts`: `process.loadEnvFile('.env')` nếu có → zod. `CONTROL_PIN` tuỳ chọn (`^\d{4,8}$`, có thì hash lúc khởi động để dùng thay mặc định). `PORT` mặc định 80. `LAN_IP` tuỳ chọn.
+- `index.ts`: express json, `/api/*`, `express.static('web/dist')`, SPA fallback, `ws/hub.ts`, khởi động poller. Lỗi cổng 80 → gợi ý `PORT=3000`.
+- `lanUrl`: `http://${LAN_IP}` (cổng ≠ 80 thì thêm `:PORT`). Thiếu `LAN_IP` → `os.networkInterfaces()`: IPv4 không internal, dải riêng (192.168/10/172.16–31), bỏ adapter tên chứa `vEthernet|VirtualBox|VMware|WSL|Hyper-V`.
+- `mediamtxService.ts`: 2s/lần `GET /v3/paths/list` → `live`, `live-aac` (`ready`, `bytesReceived`, `readers`; **curl xác nhận tên field**); `bitrateKbps = Δbytes*8/1000/Δs`; đổi online → `stream:status`. Export `getStreamState()`, `isAacReady()`.
+- `presenceService.ts`, `ws/hub.ts` (viewer nhận `state` ngay; control sai token → `close(4001)`; dashboard 2s/lần), `GET /api/status`. `realViewerService.ts` + `lib/wsClient.ts` (tự nối lại 2s, parse zod).
+- **Xong khi:** `npm start` + `test-stream.ps1` → `streamOnline:true`; tắt → false ≤4s; dashboard có `lanUrl` đúng IP LAN.
+
+### T4. Player thật (17/12)
+- `lib/whepClient.ts` → `startWhep(video, url, onFail): Promise<stop>`:
+  - `RTCPeerConnection({iceServers:[]})`, `addTransceiver('video'|'audio',{direction:'recvonly'})`.
+  - `ontrack` gom các track vào **một** `MediaStream`.
+  - offer → chờ ICE gathering xong (≤2s) → `POST` `application/sdp`. `!res.ok` → throw (404 = chưa phát). setRemote answer.
+  - Lưu `Location` để `DELETE` khi stop. `failed`/`closed`, hoặc `disconnected` >5s → `onFail`.
+- `lib/hlsPlayer.ts` (hls.js `liveSyncDurationCount: 2`; không hỗ trợ thì dùng native `video.src`).
+- `hooks/usePlayer.ts`: trạng thái `idle|connecting|playing|offline|error|unsupported`.
+  - Chọn chế độ: `?mode=hls` ép HLS; WHEP lỗi (không phải 404) 2 lần liền → HLS.
+  - Thử lại sau 2→4→8→10s. Watchdog: `currentTime` đứng 6s → restart.
+  - `stream:status online` → thử ngay. `player:restart` → restart **trong trang, không reload**. Mỗi lần đổi trạng thái → gửi `viewer:status`.
+- `StartOverlay`: `requestFullscreen()` (try/catch) → `start()`. `LivePreview` của trang điều khiển dùng chung `whepClient` (role control, **không** tính vào thiết bị xem).
+- URL: `http://${location.hostname}:8889/live/whep`, `:8888/live-aac/index.m3u8`.
+- **Xong khi:** test pattern + tiếng 440Hz < 1s; `?mode=hls` chạy; tắt/bật ffmpeg → màn chờ → tự phát lại.
+
+### T5. Điều khiển OBS (18/12)
+- `obsService.ts` (`obs-websocket-js` v5):
+  - Kết nối `OBS_WS_URL` + `OBS_WS_PASSWORD`, rớt thì tự nối lại mỗi 3s.
+  - Khi kết nối: `GetSceneList` (`scenes[].sceneName`, `currentProgramSceneName`) và `GetStreamStatus` (`outputActive`).
+  - Nghe sự kiện `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged` → cập nhật `ObsState` → dashboard.
+  - Hàm `startStream()` (`StartStream`), `stopStream()` (`StopStream`), `setScene(name)` (`SetCurrentProgramScene`).
+  - `launch()`: chưa kết nối thì `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached:true})`.
+  - **Gọi thử để xác nhận tên request/event với bản OBS đã cài.**
+- `obsRoutes.ts` + controller (zod `sceneName`), qua `requireControl`. Nối `BroadcastHero`, `SceneButtons` vào service thật. Test với client OBS giả.
+- **Xong khi:** từ trang web, Bắt đầu/Dừng phát và đổi cảnh thì OBS làm theo; tắt OBS → trang hiện "OBS chưa mở" + [Mở OBS] chạy được.
+
+### T6. Chữ chạy thật (18/12)
+- `tickerService.ts`: `show` → `{id, text, repeat, startedAt}`, `expiresAt = startedAt + repeat*(text.length*120 + 12000)` ms, hết hạn tự `hide()`; broadcast. Test fake timers. `tickerRoutes.ts` (zod: trim 1..200, repeat 1..5 mặc định 2). TV vào giữa chừng → chạy 1 lượt.
+- **Xong khi:** chữ chạy đè video đúng số lần rồi biến mất trên mọi TV và trong khung Xem live; Ẩn → mất ngay.
+
+### T7. Đăng nhập + khoá 1 máy + tắt hệ thống (18/12)
+- `isLocalRequest.ts`: loopback **hoặc** trùng IPv4 của máy (`os.networkInterfaces()`).
+- `controlLock.ts` (test đầy đủ): `lock = {token, deviceName, ip, since, lastSeen}|null`.
+  - `login`: máy chính bỏ qua PIN. Máy khác: so `sha256(pin)` với hash đang dùng (từ `.env` hoặc `DEFAULT_PIN_SHA256`) bằng `crypto.timingSafeEqual`. Khoá còn hiệu lực (`now-lastSeen ≤ 30s`) → `{locked, holder, since, canTakeover: isLocal}`.
+  - `takeover`: chỉ máy chính → `onRevoked(old,'takeover')`.
+  - `touch`, `verify`, `logout`; quét 5s/lần, hết hạn → `onRevoked`.
+  - Test (dùng PIN giả + hash của nó, không dùng PIN thật): PIN đúng vào được, PIN sai bị từ chối, `.env` ghi đè được.
+- `rateLimit.ts` (≥5 lần sai/60s/IP → 429), `requireControl.ts` (Bearer → verify + touch, sai → 403), `controlRoutes.ts`, `tvRoutes.ts`.
+- `systemService.ts` + `systemRoutes.ts`: `shutdown()` chỉ máy chính, từ chối khi OBS đang phát.
+  - Thứ tự: dừng restream → `taskkill /IM mediamtx.exe /F` → trả 202 → 500ms sau `process.exit(0)`.
+  - Trang hiện "Hệ thống live đã tắt. Bấm đúp PHÁT SÓNG GIÁNG SINH để bật lại".
+- `realControlService.ts` + `useControlSession.ts` (token `sessionStorage`; ping 10s; `control:revoked`/4001 → `LockedScreen`).
+- **Xong khi:** máy chính vào thẳng; điện thoại nhập đúng PIN vào được; máy thứ 2 bị chặn; đóng tab 30s → máy khác vào được; Giành quyền làm máy kia văng ra; curl không token → 403; Tắt hệ thống tắt hết tiến trình (kiểm bằng `tasklist`).
+
+### T8. Facebook/YouTube (19/12)
+- `restreamService.ts`: mỗi target `{desired, proc, state, since, lastError}`.
+  - `start`: thiếu URL → 400; `!isAacReady()` → 409. Chạy `spawn('ffmpeg',['-hide_banner','-loglevel','warning','-rtsp_transport','tcp','-i',RESTREAM_SOURCE,'-c','copy','-f','flv',URL])`.
+  - Sống >5s → `running`. Lưu 5 dòng stderr cuối làm `lastError`, **che stream key**.
+  - Thoát ngoài ý muốn khi `desired` → `retrying`, chạy lại sau 3s.
+  - `stop`: ghi `'q'` vào stdin, 3s chưa thoát → `kill()`. `SIGINT` → dừng hết.
+  - Test với `spawn` giả.
+- `restreamRoutes.ts`; nối `RestreamCard`.
+- `internetService.ts`: mỗi 30s `fetch('https://www.google.com/generate_204', {signal: AbortSignal.timeout(5000)})`. Trả 204 dưới 800ms → `ok`, chậm hơn → `slow`, lỗi/timeout 2 lần liền → `down`. Đưa vào dashboard. Test với fetch giả.
+- **Xong khi:** YouTube Studio nhận hình + tiếng; Dừng phát OBS → `retrying` → phát lại thì tự chạy tiếp.
+
+### T9. `/kiem-tra` thật (19/12)
+- `realDeviceService.ts` → `POST /api/devices/report`; `deviceReportService.ts` ghi `data/device-reports.json` (≤200 bản) + log 1 dòng; `PlaybackTest` dùng `whepClient`/`hlsPlayer` thật, đo thời gian ra hình.
+
+### T10. Cài đặt 1 chạm + biểu tượng + tài liệu cho người không biết code (19/12)
+Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log `logs/*.log`, thông báo tiếng Việt, lỗi thì in "Hãy chụp màn hình gửi anh Daniel".
+- `Cai-dat.cmd` → `cai-dat.ps1` (tự xin quyền Admin):
+  - `winget install --silent --accept-package-agreements --accept-source-agreements` cho `Git.Git`, `OpenJS.NodeJS.LTS`, `Gyan.FFmpeg`, `OBSProject.OBSStudio` (máy không có winget → in link cài tay), rồi làm mới PATH.
+  - Clone repo công khai vào `C:\LiveStream` (đã có thì bỏ qua), checkout `main`.
+  - Tải `mediamtx.exe` (GitHub API `repos/bluenviron/mediamtx/releases/latest`, asset `*windows_amd64.zip`, chỉ giải nén exe).
+  - `npm ci` → `npm run build`.
+  - Tạo `.env`: **không hỏi PIN** (dùng mặc định); hỏi giờ bắt đầu cho `STANDBY_TEXT` và stream key FB/YT (Enter để bỏ qua). `OBS_WS_PASSWORD` tự sinh và ghi vào `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`server_enabled`, `server_port`, `auth_required`, `server_password`; OBS phải đang tắt; **xác nhận tên khoá** với file OBS tự tạo, sai thì hướng dẫn bật tay).
+  - Chạy `open-firewall.ps1`.
+  - Tạo 2 biểu tượng Desktop (WScript.Shell): **PHÁT SÓNG GIÁNG SINH**, **CẬP NHẬT PHẦN MỀM**.
+  - **Không** đăng ký tự chạy khi bật máy.
+  - Cuối cùng in IP máy chính + link cho TV.
+- `start-all.ps1`:
+  - Đã chạy thì bỏ qua: cổng 80 đang nghe, tiến trình mediamtx đang chạy.
+  - Lấy IPv4 LAN → đặt `MTX_WEBRTCADDITIONALHOSTS` và `LAN_IP` → chạy MediaMTX ẩn → chờ API.
+  - Chạy `npm start` ẩn, log vào `logs/`. `stop-all.ps1` dừng cả hai.
+- `Phat-song.cmd`: gọi `start-all` (hiện cửa sổ nhỏ "Đang khởi động hệ thống live…") → mở OBS nếu chưa mở (`--disable-shutdown-check --minimize-to-tray`, cwd thư mục OBS) → mở `http://localhost/dieu-khien` bằng trình duyệt mặc định.
+- `Cap-nhat.cmd`:
+  - Hệ thống đang phát (API báo `streaming`) thì từ chối.
+  - Không thì: `stop-all` (nếu đang chạy) → `git pull --ff-only origin main` (lỗi thì báo gọi anh Daniel, không tự reset) → `npm ci` → `npm run build` → "Xong. Bấm PHÁT SÓNG GIÁNG SINH khi cần phát".
+- `Cai-dat-may-xem.cmd` (laptop xem, chỉ cần Edge):
+  - Hỏi IP máy chính + chọn tầng (1–5/khác), lưu vào `%LOCALAPPDATA%\LiveStreamViewer\config.json`.
+  - Chép `xem-live.ps1` vào đó, tạo biểu tượng **XEM LIVE**. Hỏi "Tự mở khi bật máy?" → thêm vào thư mục Startup.
+- `xem-live.ps1`:
+  - Cứ 5s gọi `http://<IP>/api/status`, hiện "Đang chờ máy chính bật hệ thống live…" cho tới khi trả lời.
+  - Rồi mở `msedge.exe --kiosk "http://<IP>/?tv=<id>&auto=1" --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required --no-first-run --user-data-dir=%LOCALAPPDATA%\LiveStreamViewer\edge`. Thoát bằng Alt+F4.
+- `uu-tien-4g.ps1 on|off` (Admin, cho người kỹ thuật, không để ra Desktop):
+  - `on`: tìm adapter 4G (USB tethering / wifi hotspot điện thoại) → `Set-NetIPInterface -InterfaceMetric 10` cho 4G, 100 cho Ethernet. Internet đi 4G; mạng LAN (cùng dải) vẫn đi dây nhờ route on-link.
+  - `off`: trả về `-AutomaticMetric Enabled`.
+  - In kết quả `Test-NetConnection 8.8.8.8` và IP LAN để xác nhận TV vẫn vào được.
+- Tài liệu (viết cho người không biết code, câu ngắn, có ảnh chụp màn hình sau; **không ghi PIN**, ghi "hỏi anh Daniel"):
+  - `HUONG-DAN-CAI-DAT.md`:
+    - Máy chính, laptop xem, Smart TV, lấy stream key cố định FB/YT.
+    - Mục **"Chuẩn bị mạng"**: cắm dây, giữ chỗ IP, QoS, wifi khách giới hạn tốc độ, đo speedtest, cách dùng `uu-tien-4g.ps1`.
+  - `HUONG-DAN-SU-DUNG.md` (1 trang in ra; thứ tự: **bật máy chính + PHÁT SÓNG trước, rồi mới bật TV**; bảng "Nếu… thì…": TV đứng hình → [Kết nối lại các thiết bị] → F5 → link dự phòng → HDMI; "OBS chưa mở" → [Mở OBS]; TV báo không vào được trang → kiểm máy chính đã bấm PHÁT SÓNG chưa rồi F5).
+  - `OBS-HUONG-DAN.md` (dựng cảnh; cảnh phụ đặt tên bắt đầu `_`; lời bài hát = Text source mép dưới, bật/tắt con mắt + hotkey; mức tiếng đỉnh khoảng −10 dB; Sync Offset).
+  - Runbook trong HUONG-DAN-SU-DUNG: trước lễ 60 phút (cắm dây; **tạm dừng Windows Update**; tắt sleep máy chính + TV); trong lễ; sau lễ (DỪNG PHÁT → Tắt hệ thống live).
+- **Xong khi:** trên một máy Windows sạch (hoặc tài khoản Windows mới), chạy `Cai-dat.cmd` từ đầu tới cuối không lỗi. Bấm đúp PHÁT SÓNG GIÁNG SINH thì mọi thứ lên; Tắt hệ thống live thì không còn tiến trình nào.
+
+### T11. Kiểm thử tổng + chạy thử thật (19–23/12)
+- Merge `dev` → `main` (anh duyệt) → cài lên máy nhà thờ bằng `Cai-dat.cmd`.
+- 19/12: `/kiem-tra` trên **từng TV** → Claude đọc `data/device-reports.json` chỉnh fallback nếu cần.
+- **20/12 (Chúa nhật): chạy thử trong giờ lễ thật** (người vận hành tự làm theo HUONG-DAN-SU-DUNG, anh chỉ quan sát).
+- 21–22/12: sửa lỗi → merge `main` → bấm CẬP NHẬT PHẦN MỀM.
+- 23/12: tổng duyệt. 24/12: đêm Giáng sinh.
+
+## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
+- **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
+- Lời bài hát điều khiển từ web (bật/tắt Text source OBS qua WebSocket).
+- Xem trước OBS khi chưa phát (`GetSourceScreenshot`).
+- Mã QR cho link xem live (điện thoại quét).
+
+## Rủi ro & dự phòng
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Router các tầng khác dải / client isolation | Kiểm ở T2; AP mode / tắt isolation |
+| Smart TV thiếu WebRTC/Opus | Tự rớt HLS AAC (~5s); vẫn lỗi → laptop + HDMI |
+| TV mở trước khi máy chính bật hệ thống | Laptop: `xem-live.ps1` tự chờ; Smart TV: hướng dẫn bật máy chính trước, F5 |
+| Người vận hành lỡ tắt OBS | Trang có [Mở OBS]; server chạy ẩn không có cửa sổ để lỡ đóng |
+| Cập nhật hỏng ngay trước lễ | Chỉ cập nhật khi bấm; từ chối khi đang phát; `main` chỉ nhận bản đã duyệt; `--ff-only` |
+| Repo công khai + PIN 4 số ghi cứng | Hash chỉ che mắt người không biết code; rủi ro thấp vì cần ở trong wifi; muốn chắc thì ghi PIN khác vào `.env` |
+| Lộ stream key / mật khẩu OBS | Nằm trong `.env` (gitignore); kiểm `git grep` trước mỗi push |
+| winget thiếu trên máy nhà thờ | Script in link cài tay; tài liệu có bước dự phòng |
+| Wifi ngoài trời yếu / máy chính yếu | Laptop cắm dây / AP phụ; NVENC/QuickSync, 720p |
+| Quá nhiều người xem LAN (~3.5 Mbps/máy) | Chỉ đưa link cho TV/máy cần thiết; giáo dân xem FB/YT |
+| Wifi đông người: router hết IP để cấp, sóng nghẽn | Giữ chỗ IP cho thiết bị live; wifi khách giới hạn tốc độ + lease ngắn; TV cắm dây khi có thể |
+| Internet nhà thờ yếu/mất lúc đông người | TV nội bộ không bị ảnh hưởng; trang báo "Internet: Chậm/Mất"; 4G dự phòng cho máy chính (`uu-tien-4g.ps1`) |
+| Tiếng lệch hình / vọng | OBS Sync Offset; khung Xem live mặc định tắt tiếng |
+| Push về điện thoại không tới (lỗi đã biết trên Windows) | Dự phòng hook ntfy (cần anh đồng ý) |
+| Web lỗi phút chót | `http://<IP>:8889/live` → HDMI |
+| Windows Update tự khởi động lại | Tạm dừng update (runbook) |
+
+## Kiểm tra (verification)
+
+1. `npm run build` + `npm test` pass (protocol, detectDevice, controlLock với PIN giả/hash/.env, tickerService, restreamService, obsService với client giả).
+2. T1: 3 trang chạy bằng mock; nút [Sao chép] chạy trên máy dev và trên điện thoại qua `http://<IP>:5173`; `qa-tester` chụp ảnh, không lỗi console → anh duyệt UI.
+3. `start-all.ps1` + `test-stream.ps1`: TV thấy test pattern + 440Hz; `?mode=hls` chạy; tắt/bật → màn chờ → tự phát lại; khung Xem live hiện đúng hình; "Thiết bị xem live" chỉ liệt kê máy đang xem; link xem live trên trang đúng IP LAN.
+4. OBS: Bắt đầu/Dừng/đổi cảnh từ web; tắt OBS → [Mở OBS] hoạt động.
+5. Chữ chạy đúng số lần rồi biến mất; khoá điều khiển + Tắt hệ thống đúng kịch bản T7.
+6. YouTube Studio nhận luồng; mất nguồn → tự hồi phục.
+7. `Cai-dat.cmd` trên máy sạch chạy trọn; không bấm PHÁT SÓNG thì `tasklist` không có node/mediamtx; `Cai-dat-may-xem.cmd` tạo XEM LIVE tự chờ máy chính rồi mở toàn màn hình có tiếng không cần bấm; `Cap-nhat.cmd` từ chối khi đang phát.
+8. Thông báo: sau khi anh bật `/config` + `/remote-control`, gửi thử 1 PushNotification và anh xác nhận nhận được trên điện thoại.
+9. Tại nhà thờ: `/kiem-tra` mọi TV; vỗ tay trước camera so với TV < 1s; chạy liên tục ≥2 giờ (20/12, 23/12); người không biết code tự vận hành theo HUONG-DAN-SU-DUNG.
+10. Lúc đông người (Chúa nhật 20/12):
+    - TV các tầng không giật, thiết bị live vẫn tự vào mạng.
+    - Speedtest upload trên máy chính ≥5 Mbps; nếu không đạt thì thử `uu-tien-4g.ps1 on`, FB/YT chạy qua 4G trong khi TV vẫn xem qua LAN.
+    - Rút internet → trang báo "Internet: Mất", TV vẫn xem bình thường.

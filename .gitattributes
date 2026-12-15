@@ -1,0 +1,7 @@
+# Mặc định LF; script Windows (.cmd/.ps1) giữ CRLF để cmd.exe/PowerShell chạy đúng
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary

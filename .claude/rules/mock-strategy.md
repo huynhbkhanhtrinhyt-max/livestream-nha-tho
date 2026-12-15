@@ -1,0 +1,61 @@
+---
+paths:
+  - "web/src/services/**"
+  - "web/src/mocks/**"
+---
+# Mock strategy: dữ liệu giả cho UI (T1) → service thật (T3–T9)
+
+Mục đích: Daniel **duyệt UI trước** bằng dữ liệu giả, sau đó mới nối logic thật mà không phải sửa component.
+
+## Điểm switch duy nhất
+
+`web/src/services/serviceFactory.ts`:
+```typescript
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+export const viewerService: ViewerService = USE_MOCK ? mockViewerService : realViewerService
+export const controlService: ControlService = USE_MOCK ? mockControlService : realControlService
+export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realDeviceService
+```
+- `web/.env.development`: `VITE_USE_MOCK=true` (giai đoạn làm UI).
+- `web/.env.production`: `VITE_USE_MOCK=false` (bản build cho máy nhà thờ **luôn** dùng thật).
+- Dev với server thật: tạo `web/.env.development.local` chứa `VITE_USE_MOCK=false` (gitignore sẵn theo mẫu `*.local`).
+- Trước khi có service thật (T1), `real*Service` có thể là stub `throw new Error('Chưa nối server')`, nhưng phải đúng interface.
+
+## Quy tắc
+- **Interface** đặt trong `web/src/services/types.ts`. **Type dữ liệu** lấy từ `shared/protocol.ts`, không định nghĩa lại.
+- Mock và real **cùng chữ ký hàm** (cùng interface). Component/hook **chỉ import từ `serviceFactory`**, không import `mock*`/`real*` trực tiếp.
+- Mock giả lập trễ **~300ms** (helper `delay(ms)`), giữ trạng thái **trong bộ nhớ**, **ID tĩnh** (không random) để dễ debug.
+- Hàm kiểu `subscribe(cb)`/`subscribeDashboard(cb)` trả về hàm `unsubscribe`. Mock tự đẩy dữ liệu bằng `setInterval`, và phải dọn interval khi hết người nghe.
+- Lỗi của mock dùng đúng dạng lỗi của real (vd `{status: 409, holder, since, canTakeover}`), để UI xử lý lỗi một lần cho cả hai.
+
+## Interface (nguồn thật: `web/src/services/types.ts`)
+- `ViewerService.connect(hello, onMessage)` → `ViewerConnection {reportStatus(playback, state), close()}`. `onMessage` nhận `state` / `stream:status` / `ticker:show` / `ticker:hide` / `player:restart`.
+- `ControlService`: `resume()`, `login({pin?, deviceName})`, `takeover(deviceName)`, `logout()`, `subscribeDashboard(onData, onRevoked)`, `startStream()`, `stopStream()`, `setScene(name)`, `launchObs()`, `showTicker(text, repeat)`, `hideTicker()`, `startRestream(target)`, `stopRestream(target)`, `restartTvs()`, `shutdownSystem()`.
+  - `login`/`takeover`/`resume` trả `LoginResult` (không throw): `{ok:true, isMainPc, deviceName}` hoặc `{ok:false, reason:'locked', locked}` hoặc `{ok:false, reason:'pin-required'|'wrong-pin'|'too-many'|'error', message}`.
+  - Các hàm còn lại lỗi thì `throw new ServiceError('<câu tiếng Việt cho người vận hành>')`; UI hiện thẳng câu đó bằng toast.
+- `DeviceService.report(report)`.
+
+## Tình huống giả lập qua URL (chỉ khi mock)
+`/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `0000`, `1111`), `?obs=off` (OBS chưa mở), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key). Gộp được: `?pin=1&obs=off`.
+
+## Dữ liệu giả (`web/src/mocks/`)
+- `lanUrl = 'http://192.168.1.10'`, `internet = 'ok'`.
+- **Đăng nhập:**
+  - Máy chính (`location.hostname` là `localhost`/`127.0.0.1`) vào thẳng, không cần PIN.
+  - Mock **không chứa PIN thật** (repo công khai): mọi PIN 4–8 chữ số đều đúng, trừ 2 PIN đặc biệt dưới đây.
+  - PIN `0000` giả lập "đang có máy khác giữ": lỗi 409 `holder: 'Điện thoại Android'`, `since` = 18:30, `canTakeover` = true nếu là máy chính.
+  - PIN `1111` giả lập sai PIN: lỗi 401.
+- **OBS:** cảnh `Màn chờ`, `Camera 1`, `Camera 2`; ban đầu `connected: true, streaming: false`. `startStream()` → `streaming: true`, 1 giây sau `stream.online: true`. `stopStream()` làm ngược lại.
+- **Dashboard:** đẩy mỗi 2 giây; bitrate dao động 3.200–3.800 kbps khi đang phát.
+- **Restream:** Facebook `configured: true`, YouTube `configured: true`. `start` → `starting` → 2 giây sau `running` (`since` = lúc đó). `stop` → `stopped`.
+- **Thiết bị** (`dashboardMock.ts`, ID tĩnh):
+  - 4 thiết bị `state: 'playing'`: Tầng 1 (Samsung TV, webrtc), Tầng 2 (Laptop, webrtc), Tầng 3 (LG TV, hls), Ngoài trời (Android TV, webrtc).
+  - 1 thiết bị `state: 'connecting'` (Tầng 4, Samsung TV), dùng để kiểm tra rằng "Thiết bị xem live" **chỉ** hiện máy đang xem.
+- **Chữ chạy:** ban đầu `null`. `tickerPresets.ts` có 5 câu mẫu: giữ trật tự, thánh lễ bắt đầu sau 15 phút, mời thiếu nhi về tầng 3, tắt chuông điện thoại, cảm ơn.
+- **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, ẩn bằng `?clean=1`) có các nút chuyển trạng thái: Chọn tầng / Chưa bấm xem / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
+
+## Checklist chuyển mock → thật (mỗi service)
+1. Viết `real*Service` gọi REST/WS theo `ws-protocol.md`, đúng interface.
+2. Chạy `npm run dev:server` + tạo `web/.env.development.local` `VITE_USE_MOCK=false`, rồi thử từng nút.
+3. `npm run build` vẫn pass. Bản production luôn `VITE_USE_MOCK=false`.
+4. Không xoá mock: giữ lại để làm demo/duyệt UI sau này.

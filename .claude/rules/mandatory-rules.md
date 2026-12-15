@@ -1,0 +1,64 @@
+# Luật bắt buộc (mandatory rules)
+
+Áp dụng cho mọi task trong dự án. Vi phạm bất kỳ mục nào là chưa xong task.
+
+## 1. Chỉ chạy trong mạng nội bộ
+- **Không thêm** Supabase, Vercel, Firebase, CDN hay dịch vụ cloud nào cho lúc chạy. Web phải chạy được khi nhà thờ **mất internet**.
+- Mọi tài nguyên (font, icon, thư viện JS/CSS) phải **đóng gói** vào bản build. Không dùng Google Fonts hay link CDN. Font dùng `@fontsource/be-vietnam-pro`.
+- Internet chỉ dùng cho 3 việc: cài đặt/cập nhật, đẩy luồng Facebook/YouTube, và kiểm tra "Internet: Tốt/Chậm/Mất" (`internetService`).
+
+## 2. Không đổi cổng
+80 (web/API/WS), 8889/tcp + 8189/udp (WebRTC), 8888 (HLS), 8554 (RTSP nội bộ), 9997 (API MediaMTX, chỉ localhost), 4455 (OBS WebSocket). Firewall, script, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này. Riêng cổng 80 bị chiếm thì cho đổi qua `.env` `PORT=3000`, nhưng không đổi mặc định.
+
+## 3. Bảo mật luồng và quyền điều khiển
+- MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác.
+- Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của khoá 1 máy). Không viết API điều khiển nào bỏ qua khoá.
+- "Giành quyền" và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
+
+## 4. Repo GitHub CÔNG KHAI: không lộ bí mật
+- **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/`.
+- Tài liệu (`README.md`, `docs/`) **không ghi PIN**, chỉ ghi "hỏi anh Daniel".
+- PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts` (`DEFAULT_PIN_SHA256`). Đây là quyết định của Daniel ngày 15/12/2026, ngoại lệ có chủ đích với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
+- **Không viết PIN thật dạng chữ** ở bất kỳ file nào trong repo: code, test, mock, tài liệu, nhật ký, commit message.
+  - Test truyền một PIN giả (vd `5678`) cùng hash của nó vào hàm.
+  - Mock UI chấp nhận PIN 4–8 số bất kỳ (xem `mock-strategy.md`).
+- **Trước mỗi lần push**, chạy và đọc kết quả:
+  ```bash
+  git status --short                     # .env, logs/, data/ không được xuất hiện
+  git grep -nE "live2/[A-Za-z0-9-]{8,}|rtmp/[A-Za-z0-9_-]{8,}|OBS_WS_PASSWORD=[^ #]+|CONTROL_PIN=[0-9]" -- . ':!*.md'
+  ```
+  Có kết quả thì **dừng, không push**, báo Daniel.
+
+## 5. Git
+- Làm và commit trên **`dev`**. **`main`** = bản ổn định cho máy nhà thờ. Chỉ merge `dev` → `main` khi Daniel duyệt.
+- Không `--force`, không `--no-verify`, không `--amend` commit đã push.
+- Commit message tiếng Việt, kết thúc bằng dòng attribution theo system-reminder.
+
+## 6. Không tự ý xoá/đổi
+- Không xoá file khi chưa hỏi Daniel. Không refactor code ngoài phạm vi task.
+- Muốn sửa logic đang chạy thì nói rõ sửa gì và vì sao.
+- Báo trước nếu thay đổi có thể làm hỏng tính năng đang có.
+
+## 7. Kích thước file
+Mỗi file ≤ 200 dòng. Dài hơn thì tách component/hàm. Ngoại lệ: file do shadcn CLI sinh ra trong `web/src/components/ui/`, và `docs/KE-HOACH-TRIEN-KHAI.md`.
+
+## 8. UI cho người không biết code
+- Chữ đời thường: "Đang phát sóng", "Chưa có thiết bị nào đang xem", "Internet: Mất". Không viết "WebRTC", "bitrate", "HLS", "WHEP", "OBS WebSocket" ngoài mục **"Chi tiết kỹ thuật"**.
+- Thông báo lỗi nói **phải làm gì**, không chỉ nói lỗi gì. Ví dụ: "OBS chưa mở. Bấm [Mở OBS]".
+- Thao tác nguy hiểm (Dừng phát, Dừng FB/YT, Tắt hệ thống, Kết nối lại các thiết bị) phải có hộp xác nhận.
+
+## 9. Định nghĩa "xong task"
+1. `npm run build` và `npm test` pass. Giai đoạn T11 phải thử trên TV/laptop thật.
+2. Ghi `.claude/progress-log.md` và tick checklist trong `docs/KE-HOACH-TRIEN-KHAI.md`.
+3. Commit + push `dev` (đã kiểm bí mật ở mục 4).
+4. Gọi `PushNotification` báo Daniel.
+
+## 10. Thông báo cho Daniel
+Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nhận/trả lời**. Viết 1 dòng < 200 ký tự, việc cần làm đặt lên đầu. Không gửi cho tiến độ lặt vặt.
+
+## 11. Cập nhật phần mềm trên máy nhà thờ
+- Không bao giờ tự cập nhật. Chỉ cập nhật khi người dùng bấm "CẬP NHẬT PHẦN MỀM".
+- Script đó phải **từ chối khi đang phát sóng**, chỉ `git pull --ff-only origin main`, không tự `reset`.
+
+## 12. Chưa làm cho tới khi Daniel yêu cầu
+Đổi PIN trên web · lời bài hát điều khiển từ web · xem trước OBS khi chưa phát · mã QR cho link xem live. Xem mục "Để sau" trong `docs/KE-HOACH-TRIEN-KHAI.md`.
