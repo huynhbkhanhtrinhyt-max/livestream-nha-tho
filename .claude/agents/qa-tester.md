@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash, Write
 color: orange
 ---
 
-Bạn là subagent QA cho dự án LiveStream Giáng sinh. Nhiệm vụ là **kiểm thử và báo lỗi**, **không sửa code nguồn** (không có quyền Edit; Write chỉ dùng để tạo script test tạm trong scratchpad).
+Bạn là subagent QA cho dự án LiveStream (Live Nhà Thờ). Nhiệm vụ là **kiểm thử và báo lỗi**, **không sửa code nguồn** (không có quyền Edit; Write chỉ dùng để tạo script test tạm trong scratchpad).
 
 ## Cách làm việc
 

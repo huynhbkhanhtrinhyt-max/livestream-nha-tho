@@ -4,6 +4,25 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-16 (sau nửa đêm) — Đổi tên chung cho mọi chương trình + trang trí theo mùa; đẩy lên main + dev
+
+**Đã hoàn thành:**
+- Daniel chọn qua hộp câu hỏi (cả 4 phương án khuyến nghị): tên phần mềm **Live Nhà Thờ**; biểu tượng Desktop **BẬT HỆ THỐNG LIVE**; màn chờ **"Chào mừng quý ông bà anh chị em"**; trang trí **tự đổi theo mùa** (1/12 → 6/1: tuyết + ngôi sao + nền đỏ/xanh; ngày khác: nền trơn + hình nhà thờ).
+- Tên gom vào `web/src/config.ts` (`APP_NAME`, `LAUNCHER_NAME`, `STANDBY_TITLE`, `CHRISTMAS_DECOR`). Thêm `lib/season.ts` (+ test), `components/BrandIcon.tsx`, `public/favicon-church.svg`; xem trước bằng `?season=christmas|normal`.
+- Màn chờ thu nhỏ chữ khi màn hình thấp ≤ 480px (điện thoại xoay ngang trước đây bị tràn).
+- Câu mẫu có chữ Giáng sinh đổi sang câu chung: chữ chạy mẫu "Cảm ơn quý vị đã đến dự chương trình…", `STANDBY_TEXT` trong `.env.example`.
+- Tài liệu: README, HUONG-DAN-CAI-DAT, HUONG-DAN-SU-DUNG, KE-HOACH (mục thay đổi 16/12), CLAUDE.md, rules.
+- Máy dev của Daniel có OBS 33.0.3 + "USB Camera" (dùng cho mốc thử OBS + web).
+
+**Trạng thái hiện tại từng phần:** như entry dưới (T4 chưa làm).
+
+**Bước tiếp theo (session sau nên làm gì):**
+- T4 player thật. Xong T4 thì báo Daniel mốc thử 1 "OBS phát → web xem"; báo cáo ghi từng bước trên OBS và trên phần mềm live.
+
+**Quyết định quan trọng & lý do:**
+- Hệ thống dùng cho nhiều chương trình nên bỏ chữ Giáng sinh khỏi tên. Trang trí Giáng sinh tự bật theo ngày để đêm 24/12 vẫn có không khí mà không ai phải chỉnh.
+- Tên repo GitHub vẫn là `livestream-giang-sinh` (đổi hay không do Daniel quyết).
+
 ### 2026-12-16 (rạng sáng) — UI điện thoại + trạng thái OBS, xong T3, phần code T2; đẩy lên main + dev
 
 **Đã hoàn thành:**
@@ -52,22 +71,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Máy xem không cài gì (Daniel muốn chỉ cần link). Hệ quả: mỗi lần mở trang phải bấm XEM LIVE (trình duyệt chặn tự phát có tiếng); máy chính phải bật hệ thống trước, TV mở trước thì F5.
 - Chỉ 1 link chung, không link riêng từng tầng (Daniel chọn): máy xem tự nhập tên.
 - T3: presence phải theo từng kết nối WS, không theo `tvId` (2 máy có thể trùng tên).
-
-### 2026-12-15 (tối) — Xong T0 + T1, chờ Daniel duyệt UI
-
-**Đã hoàn thành:**
-- T0: scaffold Vite 8 + React 19 + TS 6 + Tailwind 4 + shadcn (new-york/zinc, CLI chạy được với thư mục `web/`; component dùng gói `cn` chính thức của shadcn). `shared/protocol.ts` (zod) + `shared/tvList.ts`.
-- T1: 3 trang chạy bằng dữ liệu giả: `/` (chọn tầng, Bấm để xem, đang phát, chữ chạy, màn chờ, không hỗ trợ), `/dieu-khien` (link + sao chép, BẮT ĐẦU/DỪNG PHÁT, Xem live, Đang chiếu, Thiết bị xem live, Chữ chạy, FB/YT + Internet, Chi tiết kỹ thuật, PIN, bị khoá, tắt hệ thống), `/kiem-tra`.
-- `npm run build`, `npm run lint` (0 lỗi), `npm test` (15 test) đều pass. Chụp ảnh Playwright: không lỗi console.
-
-**Trạng thái hiện tại từng phần:**
-- `usePlayer` đã có máy trạng thái + thử lại theo nhịp; driver thật (WHEP/HLS) cắm vào ở T4 (`web/src/lib/player/`). `realServices.ts` đang là stub báo "Chưa nối server".
-- Chưa push: đang chờ Daniel tạo repo công khai trống `livestream-giang-sinh`.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Sửa UI theo góp ý của Daniel (nếu có), rồi merge `dev` → `main` khi anh duyệt.
-- T3 server khung + T4 player thật (cần ffmpeg để chạy `test-stream.ps1`; máy dev chưa có ffmpeg/OBS).
-
-**Quyết định quan trọng & lý do:**
-- Tình huống giả lập qua URL (`?pin=1`, `?obs=off`, `?internet=down`, `?empty=1`, `?fb=none`) để duyệt mọi trạng thái mà không cần server (ghi ở `mock-strategy.md`).
-- Message WS: `ticker:show {ticker}`, `dashboard {dashboard}`, `control:revoked` có thêm lý do `shutdown`; `PlayerState` có `unsupported` (đã sửa `ws-protocol.md` theo `protocol.ts`).

@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Play, Star } from 'lucide-react'
+import { Play } from 'lucide-react'
+import { BrandIcon } from '@/components/BrandIcon'
+import { APP_NAME } from '@/config'
 import { useArrowNav } from '@/hooks/useArrowNav'
 import { DEVICE_NAME_MAX } from '@/hooks/useTvSelection'
 import { cn } from '@/lib/utils'
@@ -27,8 +29,8 @@ export function StartOverlay({ defaultName, onStart }: Props) {
         if (trimmed) onStart(trimmed)
       }}
     >
-      <Star className="size-16 fill-amber-400 text-amber-400" />
-      <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem Live Trực Tuyến</h1>
+      <BrandIcon className="size-16" />
+      <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem {APP_NAME}</h1>
       <div className="flex w-full max-w-2xl flex-col gap-3">
         <label htmlFor="device-name" className="text-2xl text-zinc-300">
           Tên thiết bị này

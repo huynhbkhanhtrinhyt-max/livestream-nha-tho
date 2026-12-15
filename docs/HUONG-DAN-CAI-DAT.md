@@ -19,7 +19,7 @@
   - Cài Git, Node.js, FFmpeg, OBS.
   - Tải code về `C:\LiveStream` và tải MediaMTX.
   - Mở firewall, bật OBS WebSocket.
-  - Tạo 2 biểu tượng Desktop: **PHÁT SÓNG GIÁNG SINH**, **CẬP NHẬT PHẦN MỀM**.
+  - Tạo 2 biểu tượng Desktop: **BẬT HỆ THỐNG LIVE**, **CẬP NHẬT PHẦN MỀM**.
 - Script hỏi: giờ bắt đầu chương trình, stream key Facebook/YouTube (Enter để bỏ qua).
 - Sau khi cài: dựng cảnh OBS theo [OBS-HUONG-DAN.md](OBS-HUONG-DAN.md).
 
@@ -37,7 +37,7 @@
 - Mở thêm trang `/kiem-tra` (ví dụ `http://192.168.1.10/kiem-tra`) trên từng TV để gửi kết quả kiểm tra về máy chính.
 
 ## 5. Kiểm tra sau khi cài
-- Bấm đúp **PHÁT SÓNG GIÁNG SINH** → trang điều khiển mở ra → **BẮT ĐẦU PHÁT**.
+- Bấm đúp **BẬT HỆ THỐNG LIVE** → trang điều khiển mở ra → **BẮT ĐẦU PHÁT**.
 - TV các tầng thấy hình, nghe tiếng, trễ dưới 1 giây.
 - Link dự phòng: `http://<IP máy chính>:8889/live`.
 

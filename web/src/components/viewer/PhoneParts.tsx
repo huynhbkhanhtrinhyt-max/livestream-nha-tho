@@ -1,6 +1,9 @@
-import { Loader2, MonitorX, Star, VolumeX } from 'lucide-react'
+import { Loader2, MonitorX, VolumeX } from 'lucide-react'
 import type { PlayerState } from '@shared/protocol'
+import { BrandIcon } from '@/components/BrandIcon'
+import { currentSeason } from '@/lib/season'
 import { cn } from '@/lib/utils'
+import { STANDBY_BACKGROUND } from './tvStyles'
 
 const STATUS_TEXT: Partial<Record<PlayerState, string>> = {
   offline: 'Chưa phát sóng',
@@ -29,12 +32,9 @@ export function PhoneStageOverlay({ view, standbyText }: { view: PlayerState; st
     return (
       <div
         className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 px-6 text-center text-white"
-        style={{
-          background:
-            'radial-gradient(ellipse at top, #1b5e20 0%, transparent 60%), radial-gradient(ellipse at bottom, #7f1d1d 0%, transparent 55%), #0b0f14',
-        }}
+        style={{ background: STANDBY_BACKGROUND[currentSeason()] }}
       >
-        <Star className="mb-1 size-6 fill-amber-400 text-amber-400" />
+        <BrandIcon className="mb-1 size-6" />
         <p className="text-base font-bold">Chưa phát sóng</p>
         <p className="text-sm text-balance text-zinc-300">{standbyText || 'Chương trình sắp bắt đầu'}</p>
         <p className="text-xs text-zinc-400">Hình sẽ tự hiện khi bắt đầu phát</p>

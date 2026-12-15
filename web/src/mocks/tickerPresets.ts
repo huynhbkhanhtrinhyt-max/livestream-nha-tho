@@ -4,5 +4,5 @@ export const TICKER_PRESETS = [
   'Chương trình sẽ bắt đầu sau 15 phút nữa',
   'Mời các em thiếu nhi về tầng 3 để chuẩn bị tiết mục',
   'Xin vui lòng tắt chuông điện thoại trong suốt chương trình',
-  'Cảm ơn quý vị đã đến dự đêm Giáng sinh. Chúc mọi người an lành!',
+  'Cảm ơn quý vị đã đến dự chương trình. Chúc mọi người an lành!',
 ] as const

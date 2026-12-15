@@ -1,3 +1,13 @@
+import type { Season } from '@/lib/season'
+
+/** Nền màn chờ theo mùa: đỏ/xanh Giáng sinh; ngày thường xanh đêm + ánh vàng như ánh nến. */
+export const STANDBY_BACKGROUND: Record<Season, string> = {
+  christmas:
+    'radial-gradient(ellipse at top, #1b5e20 0%, transparent 60%), radial-gradient(ellipse at bottom, #7f1d1d 0%, transparent 55%), #0b0f14',
+  normal:
+    'radial-gradient(ellipse at top, #1e3a5f 0%, transparent 60%), radial-gradient(ellipse at bottom, #4a3410 0%, transparent 55%), #0b0f14',
+}
+
 // Kiểu nút cho màn hình TV: to, focus rất rõ (viền vàng) để dùng bằng remote.
 export const tvFocus =
   'outline-none focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:ring-offset-4 focus-visible:ring-offset-zinc-950'

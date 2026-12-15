@@ -1,4 +1,4 @@
-﻿# Bật hệ thống live (bản đầu, T2; T10 hoàn thiện và gọi từ biểu tượng PHÁT SÓNG GIÁNG SINH):
+﻿# Bật hệ thống live (bản đầu, T2; T10 hoàn thiện và gọi từ biểu tượng BẬT HỆ THỐNG LIVE):
 # MediaMTX + server web chạy ẩn, log nằm trong thư mục logs\. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
 # Tắt: scripts\stop-all.ps1
 . "$PSScriptRoot\lib\common.ps1"

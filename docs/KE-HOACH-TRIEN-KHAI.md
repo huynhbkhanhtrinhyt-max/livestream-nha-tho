@@ -33,6 +33,12 @@
   - **Trạng thái kết nối OBS** trên giao diện: chưa mở / đang mở / lỗi kết nối (kèm lý do) / sẵn sàng. Báo "Máy chủ chưa nhận được hình" khi OBS phát quá 12 giây mà máy chủ chưa có hình. Báo "Máy chủ hình chưa chạy" khi MediaMTX tắt. Giao thức: `ObsState.connected` → `status` + `problem`; `StreamStats` thêm `mediamtxUp`.
   - MediaMTX: RTSP chỉ nghe ở `127.0.0.1:8554`, chỉ TCP, vì chỉ ffmpeg trên máy chính dùng (chi tiết ở `.claude/rules/streaming-pipeline.md`).
   - Tài liệu: thêm **cấu hình tối thiểu** máy chính / điện thoại / máy xem vào `docs/HUONG-DAN-SU-DUNG.md`; README có hướng dẫn cài đặt và sử dụng cụ thể.
+- **16/12, Daniel chốt đổi tên** (hệ thống dùng cho nhiều chương trình, không chỉ Giáng sinh):
+  - Tên phần mềm **"Live Nhà Thờ"** (thay "Live Trực Tuyến"): tên cửa sổ, đầu trang điều khiển, màn vào xem "Xem Live Nhà Thờ".
+  - Biểu tượng Desktop máy chính **BẬT HỆ THỐNG LIVE** (thay PHÁT SÓNG GIÁNG SINH), đi cặp với nút "Tắt hệ thống live" trên trang.
+  - Màn chờ trên TV: chữ to **"Chào mừng quý ông bà anh chị em"** (thay "Mừng Chúa Giáng Sinh"); dòng dưới vẫn là `STANDBY_TEXT`.
+  - **Trang trí tự đổi theo mùa** (`web/src/lib/season.ts`): từ 1/12 tới hết 6/1 có tuyết rơi, ngôi sao, nền đỏ/xanh; ngày khác nền tối trơn + hình nhà thờ. Xem trước bằng `?season=christmas` hoặc `?season=normal`.
+  - Các tên nằm ở `web/src/config.ts` (`APP_NAME`, `LAUNCHER_NAME`, `STANDBY_TITLE`, `CHRISTMAS_DECOR`).
 
 ---
 
@@ -56,7 +62,7 @@ Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có g
 |---|---|
 | Luồng tín hiệu | Mixer → soundcard + camera USB → **OBS** → WHIP → **MediaMTX** (cùng máy) → trình duyệt TV/laptop qua LAN |
 | Vận hành | **Mọi thứ trên 1 trang web**: trang điều khiển bật/tắt phát sóng và chuyển camera trong OBS qua **OBS WebSocket** (có sẵn trong OBS ≥28). Người vận hành không cần đụng OBS |
-| Khởi động | **Chỉ chạy khi cần**: không chạy ngầm khi bật máy. Bấm đúp **"PHÁT SÓNG GIÁNG SINH"** → khởi động MediaMTX + server + OBS + mở trang điều khiển (máy chính vào thẳng, không hỏi PIN). Xong lễ bấm **"Tắt hệ thống live"** trên trang (hoặc tắt máy) |
+| Khởi động | **Chỉ chạy khi cần**: không chạy ngầm khi bật máy. Bấm đúp **"BẬT HỆ THỐNG LIVE"** → khởi động MediaMTX + server + OBS + mở trang điều khiển (máy chính vào thẳng, không hỏi PIN). Xong lễ bấm **"Tắt hệ thống live"** trên trang (hoặc tắt máy) |
 | Thiết bị xem | **Không cài gì**: TV/laptop/điện thoại mở **1 link chung** → nhập tên thiết bị (tự nhớ) → bấm **XEM LIVE** (lần bấm này cho phép phát có tiếng). Smart TV lưu dấu trang. Web tự chọn WebRTC, lỗi thì HLS |
 | Giao diện | shadcn/ui. Trang điều khiển: **bản dễ dùng**, chữ đời thường, nút to, số kỹ thuật giấu trong "Chi tiết kỹ thuật". Trang TV nền tối |
 | Trang điều khiển | Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) + Đang chiếu (nút chọn camera) ngay dưới hình · **Link xem live (1 link chung) + [Sao chép]** · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
@@ -77,7 +83,7 @@ Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có g
   - Khoá tự nhả sau 30 giây mất kết nối.
   - Chỉ máy chính có nút **"Giành quyền"**.
   - Máy chính vào thẳng không cần PIN.
-- **Có làm máy nhà thờ chậm khi không phát không?** Không, vì giờ hệ thống **chỉ chạy khi bấm "PHÁT SÓNG GIÁNG SINH"**. Lúc không phát thì không có gì chạy ngầm. Khi đang chạy mà chưa ai xem, server Node + MediaMTX dùng khoảng 100 MB RAM và gần 0% CPU. WebSocket chỉ là một cổng chờ kết nối, nó chỉ làm việc khi có trang mở. OBS WebSocket nằm trong OBS, tắt OBS là tắt nó. Phần nặng thật lúc phát là OBS mã hoá video, việc này livestream kiểu nào cũng phải có.
+- **Có làm máy nhà thờ chậm khi không phát không?** Không, vì giờ hệ thống **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**. Lúc không phát thì không có gì chạy ngầm. Khi đang chạy mà chưa ai xem, server Node + MediaMTX dùng khoảng 100 MB RAM và gần 0% CPU. WebSocket chỉ là một cổng chờ kết nối, nó chỉ làm việc khi có trang mở. OBS WebSocket nằm trong OBS, tắt OBS là tắt nó. Phần nặng thật lúc phát là OBS mã hoá video, việc này livestream kiểu nào cũng phải có.
 - **Thông báo qua app Claude trên điện thoại:** được, nhưng dùng tính năng có sẵn của Claude Code chứ **không phải hook**. Hook không gửi được vào app Claude; hook chỉ gửi qua app khác như ntfy/Telegram, để làm phương án dự phòng. Cách cài ở mục "Thông báo về điện thoại".
 - **Chặn máy khác phát sóng:** MediaMTX chỉ nhận luồng từ 127.0.0.1.
 - **Nhận diện TV:** dùng User-Agent kết hợp thử năng lực thật. Trang `/kiem-tra` gửi kết quả từng TV về máy chính.
@@ -111,7 +117,7 @@ CÀI 1 LẦN (anh Daniel, ~30 phút)
     trang điều khiển) → nhập tên thiết bị → XEM LIVE. Smart TV: lưu dấu trang.
 
 ĐÊM GIÁNG SINH
-  Máy chính (làm TRƯỚC): bật máy → bấm đúp "PHÁT SÓNG GIÁNG SINH"
+  Máy chính (làm TRƯỚC): bật máy → bấm đúp "BẬT HỆ THỐNG LIVE"
     → trang điều khiển mở ra → bấm [BẮT ĐẦU PHÁT]
     → chuyển camera bằng nút [Camera 1] [Camera 2] [Màn chờ].
   Mỗi tầng: mở link (hoặc dấu trang) → bấm XEM LIVE (tên đã nhớ sẵn, TV bấm OK).
@@ -135,7 +141,7 @@ CÀI 1 LẦN (anh Daniel, ~30 phút)
                               ├─ web React: / (TV) · /dieu-khien · /kiem-tra
                               ├─ WebSocket /ws: chữ chạy, thiết bị đang xem, trạng thái
                               └─ spawn ffmpeg: live-aac → Facebook (RTMPS) / YouTube (RTMP)
-(Tất cả chỉ chạy sau khi bấm "PHÁT SÓNG GIÁNG SINH"; "Tắt hệ thống live" dừng hết.)
+(Tất cả chỉ chạy sau khi bấm "BẬT HỆ THỐNG LIVE"; "Tắt hệ thống live" dừng hết.)
 ```
 
 Dự phòng: (1) web của mình → (2) player có sẵn của MediaMTX `http://<IP>:8889/live` → (3) laptop + dây HDMI.
@@ -171,7 +177,7 @@ README.md                       # cho người nhà thờ: dự án là gì, t�
                                 #  máy nhà thờ chỉ dùng main, merge main khi anh duyệt; UI viết cho người không biết code;
                                 #  gửi PushNotification khi xong task hoặc cần anh xác nhận
     design-system.md            # (paths: web/src/**) shadcn cho /dieu-khien (chữ đời thường, nút to, kỹ thuật giấu đi);
-                                #  UI TV cho / và /kiem-tra (chữ to, remote: focus/Enter, không hover, nền tối, màu Giáng sinh)
+                                #  UI TV cho / và /kiem-tra (chữ to, remote: focus/Enter, không hover, nền tối, trang trí theo mùa)
     mock-strategy.md            # (paths: web/src/services/**, web/src/mocks/**) 1 điểm switch, mock = cùng chữ ký với real
     streaming-pipeline.md       # (paths: mediamtx/**, web/src/lib/**, server/src/services/*stream*, *mediamtx*, *obs*)
     ws-protocol.md              # (paths: shared/**, server/src/ws/**, web/src/services/**)
@@ -217,7 +223,7 @@ web/
 mediamtx/mediamtx.yml           # commit; .exe gitignore
 scripts/
   Cai-dat.cmd  cai-dat.ps1                  # cài máy chính (tự xin Admin)
-  Phat-song.cmd  phat-song.ps1              # biểu tượng PHÁT SÓNG GIÁNG SINH
+  Phat-song.cmd  phat-song.ps1              # biểu tượng BẬT HỆ THỐNG LIVE
   Cap-nhat.cmd  cap-nhat.ps1                # biểu tượng CẬP NHẬT PHẦN MỀM
   start-all.ps1  stop-all.ps1  open-firewall.ps1  test-stream.ps1  lib/common.ps1
   uu-tien-4g.ps1                            # (người kỹ thuật) bật/tắt: internet đi 4G, LAN vẫn đi dây
@@ -266,7 +272,7 @@ WS `ws://<host>/ws?role=viewer` hoặc `?role=control&token=…`; `{type, ...}`,
 PORT=80
 CONTROL_PIN=                 # để trống = dùng PIN mặc định trong code; điền 4-8 chữ số để ghi đè
 LAN_IP=                      # start-all.ps1 tự điền lúc chạy; dùng cho "Link xem live"
-STANDBY_TEXT=Chương trình Giáng sinh sẽ bắt đầu lúc 19:00
+STANDBY_TEXT=Chương trình sẽ bắt đầu lúc 19:00
 MEDIAMTX_API=http://127.0.0.1:9997
 RESTREAM_SOURCE=rtsp://127.0.0.1:8554/live-aac
 OBS_WS_URL=ws://127.0.0.1:4455
@@ -301,7 +307,7 @@ Quy tắc chung:
 - `mocks/dashboardMock.ts`: 4 thiết bị **đang xem** (Tầng 1 Samsung TV, Tầng 2 Laptop, Tầng 3 LG TV, Ngoài trời Android TV) + 1 thiết bị kết nối nhưng chưa xem (để kiểm tra lọc). `tickerPresets.ts`: 5 câu mẫu.
 
 **Trang `/dieu-khien`** (nền sáng kiểu shadcn; desktop 2 cột, điện thoại 1 cột; bố cục Daniel duyệt 15/12 ở `.claude/rules/design-system.md` mục A):
-- `SiteHeader`: "LIVE TRỰC TUYẾN" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
+- `SiteHeader`: "LIVE NHÀ THỜ" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
 - `ShareLinkCard` (cột phải, cạnh khung Xem live; **1 link chung** cho mọi máy, kèm dòng "Mở link → nhập tên thiết bị → bấm XEM LIVE"):
   - Dòng chính: "Link xem live cho máy khác: **http://192.168.1.10**" + nút to [Sao chép] → toast "Đã sao chép".
   - Dòng phụ nhỏ: "Link dự phòng: http://192.168.1.10:8889/live" + [Sao chép].
@@ -317,7 +323,7 @@ Quy tắc chung:
 
 **Trang `/`** (mọi máy xem: TV, laptop, điện thoại; nền tối, dùng được bằng remote: `autoFocus`, ↑↓ chuyển `[data-nav]`, Enter):
 - `StartOverlay`: ô "Tên thiết bị này" (lưu localStorage, lần sau điền sẵn và focus vào nút) + nút rất to "▶ XEM LIVE" → mở toàn màn hình + bắt đầu phát.
-- `VideoStage` (`<video playsInline>` full màn hình `object-contain`; mock: gradient), `TickerOverlay` (mép trên 5%, khối chữ `inline-block` `bg-black/40 rounded-full px-6` ôm sát chữ, trắng đậm `clamp(28px,3.2vw,56px)`, `text-shadow`; Web Animations API chạy phải→trái `iterations = repeat`, xong/`ticker:hide` → gỡ khỏi DOM), `LiveBadge` (góc dưới trái, mờ sau 5s), `StandbyScreen` (gradient đỏ/xanh, tuyết CSS, `standbyText`, đồng hồ), `UnsupportedScreen`. Con trỏ ẩn sau 3s.
+- `VideoStage` (`<video playsInline>` full màn hình `object-contain`; mock: gradient), `TickerOverlay` (mép trên 5%, khối chữ `inline-block` `bg-black/40 rounded-full px-6` ôm sát chữ, trắng đậm `clamp(28px,3.2vw,56px)`, `text-shadow`; Web Animations API chạy phải→trái `iterations = repeat`, xong/`ticker:hide` → gỡ khỏi DOM), `LiveBadge` (góc dưới trái, mờ sau 5s), `StandbyScreen` (lời chào, `standbyText`, đồng hồ; mùa Giáng sinh thêm gradient đỏ/xanh + tuyết CSS), `UnsupportedScreen`. Con trỏ ẩn sau 3s.
 - `MockStatePanel` (chỉ khi mock, ẩn bằng `?clean=1`): chuyển trạng thái để duyệt (Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu).
 
 **Trang `/kiem-tra`** (nền tối, chữ to): `CheckList` (loại TV, UA, độ phân giải, WebRTC/HLS/MSE ✓/✗); `PlaybackTest` ([Thử WebRTC] [Thử HLS], mock thành công sau 1s); [Gửi kết quả về máy chính]. `lib/detectDevice.ts` viết thật luôn (hàm thuần) + test ≥6 UA mẫu, regex theo thứ tự:
@@ -407,7 +413,7 @@ Quy tắc chung:
 - `rateLimit.ts` (≥5 lần sai/60s/IP → 429), `requireControl.ts` (Bearer → verify + touch, sai → 403), `controlRoutes.ts`, `tvRoutes.ts`.
 - `systemService.ts` + `systemRoutes.ts`: `shutdown()` chỉ máy chính, từ chối khi OBS đang phát.
   - Thứ tự: dừng restream → `taskkill /IM mediamtx.exe /F` → trả 202 → 500ms sau `process.exit(0)`.
-  - Trang hiện "Hệ thống live đã tắt. Bấm đúp PHÁT SÓNG GIÁNG SINH để bật lại".
+  - Trang hiện "Hệ thống live đã tắt. Bấm đúp BẬT HỆ THỐNG LIVE để bật lại".
 - `realControlService.ts` + `useControlSession.ts` (token `sessionStorage`; ping 10s; `control:revoked`/4001 → `LockedScreen`).
 - **Xong khi:** máy chính vào thẳng; điện thoại nhập đúng PIN vào được; máy thứ 2 bị chặn; đóng tab 30s → máy khác vào được; Giành quyền làm máy kia văng ra; curl không token → 403; Tắt hệ thống tắt hết tiến trình (kiểm bằng `tasklist`).
 
@@ -434,7 +440,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
   - `npm ci` → `npm run build`.
   - Tạo `.env`: **không hỏi PIN** (dùng mặc định); hỏi giờ bắt đầu cho `STANDBY_TEXT` và stream key FB/YT (Enter để bỏ qua). `OBS_WS_PASSWORD` tự sinh và ghi vào `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`server_enabled`, `server_port`, `auth_required`, `server_password`; OBS phải đang tắt; **xác nhận tên khoá** với file OBS tự tạo, sai thì hướng dẫn bật tay).
   - Chạy `open-firewall.ps1`.
-  - Tạo 2 biểu tượng Desktop (WScript.Shell): **PHÁT SÓNG GIÁNG SINH**, **CẬP NHẬT PHẦN MỀM**.
+  - Tạo 2 biểu tượng Desktop (WScript.Shell): **BẬT HỆ THỐNG LIVE**, **CẬP NHẬT PHẦN MỀM**.
   - **Không** đăng ký tự chạy khi bật máy.
   - Cuối cùng in IP máy chính + link cho TV.
 - `start-all.ps1`:
@@ -444,7 +450,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - `Phat-song.cmd`: gọi `start-all` (hiện cửa sổ nhỏ "Đang khởi động hệ thống live…") → mở OBS nếu chưa mở (`--disable-shutdown-check --minimize-to-tray`, cwd thư mục OBS) → mở trang điều khiển thành **cửa sổ riêng như phần mềm**: `msedge.exe --app=http://localhost/dieu-khien --no-first-run` (Daniel chọn 16/12; không thanh địa chỉ, không tab, có biểu tượng riêng dưới taskbar).
 - `Cap-nhat.cmd`:
   - Hệ thống đang phát (API báo `streaming`) thì từ chối.
-  - Không thì: `stop-all` (nếu đang chạy) → `git pull --ff-only origin main` (lỗi thì báo gọi anh Daniel, không tự reset) → `npm ci` → `npm run build` → "Xong. Bấm PHÁT SÓNG GIÁNG SINH khi cần phát".
+  - Không thì: `stop-all` (nếu đang chạy) → `git pull --ff-only origin main` (lỗi thì báo gọi anh Daniel, không tự reset) → `npm ci` → `npm run build` → "Xong. Bấm BẬT HỆ THỐNG LIVE khi cần phát".
 - Máy xem live **không có script cài đặt** (Daniel chốt 15/12): chỉ mở link trong trình duyệt. Tài liệu hướng dẫn tắt chế độ ngủ trên laptop và lưu dấu trang trên Smart TV.
 - `uu-tien-4g.ps1 on|off` (Admin, cho người kỹ thuật, không để ra Desktop):
   - `on`: tìm adapter 4G (USB tethering / wifi hotspot điện thoại) → `Set-NetIPInterface -InterfaceMetric 10` cho 4G, 100 cho Ethernet. Internet đi 4G; mạng LAN (cùng dải) vẫn đi dây nhờ route on-link.
@@ -457,7 +463,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
   - `HUONG-DAN-SU-DUNG.md` (1 trang in ra; thứ tự: **bật máy chính + PHÁT SÓNG trước, rồi mới bật TV**; bảng "Nếu… thì…": TV đứng hình → [Kết nối lại các thiết bị] → F5 → link dự phòng → HDMI; "OBS chưa mở" → [Mở OBS]; TV báo không vào được trang → kiểm máy chính đã bấm PHÁT SÓNG chưa rồi F5).
   - `OBS-HUONG-DAN.md` (dựng cảnh; cảnh phụ đặt tên bắt đầu `_`; lời bài hát = Text source mép dưới, bật/tắt con mắt + hotkey; mức tiếng đỉnh khoảng −10 dB; Sync Offset).
   - Runbook trong HUONG-DAN-SU-DUNG: trước lễ 60 phút (cắm dây; **tạm dừng Windows Update**; tắt sleep máy chính + TV); trong lễ; sau lễ (DỪNG PHÁT → Tắt hệ thống live).
-- **Xong khi:** trên một máy Windows sạch (hoặc tài khoản Windows mới), chạy `Cai-dat.cmd` từ đầu tới cuối không lỗi. Bấm đúp PHÁT SÓNG GIÁNG SINH thì mọi thứ lên; Tắt hệ thống live thì không còn tiến trình nào.
+- **Xong khi:** trên một máy Windows sạch (hoặc tài khoản Windows mới), chạy `Cai-dat.cmd` từ đầu tới cuối không lỗi. Bấm đúp BẬT HỆ THỐNG LIVE thì mọi thứ lên; Tắt hệ thống live thì không còn tiến trình nào.
 
 ### T11. Kiểm thử tổng + chạy thử thật (19–23/12)
 - Merge `dev` → `main` (anh duyệt) → cài lên máy nhà thờ bằng `Cai-dat.cmd`.

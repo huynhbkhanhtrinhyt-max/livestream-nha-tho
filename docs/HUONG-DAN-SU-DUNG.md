@@ -44,7 +44,7 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 - Máy chính đã **cắm dây mạng**.
 - **Tạm dừng Windows Update** trên máy chính (để máy không tự khởi động lại giữa lễ).
 - Tắt chế độ ngủ (sleep) của máy chính và của TV/laptop các tầng.
-- **Máy chính làm TRƯỚC:** bấm đúp **PHÁT SÓNG GIÁNG SINH** → đợi cửa sổ điều khiển tự mở ra (không phải gõ địa chỉ web).
+- **Máy chính làm TRƯỚC:** bấm đúp **BẬT HỆ THỐNG LIVE** → đợi cửa sổ điều khiển tự mở ra (không phải gõ địa chỉ web).
 - Chờ dòng trạng thái báo **"Chưa phát sóng · OBS đã sẵn sàng"** (lúc đầu có thể hiện "Đang mở OBS…" khoảng 10 giây).
 - Bấm **BẮT ĐẦU PHÁT** → thấy "Đang phát sóng".
 - **Sau đó mới bật TV các tầng:** mở link xem live (hoặc dấu trang) → kiểm tên thiết bị → bấm **XEM LIVE** (trên TV dùng nút **OK** của remote). Không cần cài gì.
@@ -77,8 +77,8 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 | Trang báo "Đang mở OBS…" quá 1 phút | Tắt OBS (nếu đang mở) rồi bấm **Mở OBS** lại. Vẫn vậy thì gọi người kỹ thuật |
 | Trang báo "Không kết nối được OBS" | Bấm **Thử kết nối lại**. Vẫn lỗi thì gọi người kỹ thuật (thường do sai mật khẩu kết nối trong OBS) |
 | Trang báo "Máy chủ chưa nhận được hình" | Bấm **DỪNG PHÁT** rồi **BẮT ĐẦU PHÁT** lại. Vẫn lỗi thì gọi người kỹ thuật kiểm tra mục Stream trong OBS |
-| Trang báo "Máy chủ hình chưa chạy" | Mở menu ☰ → **Tắt hệ thống live** → bấm đúp **PHÁT SÓNG GIÁNG SINH** lại |
-| TV báo không vào được trang | Kiểm máy chính đã bấm **PHÁT SÓNG GIÁNG SINH** chưa, rồi bấm F5 trên TV |
+| Trang báo "Máy chủ hình chưa chạy" | Mở menu ☰ → **Tắt hệ thống live** → bấm đúp **BẬT HỆ THỐNG LIVE** lại |
+| TV báo không vào được trang | Kiểm máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa, rồi bấm F5 trên TV |
 | Trang báo "Internet: Mất" | TV trong nhà thờ vẫn xem bình thường; chỉ Facebook/YouTube bị ảnh hưởng. Gọi người kỹ thuật bật 4G dự phòng |
 | Điện thoại không vào được trang điều khiển | Đang có máy khác giữ quyền điều khiển. Hỏi người đang giữ, hoặc giành quyền trên máy chính |
 | Điện thoại không mở được link | Kiểm điện thoại đang bắt **wifi chính** của nhà thờ (không phải 4G, không phải wifi khách) |

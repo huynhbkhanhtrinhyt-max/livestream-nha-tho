@@ -2,7 +2,7 @@
 
 Hướng dẫn cho Claude Code khi làm việc trong repo này.
 
-**LiveStream Giáng sinh**: phát **hình + tiếng realtime** từ phòng nhóm chính của nhà thờ tới TV ở 4 tầng và khu ngoài trời qua **mạng nội bộ (LAN/wifi)**, trễ < 1 giây, không phụ thuộc internet. Đồng thời phát được lên Facebook/YouTube. Hạn chót: **đêm 24/12/2026**.
+**LiveStream** (tên hiển thị: **Live Nhà Thờ**): phát **hình + tiếng realtime** từ phòng nhóm chính của nhà thờ tới TV ở 4 tầng và khu ngoài trời qua **mạng nội bộ (LAN/wifi)**, trễ < 1 giây, không phụ thuộc internet. Đồng thời phát được lên Facebook/YouTube. Dùng cho mọi chương trình của nhà thờ; hạn chót bản đầu: **đêm Giáng sinh 24/12/2026**.
 
 **Người vận hành là thành viên nhà thờ không biết code.** Mọi thao tác phải là bấm đúp biểu tượng Desktop hoặc bấm nút to trên **một** trang web. Chữ trên UI viết bằng lời đời thường. Thuật ngữ kỹ thuật chỉ nằm trong mục "Chi tiết kỹ thuật".
 
@@ -24,7 +24,7 @@ Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (b
                                          → ffmpeg đẩy "live-aac" lên Facebook (RTMPS) / YouTube (RTMP)
 ```
 
-Mọi thứ **chỉ chạy khi bấm "PHÁT SÓNG GIÁNG SINH"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
+Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
 
 | Cổng | Ai dùng | Mở firewall |
 |---|---|---|

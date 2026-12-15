@@ -2,7 +2,7 @@
 import type { Dashboard, DeviceInfo, InternetState, ObsState, TvPresence } from '@shared/protocol'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
-export const MOCK_STANDBY_TEXT = 'Chương trình Giáng sinh sẽ bắt đầu lúc 19:00'
+export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
 export const MOCK_SCENES = ['Màn chờ', 'Camera 1', 'Camera 2']
 
 const device = (kind: DeviceInfo['kind'], label: string, webrtc = true): DeviceInfo => ({

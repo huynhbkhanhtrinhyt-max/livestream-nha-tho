@@ -1,4 +1,5 @@
 import type { ObsState, StreamStats } from '@shared/protocol'
+import { LAUNCHER_NAME } from '@/config'
 import type { Tone } from './tone'
 
 /** OBS đã phát mà sau chừng này máy chủ vẫn chưa nhận được hình thì báo lỗi cho người vận hành. */
@@ -19,7 +20,7 @@ export interface BroadcastView {
   actionDisabled: boolean
 }
 
-const MEDIAMTX_DOWN_HINT = 'Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp PHÁT SÓNG GIÁNG SINH để bật lại.'
+const MEDIAMTX_DOWN_HINT = `Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp ${LAUNCHER_NAME} để bật lại.`
 
 /** Đổi trạng thái OBS + máy chủ hình thành chữ đời thường và nút cần bấm. Hàm thuần để test được. */
 export function describeBroadcast(obs: ObsState, stream: StreamStats, now: number): BroadcastView {

@@ -1,6 +1,6 @@
-# Live Trực Tuyến: phát hình và tiếng tới TV các tầng
+# Live Nhà Thờ: phát hình và tiếng tới TV các tầng
 
-Phần mềm này đưa **hình từ camera và tiếng từ mixer** ở phòng nhóm chính tới **TV ở các tầng và khu ngoài trời** qua mạng wifi/dây mạng của nhà thờ. Hình trên TV chậm chưa tới 1 giây so với thực tế. Không cần internet để xem trong nhà thờ. Nếu có internet, phần mềm còn phát được lên **Facebook** và **YouTube**.
+Phần mềm này đưa **hình từ camera và tiếng từ mixer** ở phòng nhóm chính tới **TV ở các tầng và khu ngoài trời** qua mạng wifi/dây mạng của nhà thờ. Hình trên TV chậm chưa tới 1 giây so với thực tế. Không cần internet để xem trong nhà thờ. Nếu có internet, phần mềm còn phát được lên **Facebook** và **YouTube**. Dùng được cho mọi chương trình của nhà thờ.
 
 > **Tình trạng (16/12/2026):** đang hoàn thiện cho đêm **24/12/2026**.
 > - **Đã chạy thật:** máy chủ hình MediaMTX + máy chủ web. TV xem được qua **link dự phòng** `http://<IP máy chính>:8889/live`.
@@ -13,7 +13,7 @@ Phần mềm này đưa **hình từ camera và tiếng từ mixer** ở phòng 
 
 | Máy | Vai trò | Cần cài gì |
 |---|---|---|
-| **Máy chính** (phòng nhóm chính) | Camera + soundcard cắm vào máy này. Chạy OBS và máy chủ live. Người vận hành điều khiển mọi thứ trên **1 cửa sổ "Live Trực Tuyến"** | Cài 1 lần (bên dưới) |
+| **Máy chính** (phòng nhóm chính) | Camera + soundcard cắm vào máy này. Chạy OBS và máy chủ live. Người vận hành điều khiển mọi thứ trên **1 cửa sổ "Live Nhà Thờ"** | Cài 1 lần (bên dưới) |
 | **Máy xem** (TV, laptop, điện thoại) | Mở 1 link chung để xem | **Không cài gì**, chỉ cần trình duyệt |
 | **Điện thoại người vận hành** (tuỳ chọn) | Điều khiển từ xa, hoặc đi các tầng kiểm tra hình và tiếng | Không cài gì |
 
@@ -34,7 +34,7 @@ Bảng đầy đủ (gồm điện thoại, TV và mẹo chạy mượt) ở m�
 3. Làm theo chữ trên màn hình. Bộ cài sẽ hỏi:
    - Giờ bắt đầu chương trình (hiện trên màn chờ).
    - Stream key Facebook/YouTube. Chưa có thì bấm Enter để bỏ qua.
-4. Xong sẽ có 2 biểu tượng ngoài Desktop: **PHÁT SÓNG GIÁNG SINH** và **CẬP NHẬT PHẦN MỀM**.
+4. Xong sẽ có 2 biểu tượng ngoài Desktop: **BẬT HỆ THỐNG LIVE** và **CẬP NHẬT PHẦN MỀM**.
 5. Dựng cảnh OBS 1 lần theo [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md).
 
 ### Cách 2: cài tay (dùng được ngay bây giờ, dành cho người kỹ thuật)
@@ -90,8 +90,8 @@ Cách 2 chỉ cần làm 1 lần. Các lần sau chỉ chạy bước 7 và bư�
 
 ### Mỗi lần live (người vận hành, trên máy chính)
 1. Bật máy chính, cắm dây mạng, cắm camera và soundcard.
-2. Bấm đúp **PHÁT SÓNG GIÁNG SINH** trên Desktop.
-   - Cửa sổ **Live Trực Tuyến** tự mở ra. **Không phải vào web hay gõ địa chỉ.**
+2. Bấm đúp **BẬT HỆ THỐNG LIVE** trên Desktop.
+   - Cửa sổ **Live Nhà Thờ** tự mở ra. **Không phải vào web hay gõ địa chỉ.**
    - OBS cũng tự mở. Chờ khoảng 10 giây tới khi thấy **"Chưa phát sóng · OBS đã sẵn sàng"**.
 3. Bấm **BẮT ĐẦU PHÁT** → thấy **ĐANG PHÁT SÓNG** kèm đồng hồ.
 4. Đổi camera: bấm **Màn chờ / Camera 1 / Camera 2** ngay dưới khung hình.

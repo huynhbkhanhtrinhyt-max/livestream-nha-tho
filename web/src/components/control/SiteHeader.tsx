@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { LogOut, Menu, Power, Star } from 'lucide-react'
+import { LogOut, Menu, Power } from 'lucide-react'
+import { BrandIcon } from '@/components/BrandIcon'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { APP_NAME } from '@/config'
 
 interface Props {
   deviceName: string
@@ -36,8 +38,8 @@ export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdo
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6">
-        <Star className="size-6 fill-amber-400 text-amber-500" />
-        <span className="text-lg font-bold tracking-tight">LIVE TRỰC TUYẾN</span>
+        <BrandIcon className="size-6 text-amber-500" />
+        <span className="text-lg font-bold tracking-tight uppercase">{APP_NAME}</span>
         <Badge variant="outline" className="ml-auto hidden h-8 px-3 sm:inline-flex">
           Đang điều khiển: {deviceName}
         </Badge>

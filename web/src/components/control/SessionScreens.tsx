@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LAUNCHER_NAME } from '@/config'
 import { formatClock } from '@/lib/format'
 
 function CenteredCard({ icon, title, description, children, footer }: {
@@ -111,7 +112,7 @@ export function SessionMessage({ kind, onAction }: { kind: 'takeover' | 'expired
     'logged-out': { title: 'Đã thoát', description: 'Máy này không còn điều khiển nữa.', action: 'Vào lại' },
     shutdown: {
       title: 'Hệ thống live đã tắt',
-      description: 'Bấm đúp biểu tượng "PHÁT SÓNG GIÁNG SINH" trên máy chính để bật lại.',
+      description: `Bấm đúp biểu tượng "${LAUNCHER_NAME}" trên máy chính để bật lại.`,
       action: 'Tải lại trang',
     },
   }[kind]

@@ -43,7 +43,9 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
   - Nút chính có `autoFocus`.
   - Focus phải **rất rõ**: `focus-visible:ring-4 ring-amber-400 ring-offset-2 ring-offset-zinc-950`.
 - **Không** dùng hover để lộ chức năng (TV không có chuột). Không cuộn trang. Con trỏ chuột ẩn sau 3 giây không động.
-- **Bảng màu Giáng sinh:** đỏ `#c62828`, xanh lá `#2e7d32`, vàng `#f9a825` (điểm nhấn, viền focus). Dùng tiết chế, video là trung tâm.
+- **Bảng màu:** đỏ `#c62828` (nút chính), vàng `#f9a825` (điểm nhấn, viền focus), xanh lá `#2e7d32`. Dùng tiết chế, video là trung tâm.
+- **Trang trí theo mùa** (`web/src/lib/season.ts`, Daniel chốt 16/12): từ 1/12 tới hết 6/1 có tuyết rơi + ngôi sao + nền đỏ/xanh; ngày khác nền tối trơn (xanh đêm + ánh vàng) + hình nhà thờ (`Church`). Biểu tượng dùng chung `BrandIcon`; nền màn chờ `STANDBY_BACKGROUND` (`tvStyles.ts`); biểu tượng tab đổi giữa `favicon.svg` và `favicon-church.svg`. Xem trước: `?season=christmas` / `?season=normal`.
+- **Tên hiển thị** nằm trong `web/src/config.ts`, không ghi cứng ở component: `APP_NAME` ("Live Nhà Thờ"), `LAUNCHER_NAME` (biểu tượng Desktop "BẬT HỆ THỐNG LIVE"), `STANDBY_TITLE` ("Chào mừng quý ông bà anh chị em").
 - **Font:** Be Vietnam Pro (`@fontsource/be-vietnam-pro`, import trong `main.tsx`). Không dùng font từ internet.
 
 ### Thành phần màn hình TV
@@ -55,7 +57,7 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
   - Chạy phải → trái bằng Web Animations API: `el.animate([{transform:'translateX(<vw>px)'},{transform:'translateX(-<chiều rộng chữ>px)'}], {duration: (vw + w) / TICKER_SPEED * 1000, iterations: repeat, easing: 'linear'})`.
   - Chạy hết (`onfinish`) hoặc nhận `ticker:hide` thì **gỡ khỏi DOM**, không để lại gì trên màn hình.
 - `LiveBadge`: "● LIVE · Tầng 2" nhỏ ở góc dưới trái, mờ dần sau 5 giây.
-- `StandbyScreen` (khi chưa phát): gradient đỏ/xanh tối, tuyết rơi bằng CSS (nhẹ, ≤ 40 bông), `standbyText` to ở giữa, đồng hồ lớn bên dưới.
+- `StandbyScreen` (khi chưa phát): `BrandIcon` → `STANDBY_TITLE` → `standbyText` → đồng hồ lớn. Mùa Giáng sinh thêm gradient đỏ/xanh + tuyết rơi bằng CSS (nhẹ, ≤ 40 bông). Màn thấp (cao ≤ 480px, điện thoại xoay ngang) thu nhỏ chữ để không tràn.
 - `UnsupportedScreen`: "Thiết bị này không xem được, hãy dùng laptop + dây HDMI".
 - **Điện thoại dọc** (`PHONE_PORTRAIT_QUERY`; Daniel chọn 15/12 "Dọc + Kiểm tra nhanh", để người vận hành đi các tầng kiểm tra):
   - `PhoneTopBar` ("● LIVE" + tên máy) → khung 16:9 (chữ chạy bản thu nhỏ nằm **trên hình**; `PhoneStageOverlay` thay cho màn chờ/đang kết nối/không xem được) → `PhoneViewerPanel`: [Bật tiếng] [Toàn màn hình] + `QuickCheck` (Hình · Tiếng có vạch đo mức · Mạng) + [Đổi tên máy].

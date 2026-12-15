@@ -1,4 +1,17 @@
 // Hằng số của web. Cổng MediaMTX phải khớp mediamtx/mediamtx.yml.
+
+/** Tên hiển thị chung cho mọi chương trình của nhà thờ (Daniel chốt 16/12/2026). */
+export const APP_NAME = 'Live Nhà Thờ'
+
+/** Tên biểu tượng trên Desktop máy chính: bật hệ thống live và mở cửa sổ điều khiển. */
+export const LAUNCHER_NAME = 'BẬT HỆ THỐNG LIVE'
+
+/** Dòng chào trên màn chờ của TV. Giờ bắt đầu nằm ở dòng dưới (`STANDBY_TEXT` trong `.env`). */
+export const STANDBY_TITLE = 'Chào mừng quý ông bà anh chị em'
+
+/** Mùa trang trí Giáng sinh (tuyết rơi, ngôi sao): 1/12 tới hết 6/1. Ngày khác: nền trơn + hình nhà thờ. */
+export const CHRISTMAS_DECOR = { startMonth: 12, startDay: 1, endMonth: 1, endDay: 6 } as const
+
 export const MEDIA = {
   webrtcPort: 8889,
   hlsPort: 8888,

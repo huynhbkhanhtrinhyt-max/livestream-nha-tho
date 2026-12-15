@@ -38,6 +38,8 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 ## Tình huống giả lập qua URL (chỉ khi mock)
 `/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `0000`, `1111`), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key). Gộp được: `?pin=1&obs=off`.
 
+Trang trí theo mùa (chạy cả ở bản thật): `?season=christmas` (tuyết, ngôi sao) hoặc `?season=normal` (nền trơn, hình nhà thờ). Không có thì tính theo ngày (1/12 → 6/1 là mùa Giáng sinh).
+
 Kết nối OBS và máy chủ hình:
 - `?obs=off`: OBS chưa mở. Bấm [Mở OBS] → "Đang mở OBS…" 3 giây → sẵn sàng.
 - `?obs=starting`: vào trang lúc OBS đang mở dở, 5 giây sau sẵn sàng.
