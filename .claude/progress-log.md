@@ -4,7 +4,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
-### 2026-12-16 (sau nửa đêm) — Đổi tên chung cho mọi chương trình + trang trí theo mùa; đẩy lên main + dev
+### 2026-12-16 (sau nửa đêm) — Đổi tên chung cho mọi chương trình + trang trí theo mùa; lịch thử OBS cùng Daniel; đẩy lên main + dev
 
 **Đã hoàn thành:**
 - Daniel chọn qua hộp câu hỏi (cả 4 phương án khuyến nghị): tên phần mềm **Live Nhà Thờ**; biểu tượng Desktop **BẬT HỆ THỐNG LIVE**; màn chờ **"Chào mừng quý ông bà anh chị em"**; trang trí **tự đổi theo mùa** (1/12 → 6/1: tuyết + ngôi sao + nền đỏ/xanh; ngày khác: nền trơn + hình nhà thờ).
@@ -13,15 +13,23 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Câu mẫu có chữ Giáng sinh đổi sang câu chung: chữ chạy mẫu "Cảm ơn quý vị đã đến dự chương trình…", `STANDBY_TEXT` trong `.env.example`.
 - Tài liệu: README, HUONG-DAN-CAI-DAT, HUONG-DAN-SU-DUNG, KE-HOACH (mục thay đổi 16/12), CLAUDE.md, rules.
 - Máy dev của Daniel có OBS 33.0.3 + "USB Camera" (dùng cho mốc thử OBS + web).
+- Daniel hỏi khi nào cần anh thử OBS cùng web: đã lập 4 mốc (mục Bước tiếp theo). Quy tắc báo cáo mới: mục "Anh cần làm gì để test" tách **Trên OBS** / **Trên phần mềm live** (chi tiết ở `CLAUDE.md`, mục Thông báo cho Daniel).
+- `npm run build`, `npm run lint`, `npm test` (64 test) pass; Playwright 8 cỡ màn hình × 2 kiểu trang trí, không lỗi console. Commit `100279f` lên cả `main` + `dev`.
 
-**Trạng thái hiện tại từng phần:** như entry dưới (T4 chưa làm).
+**Trạng thái hiện tại từng phần:** như entry dưới (T4 chưa làm). Đang chờ Daniel trả lời có bắt đầu T4 ngay không.
 
 **Bước tiếp theo (session sau nên làm gì):**
-- T4 player thật. Xong T4 thì báo Daniel mốc thử 1 "OBS phát → web xem"; báo cáo ghi từng bước trên OBS và trên phần mềm live.
+- T4 player thật, rồi T7 + T5, T8. Các mốc cần Daniel thử (báo bằng `PushNotification`, báo cáo ghi từng bước):
+  1. Xong T4: OBS trên máy Daniel phát hình USB Camera → trang xem trên laptop + điện thoại có hình, có tiếng, trễ < 1 giây (~15 phút).
+  2. Xong T7 + T5: trang điều khiển mở OBS, bắt đầu/dừng phát, đổi cảnh; điện thoại nhập PIN, máy thứ 2 bị chặn (~30 phút).
+  3. Xong T8: phát lên YouTube/Facebook, YouTube Studio có hình. Đã nhắc Daniel bật phát trực tiếp trên kênh YouTube sớm (lần đầu YouTube có thể bắt chờ 24 giờ).
+  4. 19–23/12 ở nhà thờ: máy chính + camera, mixer, TV các tầng; chạy thử 20/12, tổng duyệt 23/12.
+- Trước mỗi mốc tự thử phần làm được: ffmpeg phát hình mẫu, OBS bản chạy riêng (portable, thư mục tạm) để không đụng cảnh/cài đặt OBS Daniel đang dùng.
 
 **Quyết định quan trọng & lý do:**
 - Hệ thống dùng cho nhiều chương trình nên bỏ chữ Giáng sinh khỏi tên. Trang trí Giáng sinh tự bật theo ngày để đêm 24/12 vẫn có không khí mà không ai phải chỉnh.
 - Tên repo GitHub vẫn là `livestream-giang-sinh` (đổi hay không do Daniel quyết).
+- Quy tắc báo cáo khi thử OBS ghi vào `CLAUDE.md` (không chỉ bộ nhớ máy dev) để phiên sau, kể cả trên máy khác, đều theo.
 
 ### 2026-12-16 (rạng sáng) — UI điện thoại + trạng thái OBS, xong T3, phần code T2; đẩy lên main + dev
 

@@ -4,7 +4,7 @@
 
 ## Checklist tiến độ
 
-- [ ] Bước 0: Thông báo về điện thoại (Daniel bật 2 toggle push trong `/config` + `/remote-control`; Claude gửi thử PushNotification)
+- [ ] Bước 0: Thông báo về điện thoại (Daniel bật 2 toggle push trong `/config` + `/remote-control`; Claude gửi thử PushNotification) (đang chờ: 16/12 gửi thử vẫn chưa tới vì Remote Control chưa bật)
 - [x] T0: File .md + khung project, đã push GitHub (`main` + `dev`)
 - [x] T1: UI với dữ liệu giả (shadcn). 15/12 tối Daniel duyệt bố cục qua hộp câu hỏi (xem mục "Thay đổi so với plan ban đầu"). 16/12 thêm UI điện thoại (người vận hành + xem live) và trạng thái kết nối OBS; đã đưa lên `main`
 - [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ). **16/12 phần code xong:** MediaMTX v1.22.1 + `mediamtx/mediamtx.yml`, script tải MediaMTX / bật / tắt / mở tường lửa / phát thử. Đã chạy thử trên máy dev: player có sẵn của MediaMTX phát được hình + tiếng. **Còn phần anh làm ở nhà thờ:** mạng, cài OBS, thử từ laptop tầng khác (`docs/HUONG-DAN-CAI-DAT.md` mục 6)

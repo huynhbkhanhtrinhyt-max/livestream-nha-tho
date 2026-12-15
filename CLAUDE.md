@@ -79,6 +79,8 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 
 Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nhận/trả lời**. Viết 1 dòng < 200 ký tự, việc cần làm đặt lên đầu (vd "T1 xong: UI dữ liệu giả đã push dev, mời anh duyệt 3 trang"). Không gửi cho tiến độ lặt vặt.
 
+Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh cần làm gì để test"** tách 2 phần **Trên OBS** và **Trên phần mềm live**. Bước đánh số, tên menu OBS ghi cả tiếng Anh lẫn tiếng Việt (vd Settings (Cài đặt) → Stream (Luồng)), mỗi bước ghi "thấy gì là đúng". Tới mốc cần Daniel thử OBS cùng web thì báo bằng `PushNotification`.
+
 ## Xong một task nghĩa là
 
 1. `npm run build` + `npm test` pass (giai đoạn cuối: thử trên TV thật).
