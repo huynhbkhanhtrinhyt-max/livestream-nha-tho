@@ -1,27 +1,9 @@
-// Service thật còn lại sẽ viết ở T7 (realControlService) và T9 (realDeviceService). realViewerService: realViewerService.ts.
-// Trong lúc chờ, các hàm báo lỗi rõ ràng để không ai tưởng là đã chạy được.
-import { ServiceError, type ControlService, type DeviceService } from './types'
+// Service thật cho trang /kiem-tra: viết ở T9. Trong lúc chờ, báo lỗi rõ ràng để không ai tưởng là đã chạy được.
+// Trang điều khiển: realControlService.ts · Trang xem: realViewerService.ts
+import { ServiceError, type DeviceService } from './types'
 
-const notReady = () => {
-  throw new ServiceError('Chưa nối server (đang ở giai đoạn làm giao diện)')
+export const realDeviceService: DeviceService = {
+  report: () => {
+    throw new ServiceError('Chưa nối server (phần gửi kết quả kiểm tra làm ở bước sau)')
+  },
 }
-
-export const realControlService: ControlService = {
-  resume: notReady,
-  login: notReady,
-  takeover: notReady,
-  logout: notReady,
-  subscribeDashboard: notReady,
-  startStream: notReady,
-  stopStream: notReady,
-  setScene: notReady,
-  launchObs: notReady,
-  showTicker: notReady,
-  hideTicker: notReady,
-  startRestream: notReady,
-  stopRestream: notReady,
-  restartTvs: notReady,
-  shutdownSystem: notReady,
-}
-
-export const realDeviceService: DeviceService = { report: notReady }

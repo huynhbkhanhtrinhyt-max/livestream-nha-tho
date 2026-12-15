@@ -4,6 +4,32 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-16 (sáng) — Code T4–T8: player thật, khoá điều khiển, OBS, chữ chạy, FB/YT + Internet
+
+**Đã hoàn thành:**
+- T4: `web/src/lib/player/` (WHEP, HLS bằng `hls.js/light` tải khi cần, watchdog 6 s / 15 s, nút "Bấm để xem", số đo Kiểm tra nhanh bằng `getStats` + Web Audio). Khung Xem live trên trang điều khiển phát thật, không bị tính là thiết bị xem.
+- T7: `controlLock` (PIN hash + `timingSafeEqual`, 30 s, cùng IP thì thay phiên), giới hạn 5 lần sai/phút, `requireControl`, `GET /api/control/session`, `hub.revokeControl`, tắt hệ thống (FB/YT → MediaMTX → server). Web: `lib/api.ts` + `realControlService.ts`.
+- T5: `obsService` (+ `obsClient`, `obsStatus`): tự nối lại 3 s, phân biệt OBS tắt / đang mở / chưa bật WebSocket / sai mật khẩu; bắt đầu phát chờ OBS báo đã phát.
+- T6: `tickerService` (tự ẩn, TV vào giữa chừng chạy 1 lượt). T8: `restreamService` (+ che stream key), `internetService`.
+- Server nối ở `server/src/liveServer.ts`; `index.ts` chỉ mở cổng/tắt.
+- Máy dev: cài ffmpeg 9.1 (winget, đúng lệnh trong tài liệu). Tạo `.env` (không commit) có sẵn mật khẩu WebSocket lấy từ cấu hình OBS của anh.
+- Thử thật trên máy dev (MediaMTX chỉ localhost + luồng mẫu ffmpeg + Chromium tự động): WebRTC/HLS có hình + tiếng, tắt/bật luồng tự về màn chờ / tự phát lại; trang điều khiển thấy 2 thiết bị đang xem, chữ chạy hiện/ẩn trên TV, Internet: Tốt; đẩy luồng tới máy chủ RTMP giả chạy/thử lại/dừng đúng; Tắt hệ thống tắt hết tiến trình.
+- `npm run build`, `npm run lint`, `npm test` (106 test) pass.
+
+**Trạng thái hiện tại từng phần:**
+- T4, T6, T7 xong (phần máy khác nhập PIN mới có test tự động, chưa thử bằng điện thoại thật).
+- T5: OBS 33 của anh đang tắt WebSocket (cổng 4455 chưa mở) nên chưa thử bắt đầu/dừng phát, đổi cảnh thật; trang báo đúng lỗi + cách sửa.
+- T8: chưa có stream key YouTube trong `.env` nên chưa thử YouTube Studio thật.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Khi anh bật WebSocket OBS + đặt Stream = WHIP + dán key YouTube: thử mốc 2–3 (OBS từ trang web, YouTube Studio có hình), xác nhận thứ tự cảnh `sceneIndex` khớp danh sách trong OBS.
+- T9 `/kiem-tra` thật, T10 bộ cài 1 chạm.
+
+**Quyết định quan trọng & lý do:**
+- Đăng nhập lại từ cùng IP thay phiên cũ: tải lại trang hoặc React StrictMode (dev) không bị báo "máy khác đang giữ".
+- Mức tiếng điện thoại đo bằng Web Audio vì `audioLevel` của WebRTC = 0 khi đang tắt tiếng (đã kiểm trên Chromium + Edge).
+- Lỗi FB/YT trên UI chỉ giữ dòng cuối của ffmpeg (đã che key), log giữ 5 dòng.
+
 ### 2026-12-16 (sau nửa đêm) — Đổi tên chung cho mọi chương trình + trang trí theo mùa; lịch thử OBS cùng Daniel; đẩy lên main + dev
 
 **Đã hoàn thành:**
@@ -56,26 +82,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Điện thoại dọc mặc định tắt tiếng (đi kiểm tra giữa lễ), TV luôn có tiếng. Chỉ 1 thẻ `<video>` cho cả 2 bố cục nên xoay máy không mất kết nối.
 - Tab điện thoại luôn giữ (chỉ ẩn) để chữ đang gõ không mất; video xem trước chỉ chạy ở tab Phát sóng; chữ chạy hiện lại từ đầu khi quay về tab.
 - Daniel cho đẩy cả `main` lẫn `dev` (16/12).
-
-### 2026-12-15 (khuya) — Daniel duyệt lại UI: bố cục mới trang người vận hành, máy xem không cài gì
-
-**Đã hoàn thành:**
-- Push GitHub lần đầu: `main` (T0) + `dev` (T1) lên https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho (quét bí mật sạch).
-- Daniel chọn qua hộp câu hỏi (mockup ASCII): bố cục mới cho `/dieu-khien` = Trạng thái → [Xem live + nút đổi cảnh ngay dưới hình | Link chung + Thiết bị xem live] → [Chữ chạy | FB/YT] → Chi tiết kỹ thuật. Đo bằng Playwright 1366×650 (laptop 1366×768 trừ thanh trình duyệt): thấy đủ trạng thái, nút đổi cảnh, link, 4 thiết bị, không cần cuộn.
-- Màn hình xem `/`: bỏ bước chọn tầng (`FloorPicker`) và `?tv=`/`?auto=1`. Giờ là 1 màn: ô "Tên thiết bị này" + nút XEM LIVE (`StartOverlay`). Tên lưu localStorage; lần sau điền sẵn và focus vào nút (TV chỉ cần bấm OK).
-- Tài liệu + kế hoạch: bỏ `Cai-dat-may-xem.cmd`, `xem-live.ps1`, Edge kiosk; thêm mục "Thay đổi so với plan ban đầu" trong `docs/KE-HOACH-TRIEN-KHAI.md`.
-- Mẫu báo cáo 4 mục (Đã làm được gì / Anh cần làm gì để test / Chưa làm được gì / Lưu ở đâu) ghi vào `~/.claude/CLAUDE.md`, áp dụng mọi dự án.
-- `npm run build`, `npm run lint`, `npm test` (15 test) pass; Playwright không lỗi console.
-
-**Trạng thái hiện tại từng phần:**
-- `web/src/components/viewer/FloorPicker.tsx` không còn dùng, chờ Daniel cho phép xoá. Xoá xong thì `TV_LIST` trong `shared/tvList.ts` chỉ còn test dùng (dọn cùng lúc).
-- Lớp mock/real giữ nguyên; `realServices.ts` vẫn là stub.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Daniel xem bản thật (`npm run dev:web` → `/dieu-khien`, `/`), góp ý nếu cần; duyệt xong mới merge `dev` → `main`.
-- T3 server khung + T4 player thật (máy dev chưa có ffmpeg/OBS).
-
-**Quyết định quan trọng & lý do:**
-- Máy xem không cài gì (Daniel muốn chỉ cần link). Hệ quả: mỗi lần mở trang phải bấm XEM LIVE (trình duyệt chặn tự phát có tiếng); máy chính phải bật hệ thống trước, TV mở trước thì F5.
-- Chỉ 1 link chung, không link riêng từng tầng (Daniel chọn): máy xem tự nhập tên.
-- T3: presence phải theo từng kết nối WS, không theo `tvId` (2 máy có thể trùng tên).

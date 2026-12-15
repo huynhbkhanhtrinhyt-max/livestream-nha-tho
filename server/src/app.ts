@@ -1,25 +1,24 @@
 // Ứng dụng Express: /api/* + giao diện web đã build (web/dist) + trả index.html cho mọi đường dẫn khác.
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import express, { type NextFunction, type Request, type Response } from 'express'
+import express, { type NextFunction, type Request, type Response, type Router } from 'express'
 import { WEB_DIST_DIR } from './config'
-import type { StatusController } from './controllers/statusController'
 import { log } from './lib/log'
-import { createStatusRoutes } from './routes/statusRoutes'
 
 export interface AppDeps {
-  statusController: StatusController
+  /** Các nhóm route gắn dưới /api (status, control, obs, ticker...). */
+  apiRoutes: Router[]
   /** Thư mục web đã build; test truyền thư mục khác. */
   webDistDir?: string
 }
 
-export function createApp({ statusController, webDistDir = WEB_DIST_DIR }: AppDeps) {
+export function createApp({ apiRoutes, webDistDir = WEB_DIST_DIR }: AppDeps) {
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '32kb' }))
 
   const api = express.Router()
-  api.use(createStatusRoutes(statusController))
+  for (const routes of apiRoutes) api.use(routes)
   api.use((_req, res) => {
     res.status(404).json({ error: 'Không có API này' })
   })

@@ -120,6 +120,9 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
 
 // ---------- WebSocket: server → trình duyệt ----------
 
+/** Lý do trang điều khiển bị mất quyền: máy chính giành quyền · quá 30 giây không liên lạc · tắt hệ thống. */
+export const revokeReasonSchema = z.enum(['takeover', 'expired', 'shutdown'])
+
 export const serverToViewerSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('state'),
@@ -135,10 +138,7 @@ export const serverToViewerSchema = z.discriminatedUnion('type', [
 
 export const serverToControlSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('dashboard'), dashboard: dashboardSchema }),
-  z.object({
-    type: z.literal('control:revoked'),
-    reason: z.enum(['takeover', 'expired', 'shutdown']),
-  }),
+  z.object({ type: z.literal('control:revoked'), reason: revokeReasonSchema }),
 ])
 
 // ---------- REST ----------
@@ -166,6 +166,10 @@ export const lockedInfoSchema = z.object({
   canTakeover: z.boolean(),
 })
 export const statusResponseSchema = z.object({ streamOnline: z.boolean(), standbyText: z.string() })
+/** GET /api/control/session: phiên điều khiển (token trong sessionStorage) còn dùng được không. */
+export const sessionInfoSchema = z.object({ deviceName: z.string(), isMainPc: z.boolean() })
+/** Thân lỗi của mọi API: `error` là câu tiếng Việt hiện thẳng cho người vận hành. */
+export const apiErrorSchema = z.object({ error: z.string(), code: z.enum(['pin-required', 'wrong-pin']).optional() })
 
 // ---------- Type xuất ra cho web và server ----------
 
@@ -189,3 +193,7 @@ export type ServerToControlMessage = z.infer<typeof serverToControlSchema>
 export type DeviceReport = z.infer<typeof deviceReportBodySchema>
 export type LockedInfo = z.infer<typeof lockedInfoSchema>
 export type StatusResponse = z.infer<typeof statusResponseSchema>
+export type SessionInfo = z.infer<typeof sessionInfoSchema>
+export type ApiError = z.infer<typeof apiErrorSchema>
+export type LoginOk = z.infer<typeof loginOkSchema>
+export type RevokeReason = z.infer<typeof revokeReasonSchema>

@@ -21,4 +21,6 @@ export interface PlayerCallbacks {
   onFail(reason: 'offline' | 'error'): void
   /** Gọi đều đặn khi đang phát (driver nào đo được thì gửi). */
   onStats?(stats: PlayerStats): void
+  /** Trình duyệt chặn phát có tiếng: cần người bấm 1 lần ("Bấm để xem"). */
+  onBlocked?(): void
 }

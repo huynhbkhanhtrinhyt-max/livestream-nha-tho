@@ -44,17 +44,20 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - WHEP: `http://${location.hostname}:8889/live/whep`
   - HLS: `http://${location.hostname}:8888/live-aac/index.m3u8`
   - Hằng số cổng/path nằm trong `web/src/config.ts`.
+- File: `web/src/lib/player/` — `whepClient.ts` (phiên WHEP), `whepDriver.ts` / `hlsDriver.ts` (cách phát, cùng interface `PlayerDriver`), `playback.ts` (bấm phát + watchdog), `whepStats.ts` + `audioMeter.ts` (số đo "Kiểm tra nhanh").
 - **`whepClient.ts`** (non-trickle):
   - Tạo `RTCPeerConnection({iceServers: []})` (LAN, không cần STUN), `addTransceiver('video'|'audio', {direction:'recvonly'})`.
   - Gom các track vào **một** `MediaStream`.
   - Chờ ICE gathering xong (tối đa 2s) rồi `POST` SDP (`Content-Type: application/sdp`). `404` nghĩa là chưa phát (không phải lỗi).
   - Lưu header `Location` để `DELETE` khi dừng.
   - Báo lỗi khi `failed`/`closed`, hoặc `disconnected` quá 5s.
-- **`hlsPlayer.ts`**: dùng `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari).
+- **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát.
 - **`usePlayer.ts`** (state `idle|connecting|playing|offline|error|unsupported`):
   - Có WebRTC thì dùng WHEP. WHEP lỗi (không phải 404) **2 lần liền** thì chuyển HLS cho phiên đó. `?mode=hls` ép HLS.
   - Thử lại sau 2 → 4 → 8 → 10s (giữ 10s). Nhận `stream:status {online:true}` thì thử lại ngay.
-  - Watchdog: đang `playing` mà `video.currentTime` đứng yên 6s thì khởi động lại player.
+  - Watchdog: đang `playing` mà `video.currentTime` đứng yên 6s, hoặc nối được mà 15s chưa ra hình, thì khởi động lại player. Video đang tạm dừng (chờ người bấm) thì không tính.
+  - `play()` bị chặn (`NotAllowedError`) → nút **Bấm để xem** (`TapToPlay`) trong trang.
+  - Mức tiếng cho "Kiểm tra nhanh" đo bằng Web Audio (`audioMeter.ts`): `audioLevel` của `getStats()` luôn = 0 khi thẻ video đang tắt tiếng.
   - `player:restart` → khởi động lại **trong trang**, **không `location.reload()`**. Reload làm mất quyền phát có tiếng, TV lại phải có người bấm.
   - Mỗi lần đổi state → gửi `viewer:status` qua WS.
 - Khung **Xem live** trên trang điều khiển dùng chung `whepClient`, mở WS với `role=control`, nên **không** tính vào "Thiết bị xem live".
@@ -67,7 +70,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Cảnh có tên bắt đầu bằng `_` là cảnh phụ (vd `_Lời bài hát`), **ẩn khỏi** nút chọn cảnh.
 - Mở OBS: `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached: true})`. OBS phải chạy với cwd là thư mục chứa exe.
 
-## Restream (ffmpeg)
+## Restream (ffmpeg) — `server/src/services/restreamService.ts`
 `ffmpeg -hide_banner -loglevel warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live-aac -c copy -f flv <URL>`.
 - Sống quá 5 giây thì coi là `running`.
 - Thoát ngoài ý muốn mà vẫn muốn phát thì chuyển `retrying`, chạy lại sau 3s.

@@ -1,0 +1,79 @@
+// Cách phát dự phòng: HLS (tiếng AAC, trễ ~5 giây) cho TV không có WebRTC hoặc WebRTC lỗi liên tục.
+// hls.js (bản nhẹ) chỉ được tải khi cần: máy xem bằng WebRTC không phải tải.
+import { hlsUrl } from '@/config'
+import { playVideo, watchPlayback } from './playback'
+import type { Level, PlayerDriver, PlayerStats } from './types'
+
+const LIVE_SYNC_SEGMENTS = 2
+const STATS_EVERY_MS = 1000
+
+/** Tỉ lệ khung hình bị bỏ (0..1) → hình mượt hay giật. */
+function droppedLevel(ratio: number): Level {
+  if (ratio < 0.03) return 'good'
+  if (ratio < 0.1) return 'fair'
+  return 'poor'
+}
+
+/** HLS không đo được mức tiếng và mất gói: chỉ báo hình mượt hay giật. */
+function watchHlsStats(video: HTMLVideoElement, onStats: (stats: PlayerStats) => void): () => void {
+  let previous = video.getVideoPlaybackQuality?.()
+  const timer = setInterval(() => {
+    const now = video.getVideoPlaybackQuality?.()
+    if (!now || !previous) return
+    const total = now.totalVideoFrames - previous.totalVideoFrames
+    const dropped = now.droppedVideoFrames - previous.droppedVideoFrames
+    previous = now
+    onStats({ video: total > 0 ? droppedLevel(dropped / total) : 'poor', audioLevel: null, network: null })
+  }, STATS_EVERY_MS)
+  return () => clearInterval(timer)
+}
+
+export const hlsDriver: PlayerDriver = {
+  async start(video, callbacks) {
+    let failed = false
+    const fail = (reason: 'offline' | 'error') => {
+      if (failed) return
+      failed = true
+      callbacks.onFail(reason)
+    }
+    const url = hlsUrl()
+    let cleanupSource: () => void
+
+    const { default: Hls } = await import('hls.js/light')
+    if (Hls.isSupported()) {
+      const hls = new Hls({ liveSyncDurationCount: LIVE_SYNC_SEGMENTS })
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return
+        const notFound = data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR && data.response?.code === 404
+        fail(notFound ? 'offline' : 'error')
+      })
+      hls.on(Hls.Events.MANIFEST_PARSED, () => void playVideo(video, callbacks.onBlocked))
+      hls.loadSource(url)
+      hls.attachMedia(video)
+      cleanupSource = () => hls.destroy()
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // HLS có sẵn của TV/Safari
+      const onError = () => fail('error')
+      video.addEventListener('error', onError)
+      video.src = url
+      void playVideo(video, callbacks.onBlocked)
+      cleanupSource = () => {
+        video.removeEventListener('error', onError)
+        video.removeAttribute('src')
+        video.load()
+      }
+    } else {
+      fail('error')
+      return () => {}
+    }
+
+    const stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error') })
+    const stopStats = callbacks.onStats ? watchHlsStats(video, callbacks.onStats) : () => {}
+    return () => {
+      failed = true
+      stopWatch()
+      stopStats()
+      cleanupSource()
+    }
+  },
+}

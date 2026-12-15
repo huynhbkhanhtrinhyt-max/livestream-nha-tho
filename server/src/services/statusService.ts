@@ -1,10 +1,17 @@
 // Trạng thái công khai cho máy xem: có hình chưa + chữ màn hình chờ.
-import type { ServerToViewerMessage, StatusResponse } from '../../../shared/protocol'
+import type { ServerToViewerMessage, StatusResponse, Ticker } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 
 export type ViewerState = Omit<Extract<ServerToViewerMessage, { type: 'state' }>, 'type'>
 
-export function createStatusService({ mediamtx, standbyText }: { mediamtx: Pick<MediamtxService, 'getState'>; standbyText: string }) {
+interface StatusDeps {
+  mediamtx: Pick<MediamtxService, 'getState'>
+  standbyText: string
+  /** Chữ chạy đang hiện (bản cho máy vừa vào: chạy 1 lượt). */
+  getTicker: () => Ticker | null
+}
+
+export function createStatusService({ mediamtx, standbyText, getTicker }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
@@ -12,7 +19,7 @@ export function createStatusService({ mediamtx, standbyText }: { mediamtx: Pick<
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {
-      return { streamOnline: mediamtx.getState().online, standbyText, ticker: null } // T6: chữ chạy đang hiện
+      return { streamOnline: mediamtx.getState().online, standbyText, ticker: getTicker() }
     },
   }
 }

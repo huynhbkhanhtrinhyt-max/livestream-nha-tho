@@ -2,7 +2,8 @@
 import { mockControlService } from './mockControlService'
 import { mockDeviceService } from './mockDeviceService'
 import { mockViewerService } from './mockViewerService'
-import { realControlService, realDeviceService } from './realServices'
+import { realControlService } from './realControlService'
+import { realDeviceService } from './realServices'
 import { realViewerService } from './realViewerService'
 import type { ControlService, DeviceService, ViewerService } from './types'
 

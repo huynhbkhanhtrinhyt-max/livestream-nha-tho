@@ -1,0 +1,96 @@
+// WHEP (WebRTC) tới MediaMTX: nhận hình + tiếng trễ < 1 giây. Không STUN/TURN vì chỉ chạy trong mạng nội bộ.
+
+/** MediaMTX trả mã lỗi HTTP. 404 nghĩa là chưa có ai phát (không phải lỗi). */
+export class WhepError extends Error {
+  constructor(readonly status: number) {
+    super(`WHEP trả mã ${status}`)
+    this.name = 'WhepError'
+  }
+}
+
+export interface WhepSession {
+  pc: RTCPeerConnection
+  /** Một MediaStream gom cả hình và tiếng, gán thẳng vào video.srcObject. */
+  stream: MediaStream
+  stop(): void
+}
+
+const ICE_GATHER_MAX_MS = 2000
+const DISCONNECTED_MAX_MS = 5000
+
+/** Chờ thu thập ICE xong (tối đa 2 giây) để gửi offer 1 lần (non-trickle). */
+function waitIceGathering(pc: RTCPeerConnection): Promise<void> {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      pc.removeEventListener('icegatheringstatechange', check)
+      resolve()
+    }
+    const check = () => {
+      if (pc.iceGatheringState === 'complete') done()
+    }
+    const timer = setTimeout(done, ICE_GATHER_MAX_MS)
+    pc.addEventListener('icegatheringstatechange', check)
+  })
+}
+
+async function deleteSession(location: string) {
+  try {
+    await fetch(location, { method: 'DELETE' })
+  } catch {
+    // MediaMTX đã tắt hoặc phiên đã hết: không cần làm gì
+  }
+}
+
+/**
+ * Mở phiên xem WHEP. Ném `WhepError` khi MediaMTX trả lỗi HTTP (404 = chưa phát),
+ * ném lỗi khác khi không nối được. Sau khi mở, mất kết nối thì gọi `onFail`.
+ */
+export async function startWhep(url: string, onFail: () => void): Promise<WhepSession> {
+  const pc = new RTCPeerConnection({ iceServers: [] })
+  const stream = new MediaStream()
+  pc.addTransceiver('video', { direction: 'recvonly' })
+  pc.addTransceiver('audio', { direction: 'recvonly' })
+  pc.ontrack = (event) => stream.addTrack(event.track)
+
+  let location: string | null = null
+  let stopped = false
+  let disconnectTimer: ReturnType<typeof setTimeout> | undefined
+  const fail = () => {
+    if (!stopped) onFail()
+  }
+
+  pc.onconnectionstatechange = () => {
+    clearTimeout(disconnectTimer)
+    const state = pc.connectionState
+    if (state === 'failed' || state === 'closed') fail()
+    else if (state === 'disconnected') disconnectTimer = setTimeout(fail, DISCONNECTED_MAX_MS)
+  }
+
+  const stop = () => {
+    if (stopped) return
+    stopped = true
+    clearTimeout(disconnectTimer)
+    pc.close()
+    if (location) void deleteSession(location)
+  }
+
+  try {
+    await pc.setLocalDescription(await pc.createOffer())
+    await waitIceGathering(pc)
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/sdp' },
+      body: pc.localDescription?.sdp ?? '',
+    })
+    if (!res.ok) throw new WhepError(res.status)
+    const header = res.headers.get('Location')
+    if (header) location = new URL(header, url).toString()
+    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
+  } catch (error) {
+    stop()
+    throw error
+  }
+  return { pc, stream, stop }
+}

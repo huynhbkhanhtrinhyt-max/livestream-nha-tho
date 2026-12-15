@@ -1,54 +1,36 @@
-// Gom dữ liệu cho trang điều khiển. Phần nào chưa làm thì để giá trị "chưa có" và ghi task sẽ làm.
-import type { Dashboard, ObsState, RestreamStatus } from '../../../shared/protocol'
+// Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet).
+import type { Dashboard, InternetState, ObsState, Ticker } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
-
-/** T5 (obsService) thay bằng trạng thái OBS thật. */
-const OBS_NOT_CONNECTED: ObsState = {
-  status: 'off',
-  problem: null,
-  streaming: false,
-  startedAt: null,
-  scenes: [],
-  currentScene: null,
-}
-
-const stoppedRestream = (configured: boolean): RestreamStatus => ({
-  configured,
-  state: 'stopped',
-  since: null,
-  lastError: null,
-})
 
 export interface DashboardDeps {
   lanUrl: string
   mediamtx: Pick<MediamtxService, 'getState'>
   presence: Pick<PresenceService, 'list'>
-  /** Có URL Facebook/YouTube trong .env chưa (KHÔNG đưa URL/stream key ra ngoài). */
-  restreamConfigured: { facebook: boolean; youtube: boolean }
+  getObs: () => ObsState
+  getTicker: () => Ticker | null
+  getInternet: () => InternetState
+  /** Trạng thái FB/YT (đã che stream key; chỉ báo có cấu hình hay chưa). */
+  getRestream: () => Dashboard['restream']
 }
 
-export function createDashboardService({ lanUrl, mediamtx, presence, restreamConfigured }: DashboardDeps) {
+export function createDashboardService(deps: DashboardDeps) {
   return {
     build(): Dashboard {
-      const media = mediamtx.getState()
+      const media = deps.mediamtx.getState()
       return {
-        lanUrl,
-        internet: 'unknown', // T8: internetService
-        obs: OBS_NOT_CONNECTED,
+        lanUrl: deps.lanUrl,
+        internet: deps.getInternet(),
+        obs: deps.getObs(),
         stream: {
           mediamtxUp: media.mediamtxUp,
           online: media.online,
           bitrateKbps: media.online ? media.bitrateKbps : 0,
           readers: media.readers,
         },
-        viewers: presence.list(),
-        restream: {
-          // T8: restreamService
-          facebook: stoppedRestream(restreamConfigured.facebook),
-          youtube: stoppedRestream(restreamConfigured.youtube),
-        },
-        ticker: null, // T6: tickerService
+        viewers: deps.presence.list(),
+        restream: deps.getRestream(),
+        ticker: deps.getTicker(),
       }
     },
   }

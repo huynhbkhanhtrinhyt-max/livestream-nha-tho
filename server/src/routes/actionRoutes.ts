@@ -1,0 +1,29 @@
+// Mọi API điều khiển đều qua requireControl (khoá 1 máy). Tắt hệ thống thêm điều kiện: chỉ máy chính.
+import { Router, type RequestHandler } from 'express'
+import { z } from 'zod'
+import { restreamTargetSchema, sceneBodySchema, tickerBodySchema } from '../../../shared/protocol'
+import type { ActionsController } from '../controllers/actionsController'
+import { requireMainPc } from '../middleware/requireControl'
+import { validateBody, validateParams } from '../middleware/validate'
+
+const targetParams = z.object({ target: restreamTargetSchema })
+
+export function createActionRoutes(controller: ActionsController, requireControl: RequestHandler): Router {
+  const router = Router()
+  router.use(['/obs', '/ticker', '/restream', '/tvs', '/system'], requireControl)
+
+  router.post('/obs/stream/start', controller.startStream)
+  router.post('/obs/stream/stop', controller.stopStream)
+  router.post('/obs/scene', validateBody(sceneBodySchema), controller.setScene)
+  router.post('/obs/launch', controller.launchObs)
+
+  router.post('/ticker', validateBody(tickerBodySchema), controller.showTicker)
+  router.delete('/ticker', controller.hideTicker)
+
+  router.post('/restream/:target/start', validateParams(targetParams), controller.startRestream)
+  router.post('/restream/:target/stop', validateParams(targetParams), controller.stopRestream)
+
+  router.post('/tvs/restart', controller.restartTvs)
+  router.post('/system/shutdown', requireMainPc, controller.shutdown)
+  return router
+}

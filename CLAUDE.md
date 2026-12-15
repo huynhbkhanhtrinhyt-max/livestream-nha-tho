@@ -45,8 +45,14 @@ npm run dev:server   # tsx watch server/src/index.ts (cổng 80; bận thì PORT
 npm run build        # tsc -b && vite build → web/dist (server phục vụ thư mục này)
 npm start            # tsx server/src/index.ts (bản chạy thật trên máy nhà thờ)
 npm test             # vitest run (test đặt cạnh file nguồn: foo.ts ↔ foo.test.ts)
-npm run lint
+npm run test:watch   # vitest (chạy lại khi sửa file)
+npm run lint         # eslint, bỏ qua web/src/components/ui (shadcn sinh)
+
+npx vitest run server/src/ws/hub.test.ts   # 1 file test
+npx vitest run -t "presence"               # lọc theo tên describe/it
 ```
+
+Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần `*.test.ts`, chưa có test component React.
 
 - Luồng test khi chưa có OBS/camera: `scripts/test-stream.ps1` (ffmpeg phát test pattern + tiếng 440 Hz vào `rtsp://127.0.0.1:8554/live`).
 - Khởi động/dừng đủ bộ trên Windows: `scripts/start-all.ps1` / `scripts/stop-all.ps1` (bản đầu ở T2, hoàn thiện ở T10).
@@ -55,12 +61,23 @@ npm run lint
 
 ```
 shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT của giao thức)
-server/src/               index.ts env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts
+server/src/               index.ts (mở cổng, tắt) liveServer.ts (nối mọi thứ) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts · lib/
 web/src/                  pages/ components/{ui,viewer,control,devicecheck} services/ mocks/ lib/ hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
 scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên
 docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code
 ```
+
+**Import `shared/`:** web dùng alias `@shared/protocol` (khai báo ở `tsconfig.web.json`, `web/vite.config.ts`, `vitest.config.ts`). Server import bằng **đường dẫn tương đối** (`../../../shared/protocol`) vì `tsconfig.server.json` không có `paths`: dùng `@shared` trong server thì `tsc -b` báo lỗi.
+
+## Luồng dữ liệu server
+
+- `server/src/liveServer.ts` là chỗ nối duy nhất: mỗi service là hàm `createXService(deps)` trả object (không class, không DI container). Test truyền deps giả (OBS giả, `spawn` giả, `fetch` giả). `createApp` (Express) nhận danh sách router nên test không cần mở cổng.
+- `mediamtxService` hỏi `GET /v3/paths/list` mỗi 2 giây (`INTERVALS` trong `config.ts`), phát sự kiện `online`/`change`. `index.ts` nghe để `hub.broadcastViewers({ type: 'stream:status' })` và `hub.pushDashboard()`.
+- WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi service báo `onChange` (OBS, chữ chạy, FB/YT, Internet). Ping 15 giây, không trả lời thì ngắt.
+- Lỗi nghiệp vụ: service ném `ServiceError(code, câu tiếng Việt)`, controller bọc bằng `handle()` → 400/403/409/503 + `{error}`. Web (`lib/api.ts` → `realControlService`) hiện thẳng câu đó bằng toast.
+- Phía web, `lib/wsClient.ts` parse mọi tin nhắn bằng schema zod của `shared/protocol.ts`, mất kết nối thì tự nối lại sau 2 giây (trừ mã đóng 4001).
+- Server phục vụ `web/dist`. Chưa `npm run build` thì mọi trang trả 503 kèm lời nhắn.
 
 ## Dữ liệu giả (mock)
 
@@ -92,7 +109,8 @@ Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh 
 
 - **Vitest: chạy từ ổ `D:` viết HOA.** Đường dẫn chữ thường (`d:\...`, như Git Bash `/d/...` hay VS Code hay mở) có thể làm vitest nạp 2 bản `@vitest/runner`. Khi đó mọi test fail ở `describe` với `Cannot read properties of undefined (reading 'config')`, không phải lỗi code. Chạy: PowerShell `Set-Location 'D:\CodeProject\LiveStream'; npx vitest run` (bài học từ dự án FiuSound).
 - **Git Bash đổi tham số bắt đầu bằng `/`** (vd `/dieu-khien`) thành đường dẫn Windows. Khi truyền URL path cho `node`/script thì đặt `MSYS_NO_PATHCONV=1`.
-- **Cổng 80** trên Windows không cần quyền Admin nhưng có thể bị chiếm (IIS, Skype…). Server in gợi ý đặt `PORT=3000`.
+- **Cổng 80** trên Windows không cần quyền Admin nhưng có thể bị chiếm (IIS, Skype…). Server in gợi ý đặt `PORT=3000`. Proxy dev của Vite (`/api`, `/ws`) ghi cứng `localhost:80`, nên khi server chạy `PORT=3000` thì `dev:web` với server thật sẽ không nối được: sửa tạm `web/vite.config.ts`, không commit.
+- **`.env`:** `process.loadEnvFile` không ghi đè biến đã đặt sẵn (vd `LAN_IP` do `start-all.ps1` đặt). Giá trị trống (`LAN_IP=`) coi như không đặt.
 - **Clipboard API** chỉ chạy trên `localhost`/https. Điện thoại mở qua `http://<IP>` thì dùng `lib/copyText.ts` (fallback `execCommand('copy')`).
 - **Wake Lock API** cần https nên không dùng được. TV/laptop phải tắt chế độ ngủ (ghi trong runbook).
 - **Tự phát có tiếng cần thao tác người dùng.** Lần bấm **XEM LIVE** ở màn hình vào xem lo việc này (máy xem không cài gì, không kiosk). Vì vậy `player:restart` phải khởi động lại player **trong trang**, không `location.reload()`.

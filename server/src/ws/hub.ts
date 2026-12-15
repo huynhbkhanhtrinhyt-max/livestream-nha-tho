@@ -7,6 +7,7 @@ import {
   clientMessageSchema,
   type ClientMessage,
   type Dashboard,
+  type RevokeReason,
   type ServerToControlMessage,
   type ServerToViewerMessage,
 } from '../../../shared/protocol'
@@ -23,9 +24,9 @@ export interface HubDeps {
   presence: PresenceService
   getViewerState(): ViewerState
   buildDashboard(): Dashboard
-  /** T7 (controlLock) thay bằng kiểm tra thật. Trước T7 luôn trả false. */
+  /** Token của máy đang giữ quyền điều khiển còn hiệu lực không (controlLock). */
   verifyControlToken(token: string): boolean
-  /** T7: `control:ping` giữ khoá điều khiển. */
+  /** `control:ping` mỗi 10 giây: giữ khoá điều khiển. */
   onControlPing?(token: string): void
   heartbeatMs?: number
   dashboardMs?: number
@@ -55,7 +56,8 @@ function parseClientMessage(raw: RawData): ClientMessage | null {
 export function createHub(server: Server, deps: HubDeps) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
   const viewers = new Map<WebSocket, string>()
-  const controls = new Set<WebSocket>()
+  /** Trang điều khiển đang mở → token của nó. */
+  const controls = new Map<WebSocket, string>()
   const alive = new WeakSet<WebSocket>()
 
   const sendTo = (sockets: Iterable<WebSocket>, message: ServerToViewerMessage | ServerToControlMessage) => {
@@ -65,7 +67,7 @@ export function createHub(server: Server, deps: HubDeps) {
 
   function pushDashboard(): void {
     if (controls.size === 0) return
-    sendTo(controls, { type: 'dashboard', dashboard: deps.buildDashboard() })
+    sendTo(controls.keys(), { type: 'dashboard', dashboard: deps.buildDashboard() })
   }
 
   function acceptViewer(ws: WebSocket) {
@@ -96,7 +98,7 @@ export function createHub(server: Server, deps: HubDeps) {
       ws.close(WS_CLOSE_INVALID_TOKEN, 'invalid-token')
       return
     }
-    controls.add(ws)
+    controls.set(ws, token)
     sendTo([ws], { type: 'dashboard', dashboard: deps.buildDashboard() })
     ws.on('message', (raw) => {
       if (parseClientMessage(raw)?.type === 'control:ping') deps.onControlPing?.(token)
@@ -141,6 +143,15 @@ export function createHub(server: Server, deps: HubDeps) {
       sendTo(viewers.keys(), message)
     },
     pushDashboard,
+    /** Máy mất quyền điều khiển: báo lý do rồi đóng kết nối (trang về màn hình khoá). */
+    revokeControl(token: string, reason: RevokeReason): void {
+      for (const [ws, owner] of controls) {
+        if (owner !== token) continue
+        sendTo([ws], { type: 'control:revoked', reason })
+        controls.delete(ws)
+        ws.close(WS_CLOSE_INVALID_TOKEN, reason)
+      }
+    },
     viewerCount: (): number => viewers.size,
     controlCount: (): number => controls.size,
     close(): void {

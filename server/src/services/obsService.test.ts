@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ServiceError } from '../lib/serviceError'
+import type { ObsClient } from './obsClient'
+import { createObsService } from './obsService'
+import { OBS_PROBLEMS, STARTUP_GRACE_MS } from './obsStatus'
+
+/** OBS giả: nhớ lệnh đã gọi, phát sự kiện theo ý test. */
+class FakeObs implements ObsClient {
+  handlers = new Map<string, Array<(data: unknown) => void>>()
+  calls: Array<[string, unknown]> = []
+  connectError: unknown = null
+  streaming = false
+  async connect() {
+    if (this.connectError) throw this.connectError
+  }
+  async disconnect() {}
+  async call(type: string, data?: Record<string, unknown>) {
+    this.calls.push([type, data])
+    if (type === 'GetSceneList') {
+      return {
+        currentProgramSceneName: 'Camera 1',
+        scenes: [
+          { sceneName: '_Lời bài hát', sceneIndex: 0 },
+          { sceneName: 'Camera 1', sceneIndex: 1 },
+          { sceneName: 'Màn chờ', sceneIndex: 2 },
+        ],
+      }
+    }
+    if (type === 'GetStreamStatus') return { outputActive: this.streaming, outputDuration: 0 }
+    return {}
+  }
+  on(event: string, listener: (data: unknown) => void) {
+    this.handlers.set(event, [...(this.handlers.get(event) ?? []), listener])
+  }
+  emit(event: string, data: unknown = {}) {
+    this.handlers.get(event)?.forEach((listener) => listener(data))
+  }
+}
+
+let fake: FakeObs
+let obsRunning: boolean
+let clock: number
+const launchObs = vi.fn()
+
+function makeService() {
+  return createObsService({
+    url: 'ws://127.0.0.1:4455',
+    password: 'mat-khau-gia',
+    createClient: () => fake,
+    isObsRunning: async () => obsRunning,
+    launchObs,
+    now: () => clock,
+    streamWaitMs: 200,
+  })
+}
+
+beforeEach(() => {
+  fake = new FakeObs()
+  obsRunning = true
+  clock = 1_000_000
+  launchObs.mockReset()
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => vi.restoreAllMocks())
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+
+describe('obsService', () => {
+  it('nối được: sẵn sàng, cảnh theo thứ tự OBS, ẩn cảnh tên bắt đầu bằng "_"', async () => {
+    const obs = makeService()
+    obs.start()
+    await settle()
+    expect(obs.getState()).toEqual({
+      status: 'ready',
+      problem: null,
+      streaming: false,
+      startedAt: null,
+      scenes: ['Màn chờ', 'Camera 1'],
+      currentScene: 'Camera 1',
+    })
+    await obs.stop()
+  })
+
+  it('sai mật khẩu → lỗi có hướng dẫn', async () => {
+    fake.connectError = Object.assign(new Error('Authentication failed'), { code: 4009 })
+    const obs = makeService()
+    obs.start()
+    await settle()
+    expect(obs.getState()).toMatchObject({ status: 'error', problem: OBS_PROBLEMS.auth })
+    await obs.stop()
+  })
+
+  it('OBS chưa mở → off; OBS mở mà chưa bật WebSocket → đang mở, quá 15 giây thì báo lỗi', async () => {
+    fake.connectError = Object.assign(new Error('connect ECONNREFUSED'), { code: -1 })
+    obsRunning = false
+    const obs = createObsService({ url: 'x', createClient: () => fake, isObsRunning: async () => obsRunning, launchObs, now: () => clock, reconnectMs: 5 })
+    obs.start()
+    await settle()
+    expect(obs.getState().status).toBe('off')
+    obsRunning = true
+    await settle()
+    expect(obs.getState().status).toBe('starting')
+    clock += STARTUP_GRACE_MS + 1
+    await settle()
+    expect(obs.getState()).toMatchObject({ status: 'error', problem: OBS_PROBLEMS.noWebsocket })
+    await obs.stop()
+  })
+
+  it('bắt đầu phát: gọi StartStream, chờ OBS báo đã phát', async () => {
+    const obs = makeService()
+    obs.start()
+    await settle()
+    const pending = obs.startStream()
+    await settle()
+    fake.emit('StreamStateChanged', { outputActive: true, outputState: 'OBS_WEBSOCKET_OUTPUT_STARTED' })
+    await expect(pending).resolves.toMatchObject({ streaming: true, startedAt: clock })
+    expect(fake.calls.map(([type]) => type)).toContain('StartStream')
+    await obs.stop()
+  })
+
+  it('OBS không phát được (sai cài đặt Stream) → báo lỗi dễ hiểu', async () => {
+    const obs = makeService()
+    obs.start()
+    await settle()
+    const pending = obs.startStream()
+    await settle()
+    fake.emit('StreamStateChanged', { outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPED' })
+    await expect(pending).rejects.toThrow(/Service phải là WHIP/)
+    await obs.stop()
+  })
+
+  it('chưa nối OBS → lệnh báo "OBS chưa sẵn sàng" (503)', async () => {
+    const obs = makeService()
+    const error = await obs.startStream().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ServiceError)
+    expect((error as ServiceError).httpStatus).toBe(503)
+  })
+
+  it('đổi cảnh: chỉ cảnh có trong OBS', async () => {
+    const obs = makeService()
+    obs.start()
+    await settle()
+    await expect(obs.setScene('Không có')).rejects.toThrow('Không có cảnh này trong OBS')
+    await expect(obs.setScene('Màn chờ')).resolves.toMatchObject({ currentScene: 'Màn chờ' })
+    expect(fake.calls).toContainEqual(['SetCurrentProgramScene', { sceneName: 'Màn chờ' }])
+    fake.emit('CurrentProgramSceneChanged', { sceneName: 'Camera 1' })
+    expect(obs.getState().currentScene).toBe('Camera 1')
+    await obs.stop()
+  })
+
+  it('OBS tắt → off; bấm Mở OBS → mở OBS và hiện "đang mở"', async () => {
+    const obs = makeService()
+    obs.start()
+    await settle()
+    obsRunning = false
+    fake.connectError = Object.assign(new Error('refused'), { code: -1 })
+    fake.emit('ConnectionClosed')
+    await settle()
+    expect(obs.getState()).toMatchObject({ status: 'off', scenes: [] })
+    await obs.launch()
+    expect(launchObs).toHaveBeenCalledOnce()
+    expect(obs.getState().status).toBe('starting')
+    await obs.stop()
+  })
+})

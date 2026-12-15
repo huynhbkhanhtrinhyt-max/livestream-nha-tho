@@ -77,6 +77,9 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 | Trang báo "Đang mở OBS…" quá 1 phút | Tắt OBS (nếu đang mở) rồi bấm **Mở OBS** lại. Vẫn vậy thì gọi người kỹ thuật |
 | Trang báo "Không kết nối được OBS" | Bấm **Thử kết nối lại**. Vẫn lỗi thì gọi người kỹ thuật (thường do sai mật khẩu kết nối trong OBS) |
 | Trang báo "Máy chủ chưa nhận được hình" | Bấm **DỪNG PHÁT** rồi **BẮT ĐẦU PHÁT** lại. Vẫn lỗi thì gọi người kỹ thuật kiểm tra mục Stream trong OBS |
+| Bấm BẮT ĐẦU PHÁT, trang báo "OBS không phát được" | Gọi người kỹ thuật: trong OBS, mục Settings (Cài đặt) → Stream (Luồng) phải chọn **WHIP** |
+| TV hiện nút **Bấm để xem** | Bấm **OK** trên remote (TV đời cũ chặn tự phát có tiếng) |
+| Thẻ Facebook/YouTube báo "Mất kết nối, đang thử lại…" | Không cần làm gì: phần mềm tự thử lại mỗi 3 giây. Kéo dài quá 1 phút thì xem dòng **Internet** và gọi người kỹ thuật |
 | Trang báo "Máy chủ hình chưa chạy" | Mở menu ☰ → **Tắt hệ thống live** → bấm đúp **BẬT HỆ THỐNG LIVE** lại |
 | TV báo không vào được trang | Kiểm máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa, rồi bấm F5 trên TV |
 | Trang báo "Internet: Mất" | TV trong nhà thờ vẫn xem bình thường; chỉ Facebook/YouTube bị ảnh hưởng. Gọi người kỹ thuật bật 4G dự phòng |

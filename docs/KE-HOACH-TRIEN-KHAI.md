@@ -9,16 +9,23 @@
 - [x] T1: UI với dữ liệu giả (shadcn). 15/12 tối Daniel duyệt bố cục qua hộp câu hỏi (xem mục "Thay đổi so với plan ban đầu"). 16/12 thêm UI điện thoại (người vận hành + xem live) và trạng thái kết nối OBS; đã đưa lên `main`
 - [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ). **16/12 phần code xong:** MediaMTX v1.22.1 + `mediamtx/mediamtx.yml`, script tải MediaMTX / bật / tắt / mở tường lửa / phát thử. Đã chạy thử trên máy dev: player có sẵn của MediaMTX phát được hình + tiếng. **Còn phần anh làm ở nhà thờ:** mạng, cài OBS, thử từ laptop tầng khác (`docs/HUONG-DAN-CAI-DAT.md` mục 6)
 - [x] T3: Server khung (16/12): `/api/status`, WebSocket máy xem + danh sách thiết bị theo từng kết nối, dashboard, đo MediaMTX mỗi 2 giây. Trang điều khiển nối thật sau T7 (đăng nhập/khoá)
-- [ ] T4: Player thật (WHEP + HLS)
-- [ ] T5: Điều khiển OBS
-- [ ] T6: Chữ chạy thật
-- [ ] T7: Đăng nhập + khoá 1 máy + tắt hệ thống
-- [ ] T8: Facebook/YouTube + báo Internet
+- [x] T4: Player thật (WHEP + HLS) (16/12): thử trên máy dev bằng luồng mẫu: WebRTC + `?mode=hls` có hình + tiếng; tắt luồng → màn chờ < 1,5 s → bật lại tự phát. Điện thoại có số đo thật (hình, tiếng, mạng). **Còn:** anh thử với OBS + camera thật
+- [ ] T5: Điều khiển OBS. **16/12 phần code xong** (test với OBS giả + trang báo đúng "OBS chưa cho phép điều khiển" với OBS 33 của anh). **Còn:** anh bật WebSocket trong OBS để thử bắt đầu/dừng phát, đổi cảnh thật
+- [x] T6: Chữ chạy thật (16/12): hiện trên TV + khung Xem live, Ẩn → mất ngay, tự ẩn khi chạy đủ lần, TV vào giữa chừng chạy 1 lượt
+- [x] T7: Đăng nhập + khoá 1 máy + tắt hệ thống (16/12): máy chính vào thẳng; không token → 403; Tắt hệ thống tắt MediaMTX + server (kiểm bằng `tasklist`). Phần máy khác nhập PIN / bị chặn / giành quyền có test tự động; **còn** anh thử bằng điện thoại thật
+- [ ] T8: Facebook/YouTube + báo Internet. **16/12 phần code xong:** Internet: Tốt/Chậm/Mất chạy thật; đẩy luồng thử với máy chủ RTMP giả trên máy: đang phát sau 5 s, tắt nguồn → đang thử lại mỗi 3 s → có hình lại tự chạy tiếp. **Còn:** anh dán stream key YouTube vào `.env` để thử YouTube Studio thật
 - [ ] T9: /kiem-tra thật
 - [ ] T10: Cài đặt 1 chạm + biểu tượng + tài liệu
 - [ ] T11: Kiểm thử tổng + chạy thử thật (20/12 Chúa nhật, 23/12 tổng duyệt, 24/12 đêm Giáng sinh)
 
 ## Thay đổi so với plan ban đầu
+
+- **16/12 (sáng), khi làm T4–T8:**
+  - Player nằm ở `web/src/lib/player/` (`whepClient`, `whepDriver`, `hlsDriver`, `playback`, `whepStats`, `audioMeter`), không phải `lib/whepClient.ts` + `lib/hlsPlayer.ts`. HLS dùng **hls.js bản nhẹ** (`hls.js/light`, 362 KB thay vì 578 KB), chỉ tải khi cần.
+  - Mức tiếng của "Kiểm tra nhanh" đo bằng Web Audio: số đo `audioLevel` của WebRTC luôn = 0 khi điện thoại đang tắt tiếng.
+  - Thêm `GET /api/control/session` (vào lại phiên khi tải lại trang). Cùng địa chỉ IP đăng nhập lại (tải lại trang, mở tab mới) thì **thay phiên cũ**, không bị báo "máy khác đang giữ".
+  - Bấm BẮT ĐẦU PHÁT chờ OBS báo đã phát (tối đa 10 s); OBS dừng ngay (sai mục Stream) thì trang báo "OBS không phát được…".
+  - Lỗi FB/YT trong "Chi tiết kỹ thuật" chỉ giữ dòng cuối của ffmpeg (đã che stream key); log server giữ 5 dòng.
 
 - **15/12 (tối), Daniel chốt:**
   - Máy xem live (TV, laptop, điện thoại) **không cài gì**: mở 1 link chung → nhập tên thiết bị → bấm **XEM LIVE**. Bỏ `Cai-dat-may-xem.cmd`, `xem-live.ps1`, Edge kiosk, bước chọn tầng (`FloorPicker`), `?tv=`, `?auto=1`.

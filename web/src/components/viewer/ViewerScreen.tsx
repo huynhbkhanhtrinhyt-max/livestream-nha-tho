@@ -14,7 +14,7 @@ import { MockStatePanel, type MockAction } from './MockStatePanel'
 import { MuteFab, PhoneStageOverlay, PhoneTopBar } from './PhoneParts'
 import { PhoneViewerPanel } from './PhoneViewerPanel'
 import { StandbyScreen } from './StandbyScreen'
-import { ConnectingOverlay, UnsupportedScreen } from './StatusScreens'
+import { ConnectingOverlay, TapToPlay, UnsupportedScreen } from './StatusScreens'
 import { TickerOverlay } from './TickerOverlay'
 import { VideoStage } from './VideoStage'
 
@@ -83,6 +83,7 @@ export function ViewerScreen({ tv, onLeave }: Props) {
           </>
         )}
         <TickerOverlay ticker={ticker} compact={phone} />
+        {player.blocked && <TapToPlay onPlay={() => void player.resume()} compact={phone} />}
       </div>
       {phone && (
         <PhoneViewerPanel

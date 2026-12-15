@@ -17,6 +17,8 @@ async function waitFor(check: () => boolean, timeoutMs = 2000) {
   }
 }
 
+const stopped = { configured: false, state: 'stopped' as const, since: null, lastError: null }
+
 let server: Server
 let hub: Hub
 let presence: PresenceService
@@ -40,7 +42,10 @@ beforeEach(async () => {
     lanUrl: 'http://192.168.1.10',
     mediamtx,
     presence,
-    restreamConfigured: { facebook: false, youtube: false },
+    getObs: () => ({ status: 'off', problem: null, streaming: false, startedAt: null, scenes: [], currentScene: null }),
+    getTicker: () => null,
+    getInternet: () => 'unknown',
+    getRestream: () => ({ facebook: stopped, youtube: stopped }),
   })
   server = createServer()
   hub = createHub(server, {
@@ -125,6 +130,17 @@ describe('hub (WebSocket /ws)', () => {
     )
     viewer.ws.close()
     control.ws.close()
+  })
+
+  it('máy bị giành quyền: nhận control:revoked rồi bị đóng 4001', async () => {
+    const control = connect('role=control&token=token-dung')
+    await waitFor(() => control.messages.length === 1)
+    hub.revokeControl('token-khac', 'takeover')
+    expect(hub.controlCount()).toBe(1)
+    hub.revokeControl('token-dung', 'takeover')
+    expect(await control.closed).toBe(WS_CLOSE_INVALID_TOKEN)
+    expect(control.messages.at(-1)).toEqual({ type: 'control:revoked', reason: 'takeover' })
+    expect(hub.controlCount()).toBe(0)
   })
 
   it('role lạ bị đóng', async () => {

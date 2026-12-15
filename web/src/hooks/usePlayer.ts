@@ -1,23 +1,21 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { PlaybackMode, PlayerState } from '@shared/protocol'
 import { choosePlayback, getFeatures } from '@/lib/detectDevice'
+import { hlsDriver } from '@/lib/player/hlsDriver'
 import { mockDriver } from '@/lib/player/mockDriver'
+import { playVideo } from '@/lib/player/playback'
 import type { PlayerDriver, PlayerStats } from '@/lib/player/types'
+import { whepDriver } from '@/lib/player/whepDriver'
 import { USE_MOCK } from '@/services/serviceFactory'
 
 /** Thử lại sau 2 → 4 → 8 → 10 giây (giữ 10 giây). */
 const BACKOFF_MS = [2000, 4000, 8000, 10000]
+/** WebRTC lỗi (không phải "chưa phát") từng này lần liền thì chuyển sang HLS cho tới khi tải lại trang. */
+const WHEP_ERRORS_BEFORE_HLS = 2
 
-/** Driver thật (WHEP/HLS) được thêm ở T4; trước đó báo lỗi để thử lại theo nhịp. */
-const unavailableDriver: PlayerDriver = {
-  async start(_video, callbacks) {
-    const timer = setTimeout(() => callbacks.onFail('error'), 0)
-    return () => clearTimeout(timer)
-  },
-}
-
-function pickDriver(): PlayerDriver {
-  return USE_MOCK ? mockDriver : unavailableDriver
+function pickDriver(mode: PlaybackMode): PlayerDriver {
+  if (USE_MOCK) return mockDriver
+  return mode === 'hls' ? hlsDriver : whepDriver
 }
 
 interface Options {
@@ -29,21 +27,26 @@ interface Options {
 }
 
 /**
- * Điều khiển việc phát trên màn hình xem: chọn cách phát, kết nối, tự thử lại.
- * `restartSignal` đổi giá trị (lệnh "Kết nối lại các thiết bị") thì khởi động lại trong trang.
+ * Điều khiển việc phát: chọn cách phát, kết nối, tự thử lại, tự chuyển HLS khi WebRTC lỗi liên tục.
+ * `restartSignal` đổi giá trị (lệnh "Kết nối lại các thiết bị") thì khởi động lại trong trang, không tải lại trang.
  */
 export function usePlayer(
   videoRef: RefObject<HTMLVideoElement | null>,
   { enabled, streamOnline, restartSignal, withStats = false }: Options,
 ) {
-  const mode = useMemo<PlaybackMode>(() => {
-    if (new URLSearchParams(window.location.search).get('mode') === 'hls') return 'hls'
-    return choosePlayback(getFeatures())
+  const { initialMode, canHls } = useMemo(() => {
+    const features = getFeatures()
+    const forced = new URLSearchParams(window.location.search).get('mode') === 'hls'
+    const hlsOk = features.mse || features.hlsNative
+    return { initialMode: forced && hlsOk ? 'hls' : choosePlayback(features), canHls: hlsOk }
   }, [])
+  const [mode, setMode] = useState<PlaybackMode>(initialMode)
   const [retry, setRetry] = useState(0)
   const [failures, setFailures] = useState(0)
   const [outcome, setOutcome] = useState<'playing' | 'offline' | 'error' | null>(null)
   const [stats, setStats] = useState<PlayerStats | null>(null)
+  const [blocked, setBlocked] = useState(false)
+  const whepErrors = useRef(0)
   // Xoay máy (đổi bố cục) không được khởi động lại player, nên đọc qua ref.
   const withStatsRef = useRef(withStats)
   useLayoutEffect(() => {
@@ -58,20 +61,28 @@ export function usePlayer(
     let stop: (() => void) | null = null
     const fail = (reason: 'offline' | 'error') => {
       if (cancelled) return
+      if (mode === 'webrtc') {
+        whepErrors.current = reason === 'error' ? whepErrors.current + 1 : 0
+        if (whepErrors.current >= WHEP_ERRORS_BEFORE_HLS && canHls) setMode('hls')
+      }
       setOutcome(reason)
       setFailures((n) => n + 1)
     }
     const begin = async () => {
       try {
-        const stopFn = await pickDriver().start(video, {
+        const stopFn = await pickDriver(mode).start(video, {
           onPlaying: () => {
             if (cancelled) return
+            whepErrors.current = 0
             setOutcome('playing')
             setFailures(0)
           },
           onFail: fail,
           onStats: (next) => {
             if (!cancelled && withStatsRef.current) setStats(next)
+          },
+          onBlocked: () => {
+            if (!cancelled) setBlocked(true)
           },
         })
         if (cancelled) stopFn()
@@ -86,8 +97,9 @@ export function usePlayer(
       stop?.()
       setOutcome(null)
       setStats(null)
+      setBlocked(false)
     }
-  }, [active, restartSignal, retry, videoRef])
+  }, [active, mode, canHls, restartSignal, retry, videoRef])
 
   useEffect(() => {
     if (!active || outcome === null || outcome === 'playing') return
@@ -96,11 +108,19 @@ export function usePlayer(
     return () => clearTimeout(id)
   }, [active, outcome, failures])
 
+  /** Người xem bấm "Bấm để xem" (trình duyệt chặn tự phát có tiếng). */
+  const resume = useCallback(async () => {
+    const video = videoRef.current
+    if (!video) return
+    setBlocked(false)
+    await playVideo(video, () => setBlocked(true))
+  }, [videoRef])
+
   let state: PlayerState
   if (!enabled) state = 'idle'
   else if (mode === 'none') state = 'unsupported'
   else if (!streamOnline) state = 'offline'
   else state = outcome ?? 'connecting'
 
-  return { state, mode, stats: state === 'playing' ? stats : null }
+  return { state, mode, blocked: blocked && state !== 'playing', resume, stats: state === 'playing' ? stats : null }
 }

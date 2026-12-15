@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dashboardSchema } from '../../../shared/protocol'
+import { dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
 import { createDashboardService } from './dashboardService'
 import type { MediamtxState } from './mediamtxService'
 import { createPresenceService } from './presenceService'
@@ -11,6 +11,15 @@ const media = (patch: Partial<MediamtxState>): MediamtxState => ({
   bitrateKbps: 0,
   readers: 0,
   ...patch,
+})
+
+const OBS: ObsState = { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1' }
+const restream = (configured: boolean): RestreamStatus => ({ configured, state: 'stopped', since: null, lastError: null })
+const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
+  getObs: () => OBS,
+  getTicker: () => null,
+  getInternet: () => 'ok' as const,
+  getRestream: () => ({ facebook: restream(configured.facebook), youtube: restream(configured.youtube) }),
 })
 
 describe('dashboardService', () => {
@@ -25,7 +34,7 @@ describe('dashboardService', () => {
       lanUrl: 'http://192.168.1.10',
       mediamtx: { getState: () => media({ online: true, bitrateKbps: 3400, readers: 2 }) },
       presence,
-      restreamConfigured: { facebook: true, youtube: false },
+      ...sources({ facebook: true, youtube: false }),
     })
     const dashboard = service.build()
     expect(dashboardSchema.safeParse(dashboard).success).toBe(true)
@@ -34,7 +43,8 @@ describe('dashboardService', () => {
     expect(dashboard.viewers.map((v) => v.tvName)).toEqual(['Tầng 1'])
     expect(dashboard.restream.facebook).toMatchObject({ configured: true, state: 'stopped' })
     expect(dashboard.restream.youtube.configured).toBe(false)
-    expect(dashboard.obs.status).toBe('off')
+    expect(dashboard.obs).toEqual(OBS)
+    expect(dashboard.internet).toBe('ok')
   })
 
   it('không có hình thì bitrate = 0', () => {
@@ -42,7 +52,7 @@ describe('dashboardService', () => {
       lanUrl: 'http://localhost',
       mediamtx: { getState: () => media({ online: false, bitrateKbps: 999 }) },
       presence: createPresenceService(),
-      restreamConfigured: { facebook: false, youtube: false },
+      ...sources({ facebook: false, youtube: false }),
     })
     expect(service.build().stream.bitrateKbps).toBe(0)
   })
