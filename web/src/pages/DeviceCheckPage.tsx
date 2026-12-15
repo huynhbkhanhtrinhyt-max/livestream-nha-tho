@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Send } from 'lucide-react'
+import { toTvId } from '@shared/tvList'
 import { CheckList } from '@/components/devicecheck/CheckList'
 import { PlaybackTest, type TestResults } from '@/components/devicecheck/PlaybackTest'
 import { tvButton, tvPrimary } from '@/components/viewer/tvStyles'
@@ -15,14 +16,15 @@ type SendState = 'idle' | 'sending' | 'sent' | 'failed'
 export default function DeviceCheckPage() {
   useArrowNav()
   const device = useMemo(() => currentDevice(), [])
-  const [tv] = useTvSelection()
+  const { lastName } = useTvSelection()
   const [results, setResults] = useState<TestResults>({})
   const [sendState, setSendState] = useState<SendState>('idle')
 
   const send = async () => {
     setSendState('sending')
     try {
-      await deviceService.report({ ...device, tvId: tv?.id, webrtcMs: results.webrtc, hlsMs: results.hls })
+      const tvId = lastName ? toTvId(lastName) : undefined
+      await deviceService.report({ ...device, tvId, webrtcMs: results.webrtc, hlsMs: results.hls })
       setSendState('sent')
     } catch {
       setSendState('failed')
@@ -35,7 +37,7 @@ export default function DeviceCheckPage() {
         <header className="space-y-3">
           <h1 className="text-5xl font-bold">Kiểm tra thiết bị</h1>
           <p className="text-2xl text-zinc-400">
-            {tv ? `Vị trí: ${tv.name}. ` : ''}Bấm "Thử phát" rồi "Gửi kết quả về máy chính".
+            {lastName ? `Thiết bị: ${lastName}. ` : ''}Bấm "Thử phát" rồi "Gửi kết quả về máy chính".
           </p>
         </header>
         <CheckList device={device} />

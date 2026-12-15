@@ -50,18 +50,17 @@ export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, on
         </div>
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
-          <ShareLinkCard lanUrl={dashboard.lanUrl} />
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
-          <div className="grid gap-4 lg:grid-cols-7">
-            <div className="space-y-4 lg:col-span-4">
-              <LivePreview online={dashboard.stream.online} ticker={dashboard.ticker} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <LivePreview online={dashboard.stream.online} ticker={dashboard.ticker}>
               <SceneButtons obs={dashboard.obs} />
+            </LivePreview>
+            <div className="flex flex-col gap-4">
+              <ShareLinkCard lanUrl={dashboard.lanUrl} />
               <WatchingDevices viewers={dashboard.viewers} />
             </div>
-            <div className="space-y-4 lg:col-span-3">
-              <TickerCard ticker={dashboard.ticker} />
-              <RestreamCard restream={dashboard.restream} internet={dashboard.internet} streaming={dashboard.obs.streaming} />
-            </div>
+            <TickerCard ticker={dashboard.ticker} />
+            <RestreamCard restream={dashboard.restream} internet={dashboard.internet} streaming={dashboard.obs.streaming} />
           </div>
           <TechDetails dashboard={dashboard} />
         </main>

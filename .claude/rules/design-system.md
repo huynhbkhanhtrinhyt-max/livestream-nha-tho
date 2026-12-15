@@ -11,9 +11,10 @@ Có **2 loại màn hình** với 2 phong cách khác nhau. Không trộn lẫn.
 Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, base color `zinc`, style `new-york`.
 
 - **Component:** dùng shadcn trong `web/src/components/ui/` (Card, Button, Badge, Input, Textarea, Select, Table, Separator, AlertDialog, Collapsible, Tooltip, Label, ToggleGroup, Sonner). Icon `lucide-react`. Ghép class bằng `cn()` (`@/lib/utils`).
-- **Bố cục:**
-  - Từ trên xuống: `SiteHeader` → `ShareLinkCard` (dải link xem live, luôn thấy) → `BroadcastHero`.
-  - Lưới desktop `lg:grid-cols-7`: trái `col-span-4` gồm `LivePreview` + `SceneButtons` + `WatchingDevices`; phải `col-span-3` gồm `TickerCard` + `RestreamCard`.
+- **Bố cục** (Daniel duyệt 15/12: laptop 1366×768 phải thấy ngay trạng thái, khung Xem live, nút đổi cảnh, link và thiết bị đang xem, không cần cuộn):
+  - Từ trên xuống: `SiteHeader` → `BroadcastHero` → lưới `lg:grid-cols-2`.
+  - Hàng 1: trái `LivePreview` (trên desktop khung hình cao tối đa `36svh`) có `SceneButtons` ngay dưới hình, cùng 1 Card; phải `ShareLinkCard` (**1 link chung** cho mọi máy + link dự phòng) rồi `WatchingDevices` (mỗi thiết bị 1 dòng, nút [Kết nối lại] ở góc tiêu đề).
+  - Hàng 2: `TickerCard` | `RestreamCard`.
   - Cuối trang: `TechDetails` (Collapsible, mặc định đóng).
   - Điện thoại (< `lg`) chỉ **1 cột** theo đúng thứ tự trên.
 - **Nút:**
@@ -41,8 +42,7 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - **Font:** Be Vietnam Pro (`@fontsource/be-vietnam-pro`, import trong `main.tsx`). Không dùng font từ internet.
 
 ### Thành phần màn hình TV
-- `FloorPicker`: lưới nút lớn Tầng 1–4, Ngoài trời, Khác (nhập tên). Chọn xong lưu `localStorage`.
-- `StartOverlay`: nút "▶ Bấm để xem" rất to ở giữa, dưới là tên tầng, góc có link nhỏ "Đổi tầng". `?auto=1` thì tự phát, chỉ hiện nút khi `play()` bị chặn.
+- `StartOverlay` (màn hình vào xem; Daniel chốt 15/12: **1 link chung cho mọi máy, không cài gì**): ô "Tên thiết bị này" (lưu `localStorage`, lần sau điền sẵn) + nút rất to "▶ XEM LIVE". Có tên sẵn thì focus vào nút (TV chỉ cần bấm OK), chưa có thì focus vào ô nhập. Lần bấm này mở toàn màn hình và cho phép phát có tiếng. Không có bước chọn tầng.
 - `VideoStage`: `<video playsInline>` toàn màn hình, `object-contain`, nền đen.
 - `TickerOverlay` (**chữ chạy**):
   - Vị trí theo `TICKER_POSITION` trong `web/src/config.ts`, mặc định `'top'` (5% từ mép trên), để không đè lời bài hát từ OBS ở mép dưới.
@@ -55,4 +55,4 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - `/kiem-tra`: danh sách kiểm tra chữ to, ✓ xanh / ✗ đỏ, nút thử phát, nút "Gửi kết quả về máy chính".
 
 ## Khung "Xem live" trên trang điều khiển
-`LivePreview` dùng khung 16:9 nền đen bo góc trong một Card, đè `TickerOverlay` (cùng component với TV, bản thu nhỏ theo khung) để người vận hành thấy đúng như TV. Mặc định **tắt tiếng**; nút [Bật tiếng] kèm chú thích "đeo tai nghe để tránh vọng".
+`LivePreview` dùng khung 16:9 nền đen bo góc trong một Card, đè `TickerOverlay` (cùng component với TV, bản thu nhỏ theo khung) để người vận hành thấy đúng như TV. Mặc định **tắt tiếng**; nút [Bật tiếng] kèm chú thích "đeo tai nghe để tránh vọng". Nút đổi cảnh (`SceneButtons`) nằm ngay dưới hình, trong cùng Card.

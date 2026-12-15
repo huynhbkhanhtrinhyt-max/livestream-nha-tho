@@ -52,7 +52,7 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
   - 4 thiết bị `state: 'playing'`: Tầng 1 (Samsung TV, webrtc), Tầng 2 (Laptop, webrtc), Tầng 3 (LG TV, hls), Ngoài trời (Android TV, webrtc).
   - 1 thiết bị `state: 'connecting'` (Tầng 4, Samsung TV), dùng để kiểm tra rằng "Thiết bị xem live" **chỉ** hiện máy đang xem.
 - **Chữ chạy:** ban đầu `null`. `tickerPresets.ts` có 5 câu mẫu: giữ trật tự, thánh lễ bắt đầu sau 15 phút, mời thiếu nhi về tầng 3, tắt chuông điện thoại, cảm ơn.
-- **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, ẩn bằng `?clean=1`) có các nút chuyển trạng thái: Chọn tầng / Chưa bấm xem / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
+- **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, sau khi bấm XEM LIVE; ẩn bằng `?clean=1`) có các nút chuyển trạng thái: Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
 
 ## Checklist chuyển mock → thật (mỗi service)
 1. Viết `real*Service` gọi REST/WS theo `ws-protocol.md`, đúng interface.

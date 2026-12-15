@@ -1,8 +1,7 @@
-export type MockAction = 'picker' | 'not-started' | 'connecting' | 'playing' | 'standby' | 'unsupported' | 'ticker'
+export type MockAction = 'join' | 'connecting' | 'playing' | 'standby' | 'unsupported' | 'ticker'
 
 const ACTIONS: Array<{ action: MockAction; label: string }> = [
-  { action: 'picker', label: 'Chọn tầng' },
-  { action: 'not-started', label: 'Chưa bấm xem' },
+  { action: 'join', label: 'Màn nhập tên' },
   { action: 'connecting', label: 'Đang kết nối' },
   { action: 'playing', label: 'Đang phát' },
   { action: 'standby', label: 'Màn chờ' },

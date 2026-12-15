@@ -17,17 +17,13 @@ Phần mềm này đưa **hình từ camera và tiếng từ mixer** ở phòng 
 2. Bấm đúp file vừa tải. Windows hỏi quyền thì bấm **Yes**.
 3. Làm theo chữ hiện trên màn hình. Xong sẽ có 2 biểu tượng ngoài Desktop: **PHÁT SÓNG GIÁNG SINH** và **CẬP NHẬT PHẦN MỀM**.
 
-**Laptop xem ở các tầng**
-1. Tải file **`Cai-dat-may-xem.cmd`** trong thư mục `scripts`, bấm đúp.
-2. Nhập địa chỉ IP của máy chính và chọn tầng. Xong sẽ có biểu tượng **XEM LIVE**.
-
-**Smart TV**
-- Mở trình duyệt trên TV, vào link xem live (lấy trên trang điều khiển ở máy chính), chọn tầng, rồi lưu dấu trang.
+**TV, laptop, điện thoại xem live: không cần cài gì**
+- Mở trình duyệt, vào **link xem live** (lấy trên trang điều khiển ở máy chính), nhập tên thiết bị rồi bấm **XEM LIVE**. Máy tự nhớ tên cho lần sau. Smart TV thì lưu dấu trang để lần sau mở nhanh.
 
 ## Sử dụng
 
 1. **Máy chính làm trước:** bấm đúp **PHÁT SÓNG GIÁNG SINH**, đợi trang điều khiển mở ra, rồi bấm **BẮT ĐẦU PHÁT**.
-2. **Các tầng:** laptop bấm đúp **XEM LIVE**. Smart TV thì mở dấu trang rồi bấm OK trên remote.
+2. **Các tầng:** mở link xem live (hoặc dấu trang) rồi bấm **XEM LIVE**.
 3. **Kết thúc:** bấm **DỪNG PHÁT**, sau đó bấm **Tắt hệ thống live**.
 
 Hướng dẫn đầy đủ, có bảng xử lý sự cố: [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md).
@@ -36,7 +32,7 @@ Hướng dẫn đầy đủ, có bảng xử lý sự cố: [docs/HUONG-DAN-SU-D
 
 ## Tài liệu
 
-- [Hướng dẫn cài đặt](docs/HUONG-DAN-CAI-DAT.md): máy chính, laptop xem, Smart TV, chuẩn bị mạng.
+- [Hướng dẫn cài đặt](docs/HUONG-DAN-CAI-DAT.md): máy chính, máy xem live, chuẩn bị mạng.
 - [Hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md): các bước trong đêm lễ, cách xử lý khi có sự cố.
 - [Hướng dẫn OBS](docs/OBS-HUONG-DAN.md): cho người kỹ thuật dựng cảnh, lời bài hát.
 - [Kế hoạch triển khai](docs/KE-HOACH-TRIEN-KHAI.md): dành cho người phát triển.

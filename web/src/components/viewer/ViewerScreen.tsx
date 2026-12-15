@@ -5,31 +5,26 @@ import { usePlayer } from '@/hooks/usePlayer'
 import type { TvSelection } from '@/hooks/useTvSelection'
 import { useViewerConnection } from '@/hooks/useViewerConnection'
 import { detectKind } from '@/lib/detectDevice'
-import { enterFullscreen } from '@/lib/fullscreen'
 import { mockViewerControls, USE_MOCK } from '@/services/serviceFactory'
 import { LiveBadge } from './LiveBadge'
 import { MockStatePanel, type MockAction } from './MockStatePanel'
 import { StandbyScreen } from './StandbyScreen'
-import { StartOverlay } from './StartOverlay'
 import { ConnectingOverlay, UnsupportedScreen } from './StatusScreens'
 import { TickerOverlay } from './TickerOverlay'
 import { VideoStage } from './VideoStage'
 
 interface Props {
   tv: TvSelection
-  /** Laptop kiosk (?auto=1): tự phát, không cần bấm. */
-  auto: boolean
-  onChangeFloor: () => void
+  /** Quay về màn hình nhập tên (bảng giả lập dùng). */
+  onLeave: () => void
 }
 
-type View = PlayerState | 'not-started'
-
-export function ViewerScreen({ tv, auto, onChangeFloor }: Props) {
+/** Sau khi bấm XEM LIVE: video toàn màn hình, màn chờ khi chưa phát, chữ chạy đè lên hình. */
+export function ViewerScreen({ tv, onLeave }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { streamOnline, standbyText, ticker, restartSignal, report } = useViewerConnection(tv)
-  const [started, setStarted] = useState(auto)
-  const [forced, setForced] = useState<View | null>(null)
-  const player = usePlayer(videoRef, { enabled: started, streamOnline, restartSignal })
+  const [forced, setForced] = useState<PlayerState | null>(null)
+  const player = usePlayer(videoRef, { enabled: true, streamOnline, restartSignal })
   const clean = useMemo(() => new URLSearchParams(window.location.search).get('clean') === '1', [])
   const deviceLabel = useMemo(() => detectKind(navigator.userAgent).label, [])
   useIdleCursor()
@@ -38,23 +33,14 @@ export function ViewerScreen({ tv, auto, onChangeFloor }: Props) {
     report(player.mode, player.state)
   }, [player.mode, player.state, report])
 
-  const view: View = forced ?? (started ? player.state : 'not-started')
-
-  const start = () => {
-    void enterFullscreen()
-    setForced(null)
-    setStarted(true)
-  }
+  const view = forced ?? player.state
 
   const handleMock = (action: MockAction) => {
     setForced(null)
-    if (action === 'picker') onChangeFloor()
-    else if (action === 'not-started') setStarted(false)
+    if (action === 'join') onLeave()
     else if (action === 'standby') mockViewerControls.setStreamOnline(false)
-    else if (action === 'playing') {
-      mockViewerControls.setStreamOnline(true)
-      setStarted(true)
-    } else if (action === 'ticker') mockViewerControls.showSampleTicker()
+    else if (action === 'playing') mockViewerControls.setStreamOnline(true)
+    else if (action === 'ticker') mockViewerControls.showSampleTicker()
     else setForced(action)
   }
 
@@ -66,8 +52,7 @@ export function ViewerScreen({ tv, auto, onChangeFloor }: Props) {
       {view === 'connecting' && <ConnectingOverlay />}
       {view === 'error' && <ConnectingOverlay message="Mất tín hiệu, đang thử kết nối lại…" />}
       {view === 'unsupported' && <UnsupportedScreen deviceLabel={deviceLabel} />}
-      {view !== 'not-started' && <TickerOverlay ticker={ticker} />}
-      {view === 'not-started' && <StartOverlay tvName={tv.name} onStart={start} onChangeFloor={onChangeFloor} />}
+      <TickerOverlay ticker={ticker} />
       {USE_MOCK && !clean && <MockStatePanel onAction={handleMock} />}
     </div>
   )

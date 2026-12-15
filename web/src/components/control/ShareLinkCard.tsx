@@ -3,19 +3,22 @@ import { Card, CardContent } from '@/components/ui/card'
 import { fallbackPlayerUrl } from '@/config'
 import { CopyButton } from './CopyButton'
 
-/** Dải link xem live (luôn thấy) để gửi cho máy khác qua Zalo/tin nhắn. */
+/** 1 link chung cho mọi máy xem live (gửi qua Zalo/tin nhắn) + link dự phòng. */
 export function ShareLinkCard({ lanUrl }: { lanUrl: string }) {
   const fallback = fallbackPlayerUrl(lanUrl)
   return (
-    <Card className="py-4">
-      <CardContent className="space-y-2">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link2 className="size-4" /> Link xem live cho máy khác:
-          </span>
-          <code className="text-lg font-semibold break-all select-all">{lanUrl}</code>
-          <CopyButton text={lanUrl} className="sm:ml-auto" />
+    <Card className="gap-3 py-4">
+      <CardContent className="space-y-3">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Link2 className="size-4" /> Link xem live cho máy khác
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <code className="flex-1 text-xl font-semibold whitespace-nowrap select-all">{lanUrl}</code>
+          <CopyButton text={lanUrl} />
         </div>
+        <p className="text-xs text-muted-foreground">
+          Mở link → nhập tên thiết bị → bấm XEM LIVE. TV, laptop, điện thoại đều được, không cần cài gì.
+        </p>
         {fallback && (
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span>Link dự phòng (khi trang chính bị lỗi):</span>

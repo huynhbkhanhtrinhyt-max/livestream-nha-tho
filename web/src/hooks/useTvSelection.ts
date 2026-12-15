@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { TV_LIST, toTvId } from '@shared/tvList'
+import { toTvId } from '@shared/tvList'
 import { STORAGE_KEYS } from '@/config'
 
 export interface TvSelection {
@@ -7,28 +7,38 @@ export interface TvSelection {
   name: string
 }
 
-/** Lấy vị trí TV từ URL (?tv=tang-2) hoặc từ lần chọn trước (localStorage). */
-function readInitial(): TvSelection | null {
-  const fromUrl = new URLSearchParams(window.location.search).get('tv')
-  if (fromUrl) {
-    const known = TV_LIST.find((tv) => tv.id === fromUrl)
-    return known ? { id: known.id, name: known.name } : { id: toTvId(fromUrl), name: fromUrl.slice(0, 40) }
-  }
+export const DEVICE_NAME_MAX = 40
+
+/** Tên thiết bị đã nhập lần trước, để lần sau chỉ cần bấm XEM LIVE. */
+function readSavedName(): string {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.tv) ?? 'null') as TvSelection | null
-    if (saved?.id && saved.name) return saved
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.tv) ?? 'null') as Partial<TvSelection> | null
+    return typeof saved?.name === 'string' ? saved.name : ''
   } catch {
-    // dữ liệu cũ hỏng: coi như chưa chọn
+    // TV không cho dùng bộ nhớ, hoặc dữ liệu cũ hỏng: coi như chưa nhập tên
+    return ''
   }
-  return null
 }
 
+/** Máy xem live: nhập tên rồi bấm XEM LIVE. Chưa bấm thì `tv` = null. */
 export function useTvSelection() {
-  const [tv, setTvState] = useState<TvSelection | null>(readInitial)
-  const setTv = useCallback((next: TvSelection | null) => {
-    if (next) localStorage.setItem(STORAGE_KEYS.tv, JSON.stringify(next))
-    else localStorage.removeItem(STORAGE_KEYS.tv)
-    setTvState(next)
+  const [lastName, setLastName] = useState(readSavedName)
+  const [tv, setTv] = useState<TvSelection | null>(null)
+
+  const join = useCallback((rawName: string) => {
+    const name = rawName.trim().slice(0, DEVICE_NAME_MAX)
+    if (!name) return
+    const next = { id: toTvId(name), name }
+    try {
+      localStorage.setItem(STORAGE_KEYS.tv, JSON.stringify(next))
+    } catch {
+      // không lưu được thì lần sau nhập lại tên, vẫn xem bình thường
+    }
+    setLastName(name)
+    setTv(next)
   }, [])
-  return [tv, setTv] as const
+
+  const leave = useCallback(() => setTv(null), [])
+
+  return { lastName, tv, join, leave }
 }

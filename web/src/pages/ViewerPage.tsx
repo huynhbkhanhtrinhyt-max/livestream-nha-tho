@@ -1,13 +1,22 @@
-import { useState } from 'react'
-import { FloorPicker } from '@/components/viewer/FloorPicker'
+import { StartOverlay } from '@/components/viewer/StartOverlay'
 import { ViewerScreen } from '@/components/viewer/ViewerScreen'
 import { useTvSelection } from '@/hooks/useTvSelection'
+import { enterFullscreen } from '@/lib/fullscreen'
 
-/** Trang "/" cho TV và laptop xem live. */
+/** Trang "/" cho mọi máy xem live (TV, laptop, điện thoại): mở link → nhập tên → XEM LIVE. */
 export default function ViewerPage() {
-  const [tv, setTv] = useTvSelection()
-  const [auto] = useState(() => new URLSearchParams(window.location.search).get('auto') === '1')
+  const { lastName, tv, join, leave } = useTvSelection()
 
-  if (!tv) return <FloorPicker onPick={setTv} />
-  return <ViewerScreen key={tv.id} tv={tv} auto={auto} onChangeFloor={() => setTv(null)} />
+  if (!tv) {
+    return (
+      <StartOverlay
+        defaultName={lastName}
+        onStart={(name) => {
+          void enterFullscreen()
+          join(name)
+        }}
+      />
+    )
+  }
+  return <ViewerScreen key={tv.id} tv={tv} onLeave={leave} />
 }

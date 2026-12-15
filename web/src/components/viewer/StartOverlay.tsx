@@ -1,33 +1,66 @@
+import { useState } from 'react'
 import { Play, Star } from 'lucide-react'
 import { useArrowNav } from '@/hooks/useArrowNav'
+import { DEVICE_NAME_MAX } from '@/hooks/useTvSelection'
 import { cn } from '@/lib/utils'
 import { tvButton, tvFocus, tvPrimary } from './tvStyles'
 
 interface Props {
-  tvName: string
-  onStart: () => void
-  onChangeFloor: () => void
+  defaultName: string
+  onStart: (name: string) => void
 }
 
-/** Nút "Bấm để xem": cần 1 lần bấm vì TV/trình duyệt chặn tự phát có tiếng. */
-export function StartOverlay({ tvName, onStart, onChangeFloor }: Props) {
+/**
+ * Màn hình vào xem (mọi máy dùng chung 1 link): nhập tên thiết bị → bấm XEM LIVE.
+ * Lần bấm này cũng là thao tác mà TV/trình duyệt đòi hỏi trước khi cho phát có tiếng.
+ */
+export function StartOverlay({ defaultName, onStart }: Props) {
   useArrowNav()
+  const [name, setName] = useState(defaultName)
+  const trimmed = name.trim()
+
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-8 bg-zinc-950 text-white">
+    <form
+      className="flex min-h-svh flex-col items-center justify-center gap-8 bg-zinc-950 p-8 text-white"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (trimmed) onStart(trimmed)
+      }}
+    >
       <Star className="size-16 fill-amber-400 text-amber-400" />
-      <h1 className="text-5xl font-bold">Live Giáng sinh</h1>
-      <p className="rounded-full bg-white/10 px-6 py-2 text-2xl">{tvName}</p>
-      <button data-nav autoFocus onClick={onStart} className={cn(tvButton, tvPrimary, 'h-28 px-16 text-4xl')}>
-        <Play className="size-10 fill-white" /> Bấm để xem
-      </button>
-      <p className="text-xl text-zinc-400">Dùng nút OK trên remote</p>
+      <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem live Giáng sinh</h1>
+      <div className="flex w-full max-w-2xl flex-col gap-3">
+        <label htmlFor="device-name" className="text-2xl text-zinc-300">
+          Tên thiết bị này
+        </label>
+        <input
+          id="device-name"
+          data-nav
+          autoFocus={!defaultName}
+          autoComplete="off"
+          maxLength={DEVICE_NAME_MAX}
+          value={name}
+          placeholder="Ví dụ: TV Tầng 2"
+          onChange={(e) => setName(e.target.value)}
+          className={cn('h-20 rounded-2xl bg-white/10 px-6 text-3xl text-white placeholder:text-zinc-500', tvFocus)}
+        />
+      </div>
       <button
+        type="submit"
         data-nav
-        onClick={onChangeFloor}
-        className={cn('absolute bottom-8 left-8 rounded-lg px-3 py-2 text-xl text-zinc-400 underline', tvFocus)}
+        autoFocus={Boolean(defaultName)}
+        disabled={!trimmed}
+        className={cn(
+          tvButton,
+          tvPrimary,
+          'h-24 w-full max-w-2xl text-3xl whitespace-nowrap disabled:opacity-40 sm:h-28 sm:w-auto sm:px-16 sm:text-4xl',
+        )}
       >
-        Đổi tầng
+        <Play className="size-10 fill-white" /> XEM LIVE
       </button>
-    </div>
+      <p className="text-center text-xl text-zinc-400">
+        Máy sẽ nhớ tên cho lần sau. Trên TV: dùng phím mũi tên và nút OK của remote.
+      </p>
+    </form>
   )
 }

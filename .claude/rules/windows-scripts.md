@@ -12,7 +12,7 @@ Người bấm các script này là **thành viên nhà thờ không biết code
   @echo off
   powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0phat-song.ps1" %*
   ```
-- Tên `.cmd` viết hoa chữ đầu, không dấu (`Phat-song.cmd`, `Cap-nhat.cmd`, `Cai-dat.cmd`, `Cai-dat-may-xem.cmd`). Tên `.ps1` viết thường (`phat-song.ps1`).
+- Tên `.cmd` viết hoa chữ đầu, không dấu (`Phat-song.cmd`, `Cap-nhat.cmd`, `Cai-dat.cmd`). Tên `.ps1` viết thường (`phat-song.ps1`).
 - Hàm dùng chung (log, kiểm Admin, lấy IP LAN, kiểm cổng, đọc `.env`) đặt trong `scripts/lib/common.ps1`, dot-source bằng `. "$PSScriptRoot\lib\common.ps1"`.
 
 ## Bắt buộc

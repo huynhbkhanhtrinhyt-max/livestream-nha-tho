@@ -28,16 +28,15 @@
 - YouTube Studio: lấy stream key ở mục phát trực tiếp. Các bước chi tiết sẽ bổ sung.
 - Dán vào file `.env` trên máy chính. **Không** gửi key qua tin nhắn công khai, **không** đưa lên GitHub.
 
-## 4. Cài laptop xem ở các tầng
-- Tải `scripts/Cai-dat-may-xem.cmd` → bấm đúp → nhập **IP máy chính** + chọn **tầng**.
-- Có biểu tượng **XEM LIVE**: tự chờ máy chính sẵn sàng rồi mở toàn màn hình, có tiếng. Thoát bằng **Alt+F4**.
-- Tuỳ chọn: tự mở khi bật máy.
+## 4. Máy xem live (TV, laptop, điện thoại): không cần cài gì
+- Chỉ cần **trình duyệt có sẵn** (trình duyệt của Smart TV, Chrome/Edge trên laptop, điện thoại) và **cùng mạng** với máy chính.
+- Lấy **link xem live** trên trang người vận hành (nút **Sao chép**), gửi qua Zalo/tin nhắn, hoặc gõ thẳng vào trình duyệt (ví dụ `http://192.168.1.10`).
+- Mở link → nhập **tên thiết bị** (ví dụ "TV Tầng 2") → bấm **XEM LIVE**. Máy tự nhớ tên, lần sau chỉ cần bấm **XEM LIVE**.
+- Laptop cắm TV bằng dây HDMI: tắt chế độ ngủ (Cài đặt → Hệ thống → Nguồn → Màn hình và chế độ ngủ → Không bao giờ).
+- Smart TV: mở link xong thì **lưu dấu trang** để lần sau mở nhanh bằng remote.
+- Mở thêm trang `/kiem-tra` (ví dụ `http://192.168.1.10/kiem-tra`) trên từng TV để gửi kết quả kiểm tra về máy chính.
 
-## 5. Smart TV
-- Mở trình duyệt TV, vào **link xem live** (sao chép từ trang điều khiển ở máy chính), chọn tầng, **lưu dấu trang**.
-- Mở `/kiem-tra` trên từng TV để gửi kết quả kiểm tra về máy chính.
-
-## 6. Kiểm tra sau khi cài
+## 5. Kiểm tra sau khi cài
 - Bấm đúp **PHÁT SÓNG GIÁNG SINH** → trang điều khiển mở ra → **BẮT ĐẦU PHÁT**.
 - TV các tầng thấy hình, nghe tiếng, trễ dưới 1 giây.
 - Link dự phòng: `http://<IP máy chính>:8889/live`.

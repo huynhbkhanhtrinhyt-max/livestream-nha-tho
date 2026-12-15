@@ -93,7 +93,7 @@ Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nh�
 - **Cổng 80** trên Windows không cần quyền Admin nhưng có thể bị chiếm (IIS, Skype…). Server in gợi ý đặt `PORT=3000`.
 - **Clipboard API** chỉ chạy trên `localhost`/https. Điện thoại mở qua `http://<IP>` thì dùng `lib/copyText.ts` (fallback `execCommand('copy')`).
 - **Wake Lock API** cần https nên không dùng được. TV/laptop phải tắt chế độ ngủ (ghi trong runbook).
-- **Tự phát có tiếng cần thao tác người dùng.** Vì vậy `player:restart` phải khởi động lại player **trong trang**, không `location.reload()`. Laptop kiosk dùng cờ Edge `--autoplay-policy=no-user-gesture-required`.
+- **Tự phát có tiếng cần thao tác người dùng.** Lần bấm **XEM LIVE** ở màn hình vào xem lo việc này (máy xem không cài gì, không kiosk). Vì vậy `player:restart` phải khởi động lại player **trong trang**, không `location.reload()`.
 - **MediaMTX/OBS đổi tên field theo phiên bản.** Xác nhận bằng `curl http://127.0.0.1:9997/v3/paths/list` và gọi thử OBS WebSocket trước khi code theo plan.
 
 ## Tài liệu

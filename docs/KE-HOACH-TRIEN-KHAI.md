@@ -5,8 +5,8 @@
 ## Checklist tiến độ
 
 - [ ] Bước 0: Thông báo về điện thoại (Daniel bật 2 toggle push trong `/config` + `/remote-control`; Claude gửi thử PushNotification)
-- [x] T0: File .md + khung project (còn chờ link repo GitHub để push)
-- [x] T1: UI với dữ liệu giả (shadcn), **đang chờ Daniel duyệt** (nhánh `dev`)
+- [x] T0: File .md + khung project, đã push GitHub (`main` + `dev`)
+- [x] T1: UI với dữ liệu giả (shadcn). 15/12 tối Daniel duyệt bố cục qua hộp câu hỏi (xem mục "Thay đổi so với plan ban đầu"); chờ anh xem bản thật trên nhánh `dev`
 - [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ)
 - [ ] T3: Server khung
 - [ ] T4: Player thật (WHEP + HLS)
@@ -17,6 +17,13 @@
 - [ ] T9: /kiem-tra thật
 - [ ] T10: Cài đặt 1 chạm + biểu tượng + tài liệu
 - [ ] T11: Kiểm thử tổng + chạy thử thật (20/12 Chúa nhật, 23/12 tổng duyệt, 24/12 đêm Giáng sinh)
+
+## Thay đổi so với plan ban đầu
+
+- **15/12 (tối), Daniel chốt:**
+  - Máy xem live (TV, laptop, điện thoại) **không cài gì**: mở 1 link chung → nhập tên thiết bị → bấm **XEM LIVE**. Bỏ `Cai-dat-may-xem.cmd`, `xem-live.ps1`, Edge kiosk, bước chọn tầng (`FloorPicker`), `?tv=`, `?auto=1`.
+  - Hệ quả: mỗi lần mở trang phải bấm XEM LIVE 1 lần (trình duyệt chặn tự phát có tiếng); máy chính phải bật hệ thống trước, TV mở trước thì bấm F5.
+  - Trang người vận hành: bố cục mới để laptop thấy ngay phần quan trọng (`.claude/rules/design-system.md` mục A). Chỉ **1 link chung**, không có link riêng từng tầng.
 
 ---
 
@@ -41,9 +48,9 @@ Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có g
 | Luồng tín hiệu | Mixer → soundcard + camera USB → **OBS** → WHIP → **MediaMTX** (cùng máy) → trình duyệt TV/laptop qua LAN |
 | Vận hành | **Mọi thứ trên 1 trang web**: trang điều khiển bật/tắt phát sóng và chuyển camera trong OBS qua **OBS WebSocket** (có sẵn trong OBS ≥28). Người vận hành không cần đụng OBS |
 | Khởi động | **Chỉ chạy khi cần**: không chạy ngầm khi bật máy. Bấm đúp **"PHÁT SÓNG GIÁNG SINH"** → khởi động MediaMTX + server + OBS + mở trang điều khiển (máy chính vào thẳng, không hỏi PIN). Xong lễ bấm **"Tắt hệ thống live"** trên trang (hoặc tắt máy) |
-| Thiết bị xem | Laptop cắm TV: biểu tượng **"XEM LIVE"** tự chờ máy chính sẵn sàng rồi mở toàn màn hình, có tiếng, không cần bấm. Smart TV: dấu trang → bấm OK. Web tự chọn WebRTC, lỗi thì HLS |
+| Thiết bị xem | **Không cài gì**: TV/laptop/điện thoại mở **1 link chung** → nhập tên thiết bị (tự nhớ) → bấm **XEM LIVE** (lần bấm này cho phép phát có tiếng). Smart TV lưu dấu trang. Web tự chọn WebRTC, lỗi thì HLS |
 | Giao diện | shadcn/ui. Trang điều khiển: **bản dễ dùng**, chữ đời thường, nút to, số kỹ thuật giấu trong "Chi tiết kỹ thuật". Trang TV nền tối |
-| Trang điều khiển | **Link xem live + [Sao chép]** · Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) · Đang chiếu (nút chọn camera) · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
+| Trang điều khiển | Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) + Đang chiếu (nút chọn camera) ngay dưới hình · **Link xem live (1 link chung) + [Sao chép]** · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
 | Màn hình TV | Video toàn màn hình, chữ chạy **đè lên hình** ở mép trên, không thanh nền, chạy hết số lần thì **tự biến mất** |
 | Lời bài hát | Làm trong OBS (Text source) → hiện ở mọi nơi kể cả FB/YT. Chữ chạy **chỉ trên TV nội bộ** |
 | FB/YouTube | Nút trên trang điều khiển; ffmpeg đẩy lại luồng đang phát |
@@ -91,16 +98,16 @@ CÀI 1 LẦN (anh Daniel, ~30 phút)
     tải code, hỏi stream key FB/YT (Enter để bỏ qua), mở firewall, bật OBS WebSocket,
     tạo biểu tượng Desktop. (PIN mặc định có sẵn, không cần nhập.)
     Dựng cảnh OBS 1 lần theo docs/OBS-HUONG-DAN.md (Màn chờ, Camera 1, Camera 2).
-  Laptop các tầng: chạy Cai-dat-may-xem.cmd → hỏi IP máy chính + tầng
-    → tạo biểu tượng "XEM LIVE" (tuỳ chọn: tự mở khi bật máy).
-  Smart TV: mở link xem live (sao chép từ trang điều khiển) → chọn tầng → lưu dấu trang.
+  Máy xem (TV, laptop, điện thoại): KHÔNG cài gì. Mở link xem live (sao chép từ
+    trang điều khiển) → nhập tên thiết bị → XEM LIVE. Smart TV: lưu dấu trang.
 
 ĐÊM GIÁNG SINH
   Máy chính (làm TRƯỚC): bật máy → bấm đúp "PHÁT SÓNG GIÁNG SINH"
     → trang điều khiển mở ra → bấm [BẮT ĐẦU PHÁT]
     → chuyển camera bằng nút [Camera 1] [Camera 2] [Màn chờ].
-  Mỗi tầng: laptop bấm đúp "XEM LIVE" (tự chờ máy chính) | Smart TV: dấu trang → OK.
-  Máy mới muốn xem: bấm [Sao chép] link trên trang điều khiển → gửi Zalo/nhắn tin.
+  Mỗi tầng: mở link (hoặc dấu trang) → bấm XEM LIVE (tên đã nhớ sẵn, TV bấm OK).
+  Máy mới muốn xem: bấm [Sao chép] link trên trang điều khiển → gửi Zalo/nhắn tin
+    → máy đó mở link, nhập tên, bấm XEM LIVE.
   Kết thúc: [DỪNG PHÁT] (có xác nhận) → [Tắt hệ thống live].
 ```
 
@@ -137,7 +144,6 @@ Dự phòng: (1) web của mình → (2) player có sẵn của MediaMTX `http:/
 | Vitest | Unit test logic thuần, để cạnh file nguồn | |
 | Git + **GitHub công khai** | Phân phối code về máy nhà thờ | `main` ổn định, `dev` phát triển |
 | PowerShell + `.cmd` | Cài 1 chạm, biểu tượng Desktop, bật/tắt hệ thống, cập nhật | `winget`, WScript.Shell |
-| Microsoft Edge (có sẵn trên Windows) | Chế độ kiosk cho laptop xem | `--kiosk --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required` |
 | Claude Code Remote Control + app Claude | Thông báo về điện thoại khi xong việc/cần xác nhận | Bật trong `/config` |
 
 ## Bộ file `.md` (T0)
@@ -191,7 +197,7 @@ web/
   index.html  vite.config.ts  .env.development (VITE_USE_MOCK=true)  .env.production (VITE_USE_MOCK=false)
   src/main.tsx App.tsx (switch pathname: / , /dieu-khien , /kiem-tra) config.ts index.css
   src/components/ui/            # shadcn sinh ra
-  src/components/viewer/        FloorPicker StartOverlay VideoStage StandbyScreen UnsupportedScreen TickerOverlay LiveBadge MockStatePanel
+  src/components/viewer/        StartOverlay VideoStage StandbyScreen UnsupportedScreen TickerOverlay LiveBadge MockStatePanel
   src/components/control/       SiteHeader ShareLinkCard BroadcastHero LivePreview SceneButtons WatchingDevices TickerCard RestreamCard TechDetails PinLogin LockedScreen
   src/components/devicecheck/   CheckList PlaybackTest
   src/pages/                    ViewerPage ControlPage DeviceCheckPage
@@ -202,8 +208,6 @@ web/
 mediamtx/mediamtx.yml           # commit; .exe gitignore
 scripts/
   Cai-dat.cmd  cai-dat.ps1                  # cài máy chính (tự xin Admin)
-  Cai-dat-may-xem.cmd  cai-dat-may-xem.ps1  # cài laptop xem (chỉ cần Edge)
-  xem-live.ps1                              # laptop xem: chờ máy chính sẵn sàng rồi mở Edge kiosk
   Phat-song.cmd  phat-song.ps1              # biểu tượng PHÁT SÓNG GIÁNG SINH
   Cap-nhat.cmd  cap-nhat.ps1                # biểu tượng CẬP NHẬT PHẦN MỀM
   start-all.ps1  stop-all.ps1  open-firewall.ps1  test-stream.ps1  lib/common.ps1
@@ -287,26 +291,25 @@ Quy tắc chung:
 - Restream: `starting` → 2s → `running`.
 - `mocks/dashboardMock.ts`: 4 thiết bị **đang xem** (Tầng 1 Samsung TV, Tầng 2 Laptop, Tầng 3 LG TV, Ngoài trời Android TV) + 1 thiết bị kết nối nhưng chưa xem (để kiểm tra lọc). `tickerPresets.ts`: 5 câu mẫu.
 
-**Trang `/dieu-khien`** (nền sáng kiểu shadcn; desktop 2 cột, điện thoại 1 cột):
+**Trang `/dieu-khien`** (nền sáng kiểu shadcn; desktop 2 cột, điện thoại 1 cột; bố cục Daniel duyệt 15/12 ở `.claude/rules/design-system.md` mục A):
 - `SiteHeader`: "LIVE GIÁNG SINH" + Badge "Đang điều khiển: Laptop phòng chính" + menu nhỏ ([Thoát]; [Tắt hệ thống live] chỉ máy chính, bị khoá khi đang phát, có xác nhận "Tắt hẳn hệ thống? TV sẽ không xem được nữa").
-- `ShareLinkCard` (dải ngay dưới header, luôn thấy):
+- `ShareLinkCard` (cột phải, cạnh khung Xem live; **1 link chung** cho mọi máy, kèm dòng "Mở link → nhập tên thiết bị → bấm XEM LIVE"):
   - Dòng chính: "Link xem live cho máy khác: **http://192.168.1.10**" + nút to [Sao chép] → toast "Đã sao chép".
   - Dòng phụ nhỏ: "Link dự phòng: http://192.168.1.10:8889/live" + [Sao chép].
   - `lib/copyText.ts`: dùng `navigator.clipboard.writeText` (chỉ chạy trên localhost/https). Không có thì tạo `textarea` ẩn → `select()` → `document.execCommand('copy')` (điện thoại mở qua http). Vẫn lỗi thì bôi chọn sẵn chữ để copy tay.
 - `BroadcastHero` (Card đầu trang): trạng thái to bằng chữ đời thường kèm màu. Các trạng thái: "● ĐANG PHÁT SÓNG 00:42:10" (đỏ), "Chưa phát sóng" (xám), "Đang kết nối…", "OBS chưa mở" kèm nút [Mở OBS]. Dòng "Chất lượng: Tốt/Trung bình/Yếu" (≥2000 / 800–2000 / <800 kbps). Nút rất to [BẮT ĐẦU PHÁT] (xanh) / [DỪNG PHÁT] (đỏ, AlertDialog: "Dừng phát? Tất cả TV và Facebook/YouTube sẽ mất hình").
 - `LivePreview` (Card "Xem live"): khung 16:9 phát luồng thật bằng WHEP (mock: gradient + "VIDEO LIVE (mô phỏng)"), đè `TickerOverlay` để thấy đúng như TV. Mặc định tắt tiếng, có nút [Bật tiếng] kèm ghi chú "đeo tai nghe để tránh vọng". Chưa phát → "Chưa phát sóng".
-- `SceneButtons` (Card "Đang chiếu"): `ToggleGroup` nút to theo `obs.scenes`, cảnh hiện tại tô đậm; bấm là đổi ngay.
-- `WatchingDevices` (Card **"Thiết bị xem live (4)"**): **chỉ thiết bị `state==='playing'`**, mỗi dòng gồm tên (Tầng 2) và nhãn nhỏ (Samsung TV). Rỗng → "Chưa có thiết bị nào đang xem". Nút [Kết nối lại các thiết bị] (có xác nhận).
+- `SceneButtons` ("Đang chiếu", ngay dưới hình trong Card Xem live): `ToggleGroup` nút to theo `obs.scenes`, cảnh hiện tại tô đậm; bấm là đổi ngay.
+- `WatchingDevices` (Card **"Thiết bị xem live (4)"**): **chỉ thiết bị `state==='playing'`**, mỗi dòng gồm tên (Tầng 2) và nhãn nhỏ (Samsung TV). Rỗng → "Chưa có thiết bị nào đang xem". Nút [Kết nối lại] ở góc tiêu đề (có xác nhận).
 - `TickerCard` (Card "Chữ chạy trên TV"): Textarea ≤200 ký tự có bộ đếm, Select câu có sẵn, Select số lần 1–5 (mặc định 2), [HIỆN CHỮ] [Ẩn], dòng "Đang hiện: …".
 - `RestreamCard` (Card "Facebook / YouTube"): đầu thẻ ghi "Internet: Tốt / Chậm / Mất" (mock: Tốt; khi Mất thì nút Phát bị mờ kèm chữ "Nhà thờ đang mất internet, TV nội bộ vẫn xem bình thường"); mỗi dòng: chấm trạng thái + chữ ("Chưa phát" / "Đang phát 00:42" / "Đang thử lại…"), [Phát lên Facebook]/[Dừng] (Dừng có xác nhận). Lỗi viết bằng chữ dễ hiểu. Chưa cấu hình → "Chưa có stream key (nhờ anh Daniel thêm)".
 - `TechDetails` (`Collapsible` "Chi tiết kỹ thuật", mặc định đóng): bitrate, OBS kết nối, MediaMTX sẵn sàng, số kết nối, bảng thiết bị đầy đủ (loại, WebRTC/HLS, trạng thái), lỗi FB/YT gốc.
 - `PinLogin` (Card giữa màn hình, chỉ ô PIN số + nút "Vào điều khiển"; tên máy tự đoán từ UA). `LockedScreen` ("Đang có X điều khiển từ HH:mm", [Thử lại], [Giành quyền] chỉ máy chính). Toast `sonner` sau mỗi thao tác.
 
-**Trang `/`** (TV, nền tối, dùng được bằng remote: `autoFocus`, ↑↓ chuyển `[data-nav]`, Enter):
-- `FloorPicker`: chưa có `?tv=` và localStorage → nút lớn Tầng 1–4, Ngoài trời, Khác (nhập tên).
-- `StartOverlay`: "▶ Bấm để xem" rất to + tên tầng + link "Đổi tầng". `?auto=1` (laptop kiosk) → tự phát luôn, `play()` bị chặn thì mới hiện nút.
+**Trang `/`** (mọi máy xem: TV, laptop, điện thoại; nền tối, dùng được bằng remote: `autoFocus`, ↑↓ chuyển `[data-nav]`, Enter):
+- `StartOverlay`: ô "Tên thiết bị này" (lưu localStorage, lần sau điền sẵn và focus vào nút) + nút rất to "▶ XEM LIVE" → mở toàn màn hình + bắt đầu phát.
 - `VideoStage` (`<video playsInline>` full màn hình `object-contain`; mock: gradient), `TickerOverlay` (mép trên 5%, khối chữ `inline-block` `bg-black/40 rounded-full px-6` ôm sát chữ, trắng đậm `clamp(28px,3.2vw,56px)`, `text-shadow`; Web Animations API chạy phải→trái `iterations = repeat`, xong/`ticker:hide` → gỡ khỏi DOM), `LiveBadge` (góc dưới trái, mờ sau 5s), `StandbyScreen` (gradient đỏ/xanh, tuyết CSS, `standbyText`, đồng hồ), `UnsupportedScreen`. Con trỏ ẩn sau 3s.
-- `MockStatePanel` (chỉ khi mock, ẩn bằng `?clean=1`): chuyển trạng thái để duyệt (Chọn tầng / Chưa bấm xem / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu).
+- `MockStatePanel` (chỉ khi mock, ẩn bằng `?clean=1`): chuyển trạng thái để duyệt (Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu).
 
 **Trang `/kiem-tra`** (nền tối, chữ to): `CheckList` (loại TV, UA, độ phân giải, WebRTC/HLS/MSE ✓/✗); `PlaybackTest` ([Thử WebRTC] [Thử HLS], mock thành công sau 1s); [Gửi kết quả về máy chính]. `lib/detectDevice.ts` viết thật luôn (hàm thuần) + test ≥6 UA mẫu, regex theo thứ tự:
   - `/Tizen/i` → `samsung-tizen` "Samsung TV"
@@ -352,7 +355,7 @@ Quy tắc chung:
 - `index.ts`: express json, `/api/*`, `express.static('web/dist')`, SPA fallback, `ws/hub.ts`, khởi động poller. Lỗi cổng 80 → gợi ý `PORT=3000`.
 - `lanUrl`: `http://${LAN_IP}` (cổng ≠ 80 thì thêm `:PORT`). Thiếu `LAN_IP` → `os.networkInterfaces()`: IPv4 không internal, dải riêng (192.168/10/172.16–31), bỏ adapter tên chứa `vEthernet|VirtualBox|VMware|WSL|Hyper-V`.
 - `mediamtxService.ts`: 2s/lần `GET /v3/paths/list` → `live`, `live-aac` (`ready`, `bytesReceived`, `readers`; **curl xác nhận tên field**); `bitrateKbps = Δbytes*8/1000/Δs`; đổi online → `stream:status`. Export `getStreamState()`, `isAacReady()`.
-- `presenceService.ts`, `ws/hub.ts` (viewer nhận `state` ngay; control sai token → `close(4001)`; dashboard 2s/lần), `GET /api/status`. `realViewerService.ts` + `lib/wsClient.ts` (tự nối lại 2s, parse zod).
+- `presenceService.ts` (theo từng kết nối WS, không theo `tvId`: 2 máy có thể trùng tên), `ws/hub.ts` (viewer nhận `state` ngay; control sai token → `close(4001)`; dashboard 2s/lần), `GET /api/status`. `realViewerService.ts` + `lib/wsClient.ts` (tự nối lại 2s, parse zod).
 - **Xong khi:** `npm start` + `test-stream.ps1` → `streamOnline:true`; tắt → false ≤4s; dashboard có `lanUrl` đúng IP LAN.
 
 ### T4. Player thật (17/12)
@@ -366,7 +369,7 @@ Quy tắc chung:
   - Chọn chế độ: `?mode=hls` ép HLS; WHEP lỗi (không phải 404) 2 lần liền → HLS.
   - Thử lại sau 2→4→8→10s. Watchdog: `currentTime` đứng 6s → restart.
   - `stream:status online` → thử ngay. `player:restart` → restart **trong trang, không reload**. Mỗi lần đổi trạng thái → gửi `viewer:status`.
-- `StartOverlay`: `requestFullscreen()` (try/catch) → `start()`. `LivePreview` của trang điều khiển dùng chung `whepClient` (role control, **không** tính vào thiết bị xem).
+- Bấm **XEM LIVE** (`StartOverlay`): `requestFullscreen()` (try/catch) → bắt đầu phát. `play()` vẫn bị chặn (`NotAllowedError`, TV đời cũ) → hiện nút "Bấm để xem" ngay trong trang. `LivePreview` của trang điều khiển dùng chung `whepClient` (role control, **không** tính vào thiết bị xem).
 - URL: `http://${location.hostname}:8889/live/whep`, `:8888/live-aac/index.m3u8`.
 - **Xong khi:** test pattern + tiếng 440Hz < 1s; `?mode=hls` chạy; tắt/bật ffmpeg → màn chờ → tự phát lại.
 
@@ -433,12 +436,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - `Cap-nhat.cmd`:
   - Hệ thống đang phát (API báo `streaming`) thì từ chối.
   - Không thì: `stop-all` (nếu đang chạy) → `git pull --ff-only origin main` (lỗi thì báo gọi anh Daniel, không tự reset) → `npm ci` → `npm run build` → "Xong. Bấm PHÁT SÓNG GIÁNG SINH khi cần phát".
-- `Cai-dat-may-xem.cmd` (laptop xem, chỉ cần Edge):
-  - Hỏi IP máy chính + chọn tầng (1–5/khác), lưu vào `%LOCALAPPDATA%\LiveStreamViewer\config.json`.
-  - Chép `xem-live.ps1` vào đó, tạo biểu tượng **XEM LIVE**. Hỏi "Tự mở khi bật máy?" → thêm vào thư mục Startup.
-- `xem-live.ps1`:
-  - Cứ 5s gọi `http://<IP>/api/status`, hiện "Đang chờ máy chính bật hệ thống live…" cho tới khi trả lời.
-  - Rồi mở `msedge.exe --kiosk "http://<IP>/?tv=<id>&auto=1" --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required --no-first-run --user-data-dir=%LOCALAPPDATA%\LiveStreamViewer\edge`. Thoát bằng Alt+F4.
+- Máy xem live **không có script cài đặt** (Daniel chốt 15/12): chỉ mở link trong trình duyệt. Tài liệu hướng dẫn tắt chế độ ngủ trên laptop và lưu dấu trang trên Smart TV.
 - `uu-tien-4g.ps1 on|off` (Admin, cho người kỹ thuật, không để ra Desktop):
   - `on`: tìm adapter 4G (USB tethering / wifi hotspot điện thoại) → `Set-NetIPInterface -InterfaceMetric 10` cho 4G, 100 cho Ethernet. Internet đi 4G; mạng LAN (cùng dải) vẫn đi dây nhờ route on-link.
   - `off`: trả về `-AutomaticMetric Enabled`.
@@ -471,7 +469,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 |---|---|
 | Router các tầng khác dải / client isolation | Kiểm ở T2; AP mode / tắt isolation |
 | Smart TV thiếu WebRTC/Opus | Tự rớt HLS AAC (~5s); vẫn lỗi → laptop + HDMI |
-| TV mở trước khi máy chính bật hệ thống | Laptop: `xem-live.ps1` tự chờ; Smart TV: hướng dẫn bật máy chính trước, F5 |
+| TV mở trước khi máy chính bật hệ thống | Hướng dẫn bật máy chính + PHÁT SÓNG trước; máy xem đã mở link thì bấm F5 (tải lại trang) |
 | Người vận hành lỡ tắt OBS | Trang có [Mở OBS]; server chạy ẩn không có cửa sổ để lỡ đóng |
 | Cập nhật hỏng ngay trước lễ | Chỉ cập nhật khi bấm; từ chối khi đang phát; `main` chỉ nhận bản đã duyệt; `--ff-only` |
 | Repo công khai + PIN 4 số ghi cứng | Hash chỉ che mắt người không biết code; rủi ro thấp vì cần ở trong wifi; muốn chắc thì ghi PIN khác vào `.env` |
@@ -494,7 +492,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 4. OBS: Bắt đầu/Dừng/đổi cảnh từ web; tắt OBS → [Mở OBS] hoạt động.
 5. Chữ chạy đúng số lần rồi biến mất; khoá điều khiển + Tắt hệ thống đúng kịch bản T7.
 6. YouTube Studio nhận luồng; mất nguồn → tự hồi phục.
-7. `Cai-dat.cmd` trên máy sạch chạy trọn; không bấm PHÁT SÓNG thì `tasklist` không có node/mediamtx; `Cai-dat-may-xem.cmd` tạo XEM LIVE tự chờ máy chính rồi mở toàn màn hình có tiếng không cần bấm; `Cap-nhat.cmd` từ chối khi đang phát.
+7. `Cai-dat.cmd` trên máy sạch chạy trọn; không bấm PHÁT SÓNG thì `tasklist` không có node/mediamtx; máy xem chỉ cần mở link + bấm XEM LIVE là có hình và tiếng, không cài gì; `Cap-nhat.cmd` từ chối khi đang phát.
 8. Thông báo: sau khi anh bật `/config` + `/remote-control`, gửi thử 1 PushNotification và anh xác nhận nhận được trên điện thoại.
 9. Tại nhà thờ: `/kiem-tra` mọi TV; vỗ tay trước camera so với TV < 1s; chạy liên tục ≥2 giờ (20/12, 23/12); người không biết code tự vận hành theo HUONG-DAN-SU-DUNG.
 10. Lúc đông người (Chúa nhật 20/12):

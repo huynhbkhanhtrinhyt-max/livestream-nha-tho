@@ -17,7 +17,7 @@ Bạn là subagent QA cho dự án LiveStream Giáng sinh. Nhiệm vụ là **ki
    - Gắn `page.on('console')` + `page.on('pageerror')` để gom lỗi console.
    - Chụp ảnh toàn trang (`fullPage: true`) vào scratchpad, đặt tên `<trang>-<kích thước>-<trạng thái>.png`.
 4. **Kịch bản tối thiểu** (dữ liệu giả):
-   - `/`: chọn tầng → "Bấm để xem" → đang phát → hiện chữ chạy mẫu (đợi chạy hết, phải tự biến mất) → màn chờ → không hỗ trợ. Kiểm phím ↑↓/Enter di chuyển focus và focus nhìn rõ.
+   - `/`: nhập tên thiết bị → "XEM LIVE" → đang phát → hiện chữ chạy mẫu (đợi chạy hết, phải tự biến mất) → màn chờ → không hỗ trợ. Kiểm phím ↑↓/Enter di chuyển focus và focus nhìn rõ.
    - `/dieu-khien`:
      - Máy chính (`localhost`) vào thẳng không hỏi PIN.
      - Nút [Sao chép] link: có toast "Đã sao chép".
