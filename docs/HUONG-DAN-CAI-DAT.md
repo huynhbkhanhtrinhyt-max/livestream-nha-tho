@@ -3,7 +3,7 @@
 > Mã PIN không ghi trong tài liệu này (repo công khai): hỏi anh Daniel. Ảnh chụp màn hình sẽ bổ sung sau.
 
 ## 1. Chuẩn bị mạng (làm trước khi cài)
-- **Máy chính cắm dây mạng** vào router chính. Không dùng wifi cho máy chính.
+- **Máy chính nên cắm dây mạng** vào router chính (ổn định nhất, nhất là lễ đông người). Không có dây thì dùng wifi được (Daniel chốt 16/12): bắt **wifi chính** (không phải wifi khách), ưu tiên **5 GHz**, đặt gần router; khoảng **4–5 TV trở xuống**; giữ chỗ IP cho **wifi** của máy (khác địa chỉ với dây mạng). TV hay giật thì chuyển sang dây. Khi đó 4G dự phòng chỉ dùng được qua cáp USB.
 - **Giữ chỗ IP** (DHCP reservation) cho máy chính, TV/laptop xem, điện thoại người vận hành.
 - Mọi tầng phải **cùng dải IP** với máy chính. Tầng nào khác dải thì chuyển router tầng đó sang **AP mode** (hoặc cắm dây vào cổng LAN thay vì WAN).
 - Tắt **client isolation** trên wifi chính.

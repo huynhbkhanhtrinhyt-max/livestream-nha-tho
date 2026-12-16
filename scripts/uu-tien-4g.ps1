@@ -30,16 +30,23 @@ if ($Mode -eq 'on') {
     }
     if ($phone.Count -eq 0) {
         Stop-WithError ('Chưa thấy điện thoại 4G. Cắm cáp USB và bật "Chia sẻ Internet qua USB" (USB tethering), ' +
-            'hoặc cho máy chính vào wifi điểm phát sóng của điện thoại (máy chính vẫn cắm dây mạng nhà thờ), rồi chạy lại.')
+            'hoặc cho máy chính vào wifi điểm phát sóng của điện thoại (máy chính vẫn cắm dây mạng nhà thờ), rồi chạy lại. ' +
+            'Máy chính đang dùng wifi nhà thờ thì chỉ dùng được cáp USB.')
     }
-    if ($wired.Count -eq 0) { Write-Warn 'Máy chính không cắm dây mạng: TV các tầng có thể không xem được. Hãy cắm dây mạng.' }
+    # Mạng nội bộ nhà thờ: dây mạng, hoặc wifi chính (máy chính được dùng wifi, Daniel chốt 16/12).
+    $phoneIndexes = @($phone | ForEach-Object { $_.ifIndex })
+    $local = @($up | Where-Object {
+            ($_.PhysicalMediaType -eq '802.3' -or $_.PhysicalMediaType -match '802\.11') -and
+            $_.InterfaceDescription -notmatch $phonePattern -and $phoneIndexes -notcontains $_.ifIndex
+        })
+    if ($local.Count -eq 0) { Write-Warn 'Máy chính chưa nối mạng nhà thờ (dây mạng hoặc wifi chính): TV các tầng sẽ không xem được.' }
     foreach ($adapter in $phone) {
         Set-NetIPInterface -InterfaceIndex $adapter.ifIndex -InterfaceMetric 10
         Write-Ok "Internet ưu tiên đi qua: $($adapter.Name) ($($adapter.InterfaceDescription))"
     }
-    foreach ($adapter in $wired) {
+    foreach ($adapter in $local) {
         Set-NetIPInterface -InterfaceIndex $adapter.ifIndex -InterfaceMetric 100
-        Write-Ok "Mạng nội bộ (dây): $($adapter.Name) ($($adapter.InterfaceDescription))"
+        Write-Ok "Mạng nội bộ: $($adapter.Name) ($($adapter.InterfaceDescription))"
     }
 } else {
     foreach ($adapter in $adapters) {

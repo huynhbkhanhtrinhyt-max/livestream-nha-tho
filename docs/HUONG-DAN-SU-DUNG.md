@@ -14,7 +14,7 @@ Việc nặng nhất là OBS nén hình. Các phần khác (máy chủ, chuyển
 | Card hình | Card có sẵn trong máy (Intel UHD 620 trở lên, có QuickSync) | NVIDIA GTX 1650 / RTX trở lên (có NVENC) |
 | RAM | 8 GB | 16 GB |
 | Ổ cứng | SSD, còn trống 10 GB | SSD, còn trống 20 GB |
-| Mạng | Có cổng mạng dây (LAN) | Cổng mạng dây 1 Gbps |
+| Mạng | Cổng mạng dây (LAN); không có thì wifi 5 GHz, khoảng 4–5 TV trở xuống | Cổng mạng dây 1 Gbps |
 | Cổng USB | Mỗi camera 1 cổng **USB 3.0** riêng (cổng màu xanh), thêm 1 cổng cho soundcard | |
 | Màn hình | 1366×768 | 1920×1080 |
 | Internet (chỉ khi phát Facebook/YouTube) | Tốc độ tải lên ổn định **≥ 5 Mbps** | ≥ 10 Mbps (phát cả Facebook lẫn YouTube) |
@@ -41,7 +41,7 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 7. Thấy **Chất lượng: Yếu** trên trang điều khiển kéo dài vài phút thì báo người kỹ thuật giảm xuống 1280×720.
 
 ## Trước lễ 60 phút
-- Máy chính đã **cắm dây mạng**.
+- Máy chính đã **cắm dây mạng** (không có dây thì bắt **wifi chính**, sóng mạnh).
 - **Tạm dừng Windows Update** trên máy chính (để máy không tự khởi động lại giữa lễ).
 - Tắt chế độ ngủ (sleep) của máy chính và của TV/laptop các tầng.
 - **Máy chính làm TRƯỚC:** bấm đúp **BẬT HỆ THỐNG LIVE** → đợi cửa sổ điều khiển tự mở ra (không phải gõ địa chỉ web).
