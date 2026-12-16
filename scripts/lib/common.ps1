@@ -8,10 +8,40 @@ $ProgressPreference = 'SilentlyContinue'
 $LiveRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $LogDir = Join-Path $LiveRoot 'logs'
 $script:LogFile = $null
+# FFmpeg do tai-ffmpeg.ps1 tải về nằm trong ffmpeg\bin của phần mềm: thêm vào PATH của cửa sổ này
+# (MediaMTX và server bật từ đây nên cũng tìm thấy). Máy đã có FFmpeg cài sẵn thì vẫn dùng được bản đó.
+$LocalFfmpegBin = Join-Path $LiveRoot 'ffmpeg\bin'
+if ((Test-Path (Join-Path $LocalFfmpegBin 'ffmpeg.exe')) -and (($env:Path -split ';') -notcontains $LocalFfmpegBin)) {
+    $env:Path = "$LocalFfmpegBin;$env:Path"
+}
 
 function Initialize-Log([string]$Name) {
     if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
     $script:LogFile = Join-Path $LogDir "$Name.log"
+    Set-ConsoleFont
+}
+
+# Cửa sổ PowerShell mở bằng quyền Admin dùng font Lucida Console: thiếu chữ ư, ơ, ấ, ế… (hiện ô vuông, gặp 16/12/2026).
+# Đổi cửa sổ đang chạy sang Consolas (đủ chữ tiếng Việt). Chạy trong Windows Terminal thì không cần, lỗi thì bỏ qua.
+function Set-ConsoleFont {
+    try {
+        if (-not ('LiveStream.ConsoleFont' -as [type])) {
+            Add-Type -Namespace LiveStream -Name ConsoleFont -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+public struct Info { public uint Size; public uint Index; public short X; public short Y; public int Family; public int Weight;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face; }
+[DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int handle);
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool GetCurrentConsoleFontEx(IntPtr output, bool max, ref Info info);
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool SetCurrentConsoleFontEx(IntPtr output, bool max, ref Info info);
+'@
+        }
+        $info = New-Object LiveStream.ConsoleFont+Info
+        $info.Size = [Runtime.InteropServices.Marshal]::SizeOf($info)
+        $output = [LiveStream.ConsoleFont]::GetStdHandle(-11)
+        if (-not [LiveStream.ConsoleFont]::GetCurrentConsoleFontEx($output, $false, [ref]$info) -or $info.Face -eq 'Consolas') { return }
+        $info.Face = 'Consolas'; $info.Family = 54; $info.Weight = 400; $info.X = 0; $info.Y = [Math]::Max([int]$info.Y, 16)
+        [LiveStream.ConsoleFont]::SetCurrentConsoleFontEx($output, $false, [ref]$info) | Out-Null
+    } catch { Write-LogLine 'WARN' "Không đổi được font cửa sổ: $($_.Exception.Message)" }
 }
 
 function Write-LogLine([string]$Level, [string]$Message) {

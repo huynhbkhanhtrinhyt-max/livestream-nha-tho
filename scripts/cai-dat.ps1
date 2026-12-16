@@ -1,6 +1,6 @@
 ﻿# Cài máy chính "Live Nhà Thờ" (cần quyền Admin, Cai-dat.cmd gọi file này). Chạy lại nhiều lần không sao.
-# 1) Cài Git, Node.js, FFmpeg, OBS (winget)  2) Tải code về C:\LiveStream, nhánh main  3) Tạo .env
-# 4) Tải MediaMTX  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng Desktop.
+# 1) Cài Git, Node.js, OBS (winget)  2) Tải code về C:\LiveStream, nhánh main  3) Tạo .env
+# 4) Tải MediaMTX, FFmpeg  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng Desktop.
 # KHÔNG đăng ký tự chạy khi bật máy. Stream key Facebook/YouTube, chữ màn chờ: nhập trên trang điều khiển (menu > Cài đặt).
 # File này chạy được khi đứng một mình (Cai-dat.cmd tải về thư mục tạm), nên phần đầu chưa dùng lib\common.ps1.
 $ErrorActionPreference = 'Stop'
@@ -50,7 +50,8 @@ trap { Stop-WithError "Cài đặt bị lỗi: $($_.Exception.Message)" }
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host 'Cần quyền quản trị (Admin): bấm "Yes" khi Windows hỏi.' -ForegroundColor Yellow
-    try { Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" }
+    # Mở qua cmd.exe: cửa sổ PowerShell Admin mở thẳng dùng font Lucida Console, thiếu chữ ư, ơ, ấ… (hiện ô vuông).
+    try { Start-Process cmd.exe -Verb RunAs -ArgumentList "/c powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" }
     catch { Stop-WithError 'Chưa được cấp quyền Admin nên chưa cài được. Bấm đúp lại Cai-dat.cmd và bấm "Yes".' }
     exit
 }
@@ -61,7 +62,7 @@ Write-Step 'Mất khoảng 10-20 phút, cần internet. Đừng tắt cửa sổ
 
 # 1. Phần mềm cần có
 Write-Step ''
-Write-Step 'Bước 1/8: Cài Git, Node.js, FFmpeg, OBS...'
+Write-Step 'Bước 1/8: Cài Git, Node.js, OBS...'
 Update-SessionPath
 function Test-NodeOk {
     $node = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -72,7 +73,6 @@ function Test-NodeOk {
 $apps = @(
     @{ Id = 'Git.Git'; Name = 'Git'; Link = 'https://git-scm.com/download/win'; Test = { [bool](Get-Command git.exe -ErrorAction SilentlyContinue) } },
     @{ Id = 'OpenJS.NodeJS.LTS'; Name = 'Node.js (bản 22 trở lên)'; Link = 'https://nodejs.org (bản LTS)'; Test = { Test-NodeOk } },
-    @{ Id = 'Gyan.FFmpeg'; Name = 'FFmpeg'; Link = 'https://www.gyan.dev/ffmpeg/builds'; Test = { [bool](Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) } },
     @{ Id = 'OBSProject.OBSStudio'; Name = 'OBS Studio'; Link = 'https://obsproject.com'; Test = { Test-Path $ObsExe } }
 )
 $missing = @($apps | Where-Object { -not (& $_.Test) })
@@ -93,7 +93,7 @@ if ($stillMissing.Count -gt 0) {
     foreach ($app in $stillMissing) { Write-Warn "  - $($app.Name): $($app.Link)" }
     Stop-WithError 'Thiếu phần mềm nên chưa cài tiếp được.'
 }
-Write-Ok 'Đã có đủ Git, Node.js, FFmpeg, OBS.'
+Write-Ok 'Đã có đủ Git, Node.js, OBS.'
 
 # 2. Code của phần mềm (bản chính "main")
 Write-Step ''
@@ -140,10 +140,13 @@ if (Test-Path $envFile) {
 }
 
 Write-Step ''
-Write-Step 'Bước 4/8: Tải MediaMTX...'
+Write-Step 'Bước 4/8: Tải MediaMTX và FFmpeg...'
 $global:LASTEXITCODE = 0
 & (Join-Path $LiveRoot 'scripts\tai-mediamtx.ps1')
 Assert-StepOk 'tai-mediamtx'
+# FFmpeg tải thẳng từ GitHub, không qua winget (xem đầu file tai-ffmpeg.ps1).
+& (Join-Path $LiveRoot 'scripts\tai-ffmpeg.ps1')
+Assert-StepOk 'tai-ffmpeg'
 
 Write-Step ''
 Write-Step 'Bước 5/8: Cài thư viện và dựng trang web (vài phút)...'

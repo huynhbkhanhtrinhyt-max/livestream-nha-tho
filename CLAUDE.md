@@ -66,6 +66,7 @@ shared/protocol.ts        zod schema + type mọi message WS và body REST (NGU�
 server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts · lib/
 web/src/                  pages/ components/{ui,viewer,control,devicecheck} services/ mocks/ lib/ hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
+ffmpeg/bin/               gitignore: tai-ffmpeg.ps1 tải FFmpeg (GitHub GyanD, không qua winget); common.ps1 tự thêm vào PATH
 data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json
 scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên
 docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code

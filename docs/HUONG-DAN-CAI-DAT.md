@@ -30,8 +30,8 @@ Cần: Windows 10/11, có internet, khoảng 20 phút. Dùng **tài khoản Wind
    - Windows báo "Windows đã bảo vệ PC của bạn" (Windows protected your PC) → bấm **Thông tin thêm** (More info) → **Vẫn chạy** (Run anyway).
    - Windows hỏi quyền quản trị → bấm **Có** (Yes).
 3. Cửa sổ **"Cài đặt Live Nhà Thờ"** tự chạy 8 bước, không hỏi gì thêm:
-   - Cài Git, Node.js, FFmpeg, OBS (phần nào có rồi thì bỏ qua).
-   - Tải phần mềm về `C:\LiveStream`, tải MediaMTX, cài thư viện, dựng trang web.
+   - Cài Git, Node.js, OBS (phần nào có rồi thì bỏ qua).
+   - Tải phần mềm về `C:\LiveStream`, tải MediaMTX và FFmpeg, cài thư viện, dựng trang web.
    - Mở tường lửa cho TV và điện thoại.
    - Cho trang web điều khiển OBS (bật OBS WebSocket, mật khẩu tự tạo, không cần chép). **OBS đang mở** thì cửa sổ nhắc: tắt OBS rồi bấm Enter.
    - Tạo 2 biểu tượng trên Desktop: **BẬT HỆ THỐNG LIVE**, **CẬP NHẬT PHẦN MỀM**.
@@ -72,7 +72,7 @@ Lưu ý:
 - Link dự phòng: `http://<IP máy chính>:8889/live`.
 
 ## 6. Thử hạ tầng trên máy chính (T2, trước khi có bộ cài)
-Dùng để kiểm tra mạng nhà thờ khi **chưa có OBS/camera**. Cần sẵn: Node.js, FFmpeg (`winget install Gyan.FFmpeg`), code đã tải về và đã chạy `npm ci` rồi `npm run build` trong thư mục LiveStream.
+Dùng để kiểm tra mạng nhà thờ khi **chưa có OBS/camera**. Cần sẵn: Node.js, FFmpeg (`powershell -ExecutionPolicy Bypass -File scripts\tai-ffmpeg.ps1`), code đã tải về và đã chạy `npm ci` rồi `npm run build` trong thư mục LiveStream.
 
 Mở **PowerShell** trong thư mục LiveStream, chạy lần lượt từng dòng:
 

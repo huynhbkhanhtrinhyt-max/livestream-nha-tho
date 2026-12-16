@@ -91,9 +91,11 @@ try {
 } finally { Pop-Location }
 Remove-Item -Path $pendingFile -ErrorAction SilentlyContinue
 
-# 6. Phần phụ: MediaMTX (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng Desktop (tạo lại cho khớp bản mới).
+# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng Desktop (tạo lại cho khớp bản mới).
 $global:LASTEXITCODE = 0
 & "$PSScriptRoot\tai-mediamtx.ps1"
+if ($LASTEXITCODE -ne 0) { exit 1 }
+& "$PSScriptRoot\tai-ffmpeg.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 & "$PSScriptRoot\tao-bieu-tuong.ps1"
 

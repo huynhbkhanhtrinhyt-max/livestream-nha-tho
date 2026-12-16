@@ -5,6 +5,7 @@ web/dist/
 web/.env.*.local
 mediamtx/*.exe
 mediamtx/*.zip
+ffmpeg/
 data/
 logs/
 *.log

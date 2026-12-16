@@ -34,12 +34,12 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 
 ## Script hiện có (T10)
 - **Người dùng bấm đúp:**
-  - `Cai-dat.cmd` → `cai-dat.ps1` (Admin): winget cài Git/Node LTS/FFmpeg/OBS → clone `main` vào `C:\LiveStream` (+ `safe.directory`) → `.env` từ `.env.example` (đã có thì giữ, không hỏi gì) → MediaMTX → `npm ci` + build → firewall → OBS WebSocket → biểu tượng Desktop → in IP + link xem live. Không tự chạy khi bật máy.
+  - `Cai-dat.cmd` → `cai-dat.ps1` (Admin, tự mở lại qua `cmd.exe` để có font đủ chữ Việt): winget cài Git/Node LTS/OBS → clone `main` vào `C:\LiveStream` (+ `safe.directory`) → `.env` từ `.env.example` (đã có thì giữ, không hỏi gì) → MediaMTX + FFmpeg (`tai-ffmpeg.ps1`) → `npm ci` + build → firewall → OBS WebSocket → biểu tượng Desktop → in IP + link xem live. Không tự chạy khi bật máy.
     - `cai-dat.ps1` **tự đứng một mình** tới hết bước clone (có bản rút gọn các hàm của `common.ps1`). `Cai-dat.cmd` tải riêng từ GitHub thì tự tải `cai-dat.ps1` nhánh `main` từ `raw.githubusercontent.com` vào `%TEMP%`.
   - `Bat-he-thong-live.cmd` → `bat-he-thong-live.ps1` (biểu tượng **BẬT HỆ THỐNG LIVE**): `start-all.ps1` → mở OBS nếu chưa mở → Edge `--app=http://localhost[:PORT]/dieu-khien`.
   - `Cap-nhat.cmd` → `cap-nhat.ps1` (biểu tượng **CẬP NHẬT PHẦN MỀM**): từ chối khi `/api/status` hoặc API MediaMTX báo có hình; chỉ chạy trên nhánh `main`; `git fetch` trước, không có bản mới thì dừng; có thì `stop-all` → `pull --ff-only` → `npm ci` → build. File `logs/cap-nhat.chua-xong` đánh dấu lần trước dừng giữa chừng.
-- **Người kỹ thuật:** `uu-tien-4g.ps1 on|off` (Admin) · `tao-bieu-tuong.ps1` (tạo lại 2 biểu tượng, `-Desktop` để thử vào thư mục khác) · `open-firewall.ps1` (Admin, `-NoPause`) · `tai-mediamtx.ps1` · `start-all.ps1` / `stop-all.ps1` · `test-stream.ps1`.
-- **Thư viện:** `lib/common.ps1` (log, Admin kèm tham số, IP LAN, cổng, `Get-WebPort`, `.env`, chờ HTTP, PID, `Update-SessionPath`, `Invoke-Native`) · `lib/obs-websocket.ps1` (`Install-ObsWebSocket`: ghi `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json`, khoá `server_enabled`/`server_port`/`auth_required`/`server_password`/`first_load`/`alerts_enabled`; giữ mật khẩu cũ, chưa có thì tự tạo; OBS phải tắt khi cần ghi; **không bao giờ in mật khẩu**).
+- **Người kỹ thuật:** `uu-tien-4g.ps1 on|off` (Admin) · `tao-bieu-tuong.ps1` (tạo lại 2 biểu tượng, `-Desktop` để thử vào thư mục khác) · `open-firewall.ps1` (Admin, `-NoPause`) · `tai-mediamtx.ps1` · `tai-ffmpeg.ps1` (FFmpeg 9.1 essentials từ GitHub GyanD vào `ffmpeg\bin`, gitignore; máy đã có ffmpeg thì bỏ qua, `-Force` để tải lại) · `start-all.ps1` / `stop-all.ps1` · `test-stream.ps1`.
+- **Thư viện:** `lib/common.ps1` (log, Admin kèm tham số, IP LAN, cổng, `Get-WebPort`, `.env`, chờ HTTP, PID, `Update-SessionPath`, `Invoke-Native`, `Set-ConsoleFont` do `Initialize-Log` gọi; khi nạp thì thêm `ffmpeg\bin` vào PATH nếu có) · `lib/obs-websocket.ps1` (`Install-ObsWebSocket`: ghi `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json`, khoá `server_enabled`/`server_port`/`auth_required`/`server_password`/`first_load`/`alerts_enabled`; giữ mật khẩu cũ, chưa có thì tự tạo; OBS phải tắt khi cần ghi; **không bao giờ in mật khẩu**).
 
 ## Bẫy PowerShell 5.1 đã gặp
 - Không đặt biến tên `$pid` (trùng biến hệ thống chỉ đọc `$PID`): dùng `$processId`.
@@ -54,6 +54,8 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 - Chạy git/npm/winget: dùng `Invoke-Native` (đặt `$ErrorActionPreference = 'Continue'` trong hàm, gom `2>&1`, trả mã thoát). Với `'Stop'`, PowerShell 5.1 coi chữ in ra stderr là lỗi.
 - `exit` trong hàm của script con (gọi bằng `&`) chỉ thoát script con, trả `$LASTEXITCODE` cho script cha. Đặt `$global:LASTEXITCODE = 0` trước khi gọi để đọc đúng.
 - Thử script có `Read-Host` từ Git Bash thì thêm `< /dev/null`, không thì treo chờ nhập.
+- **Font cửa sổ:** `Start-Process powershell -Verb RunAs` mở console của powershell.exe, font mặc định Lucida Console (khoá `HKCU\Console\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe`): thiếu ư, ơ, ấ, ế… → ô vuông (gặp 16/12). Bộ cài mở lại qua `cmd.exe /c powershell …` (cửa sổ của cmd dùng Consolas); `Initialize-Log` gọi `Set-ConsoleFont` đổi sang Consolas cho mọi script.
+- **winget + quyền Admin:** gói đã cài kiểu user scope (vd FFmpeg cài tay trước đó) thì winget chạy Admin báo *"The requested operation is not permitted from an administrator context on packages installed within the user scope"* (gặp 16/12). Vì vậy FFmpeg tải thẳng từ GitHub bằng `tai-ffmpeg.ps1`, không qua winget.
 
 ## Kiểm tra nhanh
 - Cổng đang nghe: `Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue`.

@@ -26,7 +26,7 @@ if ($ip) {
 
 # 2. ffmpeg: cần cho bản tiếng AAC (TV không có WebRTC) và cho Facebook/YouTube.
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-    Write-Warn 'Chưa có ffmpeg: TV không có WebRTC và Facebook/YouTube sẽ không chạy. Cài bằng: winget install Gyan.FFmpeg'
+    Write-Warn 'Chưa có FFmpeg: TV không có WebRTC và Facebook/YouTube sẽ không chạy. Bấm đúp lại Cai-dat.cmd (trong thư mục scripts) để cài.'
 }
 
 # 3. MediaMTX (nhận hình từ OBS, phát tới TV)
