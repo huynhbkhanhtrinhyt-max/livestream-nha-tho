@@ -46,6 +46,9 @@ beforeEach(async () => {
     getTicker: () => null,
     getInternet: () => 'unknown',
     getRestream: () => ({ facebook: stopped, youtube: stopped }),
+    getTickerPresets: () => [],
+    getControllers: () => [],
+    getLyrics: () => ({ mode: 'lyrics', sender: null, slide: null, display: null, inObs: null }),
   })
   server = createServer()
   hub = createHub(server, {
@@ -53,6 +56,7 @@ beforeEach(async () => {
     getViewerState: () => ({ streamOnline: false, standbyText: 'Sắp bắt đầu', ticker: null }),
     buildDashboard: dashboard.build,
     verifyControlToken: (token) => token === 'token-dung',
+    getOverlayDisplay: () => ({ kind: 'lyrics', lines: ['Gần bên Chúa càng hơn,', 'nguyện theo Chúa không rời.'] }),
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   port = (server.address() as AddressInfo).port
@@ -132,14 +136,28 @@ describe('hub (WebSocket /ws)', () => {
     control.ws.close()
   })
 
-  it('máy bị giành quyền: nhận control:revoked rồi bị đóng 4001', async () => {
+  it('lớp lời bài hát (overlay): nhận lời đang hiện ngay khi mở, rồi nhận lời mới; không tính là thiết bị xem', async () => {
+    const overlay = connect('role=overlay')
+    await waitFor(() => overlay.messages.length === 1)
+    expect(overlay.messages[0]).toEqual({
+      type: 'lyrics',
+      display: { kind: 'lyrics', lines: ['Gần bên Chúa càng hơn,', 'nguyện theo Chúa không rời.'] },
+    })
+    hub.broadcastOverlays({ type: 'lyrics', display: null })
+    await waitFor(() => overlay.messages.length === 2)
+    expect(overlay.messages[1]).toEqual({ type: 'lyrics', display: null })
+    expect(hub.viewerCount()).toBe(0)
+    overlay.ws.close()
+  })
+
+  it('máy bị cho thoát: nhận control:revoked rồi bị đóng 4001', async () => {
     const control = connect('role=control&token=token-dung')
     await waitFor(() => control.messages.length === 1)
-    hub.revokeControl('token-khac', 'takeover')
+    hub.revokeControl('token-khac', 'kicked')
     expect(hub.controlCount()).toBe(1)
-    hub.revokeControl('token-dung', 'takeover')
+    hub.revokeControl('token-dung', 'kicked')
     expect(await control.closed).toBe(WS_CLOSE_INVALID_TOKEN)
-    expect(control.messages.at(-1)).toEqual({ type: 'control:revoked', reason: 'takeover' })
+    expect(control.messages.at(-1)).toEqual({ type: 'control:revoked', reason: 'kicked' })
     expect(hub.controlCount()).toBe(0)
   })
 

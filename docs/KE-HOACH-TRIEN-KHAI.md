@@ -10,15 +10,25 @@
 - [ ] T2: Hạ tầng MediaMTX + ffmpeg + OBS + mạng (ở nhà thờ). **16/12 phần code xong:** MediaMTX v1.22.1 + `mediamtx/mediamtx.yml`, script tải MediaMTX / bật / tắt / mở tường lửa / phát thử. Đã chạy thử trên máy dev: player có sẵn của MediaMTX phát được hình + tiếng. **Còn phần anh làm ở nhà thờ:** mạng, cài OBS, thử từ laptop tầng khác (`docs/HUONG-DAN-CAI-DAT.md` mục 6)
 - [x] T3: Server khung (16/12): `/api/status`, WebSocket máy xem + danh sách thiết bị theo từng kết nối, dashboard, đo MediaMTX mỗi 2 giây. Trang điều khiển nối thật sau T7 (đăng nhập/khoá)
 - [x] T4: Player thật (WHEP + HLS) (16/12): thử trên máy dev bằng luồng mẫu: WebRTC + `?mode=hls` có hình + tiếng; tắt luồng → màn chờ < 1,5 s → bật lại tự phát. Điện thoại có số đo thật (hình, tiếng, mạng). **Còn:** anh thử với OBS + camera thật
-- [ ] T5: Điều khiển OBS. **16/12 phần code xong** (test với OBS giả + trang báo đúng "OBS chưa cho phép điều khiển" với OBS 33 của anh). **Còn:** anh bật WebSocket trong OBS để thử bắt đầu/dừng phát, đổi cảnh thật
+- [x] T5: Điều khiển OBS (16/12, thử với OBS 33.0.3 thật của anh): đổi cảnh (cả tên tiếng Việt "Màn chờ"), DỪNG PHÁT 0,19 s → TV về màn chờ, BẮT ĐẦU PHÁT 0,27 s → máy chủ có hình sau ~2 s; thứ tự nút cảnh giống OBS
 - [x] T6: Chữ chạy thật (16/12): hiện trên TV + khung Xem live, Ẩn → mất ngay, tự ẩn khi chạy đủ lần, TV vào giữa chừng chạy 1 lượt
-- [x] T7: Đăng nhập + khoá 1 máy + tắt hệ thống (16/12): máy chính vào thẳng; không token → 403; Tắt hệ thống tắt MediaMTX + server (kiểm bằng `tasklist`). Phần máy khác nhập PIN / bị chặn / giành quyền có test tự động; **còn** anh thử bằng điện thoại thật
-- [ ] T8: Facebook/YouTube + báo Internet. **16/12 phần code xong:** Internet: Tốt/Chậm/Mất chạy thật; đẩy luồng thử với máy chủ RTMP giả trên máy: đang phát sau 5 s, tắt nguồn → đang thử lại mỗi 3 s → có hình lại tự chạy tiếp. **Còn:** anh dán stream key YouTube vào `.env` để thử YouTube Studio thật
-- [ ] T9: /kiem-tra thật
-- [ ] T10: Cài đặt 1 chạm + biểu tượng + tài liệu
+- [x] T7: Đăng nhập + ~~khoá 1 máy~~ **nhiều máy cùng điều khiển** (đổi 16/12, xem "Thay đổi") + tắt hệ thống (16/12): máy chính vào thẳng; không token → 403; Tắt hệ thống tắt MediaMTX + server (kiểm bằng `tasklist`). Phần máy khác nhập PIN / bị chặn / giành quyền có test tự động; **còn** anh thử bằng điện thoại thật
+- [ ] T8: Facebook/YouTube + báo Internet. **16/12 phần code xong:** Internet: Tốt/Chậm/Mất chạy thật; đẩy luồng thử với máy chủ RTMP giả trên máy: đang phát sau 5 s, tắt nguồn → đang thử lại mỗi 3 s → có hình lại tự chạy tiếp. Stream key giờ **dán trên web** (menu ☰ → Cài đặt). **Còn:** anh dán key YouTube để thử YouTube Studio thật
+- [x] T9: /kiem-tra thật (16/12): thử phát bằng player thật, máy dev ra hình WebRTC 0,8 s, HLS 2 s; "Gửi kết quả" lưu `data/device-reports.json` + log 1 dòng. Chạy trên từng TV ở T11
+- [ ] T10: Cài đặt 1 chạm + biểu tượng + tài liệu. **16/12 viết xong:** `Cai-dat.cmd` (tự tải `cai-dat.ps1` từ GitHub `main` khi tải riêng), `Bat-he-thong-live.cmd` (BẬT HỆ THỐNG LIVE), `Cap-nhat.cmd`, `uu-tien-4g.ps1`, `tao-bieu-tuong.ps1`; tài liệu cài đặt/sử dụng/OBS. Đã parse + thử từng phần an toàn. **Còn:** chạy trọn trên máy Windows sạch (cần merge `main` trước để `Cai-dat.cmd` tải được)
+- [x] Thêm (16/12, ý anh Đăng): trình chiếu PowerPoint lên hình (Tắt · Chỉ lời · Slide góc · Cả slide), thử thật với PowerPoint + OBS của anh
+- [x] Thêm (16/12): nhiều máy cùng điều khiển, Cài đặt trên web (stream key, chữ màn chờ, mật khẩu OBS), câu chữ chạy có sẵn tự thêm/xoá
 - [ ] T11: Kiểm thử tổng + chạy thử thật (20/12 Chúa nhật, 23/12 tổng duyệt, 24/12 đêm Giáng sinh)
 
 ## Thay đổi so với plan ban đầu
+
+- **16/12 (sáng, lần 2), Daniel chốt qua hộp câu hỏi:**
+  - **Nhiều máy cùng điều khiển** (máy chính + điện thoại song song), không giới hạn số máy, máy khác cần PIN. Bỏ "khoá 1 máy" và nút "Giành quyền". Menu ☰ liệt kê các máy đang điều khiển; máy chính có "Cho thoát" (có hỏi lại). API: bỏ `/control/takeover`, thêm `/control/sessions/:id/kick`; `control:revoked` lý do `kicked` thay `takeover`.
+  - **Cài đặt trên web** (menu ☰ → Cài đặt, máy nào đang điều khiển cũng sửa được), lưu `data/settings.json`: stream key FB/YT (dán cả địa chỉ cũng tự tách; chỉ hiện 4 ký tự cuối), chữ màn chờ (TV thấy ngay), mật khẩu OBS (trống = server tự đọc trong cấu hình OBS). Thẻ FB/YT chưa có key thì có nút "Dán stream key". Bộ cài không hỏi stream key/giờ bắt đầu nữa.
+  - **Câu chữ chạy có sẵn:** bỏ danh sách cố định 5 câu, mặc định 3 câu (giữ trật tự · bắt đầu sau 15 phút · tắt chuông điện thoại). Câu là nút bấm; "＋ Lưu thành câu có sẵn"; ✕ xoá có hỏi lại; tối đa 10 câu, lưu trên máy chính.
+  - **Trình chiếu PowerPoint lên hình** (ý anh Đăng, thay cho "Lời bài hát = Text source trong OBS"): laptop trình chiếu chạy `Gui-loi-bai-hat.cmd` (tải từ `http://<IP>/gui-loi-bai-hat.cmd`, không cần dây HDMI/capture card) đọc chữ + chụp ảnh slide đang chiếu qua PowerPoint (COM), gửi qua wifi. Người vận hành chọn **Tắt · Chỉ lời · Slide góc · Cả slide**. Chỉ lời = dải mờ 2 dòng mép dưới (slide 4 dòng ghép thành 2); slide tựa đề hiện 2 dòng như lời; trang home (ảnh lớn phủ slide hoặc chữ kiểu "Chương trình… / Giảng luận… / Diễn giả…") ẩn. Vào hình qua 1 Browser Source `Lời bài hát (tự động)` trong mọi cảnh OBS (nút "Thêm vào OBS"), nên TV lẫn FB/YT đều thấy. Trễ ~0,8 s từ lúc chuyển slide. Tab điện thoại "Chữ chạy" đổi thành "Chữ" (Trình chiếu + Chữ chạy).
+  - T10: biểu tượng BẬT HỆ THỐNG LIVE gọi `Bat-he-thong-live.cmd` (thay tên `Phat-song.cmd`); `.cmd` chỉ dùng chữ không dấu (cmd.exe đọc sai tiếng Việt khi file từ GitHub là LF); bộ cài tạo biểu tượng ở Desktop chung (Public).
+  - File: `shared/settings.ts`, `shared/lyrics.ts` (protocol.ts xuất lại); `server/src/liveServices.ts` tách khỏi `liveServer.ts`.
 
 - **16/12 (sáng), khi làm T4–T8:**
   - Player nằm ở `web/src/lib/player/` (`whepClient`, `whepDriver`, `hlsDriver`, `playback`, `whepStats`, `audioMeter`), không phải `lib/whepClient.ts` + `lib/hlsPlayer.ts`. HLS dùng **hls.js bản nhẹ** (`hls.js/light`, 362 KB thay vì 578 KB), chỉ tải khi cần.
@@ -75,12 +85,12 @@ Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có g
 | Giao diện | shadcn/ui. Trang điều khiển: **bản dễ dùng**, chữ đời thường, nút to, số kỹ thuật giấu trong "Chi tiết kỹ thuật". Trang TV nền tối |
 | Trang điều khiển | Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) + Đang chiếu (nút chọn camera) ngay dưới hình · **Link xem live (1 link chung) + [Sao chép]** · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
 | Màn hình TV | Video toàn màn hình, chữ chạy **đè lên hình** ở mép trên, không thanh nền, chạy hết số lần thì **tự biến mất** |
-| Lời bài hát | Làm trong OBS (Text source) → hiện ở mọi nơi kể cả FB/YT. Chữ chạy **chỉ trên TV nội bộ** |
+| Lời bài hát | ~~Text source trong OBS~~ → **lấy từ PowerPoint trên laptop trình chiếu** (16/12), vào hình qua Browser Source → hiện ở mọi nơi kể cả FB/YT. Chữ chạy **chỉ trên TV nội bộ** |
 | FB/YouTube | Nút trên trang điều khiển; ffmpeg đẩy lại luồng đang phát |
 | Code | **GitHub công khai**. Máy nhà thờ chỉ lấy nhánh `main` (bản ổn định), cập nhật bằng biểu tượng **"CẬP NHẬT PHẦN MỀM"** khi cần, **không tự cập nhật**. Dev trên nhánh `dev` |
 | Lúc chạy | Không cloud: chạy hoàn toàn trong LAN. Internet chỉ cần khi cài/cập nhật và khi phát FB/YT |
 | Mã PIN | **PIN mặc định (hỏi anh Daniel)**, ghi cứng trong code dưới dạng **hash SHA-256** (`93e2a45037eb149bd13e633f2cdd848b0caaa04a4f048df7c49de10fb41a3d16`); `.env` `CONTROL_PIN` (tuỳ chọn) ghi đè được. Tính năng đổi PIN trên web để sau, khi anh yêu cầu |
-| Bảo mật | Chỉ 1 máy giữ quyền điều khiển; chỉ máy chính phát được lên MediaMTX; `.env` (stream key, mật khẩu OBS) không lên GitHub; tài liệu công khai không ghi PIN ("hỏi anh Daniel") |
+| Bảo mật | ~~Chỉ 1 máy giữ quyền điều khiển~~ Nhiều máy cùng điều khiển, máy khác máy chính cần PIN, máy chính "Cho thoát" được (16/12); chỉ máy chính phát được lên MediaMTX; `.env` (stream key, mật khẩu OBS) không lên GitHub; tài liệu công khai không ghi PIN ("hỏi anh Daniel") |
 | Thông báo | Claude gửi thông báo về **app Claude trên điện thoại** khi xong việc hoặc cần anh xác nhận (Remote Control + push) |
 | Mạng khi đông người | Thiết bị live được **giữ chỗ IP** + **ưu tiên băng thông**; giáo dân dùng **wifi khách** giới hạn tốc độ; máy chính (bắt buộc) và TV (nên) **cắm dây**; internet yếu thì **4G dự phòng** cho FB/YT; trang điều khiển báo "Internet: Tốt / Chậm / Mất" |
 
@@ -482,7 +492,6 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
-- Lời bài hát điều khiển từ web (bật/tắt Text source OBS qua WebSocket).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).
 - Mã QR cho link xem live (điện thoại quét).
 

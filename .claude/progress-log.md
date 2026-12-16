@@ -4,6 +4,31 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-16 (sáng, lần 2) — Nhiều máy cùng điều khiển, Cài đặt trên web, câu có sẵn, trình chiếu PowerPoint, T5 thật, T9, T10
+
+**Đã hoàn thành:**
+- Daniel chốt qua 3 lượt hộp câu hỏi (đều chọn phương án khuyến nghị, riêng slide tựa đề: hiện 2 dòng như lời; trang home: ẩn). Chi tiết ở `docs/KE-HOACH-TRIEN-KHAI.md` mục "Thay đổi" 16/12 (sáng, lần 2).
+- Nhiều máy cùng điều khiển (`controlLock` nhiều phiên, "Cho thoát" cho máy chính). Cài đặt trên web (`settingsService`, `data/settings.json`): stream key FB/YT, chữ màn chờ, mật khẩu OBS (tự đọc cấu hình OBS). Câu chữ chạy có sẵn thêm/xoá.
+- Trình chiếu PowerPoint: `scripts/gui-loi-bai-hat.ps1` (server phát thành `/gui-loi-bai-hat.cmd`), `lyricsService` (4 chế độ, nhận trang home, giữ ảnh cũ tối đa 1,5 s), `obsOverlay` (Browser Source trong mọi cảnh), trang `/loi-bai-hat`.
+- T9 thật (`testPlayback` + `POST /api/devices/report`). T10 script do 1 agent viết (bộ cài, BẬT HỆ THỐNG LIVE, CẬP NHẬT, 4G, biểu tượng) + tài liệu cài đặt.
+- Thử thật trên máy anh (server thử ở cổng 3000, không đụng server cổng 80 anh đang chạy): OBS 33 đổi cảnh / dừng / phát lại đúng; 2 trình duyệt cùng điều khiển, cho thoát được; Cài đặt đổi chữ màn chờ → `/api/status` đổi ngay; PowerPoint của anh (file trong `Business/ppt`) → lời 2 dòng / slide góc / cả slide hiện đúng trong hình OBS (chụp bằng `GetSourceScreenshot`), trễ ~0,8 s; trang home (ảnh phủ slide) bị ẩn ở Chỉ lời; `/kiem-tra` WebRTC 0,8 s, HLS 2 s.
+- Agent `code-reviewer`: không lỗi nghiêm trọng; đã sửa 4 điểm (ảnh slide cũ, ô máy chủ nhận cả key, che key cũ trong log ffmpeg, biểu tượng ở Desktop chung).
+- `npm run build`, `npm run lint`, `npm test` (143 test) pass.
+
+**Trạng thái hiện tại từng phần:**
+- Thử xong thì đã gỡ lớp "Lời bài hát (tự động)" khỏi OBS của anh (lớp đó trỏ tới server thử cổng 3000), đóng file PowerPoint đã mở để thử, dừng mọi tiến trình thử. `data/settings.json` để trống như chưa nhập.
+- Server cổng 80 anh đang chạy vẫn là **bản cũ** (chưa có tính năng mới) cho tới khi tắt/bật lại hệ thống.
+- T8 YouTube thật, đăng nhập PIN bằng điện thoại thật, bộ cài trên máy sạch: chưa thử.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Anh tắt/bật lại hệ thống để chạy bản mới → bấm "Thêm vào OBS" → thử trình chiếu bằng laptop thật qua wifi, thử điện thoại nhập PIN cùng điều khiển, dán key YouTube.
+- Merge `dev` → `main` khi anh duyệt, rồi thử `Cai-dat.cmd` trên máy sạch (T10) và T11.
+
+**Quyết định quan trọng & lý do:**
+- Lời/slide đưa vào hình bằng Browser Source của OBS (không phải lớp phủ web trên TV) để TV lẫn Facebook/YouTube đều có.
+- Lấy chữ bằng PowerPoint COM thay vì HDMI + nhận dạng chữ: đúng dấu 100%, không cần capture card. Ảnh slide xuất bằng `Slide.Export` 1080p (~270 KB).
+- Trang home nhận bằng "ảnh phủ ≥ 1/2 slide" hoặc chữ kiểu bìa chương trình, không dùng ảnh nền (1 slide tựa đề bài hát của anh có ảnh nền).
+
 ### 2026-12-16 (sáng) — Code T4–T8: player thật, khoá điều khiển, OBS, chữ chạy, FB/YT + Internet
 
 **Đã hoàn thành:**
@@ -56,29 +81,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Hệ thống dùng cho nhiều chương trình nên bỏ chữ Giáng sinh khỏi tên. Trang trí Giáng sinh tự bật theo ngày để đêm 24/12 vẫn có không khí mà không ai phải chỉnh.
 - Daniel đổi tên repo GitHub thành `livestream-nha-tho` (16/12). Đã đổi remote `origin`, link tải code trong README, tên gói trong `package.json` và kế hoạch. Link cũ vẫn tự chuyển sang link mới.
 - Quy tắc báo cáo khi thử OBS ghi vào `CLAUDE.md` (không chỉ bộ nhớ máy dev) để phiên sau, kể cả trên máy khác, đều theo.
-
-### 2026-12-16 (rạng sáng) — UI điện thoại + trạng thái OBS, xong T3, phần code T2; đẩy lên main + dev
-
-**Đã hoàn thành:**
-- Đổi chữ "Live Giáng sinh" → "Live Trực Tuyến"; xoá `FloorPicker.tsx` + `TV_LIST`; repo chỉ còn nhánh `main` + `dev`.
-- Daniel chọn qua hộp câu hỏi: người vận hành trên điện thoại = **4 tab dưới cùng**; xem live trên điện thoại = **dọc + Kiểm tra nhanh** (hình, vạch tiếng, mạng); trang điều khiển máy chính = **cửa sổ riêng** (Edge `--app`, làm ở T10).
-- Trạng thái kết nối OBS trên UI: chưa mở / đang mở / lỗi + lý do / sẵn sàng / OBS phát mà máy chủ chưa có hình (12 giây) / MediaMTX tắt. Hàm thuần `describeBroadcast` có test. Giả lập: `?obs=starting|error|nosignal|noscene`, `?mediamtx=down`. Giao thức: `ObsState.status` + `problem` (thay `connected`), `StreamStats.mediamtxUp`.
-- T2 (code): MediaMTX **v1.22.1** + `mediamtx.yml` (`runOnAvailable`, RTSP chỉ 127.0.0.1 + TCP, tắt MoQ); script `tai-mediamtx`, `start-all`, `stop-all`, `open-firewall`, `test-stream` + `lib/common.ps1`. Chạy thử trên máy dev: có hình sau ~1,7 s, mất hình < 2 s, player :8889/live có hình + tiếng.
-- T3: server Express + WebSocket hub + presence theo từng kết nối + `mediamtxService` + dashboard + `GET /api/status`; web `wsClient` + `realViewerService`. Bản build thật + server thật: điện thoại mở trang xem thấy "Chưa phát sóng", server ghi thiết bị vào/rời.
-- Tài liệu: cấu hình tối thiểu (máy chính / điện thoại / máy xem) trong `HUONG-DAN-SU-DUNG.md`; README có cài đặt (1 chạm + cài tay) và cách dùng cụ thể; `HUONG-DAN-CAI-DAT.md` mục 6 (thử hạ tầng).
-- `npm run build`, `npm run lint`, `npm test` (61 test) pass. Playwright: điện thoại 390×700 thấy nút DỪNG PHÁT không cần cuộn; laptop giữ bố cục cũ; xoay máy giữ nguyên thẻ video; không lỗi console.
-
-**Trạng thái hiện tại từng phần:**
-- Web: giao diện máy tính + điện thoại xong (dữ liệu giả). Bản thật: trang xem đã nối WebSocket thật nhưng player còn tạm (T4); trang điều khiển chưa nối (chờ T7 + T5).
-- Server: `verifyControlToken` luôn false tới T7; `obs` giữ chỗ `status: off` tới T5; `internet` = unknown, `restream` stopped tới T8; `ticker` null tới T6.
-- T2: phần ở nhà thờ chưa làm (mạng, OBS, thử từ tầng khác).
-
-**Bước tiếp theo (session sau nên làm gì):**
-- T4 player thật (WHEP/HLS) + đo `getStats()` cho Kiểm tra nhanh (`onStats` đã có chỗ cắm). Sau đó T7 (đăng nhập/khoá) để nối trang điều khiển, rồi T5 (OBS).
-- Daniel làm phần T2 ở nhà thờ theo `docs/HUONG-DAN-CAI-DAT.md` mục 6.
-
-**Quyết định quan trọng & lý do:**
-- Ghim MediaMTX v1.22.1 vì tên khoá yml đổi giữa các bản; API đọc trường mới (`online`, `inboundBytes`, `readerCount`), thiếu thì dùng trường cũ.
-- Điện thoại dọc mặc định tắt tiếng (đi kiểm tra giữa lễ), TV luôn có tiếng. Chỉ 1 thẻ `<video>` cho cả 2 bố cục nên xoay máy không mất kết nối.
-- Tab điện thoại luôn giữ (chỉ ẩn) để chữ đang gõ không mất; video xem trước chỉ chạy ở tab Phát sóng; chữ chạy hiện lại từ đầu khi quay về tab.
-- Daniel cho đẩy cả `main` lẫn `dev` (16/12).

@@ -12,11 +12,12 @@
 
 ## 3. Bảo mật luồng và quyền điều khiển
 - MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác.
-- Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của khoá 1 máy). Không viết API điều khiển nào bỏ qua khoá.
-- "Giành quyền" và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
+- Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, trình chiếu, Cài đặt, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của phiên điều khiển). Không viết API điều khiển nào bỏ qua. Nhiều máy điều khiển cùng lúc được (Daniel chốt 16/12), máy khác máy chính phải có PIN.
+- "Cho thoát" (đẩy máy khác ra) và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
+- Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), file tải `/gui-loi-bai-hat.cmd`.
 
 ## 4. Repo GitHub CÔNG KHAI: không lộ bí mật
-- **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/`.
+- **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/` (có `settings.json` chứa stream key nhập trên web), `Business/` (PowerPoint, ảnh của nhà thờ).
 - Tài liệu (`README.md`, `docs/`) **không ghi PIN**, chỉ ghi "hỏi anh Daniel".
 - PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts` (`DEFAULT_PIN_SHA256`). Đây là quyết định của Daniel ngày 15/12/2026, ngoại lệ có chủ đích với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
 - **Không viết PIN thật dạng chữ** ở bất kỳ file nào trong repo: code, test, mock, tài liệu, nhật ký, commit message.
@@ -61,4 +62,4 @@ Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nh�
 - Script đó phải **từ chối khi đang phát sóng**, chỉ `git pull --ff-only origin main`, không tự `reset`.
 
 ## 12. Chưa làm cho tới khi Daniel yêu cầu
-Đổi PIN trên web · lời bài hát điều khiển từ web · xem trước OBS khi chưa phát · mã QR cho link xem live. Xem mục "Để sau" trong `docs/KE-HOACH-TRIEN-KHAI.md`.
+Đổi PIN trên web · xem trước OBS khi chưa phát · mã QR cho link xem live. (Lời bài hát/trình chiếu PowerPoint đã làm 16/12 theo yêu cầu.) Xem mục "Để sau" trong `docs/KE-HOACH-TRIEN-KHAI.md`.

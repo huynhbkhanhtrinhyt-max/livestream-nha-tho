@@ -26,17 +26,19 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 - Mock và real **cùng chữ ký hàm** (cùng interface). Component/hook **chỉ import từ `serviceFactory`**, không import `mock*`/`real*` trực tiếp.
 - Mock giả lập trễ **~300ms** (helper `delay(ms)`), giữ trạng thái **trong bộ nhớ**, **ID tĩnh** (không random) để dễ debug.
 - Hàm kiểu `subscribe(cb)`/`subscribeDashboard(cb)` trả về hàm `unsubscribe`. Mock tự đẩy dữ liệu bằng `setInterval`, và phải dọn interval khi hết người nghe.
-- Lỗi của mock dùng đúng dạng lỗi của real (vd `{status: 409, holder, since, canTakeover}`), để UI xử lý lỗi một lần cho cả hai.
+- Lỗi của mock dùng đúng dạng lỗi của real (vd `{ok:false, reason:'wrong-pin', message}`), để UI xử lý lỗi một lần cho cả hai.
 
 ## Interface (nguồn thật: `web/src/services/types.ts`)
 - `ViewerService.connect(hello, onMessage)` → `ViewerConnection {reportStatus(playback, state), close()}`. `onMessage` nhận `state` / `stream:status` / `ticker:show` / `ticker:hide` / `player:restart`.
-- `ControlService`: `resume()`, `login({pin?, deviceName})`, `takeover(deviceName)`, `logout()`, `subscribeDashboard(onData, onRevoked)`, `startStream()`, `stopStream()`, `setScene(name)`, `launchObs()`, `showTicker(text, repeat)`, `hideTicker()`, `startRestream(target)`, `stopRestream(target)`, `restartTvs()`, `shutdownSystem()`.
-  - `login`/`takeover`/`resume` trả `LoginResult` (không throw): `{ok:true, isMainPc, deviceName}` hoặc `{ok:false, reason:'locked', locked}` hoặc `{ok:false, reason:'pin-required'|'wrong-pin'|'too-many'|'error', message}`.
+- `ControlService`: `resume()`, `login({pin?, deviceName})`, `logout()`, `kickController(sessionId)`, `subscribeDashboard(onData, onRevoked)`, `startStream()`, `stopStream()`, `setScene(name)`, `launchObs()`, `showTicker(text, repeat)`, `hideTicker()`, `startRestream(target)`, `stopRestream(target)`, `restartTvs()`, `shutdownSystem()`, `getSettings()`, `saveSettings(patch)`, `addTickerPreset(text)`, `removeTickerPreset(id)`, `setLyricsMode(mode)`, `addLyricsToObs()`.
+  - `login`/`resume` trả `LoginResult` (không throw): `{ok:true, isMainPc, deviceName, sessionId}` hoặc `{ok:false, reason:'pin-required'|'wrong-pin'|'too-many'|'error', message}`.
   - Các hàm còn lại lỗi thì `throw new ServiceError('<câu tiếng Việt cho người vận hành>')`; UI hiện thẳng câu đó bằng toast.
+- `OverlayService.subscribeDisplay(onDisplay)` (trang `/loi-bai-hat`). Mock: lời 2 dòng → slide góc → cả slide → trống, 4 giây/lần; `?che-do=loi|goc|full` đứng yên 1 chế độ.
+- Mock trang điều khiển tách 3 file: `mockStore.ts` (dashboard trong bộ nhớ) · `mockControlService.ts` · `mockControlFeatures.ts` (Cài đặt, câu có sẵn, trình chiếu, cho thoát).
 - `DeviceService.report(report)`.
 
 ## Tình huống giả lập qua URL (chỉ khi mock)
-`/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `0000`, `1111`), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key). Gộp được: `?pin=1&obs=off`.
+`/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `1111` = sai PIN), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key), `?lyrics=none` (laptop trình chiếu chưa nối, OBS chưa có lớp trình chiếu). Gộp được: `?pin=1&obs=off`.
 
 Trang trí theo mùa (chạy cả ở bản thật): `?season=christmas` (tuyết, ngôi sao) hoặc `?season=normal` (nền trơn, hình nhà thờ). Không có thì tính theo ngày (1/12 → 6/1 là mùa Giáng sinh).
 
@@ -52,8 +54,7 @@ Kết nối OBS và máy chủ hình:
 - `lanUrl = 'http://192.168.1.10'`, `internet = 'ok'`.
 - **Đăng nhập:**
   - Máy chính (`location.hostname` là `localhost`/`127.0.0.1`) vào thẳng, không cần PIN.
-  - Mock **không chứa PIN thật** (repo công khai): mọi PIN 4–8 chữ số đều đúng, trừ 2 PIN đặc biệt dưới đây.
-  - PIN `0000` giả lập "đang có máy khác giữ": lỗi 409 `holder: 'Điện thoại Android'`, `since` = 18:30, `canTakeover` = true nếu là máy chính.
+  - Mock **không chứa PIN thật** (repo công khai): mọi PIN 4–8 chữ số đều đúng, trừ PIN đặc biệt dưới đây.
   - PIN `1111` giả lập sai PIN: lỗi 401.
 - **OBS:** cảnh `Màn chờ`, `Camera 1`, `Camera 2`; ban đầu `status: 'ready', streaming: false`, `stream.mediamtxUp: true`. `startStream()` → `streaming: true`, 1 giây sau `stream.online: true`. `stopStream()` làm ngược lại. `launchObs()` → `status: 'starting'` → 3 giây sau `'ready'`.
 - **Dashboard:** đẩy mỗi 2 giây; bitrate dao động 3.200–3.800 kbps khi đang phát.
@@ -61,7 +62,9 @@ Kết nối OBS và máy chủ hình:
 - **Thiết bị** (`dashboardMock.ts`, ID tĩnh):
   - 4 thiết bị `state: 'playing'`: Tầng 1 (Samsung TV, webrtc), Tầng 2 (Laptop, webrtc), Tầng 3 (LG TV, hls), Ngoài trời (Android TV, webrtc).
   - 1 thiết bị `state: 'connecting'` (Tầng 4, Samsung TV), dùng để kiểm tra rằng "Thiết bị xem live" **chỉ** hiện máy đang xem.
-- **Chữ chạy:** ban đầu `null`. `tickerPresets.ts` có 5 câu mẫu: giữ trật tự, thánh lễ bắt đầu sau 15 phút, mời thiếu nhi về tầng 3, tắt chuông điện thoại, cảm ơn.
+- **Chữ chạy:** ban đầu `null`. Câu có sẵn = 3 câu mặc định `DEFAULT_TICKER_PRESETS` (`shared/settings.ts`, giống server). `tickerPresets.ts` (5 câu) chỉ còn dùng cho chữ chạy mẫu trên trang TV.
+- **Máy điều khiển:** máy này + "Điện thoại Android" (để thử "Cho thoát" trên máy chính).
+- **Trình chiếu** (`lyricsMock.ts`, lời tự viết): laptop "Laptop trình chiếu (MAY-CHIEU)" đã nối, đổi slide mỗi 5 giây; ban đầu chế độ Tắt.
 - **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, sau khi bấm XEM LIVE; ẩn bằng `?clean=1`; bấm tiêu đề để thu gọn, điện thoại dọc thì thu gọn sẵn) có các nút chuyển trạng thái: Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
 - **Số đo "Kiểm tra nhanh"** (điện thoại dọc): `mockDriver` gửi `onStats` mỗi 300ms, hình Tốt, mạng Tốt, mức tiếng lên xuống như người đang nói (hàm sin, không random).
 

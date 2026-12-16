@@ -6,20 +6,21 @@ export type ViewerState = Omit<Extract<ServerToViewerMessage, { type: 'state' }>
 
 interface StatusDeps {
   mediamtx: Pick<MediamtxService, 'getState'>
-  standbyText: string
+  /** Chữ dòng dưới màn chờ (đổi được trên web: Cài đặt). */
+  getStandbyText: () => string
   /** Chữ chạy đang hiện (bản cho máy vừa vào: chạy 1 lượt). */
   getTicker: () => Ticker | null
 }
 
-export function createStatusService({ mediamtx, standbyText, getTicker }: StatusDeps) {
+export function createStatusService({ mediamtx, getStandbyText, getTicker }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
-      return { streamOnline: mediamtx.getState().online, standbyText }
+      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText() }
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {
-      return { streamOnline: mediamtx.getState().online, standbyText, ticker: getTicker() }
+      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText(), ticker: getTicker() }
     },
   }
 }

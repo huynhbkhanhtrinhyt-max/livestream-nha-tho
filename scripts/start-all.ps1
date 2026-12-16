@@ -1,13 +1,18 @@
-﻿# Bật hệ thống live (bản đầu, T2; T10 hoàn thiện và gọi từ biểu tượng BẬT HỆ THỐNG LIVE):
-# MediaMTX + server web chạy ẩn, log nằm trong thư mục logs\. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
-# Tắt: scripts\stop-all.ps1
+﻿# Bật hệ thống live: MediaMTX + server web chạy ẩn, log nằm trong thư mục logs\.
+# Biểu tượng BẬT HỆ THỐNG LIVE gọi qua bat-he-thong-live.ps1. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
+# Tắt: trên trang điều khiển (menu > Tắt hệ thống live), hoặc scripts\stop-all.ps1
 . "$PSScriptRoot\lib\common.ps1"
 Initialize-Log 'start-all'
 Write-Step 'Đang khởi động hệ thống live...'
+Update-SessionPath
 
-$dotEnv = Read-DotEnv
-$port = 80
-if ($env:PORT) { $port = [int]$env:PORT } elseif ($dotEnv['PORT']) { $port = [int]$dotEnv['PORT'] }
+$port = Get-WebPort
+if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+    Stop-WithError 'Máy chưa có Node.js. Bấm đúp Cai-dat.cmd để cài.'
+}
+if (-not (Test-Path (Join-Path $LiveRoot 'node_modules')) -or -not (Test-Path (Join-Path $LiveRoot 'web\dist\index.html'))) {
+    Stop-WithError 'Phần mềm chưa cài xong. Bấm đúp biểu tượng CẬP NHẬT PHẦN MỀM rồi thử lại.'
+}
 
 # 1. IP mạng nội bộ: TV dùng IP này để xem; MediaMTX cần biết để TV nối được WebRTC.
 $ip = Get-LanIp
@@ -69,4 +74,3 @@ Write-Host ''
 Write-Ok 'Hệ thống live đã sẵn sàng.'
 if ($ip) { Write-Ok "Link xem live cho TV/điện thoại: http://$($ip)$portSuffix" }
 Write-Step "Trang điều khiển trên máy này: http://localhost$portSuffix/dieu-khien"
-Write-Step 'Tắt hệ thống: scripts\stop-all.ps1'

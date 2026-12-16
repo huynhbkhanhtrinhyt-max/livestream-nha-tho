@@ -8,11 +8,13 @@ import { log } from './lib/log'
 export interface AppDeps {
   /** Các nhóm route gắn dưới /api (status, control, obs, ticker...). */
   apiRoutes: Router[]
+  /** Route ngoài /api (vd tải Gui-loi-bai-hat.cmd), xét trước giao diện web. */
+  rootRoutes?: Router[]
   /** Thư mục web đã build; test truyền thư mục khác. */
   webDistDir?: string
 }
 
-export function createApp({ apiRoutes, webDistDir = WEB_DIST_DIR }: AppDeps) {
+export function createApp({ apiRoutes, rootRoutes = [], webDistDir = WEB_DIST_DIR }: AppDeps) {
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '32kb' }))
@@ -23,6 +25,7 @@ export function createApp({ apiRoutes, webDistDir = WEB_DIST_DIR }: AppDeps) {
     res.status(404).json({ error: 'Không có API này' })
   })
   app.use('/api', api)
+  for (const routes of rootRoutes) app.use(routes)
 
   app.use(express.static(webDistDir, { index: false }))
 

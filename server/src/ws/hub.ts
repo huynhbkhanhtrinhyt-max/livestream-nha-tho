@@ -1,4 +1,5 @@
-// WebSocket /ws: máy xem (role=viewer) và trang điều khiển (role=control&token=...). Giao thức: shared/protocol.ts
+// WebSocket /ws: máy xem (role=viewer), trang điều khiển (role=control&token=...) và lớp lời bài hát trong OBS
+// (role=overlay, chỉ nhận chữ). Giao thức: shared/protocol.ts
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
@@ -7,8 +8,10 @@ import {
   clientMessageSchema,
   type ClientMessage,
   type Dashboard,
+  type OverlayDisplay,
   type RevokeReason,
   type ServerToControlMessage,
+  type ServerToOverlayMessage,
   type ServerToViewerMessage,
 } from '../../../shared/protocol'
 import { INTERVALS } from '../config'
@@ -24,9 +27,11 @@ export interface HubDeps {
   presence: PresenceService
   getViewerState(): ViewerState
   buildDashboard(): Dashboard
-  /** Token của máy đang giữ quyền điều khiển còn hiệu lực không (controlLock). */
+  /** Token phiên điều khiển còn hiệu lực không (controlLock). */
   verifyControlToken(token: string): boolean
-  /** `control:ping` mỗi 10 giây: giữ khoá điều khiển. */
+  /** Thứ đang vẽ lên hình (gửi ngay cho trang /loi-bai-hat vừa mở). */
+  getOverlayDisplay?(): OverlayDisplay | null
+  /** `control:ping` mỗi 10 giây: giữ phiên điều khiển. */
   onControlPing?(token: string): void
   heartbeatMs?: number
   dashboardMs?: number
@@ -58,9 +63,11 @@ export function createHub(server: Server, deps: HubDeps) {
   const viewers = new Map<WebSocket, string>()
   /** Trang điều khiển đang mở → token của nó. */
   const controls = new Map<WebSocket, string>()
+  const overlays = new Set<WebSocket>()
   const alive = new WeakSet<WebSocket>()
 
-  const sendTo = (sockets: Iterable<WebSocket>, message: ServerToViewerMessage | ServerToControlMessage) => {
+  type OutMessage = ServerToViewerMessage | ServerToControlMessage | ServerToOverlayMessage
+  const sendTo = (sockets: Iterable<WebSocket>, message: OutMessage) => {
     const text = JSON.stringify(message)
     for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(text)
   }
@@ -106,6 +113,13 @@ export function createHub(server: Server, deps: HubDeps) {
     ws.on('close', () => controls.delete(ws))
   }
 
+  /** Trang /loi-bai-hat trong OBS: chỉ nhận chữ, không tính là thiết bị xem. */
+  function acceptOverlay(ws: WebSocket) {
+    overlays.add(ws)
+    sendTo([ws], { type: 'lyrics', display: deps.getOverlayDisplay?.() ?? null })
+    ws.on('close', () => overlays.delete(ws))
+  }
+
   const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname !== '/ws') {
@@ -119,6 +133,7 @@ export function createHub(server: Server, deps: HubDeps) {
       const role = url.searchParams.get('role')
       if (role === 'viewer') acceptViewer(ws)
       else if (role === 'control') acceptControl(ws, url.searchParams.get('token') ?? '')
+      else if (role === 'overlay') acceptOverlay(ws)
       else ws.close(WS_CLOSE_UNKNOWN_ROLE, 'unknown-role')
     })
   }
@@ -142,8 +157,11 @@ export function createHub(server: Server, deps: HubDeps) {
     broadcastViewers(message: ServerToViewerMessage): void {
       sendTo(viewers.keys(), message)
     },
+    broadcastOverlays(message: ServerToOverlayMessage): void {
+      sendTo(overlays, message)
+    },
     pushDashboard,
-    /** Máy mất quyền điều khiển: báo lý do rồi đóng kết nối (trang về màn hình khoá). */
+    /** Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): báo lý do rồi đóng kết nối. */
     revokeControl(token: string, reason: RevokeReason): void {
       for (const [ws, owner] of controls) {
         if (owner !== token) continue

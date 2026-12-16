@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng (cho người vận hành)
 
-> **Bản khung.** Bản đầy đủ, kèm ảnh chụp màn hình, sẽ viết ở **T10**. Mã PIN: hỏi anh Daniel.
+> Ảnh chụp màn hình sẽ bổ sung sau buổi chạy thử 20/12. Mã PIN: hỏi anh Daniel.
 
 ## Cấu hình tối thiểu để chạy mượt (kiểm 1 lần lúc cài đặt)
 
@@ -52,14 +52,33 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 
 ## Trong lễ
 - Chuyển camera: bấm nút **Camera 1 / Camera 2 / Màn chờ**.
-- Chữ chạy trên TV: gõ nội dung hoặc chọn câu có sẵn → **HIỆN CHỮ**.
-- Facebook/YouTube: bấm **Phát lên Facebook** / **Phát lên YouTube**.
+- Chữ chạy trên TV: bấm 1 câu có sẵn (hoặc gõ câu mới) → **HIỆN CHỮ**. Câu hay dùng: gõ xong bấm **＋ Lưu thành câu có sẵn**; bấm **✕** cạnh câu để xoá.
+- Facebook/YouTube: bấm **Phát lên Facebook** / **Phát lên YouTube**. Chưa có stream key thì bấm **Dán stream key** (xem mục "Cài đặt").
+- Trình chiếu PowerPoint lên hình (TV + Facebook/YouTube): xem mục "Trình chiếu PowerPoint" bên dưới.
+
+## Trình chiếu PowerPoint (lời bài hát, slide)
+- **Cài 1 lần trên laptop trình chiếu** (laptop Windows có PowerPoint, bắt wifi chính nhà thờ): mở link ghi trong thẻ **Trình chiếu** của trang điều khiển (dạng `http://192.168.1.10/gui-loi-bai-hat.cmd`) → tải về → bấm đúp file **Gui-loi-bai-hat.cmd**. Windows hỏi "Windows protected your PC" thì bấm **More info → Run anyway**. Lần đầu nhập mã PIN (hỏi anh Daniel), lần sau tự nhớ.
+- Mỗi buổi: trên laptop bấm đúp **Gui-loi-bai-hat.cmd**, để cửa sổ đen đó chạy, rồi chiếu PowerPoint như mọi khi (bấm F5).
+- Trên trang điều khiển, thẻ **Trình chiếu** (điện thoại: tab **Chữ**) có 4 nút:
+  - **Tắt:** trên hình chỉ có camera.
+  - **Chỉ lời:** chữ của slide hiện thành 2 dòng ngang ở mép dưới. Slide tựa đề bài hát cũng hiện 2 dòng. Trang home (bìa chương trình) và slide không có chữ thì ẩn, chỉ thấy camera.
+  - **Slide góc:** slide nhỏ ở góc trên bên phải, vẫn thấy người giảng (hợp với câu Kinh Thánh).
+  - **Cả slide:** slide phủ kín hình, giống màn chiếu.
+- Người chiếu chuyển slide nào, TV và Facebook/YouTube đổi theo trong khoảng 1 giây. Hiệu ứng động và video trong slide không lên hình (chỉ hình tĩnh).
+- Lần đầu dùng mà thẻ báo "OBS chưa có lớp trình chiếu": bấm **Thêm vào OBS** (1 lần là xong).
+
+## Cài đặt (menu ☰ → Cài đặt)
+Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dùng ngay, tắt máy vẫn còn.
+- **YouTube / Facebook:** dán stream key (dán cả địa chỉ `rtmp://…` cũng được, phần mềm tự tách). Key đã lưu chỉ hiện 4 ký tự cuối. Lấy key ở: YouTube Studio → Phát trực tiếp → Khoá sự kiện phát trực tiếp; Facebook → Video trực tiếp → bật "Dùng khoá sự kiện cố định".
+- **Màn chờ trên TV:** dòng chữ dưới lời chào, ví dụ "Chương trình sẽ bắt đầu lúc 19:00". TV thấy ngay khi lưu.
+- **Mật khẩu OBS:** để trống (phần mềm tự lấy từ OBS). Chỉ nhập khi trang báo "Sai mật khẩu kết nối OBS".
 - Máy khác muốn xem: bấm **Sao chép** link xem live → gửi qua Zalo/tin nhắn → máy đó mở link, nhập tên thiết bị, bấm **XEM LIVE**.
 
 ## Dùng điện thoại
-- **Điều khiển bằng điện thoại:** mở link điều khiển (ví dụ `http://192.168.1.10/dieu-khien`) → nhập mã PIN (hỏi anh Daniel). Mỗi lúc chỉ 1 máy được điều khiển. Có 4 tab ở dưới cùng:
+- **Điều khiển bằng điện thoại:** mở link điều khiển (ví dụ `http://192.168.1.10/dieu-khien`) → nhập mã PIN (hỏi anh Daniel). **Điện thoại và máy chính điều khiển cùng lúc được**, không ai phải thoát; bấm nút ở máy này thì máy kia thấy ngay. Có 4 tab ở dưới cùng:
   - **Phát sóng:** trạng thái, hình live, nút đổi camera, nút **BẮT ĐẦU PHÁT / DỪNG PHÁT**.
-  - **Chữ chạy**, **FB/YT**, **Thiết bị** (link xem live + máy đang xem). Tab **Phát sóng** có chấm đỏ khi đang phát.
+  - **Chữ** (trình chiếu PowerPoint + chữ chạy), **FB/YT**, **Thiết bị** (link xem live + máy đang xem). Tab **Phát sóng** có chấm đỏ khi đang phát.
+- Menu ☰ liệt kê các máy đang điều khiển. Trên máy chính, bấm vào một máy → **Cho thoát** để đẩy máy lạ ra.
 - **Đi các tầng kiểm tra:** mở link xem live → nhập tên (ví dụ "Điện thoại anh Tâm") → **XEM LIVE**. Điện thoại mặc định **tắt tiếng**. Nhìn mục **Kiểm tra nhanh**:
   - **Hình:** Tốt hay giật.
   - **Tiếng:** vạch xanh nhảy là có tiếng. Không cần bật loa giữa lễ.
@@ -83,7 +102,9 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 | Trang báo "Máy chủ hình chưa chạy" | Mở menu ☰ → **Tắt hệ thống live** → bấm đúp **BẬT HỆ THỐNG LIVE** lại |
 | TV báo không vào được trang | Kiểm máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa, rồi bấm F5 trên TV |
 | Trang báo "Internet: Mất" | TV trong nhà thờ vẫn xem bình thường; chỉ Facebook/YouTube bị ảnh hưởng. Gọi người kỹ thuật bật 4G dự phòng |
-| Điện thoại không vào được trang điều khiển | Đang có máy khác giữ quyền điều khiển. Hỏi người đang giữ, hoặc giành quyền trên máy chính |
+| Điện thoại báo "Máy chính đã cho máy này thoát" | Máy chính vừa cho điện thoại thoát. Cần điều khiển tiếp thì bấm **Vào lại** |
+| Thẻ Trình chiếu báo "Laptop trình chiếu chưa nối" | Trên laptop trình chiếu bấm đúp **Gui-loi-bai-hat.cmd** (cửa sổ đen phải đang mở); kiểm laptop bắt wifi chính |
+| Bấm **Chỉ lời** mà không thấy lời | Slide đang chiếu là trang home hoặc không có chữ (thẻ ghi rõ). Muốn chiếu nguyên slide thì bấm **Cả slide** |
 | Điện thoại không mở được link | Kiểm điện thoại đang bắt **wifi chính** của nhà thờ (không phải 4G, không phải wifi khách) |
 
 Các tình huống khác sẽ bổ sung sau buổi chạy thử ngày 20/12.

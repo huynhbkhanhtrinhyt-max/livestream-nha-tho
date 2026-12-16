@@ -7,11 +7,15 @@ export const LAUNCH_GRACE_MS = 30_000
 export const STARTUP_GRACE_MS = 15_000
 
 export const OBS_PROBLEMS = {
-  auth: 'Sai mật khẩu kết nối OBS. Nhờ anh Daniel kiểm tra mật khẩu trong file .env.',
+  auth: 'Sai mật khẩu kết nối OBS. Vào menu ☰ → Cài đặt → Mật khẩu OBS: để trống để tự lấy từ OBS, rồi Lưu.',
   noWebsocket:
     'OBS đã mở nhưng chưa cho phép điều khiển. Trong OBS: Tools (Công cụ) → WebSocket Server Settings → tick "Enable WebSocket server".',
   cannotLaunch: 'Không mở được OBS. Nhờ anh Daniel kiểm tra OBS đã cài chưa.',
 } as const
+
+type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene'>
+/** Chưa nối OBS thì không có số liệu phát/cảnh. */
+export const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null }
 
 export interface DisconnectedInput {
   now: number

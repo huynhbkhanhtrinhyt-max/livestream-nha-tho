@@ -1,23 +1,13 @@
-// Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ, trễ ~300ms.
+// Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ (mockStore.ts), trễ ~300ms.
+// Cài đặt, câu có sẵn, lời bài hát, "Cho thoát": mockControlFeatures.ts.
 import type { Dashboard, RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
-import { createInitialDashboard, MOCK_SCENES, readScenario, todayAt } from '@/mocks/dashboardMock'
+import { MOCK_SCENES } from '@/mocks/dashboardMock'
+import { mockControlFeatures, mockLyricsDemo } from './mockControlFeatures'
+import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
-const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
-const params = new URLSearchParams(window.location.search)
-const scenario = readScenario(window.location.search)
-// ?pin=1: giả lập đang mở trên máy khác (phải nhập PIN) dù đang ở localhost
-const isMainPc = ['localhost', '127.0.0.1'].includes(window.location.hostname) && params.get('pin') !== '1'
-
-let dashboard: Dashboard = createInitialDashboard(scenario)
-const listeners = new Set<(d: Dashboard) => void>()
 let timer: ReturnType<typeof setInterval> | null = null
-
-function update(change: (d: Dashboard) => Dashboard) {
-  dashboard = change(dashboard)
-  listeners.forEach((listener) => listener(dashboard))
-}
 
 function tick() {
   update((d) => ({
@@ -45,7 +35,7 @@ let startingScheduled = false
 
 function ok(deviceName: string): LoginResult {
   sessionStorage.setItem(STORAGE_KEYS.token, `mock-token:${deviceName}`)
-  return { ok: true, isMainPc, deviceName }
+  return { ok: true, isMainPc, deviceName, sessionId: MOCK_SESSION_ID }
 }
 
 export const mockControlService: ControlService = {
@@ -53,7 +43,7 @@ export const mockControlService: ControlService = {
     const token = sessionStorage.getItem(STORAGE_KEYS.token)
     if (!token?.startsWith('mock-token:')) return null
     await delay(150)
-    return { ok: true, isMainPc, deviceName: token.slice('mock-token:'.length) }
+    return { ok: true, isMainPc, deviceName: token.slice('mock-token:'.length), sessionId: MOCK_SESSION_ID }
   },
 
   async login({ pin, deviceName }) {
@@ -61,16 +51,7 @@ export const mockControlService: ControlService = {
     if (pin === undefined) {
       return isMainPc ? ok(deviceName) : { ok: false, reason: 'pin-required', message: 'Cần nhập mã PIN' }
     }
-    if (pin === '0000') {
-      return { ok: false, reason: 'locked', locked: { holder: 'Điện thoại Android', since: todayAt(18, 30), canTakeover: isMainPc } }
-    }
     if (pin === '1111') return { ok: false, reason: 'wrong-pin', message: 'Mã PIN không đúng' }
-    return ok(deviceName)
-  },
-
-  async takeover(deviceName) {
-    await delay()
-    if (!isMainPc) return { ok: false, reason: 'error', message: 'Chỉ máy chính mới giành quyền được' }
     return ok(deviceName)
   },
 
@@ -80,10 +61,11 @@ export const mockControlService: ControlService = {
   },
 
   subscribeDashboard(onData, onRevoked: (reason: RevokeReason) => void) {
-    void onRevoked // mock không bao giờ bị giành quyền
+    void onRevoked // mock không bao giờ bị cho thoát
     listeners.add(onData)
-    onData(dashboard)
+    onData(getDashboard())
     timer ??= setInterval(tick, 2000)
+    mockLyricsDemo.start()
     if (scenario.obs === 'starting' && !startingScheduled) {
       startingScheduled = true
       setTimeout(obsReady, 5000)
@@ -93,12 +75,14 @@ export const mockControlService: ControlService = {
       if (listeners.size === 0 && timer) {
         clearInterval(timer)
         timer = null
+        mockLyricsDemo.stop()
       }
     }
   },
 
   async startStream() {
     await delay()
+    const dashboard = getDashboard()
     if (dashboard.obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
     if (!dashboard.stream.mediamtxUp) throw new ServiceError('Máy chủ hình chưa chạy. Tắt hệ thống live rồi bật lại.')
     update((d) => ({ ...d, obs: { ...d.obs, streaming: true, startedAt: Date.now() } }))
@@ -130,7 +114,7 @@ export const mockControlService: ControlService = {
 
   async launchObs() {
     await delay()
-    if (dashboard.obs.status === 'ready') return
+    if (getDashboard().obs.status === 'ready') return
     // Bấm "Mở OBS" hoặc "Thử kết nối lại": đang mở khoảng 3 giây rồi sẵn sàng
     update((d) => ({ ...d, obs: { ...d.obs, status: 'starting', problem: null } }))
     setTimeout(obsReady, 3000)
@@ -148,7 +132,8 @@ export const mockControlService: ControlService = {
 
   async startRestream(target) {
     await delay()
-    if (!dashboard.restream[target].configured) throw new ServiceError('Chưa có stream key (nhờ anh Daniel thêm)')
+    const dashboard = getDashboard()
+    if (!dashboard.restream[target].configured) throw new ServiceError('Chưa có stream key. Bấm "Dán stream key" để thêm.')
     if (!dashboard.obs.streaming) throw new ServiceError('Hãy bấm BẮT ĐẦU PHÁT trước')
     if (dashboard.internet === 'down') throw new ServiceError('Nhà thờ đang mất internet')
     setRestream(target, { state: 'starting', since: null, lastError: null })
@@ -167,6 +152,8 @@ export const mockControlService: ControlService = {
   async shutdownSystem() {
     await delay()
     if (!isMainPc) throw new ServiceError('Chỉ máy chính mới tắt được hệ thống')
-    if (dashboard.obs.streaming) throw new ServiceError('Hãy bấm DỪNG PHÁT trước khi tắt hệ thống')
+    if (getDashboard().obs.streaming) throw new ServiceError('Hãy bấm DỪNG PHÁT trước khi tắt hệ thống')
   },
+
+  ...mockControlFeatures,
 }

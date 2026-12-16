@@ -3,13 +3,21 @@
 import type {
   Dashboard,
   DeviceReport,
-  LockedInfo,
+  LyricsState,
+  OverlayDisplay,
   PlaybackMode,
+  ProjectionMode,
   PlayerState,
   RestreamTarget,
+  RevokeReason,
   ServerToViewerMessage,
+  SettingsPatch,
+  SettingsView,
+  TickerPreset,
   ViewerHello,
 } from '@shared/protocol'
+
+export type { RevokeReason }
 
 // ---------- Trang xem (TV) ----------
 
@@ -25,20 +33,19 @@ export interface ViewerService {
 
 // ---------- Trang điều khiển ----------
 
+/** `sessionId` = mã công khai của phiên này, để biết dòng nào là "máy này" trong danh sách máy điều khiển. */
 export type LoginResult =
-  | { ok: true; isMainPc: boolean; deviceName: string }
-  | { ok: false; reason: 'locked'; locked: LockedInfo }
+  | { ok: true; isMainPc: boolean; deviceName: string; sessionId: string }
   | { ok: false; reason: 'pin-required' | 'wrong-pin' | 'too-many' | 'error'; message: string }
-
-export type RevokeReason = 'takeover' | 'expired' | 'shutdown'
 
 export interface ControlService {
   /** Vào lại phiên cũ (token trong sessionStorage) nếu còn hiệu lực. */
   resume(): Promise<LoginResult | null>
   /** Máy chính gọi không cần PIN; máy khác phải có PIN. */
   login(input: { pin?: string; deviceName: string }): Promise<LoginResult>
-  takeover(deviceName: string): Promise<LoginResult>
   logout(): Promise<void>
+  /** Chỉ máy chính: cho một máy khác thoát khỏi điều khiển. */
+  kickController(sessionId: string): Promise<void>
   subscribeDashboard(onData: (d: Dashboard) => void, onRevoked: (reason: RevokeReason) => void): () => void
   startStream(): Promise<void>
   stopStream(): Promise<void>
@@ -50,6 +57,21 @@ export interface ControlService {
   stopRestream(target: RestreamTarget): Promise<void>
   restartTvs(): Promise<void>
   shutdownSystem(): Promise<void>
+  getSettings(): Promise<SettingsView>
+  saveSettings(patch: SettingsPatch): Promise<SettingsView>
+  addTickerPreset(text: string): Promise<TickerPreset[]>
+  removeTickerPreset(id: string): Promise<TickerPreset[]>
+  /** Tắt · Chỉ lời · Slide góc · Cả slide. */
+  setLyricsMode(mode: ProjectionMode): Promise<LyricsState>
+  /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
+  addLyricsToObs(): Promise<number>
+}
+
+// ---------- Trang /loi-bai-hat (Browser Source trong OBS) ----------
+
+export interface OverlayService {
+  /** Nhận thứ cần vẽ lên hình (lời 2 dòng / ảnh slide; null = không vẽ gì). Trả hàm huỷ. */
+  subscribeDisplay(onDisplay: (display: OverlayDisplay | null) => void): () => void
 }
 
 // ---------- Trang kiểm tra thiết bị ----------

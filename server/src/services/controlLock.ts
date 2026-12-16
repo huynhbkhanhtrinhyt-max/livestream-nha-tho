@@ -1,8 +1,10 @@
-// Khoá điều khiển: tại 1 thời điểm chỉ 1 máy điều khiển. Máy chính vào không cần PIN và giành quyền được.
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import type { RevokeReason } from '../../../shared/protocol'
+// Phiên điều khiển: máy nào có PIN cũng vào điều khiển được, NHIỀU MÁY CÙNG LÚC (Daniel chốt 16/12: máy chính
+// + điện thoại song song, không còn "giành quyền"). Máy chính vào không cần PIN và được "Cho thoát" máy khác.
+// Máy im lặng (không ping/REST) quá 30 giây thì phiên hết hạn.
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import type { Controller, RevokeReason } from '../../../shared/protocol'
 
-/** Máy giữ quyền không liên lạc (ping/REST) quá lâu thì mất quyền. */
+/** Máy không liên lạc (ping/REST) quá lâu thì phiên hết hạn. */
 export const LOCK_TTL_MS = 30_000
 const SWEEP_EVERY_MS = 5_000
 
@@ -10,10 +12,11 @@ export function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex')
 }
 
-interface Lock {
+interface Session {
+  /** Mã công khai (gửi cho mọi máy trong danh sách); `token` thì chỉ máy đó biết. */
+  id: string
   token: string
   deviceName: string
-  ip: string
   isMainPc: boolean
   since: number
   lastSeen: number
@@ -22,110 +25,116 @@ interface Lock {
 export interface LoginInput {
   pin?: string
   deviceName: string
-  ip: string
   isLocal: boolean
 }
 
 export type LoginOutcome =
-  | { ok: true; token: string; isMainPc: boolean }
-  | { ok: false; reason: 'pin-required' | 'wrong-pin' | 'not-main-pc' }
-  | { ok: false; reason: 'locked'; holder: string; since: number; canTakeover: boolean }
+  | { ok: true; token: string; id: string; isMainPc: boolean }
+  | { ok: false; reason: 'pin-required' | 'wrong-pin' }
+
+export interface SessionInfo {
+  id: string
+  deviceName: string
+  isMainPc: boolean
+}
 
 export interface ControlLockOptions {
   /** Hash SHA-256 (hex) của PIN đang dùng: từ `.env` CONTROL_PIN hoặc mặc định trong config.ts. */
   pinSha256: string
-  /** Máy cũ mất quyền: hub gửi `control:revoked` rồi đóng WebSocket của máy đó. */
+  /** Máy bị thoát: hub gửi `control:revoked` rồi đóng WebSocket của máy đó. */
   onRevoked: (token: string, reason: RevokeReason) => void
+  /** Danh sách máy điều khiển đổi (vào, thoát, hết hạn): đẩy dashboard ngay. */
+  onListChange?: () => void
   now?: () => number
   newToken?: () => string
+  newId?: () => string
 }
 
 export function createControlLock({
   pinSha256,
   onRevoked,
+  onListChange = () => {},
   now = Date.now,
   newToken = () => randomBytes(24).toString('hex'),
+  newId = randomUUID,
 }: ControlLockOptions) {
   const expected = Buffer.from(pinSha256, 'hex')
-  let lock: Lock | null = null
+  const sessions = new Map<string, Session>()
   let timer: NodeJS.Timeout | null = null
 
-  const isAlive = (l: Lock) => now() - l.lastSeen <= LOCK_TTL_MS
-  const active = (): Lock | null => (lock && isAlive(lock) ? lock : null)
+  const isAlive = (s: Session) => now() - s.lastSeen <= LOCK_TTL_MS
+  const alive = (token: string): Session | null => {
+    const s = sessions.get(token)
+    return s && isAlive(s) ? s : null
+  }
 
   function pinMatches(pin: string): boolean {
     const given = Buffer.from(sha256Hex(pin), 'hex')
     return given.length === expected.length && timingSafeEqual(given, expected)
   }
 
-  function grant(deviceName: string, ip: string, isMainPc: boolean): LoginOutcome {
-    const previous = lock
-    const at = now()
-    lock = { token: newToken(), deviceName, ip, isMainPc, since: at, lastSeen: at }
-    if (previous) onRevoked(previous.token, isAlive(previous) ? 'takeover' : 'expired')
-    return { ok: true, token: lock.token, isMainPc }
+  function remove(token: string, reason: RevokeReason | null): void {
+    if (!sessions.delete(token)) return
+    if (reason) onRevoked(token, reason)
+    onListChange()
   }
 
-  /** Gỡ khoá đã hết hạn (chạy định kỳ). */
+  /** Gỡ phiên đã hết hạn (chạy định kỳ). */
   function sweep(): void {
-    if (lock && !isAlive(lock)) {
-      const expired = lock
-      lock = null
-      onRevoked(expired.token, 'expired')
-    }
-  }
-
-  const holding = (token: string): Lock | null => {
-    const current = active()
-    return current && current.token === token ? current : null
+    for (const s of [...sessions.values()]) if (!isAlive(s)) remove(s.token, 'expired')
   }
 
   return {
-    /**
-     * Máy khác phải đúng PIN. Đang có máy khác giữ quyền thì trả `locked`.
-     * Cùng địa chỉ IP (tải lại trang, mở tab mới trên cùng máy) thì cấp phiên mới thay phiên cũ.
-     */
-    login({ pin, deviceName, ip, isLocal }: LoginInput): LoginOutcome {
+    /** Máy chính vào thẳng; máy khác phải đúng PIN. Không giới hạn số máy. */
+    login({ pin, deviceName, isLocal }: LoginInput): LoginOutcome {
       if (!isLocal) {
         if (pin === undefined) return { ok: false, reason: 'pin-required' }
         if (!pinMatches(pin)) return { ok: false, reason: 'wrong-pin' }
       }
-      const current = active()
-      if (current && current.ip !== ip) {
-        return { ok: false, reason: 'locked', holder: current.deviceName, since: current.since, canTakeover: isLocal }
-      }
-      return grant(deviceName, ip, isLocal)
+      const at = now()
+      const session: Session = { token: newToken(), id: newId(), deviceName, isMainPc: isLocal, since: at, lastSeen: at }
+      sessions.set(session.token, session)
+      onListChange()
+      return { ok: true, token: session.token, id: session.id, isMainPc: isLocal }
     },
 
-    /** Chỉ máy chính: lấy quyền từ máy đang giữ. */
-    takeover({ deviceName, ip, isLocal }: Omit<LoginInput, 'pin'>): LoginOutcome {
-      if (!isLocal) return { ok: false, reason: 'not-main-pc' }
-      return grant(deviceName, ip, true)
-    },
+    verify: (token: string): boolean => alive(token) !== null,
 
-    verify: (token: string): boolean => holding(token) !== null,
-
-    /** Máy đang giữ quyền vừa liên lạc: gia hạn. Trả false nếu token không còn hiệu lực. */
+    /** Máy vừa liên lạc: gia hạn. Trả false nếu phiên không còn. */
     touch(token: string): boolean {
-      const current = holding(token)
-      if (current) current.lastSeen = now()
-      return current !== null
+      const s = alive(token)
+      if (s) s.lastSeen = now()
+      return s !== null
     },
 
-    session(token: string): { deviceName: string; isMainPc: boolean } | null {
-      const current = holding(token)
-      return current ? { deviceName: current.deviceName, isMainPc: current.isMainPc } : null
+    session(token: string): SessionInfo | null {
+      const s = alive(token)
+      return s ? { id: s.id, deviceName: s.deviceName, isMainPc: s.isMainPc } : null
+    },
+
+    /** Các máy đang điều khiển, máy vào trước đứng trước. */
+    list(): Controller[] {
+      return [...sessions.values()]
+        .filter(isAlive)
+        .sort((a, b) => a.since - b.since)
+        .map(({ id, deviceName, isMainPc, since }) => ({ id, deviceName, isMainPc, since }))
+    },
+
+    /** Máy chính "Cho thoát" một máy. Trả false nếu máy đó đã thoát rồi. */
+    kick(id: string): boolean {
+      const target = [...sessions.values()].find((s) => s.id === id)
+      if (!target) return false
+      remove(target.token, 'kicked')
+      return true
     },
 
     logout(token: string): void {
-      if (lock?.token === token) lock = null
+      remove(token, null)
     },
 
-    /** Tắt hệ thống: báo máy đang giữ quyền rồi xoá khoá. */
+    /** Tắt hệ thống: báo mọi máy rồi xoá hết phiên. */
     revokeAll(reason: RevokeReason): void {
-      const previous = lock
-      lock = null
-      if (previous) onRevoked(previous.token, reason)
+      for (const token of [...sessions.keys()]) remove(token, reason)
     },
 
     sweep,

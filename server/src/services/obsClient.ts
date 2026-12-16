@@ -83,10 +83,10 @@ export const sceneListSchema = z.object({
   currentProgramSceneName: z.string().nullable().optional(),
   scenes: z.array(sceneSchema),
 })
-export const sceneListEventSchema = z.object({ scenes: z.array(sceneSchema) })
-export const sceneChangedSchema = z.object({ sceneName: z.string() })
+const sceneListEventSchema = z.object({ scenes: z.array(sceneSchema) })
+const sceneChangedSchema = z.object({ sceneName: z.string() })
 export const streamStatusSchema = z.object({ outputActive: z.boolean(), outputDuration: z.number().optional() })
-export const streamStateEventSchema = z.object({ outputActive: z.boolean(), outputState: z.string().optional() })
+const streamStateEventSchema = z.object({ outputActive: z.boolean(), outputState: z.string().optional() })
 
 export const OUTPUT_STOPPED = 'OBS_WEBSOCKET_OUTPUT_STOPPED'
 
@@ -96,4 +96,29 @@ export function visibleScenes(scenes: Array<z.infer<typeof sceneSchema>>): strin
     .sort((a, b) => (b.sceneIndex ?? 0) - (a.sceneIndex ?? 0))
     .map((scene) => scene.sceneName)
     .filter((name) => !name.startsWith('_'))
+}
+
+export interface ObsEventHandlers {
+  closed(): void
+  streamState(outputActive: boolean, outputState: string): void
+  currentScene(sceneName: string): void
+  /** Danh sách cảnh mới (đã lọc + sắp như trong OBS). */
+  scenes(scenes: string[]): void
+}
+
+/** Nghe các sự kiện OBS cần dùng; dữ liệu sai dạng thì bỏ qua. */
+export function wireObsEvents(client: ObsClient, handlers: ObsEventHandlers): void {
+  client.on('ConnectionClosed', () => handlers.closed())
+  client.on('StreamStateChanged', (data) => {
+    const parsed = streamStateEventSchema.safeParse(data)
+    if (parsed.success) handlers.streamState(parsed.data.outputActive, parsed.data.outputState ?? '')
+  })
+  client.on('CurrentProgramSceneChanged', (data) => {
+    const parsed = sceneChangedSchema.safeParse(data)
+    if (parsed.success) handlers.currentScene(parsed.data.sceneName)
+  })
+  client.on('SceneListChanged', (data) => {
+    const parsed = sceneListEventSchema.safeParse(data)
+    if (parsed.success) handlers.scenes(visibleScenes(parsed.data.scenes))
+  })
 }

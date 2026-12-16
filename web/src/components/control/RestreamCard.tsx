@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react'
+import { KeyRound, WifiOff } from 'lucide-react'
 import type { InternetState, RestreamStatus, RestreamTarget } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -27,10 +27,12 @@ interface Props {
   restream: Record<RestreamTarget, RestreamStatus>
   internet: InternetState
   streaming: boolean
+  /** Mở hộp Cài đặt để dán stream key. */
+  onOpenSettings: () => void
 }
 
 /** Phát lại luồng đang chiếu lên Facebook/YouTube (cần internet). */
-export function RestreamCard({ restream, internet, streaming }: Props) {
+export function RestreamCard({ restream, internet, streaming, onOpenSettings }: Props) {
   const net = INTERNET[internet]
   return (
     <Card>
@@ -48,7 +50,14 @@ export function RestreamCard({ restream, internet, streaming }: Props) {
           </p>
         )}
         {TARGETS.map((t) => (
-          <RestreamRow key={t.target} {...t} status={restream[t.target]} internet={internet} streaming={streaming} />
+          <RestreamRow
+            key={t.target}
+            {...t}
+            status={restream[t.target]}
+            internet={internet}
+            streaming={streaming}
+            onOpenSettings={onOpenSettings}
+          />
         ))}
       </CardContent>
     </Card>
@@ -63,16 +72,17 @@ interface RowProps {
   status: RestreamStatus
   internet: InternetState
   streaming: boolean
+  onOpenSettings: () => void
 }
 
-function RestreamRow({ target, name, badge, badgeClass, status, internet, streaming }: RowProps) {
+function RestreamRow({ target, name, badge, badgeClass, status, internet, streaming, onOpenSettings }: RowProps) {
   const { busy, run } = useRunAction()
   const now = useNow(1000)
   const active = status.state === 'starting' || status.state === 'running' || status.state === 'retrying'
 
   let tone: Tone = 'off'
   let text = 'Chưa phát'
-  if (!status.configured) text = 'Chưa có stream key (nhờ anh Daniel thêm)'
+  if (!status.configured) text = 'Chưa có stream key'
   else if (status.state === 'starting') [tone, text] = ['warn', 'Đang bắt đầu…']
   else if (status.state === 'running') {
     tone = 'live'
@@ -110,10 +120,14 @@ function RestreamRow({ target, name, badge, badgeClass, status, internet, stream
             Dừng
           </Button>
         </ConfirmAction>
+      ) : !status.configured ? (
+        <Button variant="outline" className="h-10" onClick={onOpenSettings}>
+          <KeyRound /> Dán stream key
+        </Button>
       ) : (
         <Button
           className="h-10"
-          disabled={!status.configured || blockedReason !== null || busy !== null}
+          disabled={blockedReason !== null || busy !== null}
           onClick={() => void run('start', () => controlService.startRestream(target), `Đang phát lên ${name}`)}
         >
           Phát lên {name}

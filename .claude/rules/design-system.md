@@ -14,12 +14,13 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - **Bố cục** (Daniel duyệt 15/12: laptop 1366×768 phải thấy ngay trạng thái, khung Xem live, nút đổi cảnh, link và thiết bị đang xem, không cần cuộn):
   - Từ trên xuống: `SiteHeader` → `BroadcastHero` → lưới `lg:grid-cols-2`.
   - Hàng 1: trái `LivePreview` (trên desktop khung hình cao tối đa `36svh`) có `SceneButtons` ngay dưới hình, cùng 1 Card; phải `ShareLinkCard` (**1 link chung** cho mọi máy + link dự phòng) rồi `WatchingDevices` (mỗi thiết bị 1 dòng, nút [Kết nối lại] ở góc tiêu đề).
-  - Hàng 2: `TickerCard` | `RestreamCard`.
+  - Hàng 2: `TickerCard` | `LyricsCard` (thẻ "Trình chiếu", 4 nút Tắt · Chỉ lời · Slide góc · Cả slide) + `RestreamCard` xếp dọc.
+  - Menu ☰ (`SiteHeader`): danh sách máy đang điều khiển (máy chính bấm 1 máy → "Cho thoát", có hỏi lại) · **Cài đặt** (`settings/SettingsDialog`) · Thoát · Tắt hệ thống live (chỉ máy chính).
   - Cuối trang: `TechDetails` (Collapsible, mặc định đóng).
   - Máy tính bảng (768–1023px): **1 cột** theo đúng thứ tự trên.
   - **Điện thoại** (< 768px, `PHONE_QUERY` trong `hooks/useMediaQuery.ts`; Daniel chọn 15/12): `MobileControl` với **4 tab dưới cùng** (`MobileTabBar`), không cuộn dài:
     - **Phát sóng** (`MobileBroadcastTab`): `BroadcastStatus` → `PreviewVideo` → `SceneButtons` (nút Bật tiếng ở góc tiêu đề) → `BroadcastActionButton` (BẮT ĐẦU/DỪNG PHÁT rộng hết thẻ). Chấm đỏ trên icon tab khi đang phát.
-    - **Chữ chạy** (`TickerCard`) · **FB/YT** (`RestreamCard`) · **Thiết bị** (`ShareLinkCard` + `WatchingDevices` + `TechDetails`; huy hiệu xanh = số máy đang xem).
+    - **Chữ** (`LyricsCard` + `TickerCard`) · **FB/YT** (`RestreamCard`, chưa có key thì nút "Dán stream key" mở Cài đặt) · **Thiết bị** (`ShareLinkCard` + `WatchingDevices` + `TechDetails`; huy hiệu xanh = số máy đang xem).
     - Các tab luôn được giữ (chỉ `hidden`) để chữ đang gõ không mất; video xem trước chỉ chạy khi tab Phát sóng đang mở.
 - **Trạng thái phát sóng** (`describeBroadcast` trong `components/control/broadcastView.ts`, có test): OBS chưa mở → [Mở OBS] · Đang mở OBS… (vòng xoay, nút khoá) · Không kết nối được OBS + lý do → [Thử kết nối lại] · Chưa phát sóng, OBS đã sẵn sàng → [BẮT ĐẦU PHÁT] · Máy chủ hình chưa chạy (MediaMTX tắt) → khoá BẮT ĐẦU PHÁT, chỉ cách bật lại · Đang kết nối… → sau 12 giây vẫn chưa có hình thì "Máy chủ chưa nhận được hình" · ĐANG PHÁT SÓNG + thời gian + chất lượng. Máy tính dùng `BroadcastHero` (trạng thái + nút cùng 1 thẻ).
 - **Nút:**
@@ -52,10 +53,11 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - `StartOverlay` (màn hình vào xem; Daniel chốt 15/12: **1 link chung cho mọi máy, không cài gì**): ô "Tên thiết bị này" (lưu `localStorage`, lần sau điền sẵn) + nút rất to "▶ XEM LIVE". Có tên sẵn thì focus vào nút (TV chỉ cần bấm OK), chưa có thì focus vào ô nhập. Lần bấm này mở toàn màn hình và cho phép phát có tiếng. Không có bước chọn tầng.
 - `VideoStage`: `<video playsInline>` toàn màn hình, `object-contain`, nền đen.
 - `TickerOverlay` (**chữ chạy**):
-  - Vị trí theo `TICKER_POSITION` trong `web/src/config.ts`, mặc định `'top'` (5% từ mép trên), để không đè lời bài hát từ OBS ở mép dưới.
+  - Vị trí theo `TICKER_POSITION` trong `web/src/config.ts`, mặc định `'top'` (5% từ mép trên), để không đè lời bài hát ở mép dưới.
   - **Không có thanh nền full-width.** Chỉ một khối `inline-block` ôm sát chữ: `bg-black/40 rounded-full px-6 py-2`, chữ trắng đậm `font-size: clamp(28px, 3.2vw, 56px)`, `text-shadow: 0 2px 6px rgba(0,0,0,.9)`.
   - Chạy phải → trái bằng Web Animations API: `el.animate([{transform:'translateX(<vw>px)'},{transform:'translateX(-<chiều rộng chữ>px)'}], {duration: (vw + w) / TICKER_SPEED * 1000, iterations: repeat, easing: 'linear'})`.
   - Chạy hết (`onfinish`) hoặc nhận `ticker:hide` thì **gỡ khỏi DOM**, không để lại gì trên màn hình.
+- **Lớp trình chiếu** `/loi-bai-hat` (`LyricsOverlayPage`, Browser Source trong OBS, nền trong suốt): lời = dải đen 60% sát mép dưới, tối đa 2 dòng chữ trắng đậm căn giữa, chữ tự nhỏ lại cho vừa; slide góc = trên phải (từ 11% mép trên, rộng 34%, viền trắng); cả slide = phủ kín, `object-contain` nền đen.
 - `LiveBadge`: "● LIVE · Tầng 2" nhỏ ở góc dưới trái, mờ dần sau 5 giây.
 - `StandbyScreen` (khi chưa phát): `BrandIcon` → `STANDBY_TITLE` → `standbyText` → đồng hồ lớn. Mùa Giáng sinh thêm gradient đỏ/xanh + tuyết rơi bằng CSS (nhẹ, ≤ 40 bông). Màn thấp (cao ≤ 480px, điện thoại xoay ngang) thu nhỏ chữ để không tràn.
 - `UnsupportedScreen`: "Thiết bị này không xem được, hãy dùng laptop + dây HDMI".

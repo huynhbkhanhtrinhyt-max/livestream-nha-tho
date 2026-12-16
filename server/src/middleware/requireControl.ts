@@ -1,4 +1,4 @@
-// Mọi API điều khiển phải đi qua đây: kiểm token của máy đang giữ quyền (Bearer) và gia hạn khoá.
+// Mọi API điều khiển phải đi qua đây: kiểm token phiên điều khiển (Bearer) và gia hạn phiên.
 import type { RequestHandler } from 'express'
 import { isLocalRequest } from '../lib/isLocalRequest'
 import type { ControlLock } from '../services/controlLock'
@@ -22,7 +22,7 @@ export function createRequireControl(lock: Pick<ControlLock, 'touch'>): RequestH
   }
 }
 
-/** Chỉ máy chính (máy chạy server) được làm: giành quyền, tắt hệ thống. */
+/** Chỉ máy chính (máy chạy server) được làm: cho máy khác thoát, tắt hệ thống. */
 export const requireMainPc: RequestHandler = (req, res, next) => {
   if (!isLocalRequest(req)) {
     res.status(403).json({ error: 'Chỉ máy chính mới làm được việc này' })

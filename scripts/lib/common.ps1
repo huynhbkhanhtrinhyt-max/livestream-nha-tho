@@ -40,12 +40,39 @@ function Test-IsAdmin {
 }
 
 # Chạy lại script đang gọi với quyền Admin (Windows hỏi Yes/No) rồi thoát bản hiện tại.
-# Gọi: Invoke-SelfElevate $PSCommandPath
-function Invoke-SelfElevate([string]$ScriptPath) {
+# Gọi: Invoke-SelfElevate $PSCommandPath   (có tham số thì: Invoke-SelfElevate $PSCommandPath 'on')
+function Invoke-SelfElevate([string]$ScriptPath, [string]$Arguments = '') {
     if (Test-IsAdmin) { return }
     Write-Host 'Cần quyền quản trị (Admin): bấm "Yes" khi Windows hỏi.' -ForegroundColor Yellow
-    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`""
+    try {
+        Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" $Arguments"
+    } catch {
+        Stop-WithError 'Chưa được cấp quyền Admin. Chạy lại và bấm "Yes" khi Windows hỏi.'
+    }
     exit
+}
+
+# Nạp lại PATH từ Windows: phần mềm vừa cài (Node, Git, FFmpeg) dùng được ngay, không cần mở lại cửa sổ.
+function Update-SessionPath {
+    $parts = @()
+    foreach ($scope in 'Machine', 'User') { $parts += ([Environment]::GetEnvironmentVariable('Path', $scope) -split ';') }
+    $parts += ($env:Path -split ';')
+    $env:Path = (($parts | Where-Object { $_ } | Select-Object -Unique) -join ';')
+}
+
+# Chạy chương trình ngoài (git, npm, winget): chữ in ra hiện trên màn hình và ghi vào log. Trả về mã thoát (0 = được).
+function Invoke-Native([string]$FilePath, [string[]]$Arguments) {
+    Write-LogLine 'RUN' "$FilePath $($Arguments -join ' ')"
+    # Chỉ trong hàm này: PowerShell 5.1 coi chữ in ra stderr (git/npm in tiến trình ra đó) là lỗi nếu để 'Stop'.
+    $ErrorActionPreference = 'Continue'
+    & $FilePath @Arguments 2>&1 | ForEach-Object {
+        $line = "$_"
+        Write-Host $line
+        Write-LogLine 'OUT' $line
+    }
+    $code = $LASTEXITCODE
+    Write-LogLine 'RUN' "mã thoát $code"
+    return $code
 }
 
 # IP mạng nội bộ của máy chính: card đang bật, có gateway, ưu tiên cắm dây (802.3) trước wifi.
@@ -68,6 +95,14 @@ function Get-LanIp {
 
 function Test-PortListening([int]$Port) {
     return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
+# Cổng web của server: biến môi trường PORT, rồi PORT trong .env, mặc định 80.
+function Get-WebPort {
+    if ($env:PORT) { return [int]$env:PORT }
+    $dotEnv = Read-DotEnv
+    if ($dotEnv['PORT']) { return [int]$dotEnv['PORT'] }
+    return 80
 }
 
 # Đọc file .env ở thư mục gốc thành hashtable (bỏ dòng chú thích và "# ..." cuối dòng).

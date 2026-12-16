@@ -3,18 +3,16 @@ import { EventEmitter } from 'node:events'
 import type { ObsState } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
-import { disconnectedStatus } from './obsStatus'
+import { disconnectedStatus, NO_DATA } from './obsStatus'
 import {
   OBS_AUTH_FAILED,
   obsErrorCode,
   safeDisconnect,
-  sceneChangedSchema,
-  sceneListEventSchema,
   sceneListSchema,
-  streamStateEventSchema,
   streamStatusSchema,
   visibleScenes,
   waitForOutput,
+  wireObsEvents,
   type ObsClient,
 } from './obsClient'
 
@@ -24,7 +22,8 @@ const NOT_STREAMING = 'OBS không phát được. Trong OBS kiểm tra Settings 
 
 export interface ObsServiceOptions {
   url: string
-  password?: string
+  /** Hỏi mỗi lần nối: Cài đặt trên web → .env → tự đọc cấu hình OBS (settingsService.obsPassword). */
+  getPassword: () => Promise<string | undefined>
   createClient: () => ObsClient
   isObsRunning: () => Promise<boolean>
   launchObs: (onError: (error: Error) => void) => void
@@ -33,11 +32,9 @@ export interface ObsServiceOptions {
   streamWaitMs?: number
 }
 
-type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene'>
-const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null }
 
 export function createObsService(options: ObsServiceOptions) {
-  const { url, password, createClient, isObsRunning, launchObs, now = Date.now } = options
+  const { url, getPassword, createClient, isObsRunning, launchObs, now = Date.now } = options
   const events = new EventEmitter<{ change: [ObsState]; output: [active: boolean, outputState: string] }>()
   let state: ObsState = { status: 'off', problem: null, ...NO_DATA }
   let client: ObsClient | null = null
@@ -68,26 +65,19 @@ export function createObsService(options: ObsServiceOptions) {
   }
 
   function wire(candidate: ObsClient): void {
-    candidate.on('ConnectionClosed', () => {
-      if (client !== candidate) return
-      client = null
-      log.warn('Mất kết nối OBS (OBS đã tắt?)')
-      void describeDisconnected()
-    })
-    candidate.on('StreamStateChanged', (data) => {
-      const parsed = streamStateEventSchema.safeParse(data)
-      if (!parsed.success) return
-      const { outputActive, outputState = '' } = parsed.data
-      set({ streaming: outputActive, startedAt: outputActive ? (state.startedAt ?? now()) : null })
-      events.emit('output', outputActive, outputState)
-    })
-    candidate.on('CurrentProgramSceneChanged', (data) => {
-      const parsed = sceneChangedSchema.safeParse(data)
-      if (parsed.success) set({ currentScene: parsed.data.sceneName })
-    })
-    candidate.on('SceneListChanged', (data) => {
-      const parsed = sceneListEventSchema.safeParse(data)
-      if (parsed.success) set({ scenes: visibleScenes(parsed.data.scenes) })
+    wireObsEvents(candidate, {
+      closed: () => {
+        if (client !== candidate) return
+        client = null
+        log.warn('Mất kết nối OBS (OBS đã tắt?)')
+        void describeDisconnected()
+      },
+      streamState: (outputActive, outputState) => {
+        set({ streaming: outputActive, startedAt: outputActive ? (state.startedAt ?? now()) : null })
+        events.emit('output', outputActive, outputState)
+      },
+      currentScene: (sceneName) => set({ currentScene: sceneName }),
+      scenes: (scenes) => set({ scenes }),
     })
   }
 
@@ -96,7 +86,7 @@ export function createObsService(options: ObsServiceOptions) {
     connecting = true
     const candidate = createClient()
     try {
-      await candidate.connect(url, password)
+      await candidate.connect(url, await getPassword())
       wire(candidate)
       const scenes = sceneListSchema.parse(await candidate.call('GetSceneList'))
       const stream = streamStatusSchema.parse(await candidate.call('GetStreamStatus'))
@@ -110,7 +100,7 @@ export function createObsService(options: ObsServiceOptions) {
       log.info('Đã nối được OBS')
     } catch (error) {
       authFailed = obsErrorCode(error) === OBS_AUTH_FAILED
-      if (authFailed) log.warn('OBS từ chối kết nối: sai mật khẩu (OBS_WS_PASSWORD trong .env)')
+      if (authFailed) log.warn('OBS từ chối kết nối: sai mật khẩu (trang điều khiển → Cài đặt → Mật khẩu OBS)')
       await safeDisconnect(candidate)
       await describeDisconnected()
     } finally {
@@ -138,6 +128,8 @@ export function createObsService(options: ObsServiceOptions) {
 
   return {
     getState: (): ObsState => state,
+    /** Lệnh bất kỳ (lớp trình chiếu dùng): OBS chưa nối → ServiceError 503; lỗi của OBS giữ nguyên mã (vd 600). */
+    request: (type: string, data?: Record<string, unknown>): Promise<unknown> => connected().call(type, data),
     onChange(listener: (state: ObsState) => void): () => void {
       events.on('change', listener)
       return () => events.off('change', listener)
@@ -180,6 +172,14 @@ export function createObsService(options: ObsServiceOptions) {
       set({ status: 'starting', problem: null })
       void attempt()
       return state
+    },
+    /** Đổi mật khẩu OBS trong Cài đặt: ngắt kết nối cũ, nối lại ngay bằng mật khẩu mới. */
+    async reconnect(): Promise<void> {
+      const current = client
+      client = null
+      authFailed = false
+      if (current) await safeDisconnect(current)
+      void attempt()
     },
     start(): void {
       if (running) return

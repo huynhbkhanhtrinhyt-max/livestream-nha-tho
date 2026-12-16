@@ -1,6 +1,11 @@
 // Nguồn sự thật cho mọi dữ liệu trao đổi giữa web và server (WebSocket + REST).
 // Sửa ở đây trước, rồi mới sửa server/web. Chi tiết: .claude/rules/ws-protocol.md
 import { z } from 'zod'
+import { lyricsStateSchema } from './lyrics'
+import { controllerSchema, tickerPresetSchema } from './settings'
+
+export * from './lyrics'
+export * from './settings'
 
 // ---------- Kiểu dữ liệu chung ----------
 
@@ -27,14 +32,7 @@ export const deviceInfoSchema = z.object({
 })
 
 export const playbackModeSchema = z.enum(['webrtc', 'hls', 'none'])
-export const playerStateSchema = z.enum([
-  'idle',
-  'connecting',
-  'playing',
-  'offline',
-  'error',
-  'unsupported',
-])
+export const playerStateSchema = z.enum(['idle', 'connecting', 'playing', 'offline', 'error', 'unsupported'])
 
 export const tickerSchema = z.object({
   id: z.string(),
@@ -95,6 +93,10 @@ export const dashboardSchema = z.object({
   viewers: z.array(tvPresenceSchema),
   restream: z.object({ facebook: restreamStatusSchema, youtube: restreamStatusSchema }),
   ticker: tickerSchema.nullable(),
+  tickerPresets: z.array(tickerPresetSchema),
+  /** Các máy đang điều khiển (nhiều máy cùng lúc). */
+  controllers: z.array(controllerSchema),
+  lyrics: lyricsStateSchema,
 })
 
 // ---------- WebSocket: trình duyệt → server ----------
@@ -120,8 +122,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
 
 // ---------- WebSocket: server → trình duyệt ----------
 
-/** Lý do trang điều khiển bị mất quyền: máy chính giành quyền · quá 30 giây không liên lạc · tắt hệ thống. */
-export const revokeReasonSchema = z.enum(['takeover', 'expired', 'shutdown'])
+/** Lý do trang điều khiển bị thoát: máy chính cho thoát · quá 30 giây không liên lạc · tắt hệ thống. */
+export const revokeReasonSchema = z.enum(['kicked', 'expired', 'shutdown'])
 
 export const serverToViewerSchema = z.discriminatedUnion('type', [
   z.object({
@@ -147,7 +149,6 @@ export const pinSchema = z.string().regex(/^\d{4,8}$/)
 export const deviceNameSchema = z.string().trim().min(1).max(40)
 
 export const loginBodySchema = z.object({ pin: pinSchema.optional(), deviceName: deviceNameSchema })
-export const takeoverBodySchema = z.object({ deviceName: deviceNameSchema })
 export const sceneBodySchema = z.object({ sceneName: z.string().min(1).max(100) })
 export const tickerBodySchema = z.object({
   text: z.string().trim().min(1).max(200),
@@ -159,15 +160,11 @@ export const deviceReportBodySchema = deviceInfoSchema.extend({
   hlsMs: z.number().nullable().optional(),
 })
 
-export const loginOkSchema = z.object({ token: z.string(), isMainPc: z.boolean() })
-export const lockedInfoSchema = z.object({
-  holder: z.string(),
-  since: z.number(),
-  canTakeover: z.boolean(),
-})
+/** `id` = mã công khai của phiên (khác token), để trang biết dòng nào là "máy này" trong danh sách máy điều khiển. */
+export const loginOkSchema = z.object({ token: z.string(), id: z.string(), isMainPc: z.boolean() })
 export const statusResponseSchema = z.object({ streamOnline: z.boolean(), standbyText: z.string() })
 /** GET /api/control/session: phiên điều khiển (token trong sessionStorage) còn dùng được không. */
-export const sessionInfoSchema = z.object({ deviceName: z.string(), isMainPc: z.boolean() })
+export const sessionInfoSchema = z.object({ id: z.string(), deviceName: z.string(), isMainPc: z.boolean() })
 /** Thân lỗi của mọi API: `error` là câu tiếng Việt hiện thẳng cho người vận hành. */
 export const apiErrorSchema = z.object({ error: z.string(), code: z.enum(['pin-required', 'wrong-pin']).optional() })
 
@@ -191,7 +188,6 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 export type ServerToViewerMessage = z.infer<typeof serverToViewerSchema>
 export type ServerToControlMessage = z.infer<typeof serverToControlSchema>
 export type DeviceReport = z.infer<typeof deviceReportBodySchema>
-export type LockedInfo = z.infer<typeof lockedInfoSchema>
 export type StatusResponse = z.infer<typeof statusResponseSchema>
 export type SessionInfo = z.infer<typeof sessionInfoSchema>
 export type ApiError = z.infer<typeof apiErrorSchema>

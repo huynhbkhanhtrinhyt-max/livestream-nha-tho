@@ -32,6 +32,15 @@ const dashboard: Dashboard = {
     youtube: { configured: false, state: 'stopped', since: null, lastError: null },
   },
   ticker: { id: 't1', text: 'Thánh lễ bắt đầu sau 15 phút', repeat: 2, startedAt: 4 },
+  tickerPresets: [{ id: 'mac-dinh-1', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
+  controllers: [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
+  lyrics: {
+    mode: 'lyrics',
+    sender: { deviceName: 'Laptop trình chiếu', online: true },
+    slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', hasImage: true },
+    display: { kind: 'lyrics', lines: ['Chúc Tôn Chúa'] },
+    inObs: true,
+  },
 }
 
 describe('protocol', () => {

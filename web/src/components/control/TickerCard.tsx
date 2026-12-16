@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { EyeOff, Megaphone } from 'lucide-react'
-import type { Ticker } from '@shared/protocol'
+import { EyeOff, Megaphone, Plus } from 'lucide-react'
+import { MAX_TICKER_PRESETS, type Ticker, type TickerPreset } from '@shared/protocol'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,17 +8,19 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useRunAction } from '@/hooks/useRunAction'
-import { TICKER_PRESETS } from '@/mocks/tickerPresets'
 import { controlService } from '@/services/serviceFactory'
+import { TickerPresets } from './TickerPresets'
 
 const MAX_LENGTH = 200
 
 /** Chữ chạy thông báo trên TV nội bộ (không lên Facebook/YouTube). */
-export function TickerCard({ ticker }: { ticker: Ticker | null }) {
+export function TickerCard({ ticker, presets }: { ticker: Ticker | null; presets: TickerPreset[] }) {
   const { busy, run } = useRunAction()
   const [text, setText] = useState('')
   const [repeat, setRepeat] = useState('2')
   const trimmed = text.trim()
+  const alreadySaved = presets.some((p) => p.text === trimmed)
+  const full = presets.length >= MAX_TICKER_PRESETS
 
   return (
     <Card>
@@ -27,21 +29,7 @@ export function TickerCard({ ticker }: { ticker: Ticker | null }) {
         <CardDescription>Chỉ hiện trên TV trong nhà thờ, không lên Facebook/YouTube</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label>Câu có sẵn</Label>
-          <Select value="" onValueChange={setText}>
-            <SelectTrigger className="h-10 w-full">
-              <SelectValue placeholder="Chọn một câu…" />
-            </SelectTrigger>
-            <SelectContent>
-              {TICKER_PRESETS.map((preset) => (
-                <SelectItem key={preset} value={preset} className="whitespace-normal">
-                  {preset}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <TickerPresets presets={presets} onPick={setText} />
 
         <div className="space-y-2">
           <Label htmlFor="ticker-text">Nội dung</Label>
@@ -53,9 +41,23 @@ export function TickerCard({ ticker }: { ticker: Ticker | null }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <p className="text-right text-xs text-muted-foreground">
-            {text.length}/{MAX_LENGTH}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9"
+              disabled={!trimmed || alreadySaved || full || busy !== null}
+              onClick={() => void run('save', async () => void (await controlService.addTickerPreset(trimmed)), 'Đã lưu thành câu có sẵn')}
+            >
+              <Plus /> Lưu thành câu có sẵn
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {alreadySaved ? 'Câu này đã có sẵn' : full ? `Đã đủ ${MAX_TICKER_PRESETS} câu, xoá bớt để thêm` : ''}
+            </span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {text.length}/{MAX_LENGTH}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-end gap-3">

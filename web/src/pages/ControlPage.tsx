@@ -1,11 +1,11 @@
 import { Loader2 } from 'lucide-react'
 import { ControlDashboard } from '@/components/control/ControlDashboard'
-import { LockedScreen, PinLogin, SessionMessage } from '@/components/control/SessionScreens'
+import { PinLogin, SessionMessage } from '@/components/control/SessionScreens'
 import { useControlSession } from '@/hooks/useControlSession'
 
 /** Trang "/dieu-khien" cho người vận hành. */
 export default function ControlPage() {
-  const { session, loginWithPin, retry, takeover, logout, onRevoked, markShutdown } = useControlSession()
+  const { session, loginWithPin, retry, logout, onRevoked, markShutdown } = useControlSession()
 
   switch (session.status) {
     case 'checking':
@@ -16,17 +16,8 @@ export default function ControlPage() {
       )
     case 'need-pin':
       return <PinLogin error={session.error} busy={session.busy} onSubmit={(pin) => void loginWithPin(pin)} />
-    case 'locked':
-      return (
-        <LockedScreen
-          locked={session.locked}
-          busy={session.busy}
-          onRetry={() => void retry()}
-          onTakeover={() => void takeover()}
-        />
-      )
     case 'revoked':
-      return <SessionMessage kind={session.reason === 'takeover' ? 'takeover' : 'expired'} onAction={() => void retry()} />
+      return <SessionMessage kind={session.reason === 'kicked' ? 'kicked' : 'expired'} onAction={() => void retry()} />
     case 'logged-out':
       return <SessionMessage kind="logged-out" onAction={() => void retry()} />
     case 'shutdown':
@@ -36,6 +27,7 @@ export default function ControlPage() {
         <ControlDashboard
           deviceName={session.deviceName}
           isMainPc={session.isMainPc}
+          sessionId={session.sessionId}
           onLogout={() => void logout()}
           onRevoked={onRevoked}
           onShutdownDone={markShutdown}

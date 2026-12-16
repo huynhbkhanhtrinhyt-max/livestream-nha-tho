@@ -10,3 +10,6 @@ logs/
 *.log
 .DS_Store
 Thumbs.db
+
+# Tài liệu riêng của nhà thờ (PowerPoint lời bài hát…): không đưa lên GitHub công khai
+Business/

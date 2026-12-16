@@ -1,16 +1,7 @@
 import { useState } from 'react'
-import { LogOut, Menu, Power } from 'lucide-react'
+import { LogOut, Menu, Monitor, Power, Settings, Smartphone } from 'lucide-react'
+import type { Controller } from '@shared/protocol'
 import { BrandIcon } from '@/components/BrandIcon'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,18 +13,28 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { APP_NAME } from '@/config'
+import { useRunAction } from '@/hooks/useRunAction'
+import { formatClock } from '@/lib/format'
+import { controlService } from '@/services/serviceFactory'
+import { ConfirmDialog } from './ConfirmDialog'
 
 interface Props {
   deviceName: string
   isMainPc: boolean
+  /** Mã phiên của máy này, để đánh dấu "(máy này)" trong danh sách. */
+  sessionId: string
+  controllers: Controller[]
   streaming: boolean
+  onOpenSettings: () => void
   onLogout: () => void
   onShutdown: () => void
 }
 
-/** Thanh trên cùng: tên hệ thống, máy đang điều khiển, menu Thoát / Tắt hệ thống. */
-export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdown }: Props) {
+/** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, menu Cài đặt / Thoát / Tắt hệ thống. */
+export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onLogout, onShutdown }: Props) {
   const [confirmShutdown, setConfirmShutdown] = useState(false)
+  const [kickTarget, setKickTarget] = useState<Controller | null>(null)
+  const { run } = useRunAction()
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
@@ -41,7 +42,8 @@ export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdo
         <BrandIcon className="size-6 text-amber-500" />
         <span className="text-lg font-bold tracking-tight uppercase">{APP_NAME}</span>
         <Badge variant="outline" className="ml-auto hidden h-8 px-3 sm:inline-flex">
-          Đang điều khiển: {deviceName}
+          {deviceName}
+          {controllers.length > 1 ? ` · ${controllers.length} máy đang điều khiển` : ''}
         </Badge>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -49,10 +51,29 @@ export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdo
               <Menu />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel className="sm:hidden">Đang điều khiển: {deviceName}</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-72">
+            <DropdownMenuLabel>Đang điều khiển ({controllers.length})</DropdownMenuLabel>
+            {controllers.map((c) => {
+              const isMe = c.id === sessionId
+              const Icon = c.isMainPc ? Monitor : Smartphone
+              const canKick = isMainPc && !isMe
+              return (
+                <DropdownMenuItem key={c.id} className="h-10" disabled={!canKick} onSelect={() => canKick && setKickTarget(c)}>
+                  <Icon />
+                  <span className="flex-1 truncate">
+                    {c.deviceName}
+                    {isMe ? ' (máy này)' : ''}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{canKick ? 'Cho thoát' : `từ ${formatClock(c.since)}`}</span>
+                </DropdownMenuItem>
+              )
+            })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="h-10" onSelect={onOpenSettings}>
+              <Settings /> Cài đặt
+            </DropdownMenuItem>
             <DropdownMenuItem className="h-10" onSelect={onLogout}>
-              <LogOut /> Thoát (nhường máy khác)
+              <LogOut /> Thoát (máy này thôi điều khiển)
             </DropdownMenuItem>
             {isMainPc && (
               <>
@@ -70,20 +91,25 @@ export function SiteHeader({ deviceName, isMainPc, streaming, onLogout, onShutdo
         </DropdownMenu>
       </div>
 
-      <AlertDialog open={confirmShutdown} onOpenChange={setConfirmShutdown}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Tắt hẳn hệ thống live?</AlertDialogTitle>
-            <AlertDialogDescription>TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Không</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={onShutdown}>
-              Tắt hệ thống
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmShutdown}
+        onOpenChange={setConfirmShutdown}
+        title="Tắt hẳn hệ thống live?"
+        description="TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính."
+        confirmLabel="Tắt hệ thống"
+        onConfirm={onShutdown}
+      />
+      <ConfirmDialog
+        open={kickTarget !== null}
+        onOpenChange={(open) => !open && setKickTarget(null)}
+        title={`Cho "${kickTarget?.deviceName ?? ''}" thoát?`}
+        description="Máy đó sẽ thôi điều khiển. Người cầm máy đó có mã PIN thì vẫn vào lại được."
+        confirmLabel="Cho thoát"
+        onConfirm={() => {
+          const target = kickTarget
+          if (target) void run('kick', () => controlService.kickController(target.id), `Đã cho ${target.deviceName} thoát`)
+        }}
+      />
     </header>
   )
 }

@@ -1,5 +1,6 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
-import type { Dashboard, DeviceInfo, InternetState, ObsState, TvPresence } from '@shared/protocol'
+import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
+import { MOCK_LYRIC_SLIDES, MOCK_LYRICS_SENDER } from './lyricsMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
@@ -44,11 +45,13 @@ export interface MockScenario {
   internet: InternetState
   noViewers: boolean
   facebookMissing: boolean
+  /** ?lyrics=none: laptop trình chiếu chưa nối, OBS chưa có lớp lời bài hát. */
+  noLyrics: boolean
 }
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none (xem .claude/rules/mock-strategy.md).
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
@@ -60,6 +63,7 @@ export function readScenario(search: string): MockScenario {
     internet: internet === 'down' || internet === 'slow' ? internet : 'ok',
     noViewers: p.get('empty') === '1',
     facebookMissing: p.get('fb') === 'none',
+    noLyrics: p.get('lyrics') === 'none',
   }
 }
 
@@ -76,7 +80,15 @@ function initialObs(s: MockObsScenario): ObsState {
   }
 }
 
-export function createInitialDashboard(s: MockScenario): Dashboard {
+/** Máy đang mở trang + 1 điện thoại cùng điều khiển (nhiều máy cùng lúc). */
+function initialControllers(me: { sessionId: string; isMainPc: boolean }): Dashboard['controllers'] {
+  return [
+    { id: me.sessionId, deviceName: me.isMainPc ? 'Máy chính' : 'Điện thoại này', isMainPc: me.isMainPc, since: todayAt(18, 25) },
+    { id: 'mock-dien-thoai', deviceName: 'Điện thoại Android', isMainPc: false, since: todayAt(18, 30) },
+  ]
+}
+
+export function createInitialDashboard(s: MockScenario, me: { sessionId: string; isMainPc: boolean }): Dashboard {
   return {
     lanUrl: MOCK_LAN_URL,
     internet: s.internet,
@@ -88,5 +100,16 @@ export function createInitialDashboard(s: MockScenario): Dashboard {
       youtube: { configured: true, state: 'stopped', since: null, lastError: null },
     },
     ticker: null,
+    tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
+    controllers: initialControllers(me),
+    lyrics: {
+      mode: 'off',
+      sender: s.noLyrics ? null : { deviceName: MOCK_LYRICS_SENDER, online: true },
+      slide: s.noLyrics
+        ? null
+        : { text: MOCK_LYRIC_SLIDES[1], index: 2, total: MOCK_LYRIC_SLIDES.length, kind: 'lyrics', hasImage: true },
+      display: null,
+      inObs: s.obs === 'ready' ? !s.noLyrics : null,
+    },
   }
 }

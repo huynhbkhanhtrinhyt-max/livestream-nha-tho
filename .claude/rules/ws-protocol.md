@@ -11,10 +11,10 @@ paths:
 **Nguồn sự thật là `shared/protocol.ts`** (zod schema + type, dùng chung cho server và web). Bảng dưới là bản tóm tắt; có khác biệt thì sửa code theo `protocol.ts` rồi cập nhật bảng này.
 
 ## WebSocket `ws://<host>/ws`
-- Query `?role=viewer` (TV/laptop xem) hoặc `?role=control&token=<token>` (trang điều khiển).
+- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển) hoặc `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem).
 - Mọi message là JSON `{type, ...}`. Bên nhận **parse bằng zod**; message sai thì bỏ qua (log 1 dòng), không làm sập kết nối.
 - Client tự nối lại sau 2s khi mất kết nối (`web/src/lib/wsClient.ts`). Mỗi lần nối (kể cả nối lại), viewer gửi `viewer:hello` rồi `viewer:status` gần nhất (`realViewerService`).
-- Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Máy mất quyền (giành quyền / hết hạn / tắt hệ thống): server gửi `control:revoked` rồi `close(4001)` (`hub.revokeControl`).
+- Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): server gửi `control:revoked` rồi `close(4001)` (`hub.revokeControl`).
 - Server ping mỗi 15s; máy không trả lời 2 lần liền (TV mất wifi, tắt nguồn) bị ngắt, nên "Thiết bị xem live" luôn đúng. Tin nhắn tối đa 16 KB.
 - Danh sách thiết bị theo **từng kết nối WS** (`presenceService`), không theo `tvId`: 2 máy trùng tên vẫn là 2 dòng.
 - Server code: `server/src/ws/hub.ts` (+ `hub.test.ts` chạy WebSocket thật trên cổng tạm).
@@ -30,9 +30,15 @@ paths:
 | Server → Viewer | `ticker:hide` | `{}` |
 | Server → Viewer | `player:restart` | `{}`, khởi động lại player trong trang |
 | Server → Control | `dashboard` | `{dashboard: Dashboard}` (xem dưới); gửi khi có thay đổi + mỗi 2s |
-| Server → Control | `control:revoked` | `{reason: 'takeover'\|'expired'\|'shutdown'}` |
+| Server → Control | `control:revoked` | `{reason: 'kicked'\|'expired'\|'shutdown'}` |
+| Server → Overlay | `lyrics` | `{display: OverlayDisplay\|null}`, gửi ngay khi kết nối và mỗi khi đổi |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState}`
+
+- `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
+- `LyricsState = {mode: 'off'|'lyrics'|'corner'|'full', sender: {deviceName, online}|null, slide: {text, index, total, kind: 'empty'|'home'|'lyrics', hasImage}|null, display: OverlayDisplay|null, inObs: boolean|null}`.
+- `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'slide', size:'corner'|'full', version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng và nhận trang home: `layoutLyrics`, `classifySlide` trong `shared/lyrics.ts`.
+- Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` (protocol.ts xuất lại cả hai).
 
 Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer.ts` nối các service vào `dashboardService`). `internet` = `'unknown'` cho tới lần kiểm tra đầu tiên.
 
@@ -51,9 +57,9 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | Method + path | Quyền | Kết quả |
 |---|---|---|
 | `GET /api/status` | công khai | `{streamOnline, standbyText}`; `start-all.ps1` gọi để chờ server sẵn sàng |
-| `POST /api/control/login` `{pin?, deviceName}` | công khai; 5 lần sai/phút/IP; **máy chính không cần PIN** | 200 `{token, isMainPc}` · 401 `{error, code: 'pin-required'\|'wrong-pin'}` · 409 `{holder, since, canTakeover}` · 429 |
-| `GET /api/control/session` | Bearer | 200 `{deviceName, isMainPc}` (vào lại phiên khi tải lại trang) · 403 |
-| `POST /api/control/takeover` `{deviceName}` | chỉ máy chính | 200 `{token, isMainPc}` · 403 |
+| `POST /api/control/login` `{pin?, deviceName}` | công khai; 5 lần sai/phút/IP; **máy chính không cần PIN** | 200 `{token, id, isMainPc}` · 401 `{error, code: 'pin-required'\|'wrong-pin'}` · 429 |
+| `GET /api/control/session` | Bearer | 200 `{id, deviceName, isMainPc}` (vào lại phiên khi tải lại trang) · 403 |
+| `POST /api/control/sessions/:id/kick` | Bearer + chỉ máy chính | 204 (máy kia nhận `control:revoked` `kicked`) · 400 nếu tự cho thoát chính mình |
 | `POST /api/control/logout` | Bearer | 204 |
 | `POST /api/obs/stream/start` · `POST /api/obs/stream/stop` | Bearer | 200 `ObsState` · 503 OBS chưa kết nối |
 | `POST /api/obs/scene` `{sceneName}` | Bearer | 200 `ObsState` · 503 |
@@ -63,11 +69,19 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
 | `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` tới mọi viewer |
 | `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → MediaMTX → server) · 409 nếu đang phát |
-| `POST /api/devices/report` | công khai, giới hạn tần suất | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) |
+| `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
+| `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
+| `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |
+| `POST /api/lyrics/slide` `{text, index, total, graphic}` | Bearer (laptop trình chiếu) | 204 |
+| `POST /api/lyrics/slide-image` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop trình chiếu) | 204 · 400 không phải JPEG |
+| `PUT /api/lyrics` `{mode}` | Bearer | 200 `LyricsState` |
+| `POST /api/lyrics/obs` | Bearer | 200 `{added}`: thêm Browser Source "Lời bài hát (tự động)" vào mọi cảnh OBS |
+| `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
+| `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
 
-## Khoá điều khiển (1 máy)
-- Khoá = `{token, deviceName, ip, since, lastSeen}`. Còn hiệu lực khi `now - lastSeen ≤ 30s`. Code: `server/src/services/controlLock.ts` (+ test).
-- Cùng địa chỉ IP đăng nhập lại (tải lại trang, tab mới, React StrictMode) thì cấp phiên mới thay phiên cũ; khác IP thì 409.
+## Phiên điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12)
+- Mỗi phiên = `{id, token, deviceName, isMainPc, since, lastSeen}`. Còn hiệu lực khi `now - lastSeen ≤ 30s`. Không giới hạn số máy. Code: `server/src/services/controlLock.ts` (+ test).
+- `id` công khai (danh sách máy trong dashboard, "Cho thoát"); `token` chỉ máy đó biết.
 - `lastSeen` được cập nhật khi có `control:ping` hoặc gọi REST có Bearer hợp lệ.
-- Hết hạn hoặc bị giành quyền: server gửi `control:revoked` rồi đóng WS của máy cũ.
+- Hết hạn hoặc bị máy chính cho thoát: server gửi `control:revoked` rồi đóng WS của máy đó.
 - PIN so bằng `sha256(pin)` với hash đang dùng, qua `crypto.timingSafeEqual`.

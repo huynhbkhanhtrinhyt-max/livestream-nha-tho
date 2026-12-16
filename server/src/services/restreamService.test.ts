@@ -20,9 +20,9 @@ class FakeProc extends EventEmitter implements ChildLike {
 let procs: Array<{ args: string[]; proc: FakeProc }>
 let aacReady: boolean
 
-function makeService(urls = { youtube: YT, facebook: FB }) {
+function makeService(urls: Partial<Record<'facebook' | 'youtube', string>> = { youtube: YT, facebook: FB }) {
   return createRestreamService({
-    urls,
+    getUrl: (target) => urls[target],
     source: 'rtsp://127.0.0.1:8554/live-aac',
     isAacReady: () => aacReady,
     spawnFn: (_cmd, args) => {

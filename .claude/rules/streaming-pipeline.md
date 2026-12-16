@@ -64,10 +64,12 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Không có Wake Lock (cần https). Không dùng STUN/TURN. Không tải gì từ internet.
 
 ## OBS (qua `obsService`, `obs-websocket-js` v5)
-- Request: `GetSceneList`, `GetStreamStatus`, `StartStream`, `StopStream`, `SetCurrentProgramScene`.
+- Request: `GetSceneList`, `GetStreamStatus`, `StartStream`, `StopStream`, `SetCurrentProgramScene`. Lớp trình chiếu (`obsOverlay.ts`): `GetInputList`, `GetVideoSettings`, `CreateInput` (`browser_source`), `GetSceneItemId` (lỗi mã **600** = cảnh chưa có), `CreateSceneItem`, `SetInputSettings`. Đã thử với OBS 33.0.3 (obs-websocket 5.7.6) ngày 16/12.
+- Mật khẩu OBS: Cài đặt trên web → `.env` `OBS_WS_PASSWORD` → tự đọc `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`lib/obsConfig.ts`). Đổi trên web thì `obsService.reconnect()`.
+- Thứ tự nút cảnh: `GetSceneList` trả cảnh **ngược** với danh sách trong OBS (index 0 = dưới cùng), nên `visibleScenes` sắp `sceneIndex` giảm dần (đã xác nhận với OBS thật 16/12).
 - Event: `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged`.
 - **Gọi thử với bản OBS đã cài để xác nhận tên.**
-- Cảnh có tên bắt đầu bằng `_` là cảnh phụ (vd `_Lời bài hát`), **ẩn khỏi** nút chọn cảnh.
+- Cảnh có tên bắt đầu bằng `_` là cảnh phụ, **ẩn khỏi** nút chọn cảnh.
 - Mở OBS: `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached: true})`. OBS phải chạy với cwd là thư mục chứa exe.
 
 ## Restream (ffmpeg) — `server/src/services/restreamService.ts`

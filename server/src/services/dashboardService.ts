@@ -1,5 +1,6 @@
-// Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet).
-import type { Dashboard, InternetState, ObsState, Ticker } from '../../../shared/protocol'
+// Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet,
+// máy đang điều khiển, lời bài hát).
+import type { Controller, Dashboard, InternetState, LyricsState, ObsState, Ticker, TickerPreset } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
 
@@ -12,6 +13,10 @@ export interface DashboardDeps {
   getInternet: () => InternetState
   /** Trạng thái FB/YT (đã che stream key; chỉ báo có cấu hình hay chưa). */
   getRestream: () => Dashboard['restream']
+  getTickerPresets: () => TickerPreset[]
+  /** Các máy đang điều khiển (không có token). */
+  getControllers: () => Controller[]
+  getLyrics: () => LyricsState
 }
 
 export function createDashboardService(deps: DashboardDeps) {
@@ -31,6 +36,9 @@ export function createDashboardService(deps: DashboardDeps) {
         viewers: deps.presence.list(),
         restream: deps.getRestream(),
         ticker: deps.getTicker(),
+        tickerPresets: deps.getTickerPresets(),
+        controllers: deps.getControllers(),
+        lyrics: deps.getLyrics(),
       }
     },
   }

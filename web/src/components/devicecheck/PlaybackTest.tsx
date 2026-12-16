@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { tvButton, tvSecondary } from '@/components/viewer/tvStyles'
 import { VideoStage } from '@/components/viewer/VideoStage'
@@ -15,12 +15,19 @@ export function PlaybackTest({ results, onResult }: { results: TestResults; onRe
   const videoRef = useRef<HTMLVideoElement>(null)
   const [testing, setTesting] = useState<TestKind | null>(null)
   const [lastOk, setLastOk] = useState(false)
+  const stopLast = useRef<() => void>(() => {})
+
+  // Rời trang: dừng lần thử đang phát.
+  useEffect(() => () => stopLast.current(), [])
 
   const run = async (kind: TestKind) => {
     const video = videoRef.current
     if (!video || testing) return
+    stopLast.current()
     setTesting(kind)
-    const ms = await testPlayback(kind, video)
+    setLastOk(false)
+    const { ms, stop } = await testPlayback(kind, video)
+    stopLast.current = stop
     setLastOk(ms !== null)
     setTesting(null)
     onResult(kind, ms)

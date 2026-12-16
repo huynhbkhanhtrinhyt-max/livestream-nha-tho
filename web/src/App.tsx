@@ -3,11 +3,15 @@ import { APP_NAME } from '@/config'
 import { currentSeason } from '@/lib/season'
 import ControlPage from '@/pages/ControlPage'
 import DeviceCheckPage from '@/pages/DeviceCheckPage'
+import LyricsOverlayPage from '@/pages/LyricsOverlayPage'
 import ViewerPage from '@/pages/ViewerPage'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
-/** 3 trang: "/" (TV xem live), "/dieu-khien" (người vận hành), "/kiem-tra" (kiểm tra TV). */
+/**
+ * Các trang: "/" (TV xem live), "/dieu-khien" (người vận hành), "/kiem-tra" (kiểm tra TV),
+ * "/loi-bai-hat" (lớp lời bài hát trong OBS, nền trong suốt).
+ */
 export default function App() {
   const isControl = path === '/dieu-khien'
 
@@ -21,6 +25,7 @@ export default function App() {
   }, [isControl])
 
   if (isControl) return <ControlPage />
+  if (path === '/loi-bai-hat') return <LyricsOverlayPage />
   if (path === '/kiem-tra') return <DeviceCheckPage />
   return <ViewerPage />
 }

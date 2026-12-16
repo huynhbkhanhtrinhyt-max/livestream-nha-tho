@@ -23,7 +23,8 @@ export const TARGET_NAME: Record<RestreamTarget, string> = { facebook: 'Facebook
 const TARGETS: RestreamTarget[] = ['facebook', 'youtube']
 
 export interface RestreamServiceOptions {
-  urls: Partial<Record<RestreamTarget, string>>
+  /** URL đầy đủ (có stream key) đang cài: hỏi mỗi lần bấm phát nên đổi key trên web là dùng ngay. */
+  getUrl: (target: RestreamTarget) => string | undefined
   source: string
   isAacReady: () => boolean
   spawnFn?: SpawnFn
@@ -38,22 +39,24 @@ interface Runtime {
   proc: ChildLike | null
   status: Omit<RestreamStatus, 'configured'>
   tail: string[]
+  /** URL lúc bật ffmpeg: đổi key trên web giữa chừng thì log của tiến trình cũ vẫn được che đúng key cũ. */
+  url?: string
   aliveTimer?: NodeJS.Timeout
   retryTimer?: NodeJS.Timeout
 }
 
 export function createRestreamService(options: RestreamServiceOptions) {
-  const { urls, source, isAacReady, spawnFn = spawnFfmpeg, now = Date.now } = options
+  const { getUrl, source, isAacReady, spawnFn = spawnFfmpeg, now = Date.now } = options
   const { runningAfterMs = 5000, retryMs = 3000, stopTimeoutMs = 3000 } = options
-  const secrets = TARGETS.map((t) => urls[t]).filter((u): u is string => Boolean(u))
-  const mask = (text: string) => maskStreamKeys(text, secrets)
   const events = new EventEmitter<{ change: [] }>()
   const runtime = {} as Record<RestreamTarget, Runtime>
+  const mask = (text: string) =>
+    maskStreamKeys(text, TARGETS.flatMap((t) => [getUrl(t), runtime[t].url]).filter((u): u is string => Boolean(u)))
   for (const target of TARGETS) {
     runtime[target] = { desired: false, proc: null, status: { state: 'stopped', since: null, lastError: null }, tail: [] }
   }
 
-  const status = (target: RestreamTarget): RestreamStatus => ({ configured: Boolean(urls[target]), ...runtime[target].status })
+  const status = (target: RestreamTarget): RestreamStatus => ({ configured: Boolean(getUrl(target)), ...runtime[target].status })
 
   function update(target: RestreamTarget, patch: Partial<Runtime['status']>): void {
     runtime[target].status = { ...runtime[target].status, ...patch }
@@ -62,7 +65,8 @@ export function createRestreamService(options: RestreamServiceOptions) {
 
   function launch(target: RestreamTarget): void {
     const r = runtime[target]
-    const args = ['-hide_banner', '-loglevel', 'warning', '-rtsp_transport', 'tcp', '-i', source, '-c', 'copy', '-f', 'flv', urls[target] ?? '']
+    r.url = getUrl(target) ?? ''
+    const args = ['-hide_banner', '-loglevel', 'warning', '-rtsp_transport', 'tcp', '-i', source, '-c', 'copy', '-f', 'flv', r.url]
     const proc = spawnFn('ffmpeg', args)
     r.proc = proc
     r.tail = []
@@ -125,7 +129,7 @@ export function createRestreamService(options: RestreamServiceOptions) {
     getAll: () => ({ facebook: status('facebook'), youtube: status('youtube') }),
 
     start(target: RestreamTarget): RestreamStatus {
-      if (!urls[target]) throw new ServiceError('bad-request', 'Chưa có stream key (nhờ anh Daniel thêm)')
+      if (!getUrl(target)) throw new ServiceError('bad-request', 'Chưa có stream key. Bấm "Dán stream key" để thêm.')
       if (runtime[target].desired) return status(target)
       if (!isAacReady()) {
         throw new ServiceError('conflict', 'Chưa có hình để gửi lên. Bấm BẮT ĐẦU PHÁT, đợi có hình rồi thử lại.')

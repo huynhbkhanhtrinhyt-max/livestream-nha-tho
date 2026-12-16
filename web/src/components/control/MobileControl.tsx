@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Dashboard } from '@shared/protocol'
+import { LyricsCard } from './LyricsCard'
 import { MobileBroadcastTab } from './MobileBroadcastTab'
 import { MobileTabBar, type MobileTab } from './MobileTabBar'
 import { RestreamCard } from './RestreamCard'
@@ -12,7 +13,7 @@ import { WatchingDevices } from './WatchingDevices'
  * Trang người vận hành trên điện thoại: 4 tab dưới cùng thay cho trang cuộn dài.
  * Các tab luôn được giữ (chỉ ẩn đi) để chữ đang gõ dở không mất khi đổi tab.
  */
-export function MobileControl({ dashboard }: { dashboard: Dashboard }) {
+export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashboard; onOpenSettings: () => void }) {
   const [tab, setTab] = useState<MobileTab>('broadcast')
   const watching = dashboard.viewers.filter((v) => v.state === 'playing').length
   const live = dashboard.obs.streaming && dashboard.stream.online
@@ -23,11 +24,17 @@ export function MobileControl({ dashboard }: { dashboard: Dashboard }) {
         <div hidden={tab !== 'broadcast'}>
           <MobileBroadcastTab dashboard={dashboard} active={tab === 'broadcast'} />
         </div>
-        <div hidden={tab !== 'ticker'}>
-          <TickerCard ticker={dashboard.ticker} />
+        <div hidden={tab !== 'ticker'} className="space-y-4">
+          <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+          <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
         </div>
         <div hidden={tab !== 'restream'}>
-          <RestreamCard restream={dashboard.restream} internet={dashboard.internet} streaming={dashboard.obs.streaming} />
+          <RestreamCard
+            restream={dashboard.restream}
+            internet={dashboard.internet}
+            streaming={dashboard.obs.streaming}
+            onOpenSettings={onOpenSettings}
+          />
         </div>
         <div hidden={tab !== 'devices'} className="space-y-4">
           <ShareLinkCard lanUrl={dashboard.lanUrl} />

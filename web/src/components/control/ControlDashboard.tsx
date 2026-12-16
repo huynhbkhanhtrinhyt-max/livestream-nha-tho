@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
@@ -7,9 +8,11 @@ import type { RevokeReason } from '@/services/types'
 import { controlService } from '@/services/serviceFactory'
 import { BroadcastHero } from './BroadcastHero'
 import { LivePreview } from './LivePreview'
+import { LyricsCard } from './LyricsCard'
 import { MobileControl } from './MobileControl'
 import { RestreamCard } from './RestreamCard'
 import { SceneButtons } from './SceneButtons'
+import { SettingsDialog } from './settings/SettingsDialog'
 import { ShareLinkCard } from './ShareLinkCard'
 import { SiteHeader } from './SiteHeader'
 import { TechDetails } from './TechDetails'
@@ -19,14 +22,17 @@ import { WatchingDevices } from './WatchingDevices'
 interface Props {
   deviceName: string
   isMainPc: boolean
+  sessionId: string
   onLogout: () => void
   onRevoked: (reason: RevokeReason) => void
   onShutdownDone: () => void
 }
 
 /** Bố cục trang điều khiển (xem .claude/rules/design-system.md mục A). */
-export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, onShutdownDone }: Props) {
+export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, onRevoked, onShutdownDone }: Props) {
   const dashboard = useDashboard(onRevoked)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
   // Điện thoại: 4 tab dưới cùng (Daniel chọn 15/12); máy tính/máy tính bảng: bố cục 2 cột như cũ.
   const isPhone = useMediaQuery(PHONE_QUERY)
 
@@ -44,7 +50,10 @@ export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, on
       <SiteHeader
         deviceName={deviceName}
         isMainPc={isMainPc}
+        sessionId={sessionId}
+        controllers={dashboard?.controllers ?? []}
         streaming={dashboard?.obs.streaming ?? false}
+        onOpenSettings={openSettings}
         onLogout={onLogout}
         onShutdown={() => void shutdown()}
       />
@@ -53,7 +62,7 @@ export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, on
           <Loader2 className="size-5 animate-spin" /> Đang tải…
         </div>
       ) : isPhone ? (
-        <MobileControl dashboard={dashboard} />
+        <MobileControl dashboard={dashboard} onOpenSettings={openSettings} />
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
@@ -65,12 +74,21 @@ export function ControlDashboard({ deviceName, isMainPc, onLogout, onRevoked, on
               <ShareLinkCard lanUrl={dashboard.lanUrl} />
               <WatchingDevices viewers={dashboard.viewers} />
             </div>
-            <TickerCard ticker={dashboard.ticker} />
-            <RestreamCard restream={dashboard.restream} internet={dashboard.internet} streaming={dashboard.obs.streaming} />
+            <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+            <div className="flex flex-col gap-4">
+              <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+              <RestreamCard
+                restream={dashboard.restream}
+                internet={dashboard.internet}
+                streaming={dashboard.obs.streaming}
+                onOpenSettings={openSettings}
+              />
+            </div>
           </div>
           <TechDetails dashboard={dashboard} />
         </main>
       )}
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <Toaster position="top-center" richColors />
     </div>
   )

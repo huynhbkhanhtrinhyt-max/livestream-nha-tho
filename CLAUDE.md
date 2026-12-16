@@ -20,8 +20,10 @@ Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (b
                        │  MediaMTX ── "live" → WebRTC/WHEP :8889 (<1s) → TV/laptop + khung Xem live
                        │           ── runOnReady ffmpeg Opus→AAC → "live-aac" → HLS :8888 (~5s) → TV không có WebRTC
                        │           ── API :9997 (chỉ localhost)
-                       └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra) + WebSocket /ws
+                       └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra , /loi-bai-hat) + WebSocket /ws
                                          → ffmpeg đẩy "live-aac" lên Facebook (RTMPS) / YouTube (RTMP)
+Laptop trình chiếu (PowerPoint) ── Gui-loi-bai-hat.cmd: chữ + ảnh slide ──► Node server ──► /loi-bai-hat
+                                   (Browser Source "Lời bài hát (tự động)" trong mọi cảnh OBS → vào hình: TV + FB/YT)
 ```
 
 Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
@@ -60,10 +62,11 @@ Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần
 ## Cấu trúc
 
 ```
-shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT của giao thức)
-server/src/               index.ts (mở cổng, tắt) liveServer.ts (nối mọi thứ) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts · lib/
+shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển) và lyrics.ts (trình chiếu)
+server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts · lib/
 web/src/                  pages/ components/{ui,viewer,control,devicecheck} services/ mocks/ lib/ hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
+data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json
 scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên
 docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code
 ```
@@ -72,9 +75,11 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 
 ## Luồng dữ liệu server
 
-- `server/src/liveServer.ts` là chỗ nối duy nhất: mỗi service là hàm `createXService(deps)` trả object (không class, không DI container). Test truyền deps giả (OBS giả, `spawn` giả, `fetch` giả). `createApp` (Express) nhận danh sách router nên test không cần mở cổng.
+- `server/src/liveServices.ts` tạo mọi service, `liveServer.ts` nối chúng với route + hub + sự kiện: mỗi service là hàm `createXService(deps)` trả object (không class, không DI container). Test truyền deps giả (OBS giả, `spawn` giả, `fetch` giả). `createApp` (Express) nhận danh sách router nên test không cần mở cổng.
+- Cài đặt nhập trên web (`settingsService`, `data/settings.json`) thắng `.env`: stream key FB/YT, chữ màn chờ, mật khẩu OBS (trống thì tự đọc cấu hình OBS), câu chữ chạy có sẵn. Service khác hỏi qua hàm (`getUrl`, `getPassword`, `getStandbyText`) nên đổi trên web là dùng ngay, không phải bật lại server.
 - `mediamtxService` hỏi `GET /v3/paths/list` mỗi 2 giây (`INTERVALS` trong `config.ts`), phát sự kiện `online`/`change`. `index.ts` nghe để `hub.broadcastViewers({ type: 'stream:status' })` và `hub.pushDashboard()`.
-- WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi service báo `onChange` (OBS, chữ chạy, FB/YT, Internet). Ping 15 giây, không trả lời thì ngắt.
+- WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. `/ws?role=overlay`: trang `/loi-bai-hat` trong OBS, chỉ nhận `lyrics`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi service báo `onChange` (OBS, chữ chạy, FB/YT, Internet, Cài đặt, máy điều khiển, trình chiếu). Ping 15 giây, không trả lời thì ngắt.
+- **Nhiều máy điều khiển cùng lúc** (Daniel chốt 16/12): `controlLock` giữ nhiều phiên, máy khác máy chính cần PIN, máy chính "Cho thoát" được máy khác. Không còn "giành quyền".
 - Lỗi nghiệp vụ: service ném `ServiceError(code, câu tiếng Việt)`, controller bọc bằng `handle()` → 400/403/409/503 + `{error}`. Web (`lib/api.ts` → `realControlService`) hiện thẳng câu đó bằng toast.
 - Phía web, `lib/wsClient.ts` parse mọi tin nhắn bằng schema zod của `shared/protocol.ts`, mất kết nối thì tự nối lại sau 2 giây (trừ mã đóng 4001).
 - Server phục vụ `web/dist`. Chưa `npm run build` thì mọi trang trả 503 kèm lời nhắn.
@@ -120,7 +125,7 @@ Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh 
 
 - [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): cài máy chính, máy xem, chuẩn bị mạng, thử hạ tầng (T2).
 - [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): cấu hình tối thiểu, các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
-- [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md): dựng cảnh OBS, lời bài hát, cài đặt phát.
+- [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md): dựng cảnh OBS, lớp trình chiếu (lời bài hát), cài đặt phát.
 
 ## Rules
 

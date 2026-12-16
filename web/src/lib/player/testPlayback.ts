@@ -1,14 +1,49 @@
+// Trang /kiem-tra: thử phát bằng đúng player thật (WebRTC hoặc HLS) và đo bao lâu thì ra hình.
 import { USE_MOCK } from '@/services/serviceFactory'
+import { hlsDriver } from './hlsDriver'
+import type { PlayerDriver } from './types'
+import { whepDriver } from './whepDriver'
 
 export type TestKind = 'webrtc' | 'hls'
 
-/**
- * Thử phát và đo thời gian ra hình (ms), null nếu không ra hình.
- * Bản thật (WHEP/HLS) được nối ở T9; khi xem bằng dữ liệu giả thì giả lập thành công.
- */
-export async function testPlayback(kind: TestKind, _video: HTMLVideoElement): Promise<number | null> {
-  if (!USE_MOCK) return null
-  const ms = kind === 'webrtc' ? 800 : 4200
-  await new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1500)))
-  return ms
+/** Quá chừng này chưa ra hình thì coi là không xem được bằng cách đó. */
+export const TEST_TIMEOUT_MS = 20_000
+
+export interface TestRun {
+  /** Thời gian ra hình (ms); null nếu không ra hình. */
+  ms: number | null
+  /** Dừng phát (gọi trước khi thử cách khác hoặc rời trang). */
+  stop: () => void
+}
+
+const DRIVERS: Record<TestKind, PlayerDriver> = { webrtc: whepDriver, hls: hlsDriver }
+
+/** Thử phát; ra hình thì vẫn để chạy (người xem thấy hình thật) cho tới khi gọi `stop`. */
+export async function testPlayback(kind: TestKind, video: HTMLVideoElement): Promise<TestRun> {
+  if (USE_MOCK) {
+    const ms = kind === 'webrtc' ? 800 : 4200
+    await new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1500)))
+    return { ms, stop: () => {} }
+  }
+  const started = performance.now()
+  let settle: (ms: number | null) => void = () => {}
+  const result = new Promise<number | null>((resolve) => {
+    settle = resolve
+  })
+  const timer = setTimeout(() => settle(null), TEST_TIMEOUT_MS)
+  let stop: () => void = () => {}
+  try {
+    stop = await DRIVERS[kind].start(video, {
+      onPlaying: () => settle(Math.round(performance.now() - started)),
+      onFail: () => settle(null),
+      // Trang kiểm tra phát tắt tiếng nên không bị chặn; có bị chặn thì vẫn đo được lúc ra hình.
+      onBlocked: () => {},
+    })
+  } catch {
+    settle(null)
+  }
+  const ms = await result
+  clearTimeout(timer)
+  if (ms === null) stop()
+  return { ms, stop }
 }

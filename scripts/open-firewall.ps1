@@ -1,5 +1,6 @@
 ﻿# Mở cổng tường lửa Windows để TV/điện thoại trong mạng nội bộ xem được live (cần quyền Admin).
-# Chạy lại không sao: rule cùng tên được xoá rồi tạo lại.
+# Chạy lại không sao: rule cùng tên được xoá rồi tạo lại. -NoPause: không chờ bấm Enter (cai-dat.ps1 dùng).
+param([switch]$NoPause)
 . "$PSScriptRoot\lib\common.ps1"
 Invoke-SelfElevate $PSCommandPath
 Initialize-Log 'open-firewall'
@@ -38,4 +39,4 @@ if ($blocked.Count -gt 0) {
 
 Write-Host ''
 Write-Ok 'Xong. TV và điện thoại trong mạng nội bộ đã vào được máy chính.'
-Read-Host 'Bấm Enter để đóng' | Out-Null
+if (-not $NoPause) { Read-Host 'Bấm Enter để đóng' | Out-Null }

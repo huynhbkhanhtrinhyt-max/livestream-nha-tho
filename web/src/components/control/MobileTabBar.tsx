@@ -5,7 +5,7 @@ export type MobileTab = 'broadcast' | 'ticker' | 'restream' | 'devices'
 
 const TABS: Array<{ id: MobileTab; label: string; icon: LucideIcon }> = [
   { id: 'broadcast', label: 'Phát sóng', icon: Radio },
-  { id: 'ticker', label: 'Chữ chạy', icon: MessageSquareText },
+  { id: 'ticker', label: 'Chữ', icon: MessageSquareText },
   { id: 'restream', label: 'FB/YT', icon: Globe },
   { id: 'devices', label: 'Thiết bị', icon: MonitorSmartphone },
 ]

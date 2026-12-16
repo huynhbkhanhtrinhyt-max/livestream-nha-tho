@@ -45,7 +45,7 @@ const launchObs = vi.fn()
 function makeService() {
   return createObsService({
     url: 'ws://127.0.0.1:4455',
-    password: 'mat-khau-gia',
+    getPassword: async () => 'mat-khau-gia',
     createClient: () => fake,
     isObsRunning: async () => obsRunning,
     launchObs,
@@ -95,7 +95,7 @@ describe('obsService', () => {
   it('OBS chưa mở → off; OBS mở mà chưa bật WebSocket → đang mở, quá 15 giây thì báo lỗi', async () => {
     fake.connectError = Object.assign(new Error('connect ECONNREFUSED'), { code: -1 })
     obsRunning = false
-    const obs = createObsService({ url: 'x', createClient: () => fake, isObsRunning: async () => obsRunning, launchObs, now: () => clock, reconnectMs: 5 })
+    const obs = createObsService({ url: 'x', getPassword: async () => undefined, createClient: () => fake, isObsRunning: async () => obsRunning, launchObs, now: () => clock, reconnectMs: 5 })
     obs.start()
     await settle()
     expect(obs.getState().status).toBe('off')
