@@ -499,7 +499,9 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [ ] Thử thật: FreeShow chiếu bài hát (ảnh khung hình cho Cửa sổ nhỏ / Toàn màn hình chưa thử được vì cần người bấm chiếu), 2 laptop cùng lúc.
 
 ### T13. Phòng phát: tab trong `/dieu-khien` (Daniel chọn 18/12, giữ OBS làm máy ghép hình + mã hoá)
-- [ ] Hình đang lên sóng, nút cảnh (chuyển mờ 0,3 giây), ảnh nhỏ từng nguồn hình (1 hình/giây), bàn âm thanh (thanh đo mức, kéo âm lượng, tắt tiếng từng nguồn qua OBS WebSocket). Điện thoại: tab rút gọn (cảnh + âm thanh).
+- [x] Daniel duyệt UI 18/12: lưới cảnh có ảnh nhỏ, bấm ô là lên sóng ngay; bàn âm thanh kéo âm lượng + tắt tiếng; điện thoại có tab thứ 5.
+- [x] Hình đang lên sóng, lưới cảnh (ảnh nhỏ 1 hình/giây qua `GetSourceScreenshot`), chuyển cảnh mờ 0,3 giây / cắt, bàn âm thanh (`InputVolumeMeters`, `SetInputVolume`, `SetInputMute`). `studioService` + WebSocket `role=studio`.
+- [ ] Thử với OBS thật của nhà thờ (tên chuyển cảnh, nguồn tiếng, ảnh nhỏ).
 
 ### T14. Điện thoại làm camera (Daniel chọn 18/12: link https, không cài app)
 - [ ] Mỗi điện thoại 1 link/mã QR riêng, cổng mới **8443/tcp** (https, chứng chỉ tự ký, mở firewall); server chuyển tiếp WHIP tới MediaMTX nên MediaMTX vẫn chỉ nhận hình từ chính máy chính; tự thêm nguồn "Điện thoại N" vào OBS; viền đỏ trên điện thoại khi đang lên sóng.

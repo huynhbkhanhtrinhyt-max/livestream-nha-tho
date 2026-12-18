@@ -49,6 +49,7 @@ beforeEach(async () => {
     getTickerPresets: () => [],
     getControllers: () => [],
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
+    getStudio: () => ({ audio: [], transition: null }),
   })
   server = createServer()
   hub = createHub(server, {

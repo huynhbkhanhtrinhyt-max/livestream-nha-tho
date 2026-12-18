@@ -30,11 +30,11 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 
 ## Interface (nguồn thật: `web/src/services/types.ts`)
 - `ViewerService.connect(hello, onMessage)` → `ViewerConnection {reportStatus(playback, state), close()}`. `onMessage` nhận `state` / `stream:status` / `ticker:show` / `ticker:hide` / `player:restart`.
-- `ControlService`: `resume()`, `login({pin?, deviceName})`, `logout()`, `kickController(sessionId)`, `subscribeDashboard(onData, onRevoked)`, `startStream()`, `stopStream()`, `setScene(name)`, `launchObs()`, `showTicker(text, repeat)`, `hideTicker()`, `startRestream(target)`, `stopRestream(target)`, `restartTvs()`, `shutdownSystem()`, `getSettings()`, `saveSettings(patch)`, `addTickerPreset(text)`, `removeTickerPreset(id)`, `selectProjector(id)`, `updateProjector(id, patch)`, `removeProjector(id)`, `hideCurrentSlide(hidden)`, `scanFreeshow()`, `addLyricsToObs()`.
+- `ControlService`: `resume()`, `login({pin?, deviceName})`, `logout()`, `kickController(sessionId)`, `subscribeDashboard(onData, onRevoked)`, `startStream()`, `stopStream()`, `setScene(name)`, `launchObs()`, `showTicker(text, repeat)`, `hideTicker()`, `startRestream(target)`, `stopRestream(target)`, `restartTvs()`, `shutdownSystem()`, `getSettings()`, `saveSettings(patch)`, `addTickerPreset(text)`, `removeTickerPreset(id)`, `selectProjector(id)`, `updateProjector(id, patch)`, `removeProjector(id)`, `hideCurrentSlide(hidden)`, `scanFreeshow()`, `setAudio(name, patch)`, `setTransition(kind)`, `watchStudio(onMessage)`, `addLyricsToObs()`.
   - `login`/`resume` trả `LoginResult` (không throw): `{ok:true, isMainPc, deviceName, sessionId}` hoặc `{ok:false, reason:'pin-required'|'wrong-pin'|'too-many'|'error', message}`.
   - Các hàm còn lại lỗi thì `throw new ServiceError('<câu tiếng Việt cho người vận hành>')`; UI hiện thẳng câu đó bằng toast.
 - `OverlayService.subscribeDisplay(onDisplay)` (trang `/loi-bai-hat`). Mock: tựa đề → lời 2 dòng → cửa sổ nhỏ → toàn màn hình → trống, 4 giây/lần; `?che-do=tua-de|loi|goc|full|xanh` đứng yên 1 chế độ (`xanh` = cửa sổ nhỏ có xoá nền xanh).
-- Mock trang điều khiển tách 4 file: `mockStore.ts` (dashboard trong bộ nhớ) · `mockControlService.ts` · `mockControlFeatures.ts` (Cài đặt, câu có sẵn, cho thoát) · `mockProjectors.ts` (thiết bị trình chiếu).
+- Mock trang điều khiển tách 4 file: `mockStore.ts` (dashboard trong bộ nhớ) · `mockControlService.ts` · `mockControlFeatures.ts` (Cài đặt, câu có sẵn, cho thoát) · `mockProjectors.ts` (thiết bị trình chiếu) · `mockStudio.ts` (Phòng phát).
 - `DeviceService.report(report)`.
 
 ## Tình huống giả lập qua URL (chỉ khi mock)
@@ -65,6 +65,7 @@ Kết nối OBS và máy chủ hình:
 - **Chữ chạy:** ban đầu `null`. Câu có sẵn = 3 câu mặc định `DEFAULT_TICKER_PRESETS` (`shared/settings.ts`, giống server). `tickerPresets.ts` (5 câu) chỉ còn dùng cho chữ chạy mẫu trên trang TV.
 - **Máy điều khiển:** máy này + "Điện thoại Android" (để thử "Cho thoát" trên máy chính).
 - **Thiết bị trình chiếu** (`lyricsMock.ts`, slide tự viết): máy FreeShow "LAPTOP-LOI" chiếu bài hát (slide 1 là tựa đề), đang lên hình, chế độ Tắt · laptop PowerPoint "MAY-CHIEU" chiếu chương trình (home, "Cầu Nguyện"…), nhớ chế độ Cửa sổ nhỏ · 1 máy PowerPoint đã mất liên lạc (để thử nút gỡ). Cả 2 máy đổi slide mỗi 5 giây.
+- **Phòng phát** (`studioMock.ts` + `mockStudio.ts`): bàn âm thanh "Bàn mixer" (-3 dB, có tiếng) + "Nhạc nền" (-12 dB, đang tắt), chuyển cảnh Mờ dần; mức tiếng giả 8 lần/giây theo hàm sin (có lúc gần đỏ); không có ảnh nhỏ (ô cảnh vẽ biểu tượng camera). OBS chưa sẵn sàng thì bàn trống, bấm [Mở OBS] xong thì có.
 - **Trang TV:** `MockStatePanel` (chỉ hiện khi `USE_MOCK`, sau khi bấm XEM LIVE; ẩn bằng `?clean=1`; bấm tiêu đề để thu gọn, điện thoại dọc thì thu gọn sẵn) có các nút chuyển trạng thái: Màn nhập tên / Đang kết nối / Đang phát / Màn chờ / Không hỗ trợ / Hiện chữ chạy mẫu.
 - **Số đo "Kiểm tra nhanh"** (điện thoại dọc): `mockDriver` gửi `onStats` mỗi 300ms, hình Tốt, mạng Tốt, mức tiếng lên xuống như người đang nói (hàm sin, không random).
 

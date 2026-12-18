@@ -3,10 +3,12 @@
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { controllerSchema, tickerPresetSchema } from './settings'
+import { studioStateSchema } from './studio'
 
 export * from './lyrics'
 export * from './settings'
 export * from './slideKind'
+export * from './studio'
 
 // ---------- Kiểu dữ liệu chung ----------
 
@@ -98,6 +100,7 @@ export const dashboardSchema = z.object({
   /** Các máy đang điều khiển (nhiều máy cùng lúc). */
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,
+  studio: studioStateSchema,
 })
 
 // ---------- WebSocket: trình duyệt → server ----------

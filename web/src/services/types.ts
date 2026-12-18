@@ -1,19 +1,23 @@
 // Interface chung cho service giả (mock) và service thật. Hai bản phải cùng chữ ký.
 // Xem .claude/rules/mock-strategy.md
 import type {
+  AudioPatch,
   Dashboard,
   DeviceReport,
   LyricsState,
   OverlayDisplay,
   PlaybackMode,
-  ProjectorSettingsPatch,
   PlayerState,
+  ProjectorSettingsPatch,
   RestreamTarget,
   RevokeReason,
+  ServerToStudioMessage,
   ServerToViewerMessage,
   SettingsPatch,
   SettingsView,
+  StudioState,
   TickerPreset,
+  TransitionKind,
   ViewerHello,
 } from '@shared/protocol'
 
@@ -71,6 +75,12 @@ export interface ControlService {
   hideCurrentSlide(hidden: boolean): Promise<LyricsState>
   /** Tìm máy FreeShow trong wifi ngay; trả số máy đang thấy. */
   scanFreeshow(): Promise<number>
+  /** Phòng phát: kéo âm lượng / tắt tiếng 1 nguồn tiếng trong OBS. */
+  setAudio(name: string, patch: AudioPatch): Promise<StudioState>
+  /** Phòng phát: kiểu chuyển cảnh (mờ dần 0,3 giây / cắt ngay). */
+  setTransition(kind: TransitionKind): Promise<StudioState>
+  /** Phòng phát đang mở: nhận mức tiếng (~8 lần/giây) + ảnh nhỏ các cảnh (1 lần/giây). Trả hàm huỷ. */
+  watchStudio(onMessage: (message: ServerToStudioMessage) => void): () => void
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
   addLyricsToObs(): Promise<number>
 }

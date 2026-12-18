@@ -11,7 +11,7 @@ paths:
 **Nguồn sự thật là `shared/protocol.ts`** (zod schema + type, dùng chung cho server và web). Bảng dưới là bản tóm tắt; có khác biệt thì sửa code theo `protocol.ts` rồi cập nhật bảng này.
 
 ## WebSocket `ws://<host>/ws`
-- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển) hoặc `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem).
+- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển), `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem) hoặc `?role=studio&token=<token>` (tab Phòng phát đang mở: chỉ nhận `studio:levels` + `studio:thumbs`, không nhận dashboard; token sai → 4001).
 - Mọi message là JSON `{type, ...}`. Bên nhận **parse bằng zod**; message sai thì bỏ qua (log 1 dòng), không làm sập kết nối.
 - Client tự nối lại sau 2s khi mất kết nối (`web/src/lib/wsClient.ts`). Mỗi lần nối (kể cả nối lại), viewer gửi `viewer:hello` rồi `viewer:status` gần nhất (`realViewerService`).
 - Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): server gửi `control:revoked` rồi `close(4001)` (`hub.revokeControl`).
@@ -32,13 +32,16 @@ paths:
 | Server → Control | `dashboard` | `{dashboard: Dashboard}` (xem dưới); gửi khi có thay đổi + mỗi 2s |
 | Server → Control | `control:revoked` | `{reason: 'kicked'\|'expired'\|'shutdown'}` |
 | Server → Overlay | `lyrics` | `{display: OverlayDisplay\|null}`, gửi ngay khi kết nối và mỗi khi đổi |
+| Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có tab Phòng phát mở + OBS đã nối) |
+| Server → Studio | `studio:thumbs` | `{thumbs: {[tên cảnh]: data URL JPEG 320px}}`, 1 lần/giây |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean}` (thiết bị trình chiếu, 18/12).
 - `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage, hidden}|null}`. Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
 - `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, chroma, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
+- `StudioState = {audio: {name, volumeDb, muted}[], transition: 'fade'|'cut'|null}` (Phòng phát, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
 - Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` + `shared/slideKind.ts` (protocol.ts xuất lại cả ba).
 
 Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer.ts` nối các service vào `dashboardService`). `internet` = `'unknown'` cho tới lần kiểm tra đầu tiên.
@@ -81,6 +84,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `PUT /api/lyrics/hidden` `{hidden}` | Bearer | 200 `LyricsState` (ẩn/hiện slide đang chiếu của máy lên hình; chữ y hệt lặp lại cũng ẩn) · 409 chưa có slide |
 | `POST /api/lyrics/scan` | Bearer | 200 `{found}`: tìm máy FreeShow trong LAN ngay (bình thường tự tìm mỗi 60 giây) |
 | `POST /api/lyrics/obs` | Bearer | 200 `{added}`: thêm Browser Source "Lời bài hát (tự động)" vào mọi cảnh OBS |
+| `PUT /api/studio/audio/:name` `{volumeDb? (-60..6), muted?}` | Bearer | 200 `StudioState` · 400 nguồn không có |
+| `PUT /api/studio/transition` `{kind: 'fade'\|'cut'}` | Bearer | 200 `StudioState` (mờ dần 300 ms) · 409 OBS không có kiểu đó |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
 

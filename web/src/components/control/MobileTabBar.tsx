@@ -1,10 +1,11 @@
-import { Globe, MessageSquareText, MonitorSmartphone, Radio, type LucideIcon } from 'lucide-react'
+import { Globe, MessageSquareText, MonitorSmartphone, Radio, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type MobileTab = 'broadcast' | 'ticker' | 'restream' | 'devices'
+export type MobileTab = 'broadcast' | 'studio' | 'ticker' | 'restream' | 'devices'
 
 const TABS: Array<{ id: MobileTab; label: string; icon: LucideIcon }> = [
   { id: 'broadcast', label: 'Phát sóng', icon: Radio },
+  { id: 'studio', label: 'Phòng phát', icon: SlidersHorizontal },
   { id: 'ticker', label: 'Chữ', icon: MessageSquareText },
   { id: 'restream', label: 'FB/YT', icon: Globe },
   { id: 'devices', label: 'Thiết bị', icon: MonitorSmartphone },
@@ -23,7 +24,7 @@ interface Props {
 export function MobileTabBar({ tab, onChange, live, watching }: Props) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-5">
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id
           return (
@@ -34,11 +35,11 @@ export function MobileTabBar({ tab, onChange, live, watching }: Props) {
               aria-current={active ? 'page' : undefined}
               onClick={() => onChange(id)}
               className={cn(
-                'relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
+                'relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium whitespace-nowrap transition-colors',
                 active ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
-              {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-foreground" />}
+              {active && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-foreground" />}
               <span className="relative">
                 <Icon className={cn('size-6', active && 'stroke-[2.5]')} />
                 {id === 'broadcast' && live && (

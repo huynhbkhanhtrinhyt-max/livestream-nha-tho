@@ -3,6 +3,7 @@
 import { DEFAULT_RESTREAM_SERVER, MAX_TICKER_PRESETS, type RestreamTarget, type SettingsView } from '@shared/protocol'
 import { MOCK_STANDBY_TEXT } from '@/mocks/dashboardMock'
 import { mockProjectors } from './mockProjectors'
+import { mockStudio } from './mockStudio'
 import { delay, getDashboard, isMainPc, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
@@ -15,6 +16,7 @@ let settings: SettingsView = {
 let presetCounter = 0
 
 type Features = typeof mockProjectors &
+  typeof mockStudio &
   Pick<ControlService, 'kickController' | 'getSettings' | 'saveSettings' | 'addTickerPreset' | 'removeTickerPreset'>
 
 export const mockControlFeatures: Features = {
@@ -61,4 +63,5 @@ export const mockControlFeatures: Features = {
   },
 
   ...mockProjectors,
+  ...mockStudio,
 }

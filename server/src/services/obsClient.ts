@@ -1,7 +1,7 @@
 // Lớp mỏng quanh obs-websocket-js (v5) để obsService test được bằng client giả.
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import OBSWebSocket from 'obs-websocket-js'
+import OBSWebSocket, { EventSubscription } from 'obs-websocket-js'
 import { z } from 'zod'
 
 export interface ObsClient {
@@ -14,7 +14,9 @@ export interface ObsClient {
 export function createObsClient(): ObsClient {
   const obs = new OBSWebSocket()
   return {
-    connect: (url, password) => obs.connect(url, password),
+    // Nhận thêm mức tiếng (InputVolumeMeters, ~20 lần/giây) cho bàn âm thanh của Phòng phát.
+    connect: (url, password) =>
+      obs.connect(url, password, { eventSubscriptions: EventSubscription.All | EventSubscription.InputVolumeMeters }),
     disconnect: () => obs.disconnect(),
     call: (requestType, requestData) => obs.call(requestType as never, requestData as never),
     on: (event, listener) => {

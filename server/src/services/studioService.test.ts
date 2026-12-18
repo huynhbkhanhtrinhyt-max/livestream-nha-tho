@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import type { ObsClient } from './obsClient'
+import { createStudioService, levelFromMeters } from './studioService'
+
+/** OBS giả: 2 nguồn tiếng, 1 camera (không có tiếng), lớp trình chiếu; chuyển cảnh Fade + Cut. */
+function setup() {
+  const calls: Array<[string, Record<string, unknown> | undefined]> = []
+  const volumes: Record<string, number> = { 'Bàn mixer': -3, 'Điện thoại 1': -10 }
+  let clock = 0
+  const request = async (type: string, data?: Record<string, unknown>) => {
+    calls.push([type, data])
+    const name = String(data?.inputName ?? '')
+    switch (type) {
+      case 'GetInputList':
+        return { inputs: ['Bàn mixer', 'Camera 1', 'Điện thoại 1', 'Lời bài hát (tự động)', '_nhac-phu'].map((inputName) => ({ inputName })) }
+      case 'GetInputVolume':
+        if (!(name in volumes)) throw Object.assign(new Error('không có tiếng'), { code: 604 })
+        return { inputVolumeDb: volumes[name], inputVolumeMul: 1 }
+      case 'GetInputMute':
+        return { inputMuted: name === 'Điện thoại 1' }
+      case 'GetSceneTransitionList':
+        return {
+          currentSceneTransitionKind: 'cut_transition',
+          transitions: [
+            { transitionName: 'Mờ dần', transitionKind: 'fade_transition' },
+            { transitionName: 'Cắt', transitionKind: 'cut_transition' },
+          ],
+        }
+      case 'GetSourceScreenshot':
+        return { imageData: `data:image/jpg;base64,${String(data?.sourceName)}` }
+      default:
+        return {}
+    }
+  }
+  const studio = createStudioService({ request, now: () => clock })
+  const listeners = new Map<string, (data: unknown) => void>()
+  const client: ObsClient = {
+    connect: async () => ({}),
+    disconnect: async () => {},
+    call: async () => ({}),
+    on: (event, listener) => void listeners.set(event, listener),
+  }
+  studio.attach(client)
+  return { studio, calls, fire: (event: string, data: unknown) => listeners.get(event)?.(data), tick: (ms: number) => (clock += ms) }
+}
+
+describe('studioService', () => {
+  it('bàn âm thanh chỉ có nguồn có tiếng, bỏ lớp trình chiếu và nguồn phụ "_"', async () => {
+    const { studio } = setup()
+    await studio.refresh()
+    expect(studio.getState()).toEqual({
+      audio: [
+        { name: 'Bàn mixer', volumeDb: -3, muted: false },
+        { name: 'Điện thoại 1', volumeDb: -10, muted: true },
+      ],
+      transition: 'cut',
+    })
+  })
+
+  it('kéo âm lượng, tắt tiếng; nguồn lạ thì báo lỗi dễ hiểu', async () => {
+    const { studio, calls } = setup()
+    await studio.refresh()
+    await studio.setAudio('Bàn mixer', { volumeDb: -6, muted: true })
+    expect(calls).toContainEqual(['SetInputVolume', { inputName: 'Bàn mixer', inputVolumeDb: -6 }])
+    expect(calls).toContainEqual(['SetInputMute', { inputName: 'Bàn mixer', inputMuted: true }])
+    expect(studio.getState().audio[0]).toEqual({ name: 'Bàn mixer', volumeDb: -6, muted: true })
+    await expect(studio.setAudio('Không có', { muted: true })).rejects.toThrow(/Không có nguồn tiếng/)
+  })
+
+  it('chuyển cảnh mờ dần 0,3 giây theo đúng tên chuyển cảnh trong OBS (kể cả tên tiếng Việt)', async () => {
+    const { studio, calls } = setup()
+    await studio.setTransition('fade')
+    expect(calls).toContainEqual(['SetCurrentSceneTransition', { transitionName: 'Mờ dần' }])
+    expect(calls).toContainEqual(['SetCurrentSceneTransitionDuration', { transitionDuration: 300 }])
+    expect(studio.getState().transition).toBe('fade')
+  })
+
+  it('mức tiếng từ InputVolumeMeters, sự kiện OBS cập nhật bàn âm thanh', async () => {
+    const { studio, fire } = setup()
+    await studio.refresh()
+    fire('InputVolumeMeters', { inputs: [{ inputName: 'Bàn mixer', inputLevelsMul: [[0.1, 1, 1], [0.05, 0.5, 0.5]] }] })
+    expect(studio.levels()).toEqual([{ name: 'Bàn mixer', levelDb: -20, peakDb: 0 }])
+    fire('InputMuteStateChanged', { inputName: 'Điện thoại 1', inputMuted: false })
+    expect(studio.getState().audio[1].muted).toBe(false)
+    studio.markDisconnected()
+    expect(studio.getState()).toEqual({ audio: [], transition: null })
+  })
+
+  it('ảnh nhỏ: dùng lại ảnh vừa lấy trong 0,9 giây', async () => {
+    const { studio, calls, tick } = setup()
+    expect(await studio.thumbnails(['Camera 1'])).toEqual({ 'Camera 1': 'data:image/jpg;base64,Camera 1' })
+    await studio.thumbnails(['Camera 1'])
+    tick(1000)
+    await studio.thumbnails(['Camera 1'])
+    expect(calls.filter(([type]) => type === 'GetSourceScreenshot')).toHaveLength(2)
+  })
+
+  it('levelFromMeters: im lặng hẳn = -100 dB', () => {
+    expect(levelFromMeters('x', [[0, 0, 0]])).toEqual({ name: 'x', levelDb: -100, peakDb: -100 })
+  })
+})

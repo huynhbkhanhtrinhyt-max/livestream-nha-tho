@@ -8,6 +8,7 @@ import { createDeviceController } from './controllers/deviceController'
 import { createLyricsController } from './controllers/lyricsController'
 import { createSettingsController } from './controllers/settingsController'
 import { createStatusController } from './controllers/statusController'
+import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
 import { log } from './lib/log'
@@ -18,8 +19,10 @@ import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
+import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
 import { createHub } from './ws/hub'
+import { startStudioPush } from './ws/studioPush'
 
 export function createLiveServer(env: Env, lanUrl: string) {
   const link: HubLink = { hub: null }
@@ -37,6 +40,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getTickerPresets: s.settings.tickerPresets,
     getControllers: s.lock.list,
     getLyrics: s.lyrics.getState,
+    getStudio: s.studio.getState,
   })
   const actions = createActionsController({
     obs: s.obs,
@@ -62,6 +66,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createControlRoutes(createControlController(s.lock, createFailureLimiter()), requireControl),
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
+      createStudioRoutes(createStudioController(s.studio), requireControl),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl)],
   })
@@ -100,13 +105,23 @@ export function createLiveServer(env: Env, lanUrl: string) {
   let obsStatus: ObsStatus = s.obs.getState().status
   s.obs.onChange((state) => {
     // OBS vừa nối: xem đã có lớp lời bài hát chưa; mất OBS thì "chưa biết".
-    if (state.status === 'ready' && obsStatus !== 'ready') void s.overlay.refresh()
-    if (state.status !== 'ready') s.overlay.markDisconnected()
+    if (state.status === 'ready' && obsStatus !== 'ready') {
+      void (async () => {
+        await s.overlay.refresh()
+        await s.studio.refresh()
+      })()
+    }
+    if (state.status !== 'ready') {
+      s.overlay.markDisconnected()
+      s.studio.markDisconnected()
+    }
     obsStatus = state.status
     hub.pushDashboard()
   })
   s.lyrics.onDisplay((display) => hub.broadcastOverlays({ type: 'lyrics', display }))
   s.lyrics.onChange(hub.pushDashboard)
+  s.studio.onChange(hub.pushDashboard)
+  const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)
   s.internet.onChange(hub.pushDashboard)
 
@@ -126,6 +141,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lock.stop()
       s.lyrics.stop()
       await s.freeshow.stop()
+      studioPush.stop()
       s.ticker.stop()
       await s.restream.stopAll()
       await s.obs.stop()

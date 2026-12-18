@@ -8,6 +8,8 @@ import {
   lyricsStateSchema,
   scanResultSchema,
   serverToControlSchema,
+  serverToStudioSchema,
+  studioStateSchema,
   sessionInfoSchema,
   settingsViewSchema,
   tickerPresetSchema,
@@ -142,5 +144,19 @@ export const realControlService: ControlService = {
   removeProjector: (id) => fetchAs(lyricsStateSchema, 'DELETE', `/lyrics/projectors/${encodeURIComponent(id)}`),
   hideCurrentSlide: (hidden) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hidden', { hidden }),
   scanFreeshow: async () => (await fetchAs(scanResultSchema, 'POST', '/lyrics/scan')).found,
+  setAudio: (name, patch) => fetchAs(studioStateSchema, 'PUT', `/studio/audio/${encodeURIComponent(name)}`, patch),
+  setTransition: (kind) => fetchAs(studioStateSchema, 'PUT', '/studio/transition', { kind }),
+  // WebSocket riêng (role=studio) chỉ khi tab Phòng phát đang mở: mức tiếng + ảnh nhỏ, không kèm dashboard.
+  watchStudio(onMessage) {
+    const saved = token.get()
+    if (!saved) return () => {}
+    const client = connectWs({
+      query: { role: 'studio', token: saved },
+      schema: serverToStudioSchema,
+      stopOnCodes: [WS_CLOSE_INVALID_TOKEN],
+      onMessage,
+    })
+    return () => client.close()
+  },
   addLyricsToObs: async () => (await fetchAs(addToObsResultSchema, 'POST', '/lyrics/obs')).added,
 }

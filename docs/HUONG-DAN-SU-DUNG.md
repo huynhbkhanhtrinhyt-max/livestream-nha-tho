@@ -56,6 +56,14 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 - Facebook/YouTube: bấm **Phát lên Facebook** / **Phát lên YouTube**. Chưa có stream key thì bấm **Dán stream key** (xem mục "Cài đặt").
 - Đưa lời bài hát / slide lên hình (TV + Facebook/YouTube): xem mục "Thiết bị trình chiếu" bên dưới.
 
+## Phòng phát (tab thứ 2 trên trang điều khiển)
+- Máy tính: bấm **Phòng phát** ở trên cùng. Điện thoại: tab **Phòng phát** dưới cùng.
+- **Cảnh:** mỗi cảnh 1 ô có ảnh nhỏ. **Bấm 1 ô là lên sóng ngay**, ô đang phát có viền đỏ và chữ **LÊN SÓNG**. **Chuyển cảnh**: **Mờ dần** (mềm, nên dùng) hoặc **Cắt ngay**.
+- **Âm thanh:** mỗi nguồn tiếng (bàn mixer, điện thoại, nhạc…) có thanh đo mức và thanh kéo âm lượng.
+  - Lúc hát to nhất, đỉnh nên ở vùng **vàng**. Chạm **đỏ** thì trang báo "Sắp rè": kéo nhỏ lại.
+  - Trang báo "Chưa nghe tiếng" thì kiểm dây và bàn mixer.
+  - Nút **Tắt tiếng** đỏ = nguồn đó đang tắt, bấm lại để mở.
+
 ## Thiết bị trình chiếu (PowerPoint, FreeShow)
 Thẻ **Thiết bị trình chiếu** trên trang điều khiển (điện thoại: tab **Chữ**) liệt kê mọi máy đang chiếu slide. Thường có 2 máy: 1 máy chiếu slide chính, 1 máy chiếu lời cho live.
 

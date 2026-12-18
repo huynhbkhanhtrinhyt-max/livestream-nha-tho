@@ -20,6 +20,7 @@ import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from '
 import { createRestreamService } from './services/restreamService'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createStatusService } from './services/statusService'
+import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
 import { createTickerService } from './services/tickerService'
 import type { Hub } from './ws/hub'
@@ -49,10 +50,16 @@ export function createLiveServices(env: Env, link: HubLink) {
   const obs = createObsService({
     url: env.OBS_WS_URL,
     getPassword: settings.obsPassword,
-    createClient: createObsClient,
+    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng).
+    createClient: () => {
+      const client = createObsClient()
+      studio.attach(client)
+      return client
+    },
     isObsRunning: () => isProcessRunning('obs64.exe'),
     launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
   })
+  const studio = createStudioService({ request: obs.request })
   // OBS chạy trên chính máy này nên mở trang lời bài hát bằng 127.0.0.1 (không phụ thuộc IP mạng).
   const overlay = createObsOverlay({
     request: obs.request,
@@ -94,7 +101,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const status = createStatusService({ mediamtx, getStandbyText: settings.standbyText, getTicker: ticker.forLateViewer })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, lyrics, freeshow, lock, system, deviceReports, status }
+  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, lyrics, freeshow, lock, system, deviceReports, status }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

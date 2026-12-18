@@ -1,6 +1,7 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
 import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
 import { initialMockLyrics } from './lyricsMock'
+import { initialMockStudio } from './studioMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
@@ -103,5 +104,6 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
     controllers: initialControllers(me),
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready'),
+    studio: initialMockStudio(s.obs === 'ready'),
   }
 }

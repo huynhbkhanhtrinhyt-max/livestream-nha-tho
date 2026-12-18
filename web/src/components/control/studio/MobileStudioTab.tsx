@@ -1,0 +1,24 @@
+import type { Dashboard } from '@shared/protocol'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useStudioFeed } from '@/hooks/useStudioFeed'
+import { AudioMixer } from './AudioMixer'
+import { SceneGrid } from './SceneGrid'
+
+/** Tab Phòng phát trên điện thoại (bản rút gọn: lưới cảnh + bàn âm thanh). Chỉ nhận dữ liệu khi tab đang mở. */
+export function MobileStudioTab({ dashboard, active }: { dashboard: Dashboard; active: boolean }) {
+  const { levels, thumbs } = useStudioFeed(active)
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Cảnh · bấm là lên sóng</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SceneGrid obs={dashboard.obs} thumbs={thumbs} transition={dashboard.studio.transition} />
+        </CardContent>
+      </Card>
+      <AudioMixer studio={dashboard.studio} levels={levels} obsReady={dashboard.obs.status === 'ready'} />
+    </div>
+  )
+}

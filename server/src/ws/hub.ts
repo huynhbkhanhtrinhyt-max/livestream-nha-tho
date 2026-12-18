@@ -12,6 +12,7 @@ import {
   type RevokeReason,
   type ServerToControlMessage,
   type ServerToOverlayMessage,
+  type ServerToStudioMessage,
   type ServerToViewerMessage,
 } from '../../../shared/protocol'
 import { INTERVALS } from '../config'
@@ -64,9 +65,11 @@ export function createHub(server: Server, deps: HubDeps) {
   /** Trang điều khiển đang mở → token của nó. */
   const controls = new Map<WebSocket, string>()
   const overlays = new Set<WebSocket>()
+  /** Tab Phòng phát đang mở → token (nhận mức tiếng + ảnh nhỏ các cảnh). */
+  const studios = new Map<WebSocket, string>()
   const alive = new WeakSet<WebSocket>()
 
-  type OutMessage = ServerToViewerMessage | ServerToControlMessage | ServerToOverlayMessage
+  type OutMessage = ServerToViewerMessage | ServerToControlMessage | ServerToOverlayMessage | ServerToStudioMessage
   const sendTo = (sockets: Iterable<WebSocket>, message: OutMessage) => {
     const text = JSON.stringify(message)
     for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(text)
@@ -113,6 +116,13 @@ export function createHub(server: Server, deps: HubDeps) {
     ws.on('close', () => controls.delete(ws))
   }
 
+  /** Tab Phòng phát: cùng token với trang điều khiển, chỉ nhận mức tiếng + ảnh nhỏ (không nhận dashboard). */
+  function acceptStudio(ws: WebSocket, token: string) {
+    if (!deps.verifyControlToken(token)) return void ws.close(WS_CLOSE_INVALID_TOKEN, 'invalid-token')
+    studios.set(ws, token)
+    ws.on('close', () => studios.delete(ws))
+  }
+
   /** Trang /loi-bai-hat trong OBS: chỉ nhận chữ, không tính là thiết bị xem. */
   function acceptOverlay(ws: WebSocket) {
     overlays.add(ws)
@@ -134,6 +144,7 @@ export function createHub(server: Server, deps: HubDeps) {
       if (role === 'viewer') acceptViewer(ws)
       else if (role === 'control') acceptControl(ws, url.searchParams.get('token') ?? '')
       else if (role === 'overlay') acceptOverlay(ws)
+      else if (role === 'studio') acceptStudio(ws, url.searchParams.get('token') ?? '')
       else ws.close(WS_CLOSE_UNKNOWN_ROLE, 'unknown-role')
     })
   }
@@ -160,6 +171,8 @@ export function createHub(server: Server, deps: HubDeps) {
     broadcastOverlays(message: ServerToOverlayMessage): void {
       sendTo(overlays, message)
     },
+    broadcastStudio: (message: ServerToStudioMessage): void => sendTo(studios.keys(), message),
+    studioCount: (): number => studios.size,
     pushDashboard,
     /** Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): báo lý do rồi đóng kết nối. */
     revokeControl(token: string, reason: RevokeReason): void {
@@ -169,6 +182,7 @@ export function createHub(server: Server, deps: HubDeps) {
         controls.delete(ws)
         ws.close(WS_CLOSE_INVALID_TOKEN, reason)
       }
+      for (const [ws, owner] of studios) if (owner === token) ws.close(WS_CLOSE_INVALID_TOKEN, reason)
     },
     viewerCount: (): number => viewers.size,
     controlCount: (): number => controls.size,

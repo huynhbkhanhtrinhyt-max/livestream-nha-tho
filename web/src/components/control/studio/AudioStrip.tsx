@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react'
+import { Volume2, VolumeX } from 'lucide-react'
+import { AUDIO_MAX_DB, AUDIO_MIN_DB, audioWarning, meterFraction, type StudioAudio } from '@shared/protocol'
+import { Button } from '@/components/ui/button'
+import type { LiveLevel } from '@/hooks/useStudioFeed'
+import { cn } from '@/lib/utils'
+
+/** Xanh tới -18 dB, vàng tới -6 dB, đỏ từ -6 dB (thang -60..0 dB). */
+const METER_GRADIENT = 'linear-gradient(to right, #16a34a 0%, #16a34a 70%, #f59e0b 70%, #f59e0b 90%, #dc2626 90%)'
+/** Kéo thanh âm lượng: chờ tay dừng chừng này mới gửi OBS (đỡ gửi dồn). */
+const COMMIT_MS = 250
+
+const WARNING_TEXT = { clip: 'Sắp rè: kéo nhỏ lại', silent: 'Chưa nghe tiếng: kiểm dây / bàn mixer' } as const
+
+interface Props {
+  audio: StudioAudio
+  level: LiveLevel | undefined
+  disabled: boolean
+  onChange: (patch: { volumeDb?: number; muted?: boolean }) => Promise<void>
+}
+
+/** 1 nguồn tiếng: thanh đo mức (xanh/vàng/đỏ + vạch đỉnh), thanh kéo âm lượng (-60..+6 dB), nút tắt tiếng, cảnh báo. */
+export function AudioStrip({ audio, level, disabled, onChange }: Props) {
+  const [draft, setDraft] = useState<number | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const volume = draft ?? audio.volumeDb
+  const lit = audio.muted || !level ? 0 : meterFraction(level.levelDb)
+  const peak = audio.muted || !level ? 0 : meterFraction(level.peakDb)
+  const warning = audioWarning(level, audio.muted, level?.silentMs ?? 0)
+
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+
+  const drag = (value: number) => {
+    setDraft(value)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(async () => {
+      try {
+        await onChange({ volumeDb: value })
+      } finally {
+        setDraft(null)
+      }
+    }, COMMIT_MS)
+  }
+
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate font-medium">{audio.name}</p>
+        <Button
+          variant={audio.muted ? 'default' : 'outline'}
+          className={cn('h-10 shrink-0', audio.muted && 'bg-red-600 hover:bg-red-700')}
+          aria-pressed={audio.muted}
+          disabled={disabled}
+          onClick={() => void onChange({ muted: !audio.muted })}
+        >
+          {audio.muted ? <VolumeX /> : <Volume2 />} {audio.muted ? 'Đang tắt tiếng' : 'Tắt tiếng'}
+        </Button>
+      </div>
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-muted" aria-label={`Mức tiếng ${audio.name}`}>
+        <div
+          className="h-full transition-[width] duration-100"
+          style={{ width: `${lit * 100}%`, backgroundImage: METER_GRADIENT, backgroundSize: lit > 0 ? `${100 / lit}% 100%` : undefined }}
+        />
+        {peak > 0 && <div className="absolute inset-y-0 w-0.5 bg-zinc-900" style={{ left: `calc(${peak * 100}% - 1px)` }} />}
+      </div>
+      <div className="flex items-center gap-3">
+        <input
+          type="range"
+          min={AUDIO_MIN_DB}
+          max={AUDIO_MAX_DB}
+          step={0.5}
+          value={volume}
+          disabled={disabled}
+          onChange={(e) => drag(Number(e.target.value))}
+          aria-label={`Âm lượng ${audio.name}`}
+          className="h-10 flex-1 accent-zinc-900"
+        />
+        <span className="w-16 text-right text-sm tabular-nums">{volume > 0 ? '+' : ''}{volume.toFixed(1)} dB</span>
+      </div>
+      {warning && (
+        <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600' : 'text-amber-600')}>⚠ {WARNING_TEXT[warning]}</p>
+      )}
+    </div>
+  )
+}

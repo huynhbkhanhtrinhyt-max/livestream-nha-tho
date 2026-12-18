@@ -3,6 +3,7 @@
 import type { Dashboard, RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
 import { MOCK_SCENES } from '@/mocks/dashboardMock'
+import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockLyricsDemo } from './mockProjectors'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
@@ -28,6 +29,7 @@ function obsReady() {
   update((d) => ({
     ...d,
     obs: { ...d.obs, status: 'ready', problem: null, scenes: MOCK_SCENES, currentScene: d.obs.currentScene ?? MOCK_SCENES[0] },
+    studio: d.studio.audio.length > 0 ? d.studio : initialMockStudio(true),
   }))
 }
 
