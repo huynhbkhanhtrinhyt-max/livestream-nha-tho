@@ -40,11 +40,16 @@ function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
   )
 }
 
+/** Số trễ cụ thể (ms, viết liền không dấu phân cách); chưa đo được thì nói chung chung. */
+function delayText(mode: PlaybackMode, latencyMs: number | null): string {
+  if (latencyMs !== null) return `trễ ${Math.round(latencyMs)} ms`
+  return mode === 'hls' ? 'trễ khoảng 5 giây' : 'đang đo trễ…'
+}
+
 function picture(view: PlayerState, mode: PlaybackMode, stats: PlayerStats | null): [Tone, string] {
   if (view === 'playing') {
     const video = stats?.video ?? 'good'
-    const delay = mode === 'hls' ? 'trễ khoảng 5 giây (đường dự phòng)' : 'trễ dưới 1 giây'
-    return [LEVEL_TONE[video], `${VIDEO_LABEL[video]} · ${delay}`]
+    return [LEVEL_TONE[video], `${VIDEO_LABEL[video]} · ${delayText(mode, stats?.latencyMs ?? null)}`]
   }
   if (view === 'offline') return ['off', 'Chưa phát sóng']
   if (view === 'connecting') return ['warn', 'Đang kết nối…']
@@ -91,6 +96,7 @@ export function QuickCheck({ view, mode, stats }: { view: PlayerState; mode: Pla
           )}
         </dd>
       </dl>
+      <p className="mt-3 text-xs text-zinc-500">Số trễ tính từ máy chủ tới máy này, chưa gồm thời gian OBS xử lý.</p>
     </section>
   )
 }

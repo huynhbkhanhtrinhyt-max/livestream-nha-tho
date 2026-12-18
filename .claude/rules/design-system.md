@@ -50,7 +50,7 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - **Font:** Be Vietnam Pro (`@fontsource/be-vietnam-pro`, import trong `main.tsx`). Không dùng font từ internet.
 
 ### Thành phần màn hình TV
-- `StartOverlay` (màn hình vào xem; Daniel chốt 15/12: **1 link chung cho mọi máy, không cài gì**): ô "Tên thiết bị này" (lưu `localStorage`, lần sau điền sẵn) + nút rất to "▶ XEM LIVE". Có tên sẵn thì focus vào nút (TV chỉ cần bấm OK), chưa có thì focus vào ô nhập. Lần bấm này mở toàn màn hình và cho phép phát có tiếng. Không có bước chọn tầng.
+- `StartOverlay` (màn hình vào xem; Daniel chốt 15/12: **1 link chung cho mọi máy, không cài gì**; thu gọn 18/12): ô "Tên thiết bị này" + nút "▶ XEM LIVE". **Máy tính và điện thoại**: một thẻ gọn ở giữa (rộng tối đa 420px, `bg-white/5`, viền `ring-white/10`; chữ 14–18px, ô nhập cao 44px, nút cao 52px). **TV** (`isTvKind`): giữ cỡ to (chữ ≥ 24px, nút ≥ 96px) và câu hướng dẫn remote. Tên đã lưu (`localStorage`) luôn thắng; chưa lưu thì điền sẵn tên đoán từ User-Agent (`guessDeviceName`: "iPhone", "Điện thoại Samsung", "Máy tính Windows", "Samsung TV"…, không đoán được hãng laptop hay đời iPhone) kèm chú thích "Máy tự đoán tên, sửa được". Có tên (đã lưu hoặc đoán) thì focus vào nút (TV chỉ cần bấm OK), không thì focus vào ô nhập. Lần bấm này mở toàn màn hình và cho phép phát có tiếng. Không có bước chọn tầng.
 - `VideoStage`: `<video playsInline>` toàn màn hình, `object-contain`, nền đen.
 - `TickerOverlay` (**chữ chạy**):
   - Vị trí theo `TICKER_POSITION` trong `web/src/config.ts`, mặc định `'top'` (5% từ mép trên), để không đè lời bài hát ở mép dưới.

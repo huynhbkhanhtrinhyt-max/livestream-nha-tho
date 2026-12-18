@@ -13,6 +13,8 @@ export interface PlayerStats {
   audioLevel: number | null
   /** Mạng tốt hay yếu (theo tỉ lệ mất gói); null khi không đo được. */
   network: Level | null
+  /** Trễ (ms) từ máy chủ tới máy này (chưa gồm OBS/camera); null khi chưa đo được. */
+  latencyMs: number | null
 }
 
 export interface PlayerCallbacks {

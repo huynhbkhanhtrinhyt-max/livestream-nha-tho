@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choosePlayback, detectDevice, detectKind, guessDeviceName } from './detectDevice'
+import { choosePlayback, detectDevice, detectKind, guessDeviceName, isTvKind } from './detectDevice'
 
 const UA = {
   samsung:
@@ -53,10 +53,55 @@ describe('detectDevice', () => {
   })
 })
 
+const android = (model: string, mobile = true) =>
+  `Mozilla/5.0 (Linux; Android 14; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 ${mobile ? 'Mobile ' : ''}Safari/537.36`
+
+describe('isTvKind', () => {
+  it('chỉ các loại TV là true', () => {
+    expect(isTvKind('samsung-tizen')).toBe(true)
+    expect(isTvKind('lg-webos')).toBe(true)
+    expect(isTvKind('fire-tv')).toBe(true)
+    expect(isTvKind('android-tv')).toBe(true)
+    expect(isTvKind('smart-tv')).toBe(true)
+    expect(isTvKind('mobile')).toBe(false)
+    expect(isTvKind('desktop')).toBe(false)
+  })
+})
+
 describe('guessDeviceName', () => {
-  it('đặt tên dễ hiểu', () => {
-    expect(guessDeviceName(UA.windows)).toBe('Máy tính Windows')
+  it('TV', () => {
+    expect(guessDeviceName(UA.samsung)).toBe('Samsung TV')
+    expect(guessDeviceName(UA.lg)).toBe('LG TV')
+    expect(guessDeviceName(UA.fire)).toBe('Fire TV')
+    expect(guessDeviceName(UA.androidTv)).toBe('Android TV')
+    expect(guessDeviceName('Mozilla/5.0 (SMART-TV; Linux)')).toBe('Smart TV')
+  })
+  it('iPhone và iPad (kể cả iPadOS báo Macintosh)', () => {
     expect(guessDeviceName(UA.iphone)).toBe('iPhone')
-    expect(guessDeviceName(UA.phone)).toBe('Điện thoại Android')
+    expect(guessDeviceName('Mozilla/5.0 (iPad; CPU OS 17_1 like Mac OS X)')).toBe('iPad')
+    const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15'
+    expect(guessDeviceName(mac, 5)).toBe('iPad')
+    expect(guessDeviceName(mac, 0)).toBe('Máy Mac')
+  })
+  it('Android theo mã máy', () => {
+    expect(guessDeviceName(UA.phone)).toBe('Điện thoại Samsung')
+    expect(guessDeviceName(android('SM-X710', false))).toBe('Máy tính bảng Samsung')
+    expect(guessDeviceName(android('Redmi Note 12'))).toBe('Điện thoại Xiaomi')
+    expect(guessDeviceName(android('M2101K9AG'))).toBe('Điện thoại Xiaomi')
+    expect(guessDeviceName(android('2201117TG'))).toBe('Điện thoại Xiaomi')
+    expect(guessDeviceName(android('CPH2387'))).toBe('Điện thoại OPPO')
+    expect(guessDeviceName(android('V2250'))).toBe('Điện thoại vivo')
+    expect(guessDeviceName(android('RMX3630'))).toBe('Điện thoại realme')
+    expect(guessDeviceName(android('HUAWEI P30'))).toBe('Điện thoại Huawei/Honor')
+    expect(guessDeviceName(android('Nokia G21'))).toBe('Điện thoại Nokia')
+  })
+  it('Android giấu mã máy (K)', () => {
+    expect(guessDeviceName(android('K'))).toBe('Điện thoại Android')
+    expect(guessDeviceName(android('K', false))).toBe('Máy tính bảng Android')
+  })
+  it('máy tính', () => {
+    expect(guessDeviceName(UA.windows)).toBe('Máy tính Windows')
+    expect(guessDeviceName('Mozilla/5.0 (X11; Linux x86_64) Chrome/120')).toBe('Máy tính Linux')
+    expect(guessDeviceName('curl/8')).toBe('Thiết bị khác')
   })
 })

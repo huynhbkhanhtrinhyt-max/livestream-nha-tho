@@ -15,7 +15,11 @@ function droppedLevel(ratio: number): Level {
 }
 
 /** HLS không đo được mức tiếng và mất gói: chỉ báo hình mượt hay giật. */
-function watchHlsStats(video: HTMLVideoElement, onStats: (stats: PlayerStats) => void): () => void {
+function watchHlsStats(
+  video: HTMLVideoElement,
+  onStats: (stats: PlayerStats) => void,
+  readLatencySeconds: () => number | null,
+): () => void {
   let previous = video.getVideoPlaybackQuality?.()
   const timer = setInterval(() => {
     const now = video.getVideoPlaybackQuality?.()
@@ -23,7 +27,13 @@ function watchHlsStats(video: HTMLVideoElement, onStats: (stats: PlayerStats) =>
     const total = now.totalVideoFrames - previous.totalVideoFrames
     const dropped = now.droppedVideoFrames - previous.droppedVideoFrames
     previous = now
-    onStats({ video: total > 0 ? droppedLevel(dropped / total) : 'poor', audioLevel: null, network: null })
+    const latency = readLatencySeconds()
+    onStats({
+      video: total > 0 ? droppedLevel(dropped / total) : 'poor',
+      audioLevel: null,
+      network: null,
+      latencyMs: latency === null ? null : Math.round(latency * 1000),
+    })
   }, STATS_EVERY_MS)
   return () => clearInterval(timer)
 }
@@ -38,6 +48,7 @@ export const hlsDriver: PlayerDriver = {
     }
     const url = hlsUrl()
     let cleanupSource: () => void
+    let readLatency = () => null as number | null
 
     const { default: Hls } = await import('hls.js/light')
     if (Hls.isSupported()) {
@@ -48,6 +59,7 @@ export const hlsDriver: PlayerDriver = {
         fail(notFound ? 'offline' : 'error')
       })
       hls.on(Hls.Events.MANIFEST_PARSED, () => void playVideo(video, callbacks.onBlocked))
+      readLatency = () => (Number.isFinite(hls.latency) ? hls.latency : null)
       hls.loadSource(url)
       hls.attachMedia(video)
       cleanupSource = () => hls.destroy()
@@ -68,7 +80,7 @@ export const hlsDriver: PlayerDriver = {
     }
 
     const stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error') })
-    const stopStats = callbacks.onStats ? watchHlsStats(video, callbacks.onStats) : () => {}
+    const stopStats = callbacks.onStats ? watchHlsStats(video, callbacks.onStats, readLatency) : () => {}
     return () => {
       failed = true
       stopWatch()

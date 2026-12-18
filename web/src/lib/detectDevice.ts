@@ -52,13 +52,49 @@ export function choosePlayback(f: DeviceFeatures): PlaybackPlan {
   return 'none'
 }
 
-/** Đoán tên máy cho người vận hành (vd "Laptop Windows", "iPhone"). */
-export function guessDeviceName(ua: string): string {
+const TV_KINDS: DeviceKind[] = ['samsung-tizen', 'lg-webos', 'fire-tv', 'android-tv', 'smart-tv']
+
+/** Máy xem là TV (dùng remote, đứng xa): giao diện giữ cỡ chữ và nút to. */
+export function isTvKind(kind: DeviceKind): boolean {
+  return TV_KINDS.includes(kind)
+}
+
+const ANDROID_BRANDS: Array<{ test: RegExp; brand: string }> = [
+  { test: /^SM-/i, brand: 'Samsung' },
+  { test: /Redmi|POCO|\bMi \d|M2\d{3}|2\d{3}[A-Z0-9]{4,}/, brand: 'Xiaomi' },
+  { test: /^CPH\d/i, brand: 'OPPO' },
+  { test: /vivo|^V\d{4}/i, brand: 'vivo' },
+  { test: /^RMX\d/i, brand: 'realme' },
+  { test: /HUAWEI|Honor/i, brand: 'Huawei/Honor' },
+  { test: /Nokia/i, brand: 'Nokia' },
+]
+
+/** Mã máy Android trong User-Agent (vd "SM-A546E"). Chrome mới hiện "K" nghĩa là đã giấu. */
+function androidModel(ua: string): string {
+  const model = /Android [\d.]+; ([^;)]+)/.exec(ua)?.[1]?.replace(/ Build\/.*/, '').trim() ?? ''
+  return model === 'K' ? '' : model
+}
+
+function androidName(ua: string): string {
+  const kind = /Mobi/i.test(ua) ? 'Điện thoại' : 'Máy tính bảng'
+  const model = androidModel(ua)
+  const brand = model ? ANDROID_BRANDS.find((b) => b.test.test(model))?.brand : undefined
+  return `${kind} ${brand ?? 'Android'}`
+}
+
+/**
+ * Đoán tên máy cho người xem/vận hành (vd "iPhone", "Điện thoại Samsung").
+ * Trình duyệt không cho biết hãng laptop hay đời iPhone nên không đoán những thứ đó.
+ * `maxTouchPoints`: iPadOS 13+ tự báo là Macintosh, chỉ phân biệt được nhờ màn hình cảm ứng.
+ */
+export function guessDeviceName(ua: string, maxTouchPoints = 0): string {
+  const { kind, label } = detectKind(ua)
+  if (isTvKind(kind)) return label
   if (/iPhone/i.test(ua)) return 'iPhone'
-  if (/iPad/i.test(ua)) return 'iPad'
-  if (/Android/i.test(ua) && /Mobi/i.test(ua)) return 'Điện thoại Android'
-  if (/Android/i.test(ua)) return 'Máy tính bảng Android'
+  if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1)) return 'iPad'
+  if (/Android/i.test(ua)) return androidName(ua)
   if (/Windows/i.test(ua)) return 'Máy tính Windows'
   if (/Macintosh/i.test(ua)) return 'Máy Mac'
+  if (/Linux|X11|CrOS/i.test(ua)) return 'Máy tính Linux'
   return 'Thiết bị khác'
 }
