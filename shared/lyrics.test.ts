@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifySlide, layoutLyrics, splitLyricLines } from './lyrics'
+import { layoutLyrics, projectorSettingsPatchSchema, splitLyricLines } from './lyrics'
 
 describe('splitLyricLines', () => {
   it('tách theo \\r (đoạn) và \\v (xuống dòng trong đoạn) của PowerPoint, bỏ dòng trống', () => {
@@ -36,30 +36,19 @@ describe('layoutLyrics', () => {
       'biết bao người ở quanh con,',
     ])
   })
+
+  it('1 dòng rất dài (FreeShow hay để cả câu) → chia theo từ thành 2 dòng, ưu tiên sau dấu phẩy', () => {
+    const lines = layoutLyrics(
+      'Đêm nay bình an Chúa ban cho người, nầy người hãy kíp đến vui đón Jê-sus hạ sinh trong máng chiên.',
+    )
+    expect(lines).toEqual(['Đêm nay bình an Chúa ban cho người,', 'nầy người hãy kíp đến vui đón Jê-sus hạ sinh trong máng chiên.'])
+  })
 })
 
-describe('classifySlide (chế độ Chỉ lời)', () => {
-  it('slide tựa đề bài hát hiện 2 dòng như lời', () => {
-    expect(classifySlide('Biệt Thánh Ca:\rDuy Nhất Giê-xu', false)).toBe('lyrics')
-    expect(layoutLyrics('Biệt Thánh Ca:\rDuy Nhất Giê-xu')).toEqual(['Biệt Thánh Ca:', 'Duy Nhất Giê-xu'])
-  })
-
-  it('slide lời bình thường', () => {
-    expect(classifySlide('Gần bên Chúa càng hơn,\rnguyện theo Chúa không rời.', false)).toBe('lyrics')
-  })
-
-  it('trang home: ảnh lớn phủ slide, hoặc chữ kiểu bìa chương trình', () => {
-    expect(classifySlide('', true)).toBe('home')
-    expect(
-      classifySlide(
-        'HỘI THÁNH TIN LÀNH VIỆT NAM\rCHƯƠNG TRÌNH THỜ PHƯỢNG CHÚA - Chúa Nhật 01/10/2023\rTHỜI ĐIỂM\rCỦA CHÚA\rGIẢNG LUẬN: MỤC SƯ',
-        false,
-      ),
-    ).toBe('home')
-    expect(classifySlide('Bản chân kẻ rao truyền Tin Lành\rDiễn giả: MS Nguyễn Văn A', false)).toBe('home')
-  })
-
-  it('slide không có chữ', () => {
-    expect(classifySlide(' ', false)).toBe('empty')
+describe('projectorSettingsPatchSchema', () => {
+  it('phải có ít nhất 1 mục cần đổi', () => {
+    expect(projectorSettingsPatchSchema.safeParse({}).success).toBe(false)
+    expect(projectorSettingsPatchSchema.safeParse({ chroma: true }).success).toBe(true)
+    expect(projectorSettingsPatchSchema.safeParse({ mode: 'corner' }).success).toBe(false)
   })
 })

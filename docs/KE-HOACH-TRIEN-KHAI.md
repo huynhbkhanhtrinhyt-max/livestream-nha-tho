@@ -85,7 +85,7 @@ Thư mục dự án: `d:\CodeProject\LiveStream` (đang trống). Máy dev có g
 | Giao diện | shadcn/ui. Trang điều khiển: **bản dễ dùng**, chữ đời thường, nút to, số kỹ thuật giấu trong "Chi tiết kỹ thuật". Trang TV nền tối |
 | Trang điều khiển | Trạng thái + [BẮT ĐẦU PHÁT]/[DỪNG PHÁT] · **Xem live** (khung xem trước) + Đang chiếu (nút chọn camera) ngay dưới hình · **Link xem live (1 link chung) + [Sao chép]** · **Thiết bị xem live** (chỉ thiết bị đang xem) · Chữ chạy · Facebook/YouTube · Chi tiết kỹ thuật (thu gọn) |
 | Màn hình TV | Video toàn màn hình, chữ chạy **đè lên hình** ở mép trên, không thanh nền, chạy hết số lần thì **tự biến mất** |
-| Lời bài hát | ~~Text source trong OBS~~ → **lấy từ PowerPoint trên laptop trình chiếu** (16/12), vào hình qua Browser Source → hiện ở mọi nơi kể cả FB/YT. Chữ chạy **chỉ trên TV nội bộ** |
+| Lời bài hát | ~~Text source trong OBS~~ → **lấy từ PowerPoint trên laptop trình chiếu** (16/12), vào hình qua Browser Source → hiện ở mọi nơi kể cả FB/YT. 18/12: **nhiều máy trình chiếu** (PowerPoint + FreeShow tự tìm qua cổng Stage 5511), chọn 1 máy lên hình, mỗi máy nhớ cách hiện; **Lời tự động** nhận tựa đề/lời bằng luật (không AI), dải đáy hết bề ngang. Chữ chạy **chỉ trên TV nội bộ** |
 | FB/YouTube | Nút trên trang điều khiển; ffmpeg đẩy lại luồng đang phát |
 | Code | **GitHub công khai**. Máy nhà thờ chỉ lấy nhánh `main` (bản ổn định), cập nhật bằng biểu tượng **"CẬP NHẬT PHẦN MỀM"** khi cần, **không tự cập nhật**. Dev trên nhánh `dev` |
 | Lúc chạy | Không cloud: chạy hoàn toàn trong LAN. Internet chỉ cần khi cài/cập nhật và khi phát FB/YT |
@@ -489,6 +489,20 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - **20/12 (Chúa nhật): chạy thử trong giờ lễ thật** (người vận hành tự làm theo HUONG-DAN-SU-DUNG, anh chỉ quan sát).
 - 21–22/12: sửa lỗi → merge `main` → bấm CẬP NHẬT PHẦN MỀM.
 - 23/12: tổng duyệt. 24/12: đêm Giáng sinh.
+
+### T12. Thiết bị trình chiếu: nhiều máy + FreeShow (18/12, Daniel chốt qua hộp câu hỏi)
+- [x] Bảng máy trình chiếu (PowerPoint qua `Gui-loi-bai-hat.cmd`, FreeShow máy chủ tự tìm trong LAN qua cổng Stage 5511, quét mỗi 60 giây + nút "Tìm máy FreeShow"), chọn 1 máy lên hình, máy mất liên lạc gỡ được.
+- [x] Mỗi máy nhớ cách hiện riêng (`data/projectors.json`): Tắt · Lời tự động · Cửa sổ nhỏ (4 góc, 3 cỡ) · Toàn màn hình · Xoá nền xanh lá.
+- [x] Lời tự động: luật nhận tựa đề / lời / home / khác (`shared/slideKind.ts`, thử trên 9 show FreeShow + 10 file PowerPoint mẫu); tựa đề font Playfair Display, lời Be Vietnam Pro, dải đáy hết bề ngang mờ dần; nút "Ẩn slide này".
+- [x] Trang vào xem gọn ~50% trên máy tính/điện thoại (TV giữ cỡ to), tự điền tên máy, "Kiểm tra nhanh" hiện số trễ ms.
+- [x] Hướng dẫn chỉnh OBS trễ thấp: `docs/OBS-HUONG-DAN.md` mục 6.
+- [ ] Thử thật: FreeShow chiếu bài hát (ảnh khung hình cho Cửa sổ nhỏ / Toàn màn hình chưa thử được vì cần người bấm chiếu), 2 laptop cùng lúc.
+
+### T13. Phòng phát: tab trong `/dieu-khien` (Daniel chọn 18/12, giữ OBS làm máy ghép hình + mã hoá)
+- [ ] Hình đang lên sóng, nút cảnh (chuyển mờ 0,3 giây), ảnh nhỏ từng nguồn hình (1 hình/giây), bàn âm thanh (thanh đo mức, kéo âm lượng, tắt tiếng từng nguồn qua OBS WebSocket). Điện thoại: tab rút gọn (cảnh + âm thanh).
+
+### T14. Điện thoại làm camera (Daniel chọn 18/12: link https, không cài app)
+- [ ] Mỗi điện thoại 1 link/mã QR riêng, cổng mới **8443/tcp** (https, chứng chỉ tự ký, mở firewall); server chuyển tiếp WHIP tới MediaMTX nên MediaMTX vẫn chỉ nhận hình từ chính máy chính; tự thêm nguồn "Điện thoại N" vào OBS; viền đỏ trên điện thoại khi đang lên sóng.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

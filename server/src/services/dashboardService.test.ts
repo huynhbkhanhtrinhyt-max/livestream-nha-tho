@@ -22,7 +22,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getRestream: () => ({ facebook: restream(configured.facebook), youtube: restream(configured.youtube) }),
   getTickerPresets: () => [{ id: 'a', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   getControllers: () => [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
-  getLyrics: () => ({ mode: 'off' as const, sender: null, slide: null, display: null, inObs: null }),
+  getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
 })
 
 describe('dashboardService', () => {

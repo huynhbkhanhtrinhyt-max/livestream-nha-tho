@@ -1,108 +1,100 @@
-import { Layers, Presentation } from 'lucide-react'
-import type { LyricsState, ProjectionMode } from '@shared/protocol'
+import { Eye, EyeOff, Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
+import { toast } from 'sonner'
+import type { LyricsState, ProjectorSettingsPatch } from '@shared/protocol'
+import { OverlayStage } from '@/components/overlay/OverlayStage'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
-import { cn } from '@/lib/utils'
 import { controlService, USE_MOCK } from '@/services/serviceFactory'
-import { CopyButton } from './CopyButton'
-import { StatusDot } from './StatusDot'
-import { TONE_TEXT, type Tone } from './tone'
-
-const MODES: Array<{ mode: ProjectionMode; label: string; done: string }> = [
-  { mode: 'off', label: 'Tắt', done: 'Đã tắt trình chiếu trên hình' },
-  { mode: 'lyrics', label: 'Chỉ lời', done: 'Đang hiện lời 2 dòng' },
-  { mode: 'corner', label: 'Slide góc', done: 'Đang hiện slide nhỏ ở góc' },
-  { mode: 'full', label: 'Cả slide', done: 'Đang hiện cả slide' },
-]
+import { AddProjectorHelp } from './projector/AddProjectorHelp'
+import { ProjectorList } from './projector/ProjectorList'
+import { ProjectorOptions } from './projector/ProjectorOptions'
+import { describeOnAir } from './projector/projectorText'
 
 interface Props {
   lyrics: LyricsState
-  /** Link máy live (http://IP) để laptop trình chiếu tải file gửi lời. */
+  /** Link máy live (http://IP) để máy PowerPoint tải file gửi lời. */
   lanUrl: string
   obsReady: boolean
 }
 
-/** Trên hình đang có gì (hoặc vì sao không có gì), bằng lời đời thường. */
-function describe({ mode, slide, display, sender }: LyricsState): string {
-  if (!sender?.online) return 'Laptop trình chiếu chưa nối'
-  if (!slide) return 'Laptop chưa trình chiếu (chưa bấm F5 trong PowerPoint)'
-  if (mode === 'off') return 'Đang Tắt: trên hình chỉ có camera'
-  if (display) return ''
-  if (mode !== 'lyrics') return 'Đang chờ ảnh slide từ laptop…'
-  return slide.kind === 'home' ? 'Trang home: ẩn, chỉ thấy camera' : 'Slide này không có chữ: chỉ thấy camera'
-}
-
 /**
- * Trình chiếu PowerPoint lên hình (Daniel chốt 16/12): Tắt · Chỉ lời (2 dòng mép dưới) · Slide góc · Cả slide.
- * Người chiếu chuyển slide nào, TV và Facebook/YouTube đổi theo ngay.
+ * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
+ * mỗi máy nhớ cách hiện riêng. Khung xem trước vẽ đúng như trên TV và Facebook/YouTube.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
-  const { mode, sender, slide, display, inObs } = lyrics
-  const senderTone: Tone = sender?.online ? 'ok' : sender ? 'live' : 'off'
-  const senderText = sender?.online ? 'Đã nối' : sender ? 'Mất liên lạc' : 'Chưa nối'
-  const downloadUrl = `${lanUrl}/gui-loi-bai-hat.cmd`
-  const note = describe(lyrics)
+  const { projectors, activeId, display, inObs, scanning } = lyrics
+  const active = projectors.find((p) => p.id === activeId) ?? null
+  const note = describeOnAir(lyrics)
+  const canHide = active?.online && active.slide && active.settings.mode !== 'off'
+
+  const change = (patch: ProjectorSettingsPatch, done?: string) => {
+    if (active) void run('settings', async () => void (await controlService.updateProjector(active.id, patch)), done)
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Presentation className="size-5" /> Trình chiếu (PowerPoint)
+          <Monitor className="size-5" /> Thiết bị trình chiếu
         </CardTitle>
-        <CardDescription>
-          {slide?.index ? `Slide ${slide.index}/${slide.total ?? '?'} đang chiếu. ` : ''}Hiện trên TV và Facebook/YouTube
-        </CardDescription>
-        <CardAction className={cn('flex items-center gap-2 text-sm font-medium', TONE_TEXT[senderTone])}>
-          <StatusDot tone={senderTone} /> Laptop: {senderText}
+        <CardDescription>Chọn máy đưa slide lên hình live (TV và Facebook/YouTube)</CardDescription>
+        <CardAction>
+          <Button
+            variant="outline"
+            className="h-10"
+            disabled={scanning || busy !== null}
+            onClick={() =>
+              void run('scan', async () => {
+                const found = await controlService.scanFreeshow()
+                toast.success(found ? `Đang thấy ${found} máy FreeShow` : 'Chưa thấy máy FreeShow nào trong wifi')
+              })
+            }
+          >
+            {scanning ? <LoaderCircle className="animate-spin" /> : <Search />} Tìm máy FreeShow
+          </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
-        {!sender?.online && (
-          <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
-            <p>Trên laptop trình chiếu (cùng wifi): mở link này, tải về rồi bấm đúp file vừa tải. Lần đầu nhập mã PIN.</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-background px-2 py-1 text-xs">{downloadUrl}</code>
-              <CopyButton text={downloadUrl} small />
+        {projectors.length > 0 && (
+          <ProjectorList
+            projectors={projectors}
+            activeId={activeId}
+            disabled={busy !== null}
+            onSelect={(id) =>
+              id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')
+            }
+            onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
+          />
+        )}
+
+        {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
+
+        {active && (
+          <div className="space-y-2">
+            <div className="relative mx-auto aspect-video max-w-md overflow-hidden rounded-md border bg-gradient-to-br from-zinc-700 via-zinc-800 to-zinc-900">
+              <span className="absolute top-2 left-2 text-xs text-white/50">Trên hình live</span>
+              <OverlayStage display={display} mock={USE_MOCK} className="absolute inset-0" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm text-muted-foreground">{note}</p>
+              {canHide && (
+                <Button
+                  variant="outline"
+                  className="h-10"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    const hidden = !active.slide?.hidden
+                    void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
+                  }}
+                >
+                  {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
+                </Button>
+              )}
             </div>
           </div>
         )}
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MODES.map((m) => (
-            <Button
-              key={m.mode}
-              variant={mode === m.mode ? 'default' : 'outline'}
-              aria-pressed={mode === m.mode}
-              className={cn('h-12 text-base font-semibold', mode === m.mode && m.mode !== 'off' && 'bg-red-600 hover:bg-red-700')}
-              disabled={busy !== null}
-              onClick={() => void run(m.mode, async () => void (await controlService.setLyricsMode(m.mode)), m.done)}
-            >
-              {m.label}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex min-h-20 items-center justify-center rounded-md border bg-zinc-950 p-3 text-center text-white">
-          {display?.kind === 'lyrics' ? (
-            <div>
-              {display.lines.map((line, i) => (
-                <p key={i} className="font-semibold">
-                  {line}
-                </p>
-              ))}
-            </div>
-          ) : display?.kind === 'slide' ? (
-            USE_MOCK ? (
-              <p className="text-sm text-zinc-300">[Ảnh slide {display.size === 'full' ? 'phủ kín' : 'ở góc'}]</p>
-            ) : (
-              <img src={`/api/slide-image.jpg?v=${display.version}`} alt="Slide đang hiện" className="max-h-36 rounded" />
-            )
-          ) : (
-            <p className="text-sm text-zinc-400">{note}</p>
-          )}
-        </div>
 
         {obsReady && inObs === false && (
           <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
@@ -117,6 +109,8 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
             </Button>
           </div>
         )}
+
+        <AddProjectorHelp lanUrl={lanUrl} defaultOpen={projectors.length === 0} />
       </CardContent>
     </Card>
   )

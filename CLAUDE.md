@@ -22,8 +22,9 @@ Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (b
                        │           ── API :9997 (chỉ localhost)
                        └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra , /loi-bai-hat) + WebSocket /ws
                                          → ffmpeg đẩy "live-aac" lên Facebook (RTMPS) / YouTube (RTMP)
-Laptop trình chiếu (PowerPoint) ── Gui-loi-bai-hat.cmd: chữ + ảnh slide ──► Node server ──► /loi-bai-hat
-                                   (Browser Source "Lời bài hát (tự động)" trong mọi cảnh OBS → vào hình: TV + FB/YT)
+Laptop PowerPoint ── Gui-loi-bai-hat.cmd: chữ + ảnh slide ──► Node server ──► /loi-bai-hat
+Laptop FreeShow ◄── Node tự tìm trong LAN, đọc cổng Stage 5511 (socket.io) ──┘  (Browser Source "Lời bài hát (tự động)"
+                                                              trong mọi cảnh OBS → vào hình: TV + FB/YT)
 ```
 
 Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
@@ -83,6 +84,7 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 - `mediamtxService` hỏi `GET /v3/paths/list` mỗi 2 giây (`INTERVALS` trong `config.ts`), phát sự kiện `online`/`change`. `liveServer.ts` nghe để `hub.broadcastViewers({ type: 'stream:status' })` và `hub.pushDashboard()`. `index.ts` chỉ đọc `.env`, mở cổng, tắt.
 - Hub cần http server, server cần route, route cần service, mà vài service lại cần báo hub: nên `liveServices` nhận `HubLink` (`link.hub` gán sau khi tạo hub) và gọi `link.hub?.…`.
 - WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. `/ws?role=overlay`: trang `/loi-bai-hat` trong OBS, chỉ nhận `lyrics`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi service báo `onChange` (OBS, chữ chạy, FB/YT, Internet, Cài đặt, máy điều khiển, trình chiếu). Ping 15 giây, không trả lời thì ngắt.
+- **Thiết bị trình chiếu** (18/12): `lyricsService` ghép `projectors/projectorRegistry` (máy + slide/ảnh nhận từ PowerPoint REST và `freeshow/freeshowService`), `projectorStore` (máy lên hình + cách hiện từng máy, `data/projectors.json`) và `projectorDisplay` (hàm thuần → `OverlayDisplay`). Phân loại slide "Lời tự động" ở `shared/slideKind.ts`. Phía web, `components/overlay/*` dùng đơn vị `cqw` nên cùng component vẽ trang `/loi-bai-hat` trong OBS lẫn khung xem trước trên trang điều khiển.
 - **Nhiều máy điều khiển cùng lúc** (Daniel chốt 16/12): `controlLock` giữ nhiều phiên, máy khác máy chính cần PIN, máy chính "Cho thoát" được máy khác. Không còn "giành quyền".
 - Lỗi nghiệp vụ: service ném `ServiceError(code, câu tiếng Việt)`, controller bọc bằng `handle()` → 400/403/409/503 + `{error}`. Web (`lib/api.ts` → `realControlService`) hiện thẳng câu đó bằng toast.
 - Phía web, `lib/wsClient.ts` parse mọi tin nhắn bằng schema zod của `shared/protocol.ts`, mất kết nối thì tự nối lại sau 2 giây (trừ mã đóng 4001).

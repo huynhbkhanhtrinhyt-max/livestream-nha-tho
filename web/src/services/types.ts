@@ -6,7 +6,7 @@ import type {
   LyricsState,
   OverlayDisplay,
   PlaybackMode,
-  ProjectionMode,
+  ProjectorSettingsPatch,
   PlayerState,
   RestreamTarget,
   RevokeReason,
@@ -61,8 +61,16 @@ export interface ControlService {
   saveSettings(patch: SettingsPatch): Promise<SettingsView>
   addTickerPreset(text: string): Promise<TickerPreset[]>
   removeTickerPreset(id: string): Promise<TickerPreset[]>
-  /** Tắt · Chỉ lời · Slide góc · Cả slide. */
-  setLyricsMode(mode: ProjectionMode): Promise<LyricsState>
+  /** Chọn máy trình chiếu lên hình live (null = không máy nào). */
+  selectProjector(id: string | null): Promise<LyricsState>
+  /** Đổi cách hiện của 1 máy: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, xoá nền xanh, vị trí, cỡ. */
+  updateProjector(id: string, patch: ProjectorSettingsPatch): Promise<LyricsState>
+  /** Gỡ máy đã mất nối khỏi bảng. */
+  removeProjector(id: string): Promise<LyricsState>
+  /** Ẩn / hiện lại slide đang chiếu của máy đang lên hình (máy đoán sai). */
+  hideCurrentSlide(hidden: boolean): Promise<LyricsState>
+  /** Tìm máy FreeShow trong wifi ngay; trả số máy đang thấy. */
+  scanFreeshow(): Promise<number>
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
   addLyricsToObs(): Promise<number>
 }

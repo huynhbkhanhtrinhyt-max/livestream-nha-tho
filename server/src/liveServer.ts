@@ -47,7 +47,13 @@ export function createLiveServer(env: Env, lanUrl: string) {
   })
   const features = {
     settings: createSettingsController(s.settings),
-    lyrics: createLyricsController({ lyrics: s.lyrics, lock: s.lock, overlay: s.overlay, getScenes: () => s.obs.getState().scenes }),
+    lyrics: createLyricsController({
+      lyrics: s.lyrics,
+      lock: s.lock,
+      overlay: s.overlay,
+      getScenes: () => s.obs.getState().scenes,
+      scanFreeshow: s.freeshow.scan,
+    }),
     devices: createDeviceController(s.deviceReports, createFailureLimiter({ max: 20 })),
   }
   const app = createApp({
@@ -112,12 +118,14 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.internet.start()
       s.lock.start()
       s.lyrics.start()
+      s.freeshow.start()
     },
     async stop(): Promise<void> {
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()
       s.lyrics.stop()
+      await s.freeshow.stop()
       s.ticker.stop()
       await s.restream.stopAll()
       await s.obs.stop()

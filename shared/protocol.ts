@@ -6,6 +6,7 @@ import { controllerSchema, tickerPresetSchema } from './settings'
 
 export * from './lyrics'
 export * from './settings'
+export * from './slideKind'
 
 // ---------- Kiểu dữ liệu chung ----------
 

@@ -1,134 +1,138 @@
-// Trình chiếu PowerPoint lên hình (ý anh Đăng, Daniel chốt 16/12): laptop trình chiếu gửi chữ + ảnh của slide đang
-// chiếu; người vận hành chọn Tắt · Chỉ lời · Slide góc · Cả slide. Trang /loi-bai-hat (lớp trong OBS) vẽ theo `display`.
-// Laptop im quá 15 giây (tắt máy, mất wifi) thì tự ẩn để chữ/ảnh cũ không đứng mãi trên hình.
+// Thiết bị trình chiếu (Daniel chốt 16/12, nhiều máy + FreeShow 18/12): mỗi máy chiếu slide là 1 dòng trong bảng
+// (projectorRegistry nhận slide/ảnh). Người điều khiển chọn 1 máy lên hình, mỗi máy nhớ cách hiện riêng
+// (projectorStore). Trang /loi-bai-hat (lớp trong OBS) vẽ theo `display` (projectorDisplay).
 import { EventEmitter } from 'node:events'
-import {
-  classifySlide,
-  layoutLyrics,
-  type LyricsSlide,
-  type LyricsState,
-  type OverlayDisplay,
-  type ProjectionMode,
-} from '../../../shared/protocol'
+import type { LyricsState, OverlayDisplay, ProjectorSettingsPatch } from '../../../shared/protocol'
 import { log } from '../lib/log'
+import { ServiceError } from '../lib/serviceError'
+import { computeDisplay, toView } from './projectors/projectorDisplay'
+import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './projectors/projectorRegistry'
+import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
 
-export const SENDER_TIMEOUT_MS = 15_000
-/** Đổi slide mà ảnh mới chưa tới: giữ ảnh cũ chừng này (đỡ nháy camera), quá thì ẩn (ẩn còn hơn hiện sai slide). */
-export const IMAGE_GRACE_MS = 1_500
+export { IMAGE_GRACE_MS } from './projectors/projectorDisplay'
+export { FRAME_SETTLE_MS, SENDER_TIMEOUT_MS } from './projectors/projectorRegistry'
 const SWEEP_MS = 5_000
 
 export interface LyricsServiceOptions {
+  store?: ProjectorStore
   /** OBS đã có lớp "Lời bài hát" chưa (null = chưa nối OBS). */
   getInObs?: () => boolean | null
+  isScanning?: () => boolean
+  /** Bật/tắt nhận ảnh khung hình của 1 máy FreeShow (chỉ máy đang lên hình ở chế độ ảnh). */
+  setFrames?: (host: string, on: boolean) => void
   now?: () => number
 }
 
-export function createLyricsService({ getInObs = () => null, now = Date.now }: LyricsServiceOptions = {}) {
+export function createLyricsService(options: LyricsServiceOptions = {}) {
+  const { store = createProjectorStore(), getInObs = () => null, isScanning = () => false } = options
+  const { setFrames = () => {}, now = Date.now } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
-  let mode: ProjectionMode = 'off'
-  let sender: { deviceName: string; lastSeen: number } | null = null
-  let slide: LyricsSlide | null = null
-  /** Ảnh slide mới nhất (JPEG) laptop gửi, kèm số slide; `version` tăng mỗi lần để OBS tải ảnh mới. */
-  let image: { version: number; index: number; data: Buffer } | null = null
-  let imageCount = 0
-  let slideChangedAt = 0
-  let graceTimer: NodeJS.Timeout | null = null
+  const hidden = new Set<string>()
   let shown: OverlayDisplay | null = null
-  let timer: NodeJS.Timeout | null = null
+  let framesHost: string | null = null
+  let sweepTimer: NodeJS.Timeout | null = null
 
-  const senderOnline = () => sender !== null && now() - sender.lastSeen <= SENDER_TIMEOUT_MS
-  const showing = () => (senderOnline() && slide && slide.index !== null ? slide : null)
+  const registry = createProjectorRegistry({
+    now,
+    onUpdate: () => refresh(),
+    // Bảng mới có đúng 1 máy và chưa chọn máy nào thì chọn luôn máy đó (giống khi chỉ có 1 laptop). Có từ 2 máy
+    // trở lên thì để người điều khiển chọn, không tự đổi máy lên hình.
+    onOnline: (device) => {
+      if (store.activeId() === null && devices.size === 1) store.setActive(device.id)
+    },
+  })
+  const { devices } = registry
 
-  function computeDisplay(): OverlayDisplay | null {
-    const current = showing()
-    if (mode === 'off' || !current) return null
-    if (mode === 'corner' || mode === 'full') {
-      const fresh = image && (image.index === current.index || now() - slideChangedAt < IMAGE_GRACE_MS)
-      return image && fresh ? { kind: 'slide', size: mode, version: image.version } : null
-    }
-    if (classifySlide(current.text, current.graphic) !== 'lyrics') return null
-    return { kind: 'lyrics', lines: layoutLyrics(current.text) }
+  /** Ẩn theo chữ (chữ y hệt lặp lại cũng ẩn); slide chỉ có ảnh thì ẩn theo số slide. */
+  const hiddenKey = (d: Device) => {
+    if (d.slide?.text) return `${d.id}|${d.slide.text}`
+    return d.slide?.index ? `${d.id}|#${d.slide.index}` : null
   }
+  const isHidden = (d: Device) => hidden.has(hiddenKey(d) ?? '')
+  const active = () => devices.get(store.activeId() ?? '') ?? null
 
-  /** Tính lại thứ phải vẽ; báo trang /loi-bai-hat khi khác lần trước. */
   function refresh(): void {
-    const next = computeDisplay()
+    const device = active()
+    const next = device ? computeDisplay(device, store.settingsOf(device.id), isHidden(device), now()) : null
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
       shown = next
       events.emit('display', next)
+    }
+    // Ảnh khung hình FreeShow chỉ cần khi máy đó đang lên hình ở chế độ Cửa sổ nhỏ / Toàn màn hình.
+    const mode = device ? store.settingsOf(device.id).mode : 'off'
+    const imageMode = mode === 'window' || mode === 'full'
+    const wanted = device?.app === 'freeshow' && device.online && imageMode ? device.id.slice(FREESHOW_PREFIX.length) : null
+    if (wanted !== framesHost) {
+      if (framesHost) setFrames(framesHost, false)
+      if (wanted) setFrames(wanted, true)
+      framesHost = wanted
     }
     events.emit('change')
   }
 
   function getState(): LyricsState {
-    const current = showing()
-    return {
-      mode,
-      sender: sender ? { deviceName: sender.deviceName, online: senderOnline() } : null,
-      slide: current
-        ? {
-            text: current.text,
-            index: current.index,
-            total: current.total,
-            kind: classifySlide(current.text, current.graphic),
-            hasImage: image?.index === current.index,
-          }
-        : null,
-      display: shown,
-      inObs: getInObs(),
-    }
+    const views = [...devices.values()].map((d) => toView(d, store.settingsOf(d.id), isHidden(d)))
+    views.sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, 'vi'))
+    return { activeId: store.activeId(), projectors: views, display: shown, inObs: getInObs(), scanning: isScanning() }
   }
 
-  function sweep(): void {
-    if (sender && slide && !senderOnline()) {
-      log.warn(`Mất liên lạc với ${sender.deviceName} (laptop trình chiếu): ẩn lời/slide trên hình`)
-      slide = null
-      image = null
-      refresh()
-    }
+  function known(id: string): Device {
+    const device = devices.get(id)
+    if (!device) throw new ServiceError('bad-request', 'Không thấy máy trình chiếu này. Tải lại trang rồi thử lại.')
+    return device
   }
 
   return {
-    /** POST /api/lyrics/slide: slide mới, hoặc gửi lại để báo "vẫn còn đây" (5 giây/lần). */
-    pushSlide(deviceName: string, next: LyricsSlide): void {
-      const wasOnline = senderOnline()
-      sender = { deviceName, lastSeen: now() }
-      const same = slide && JSON.stringify(slide) === JSON.stringify(next)
-      if (same && wasOnline) return
-      if (!wasOnline) log.info(`Laptop trình chiếu đã nối: ${deviceName}`)
-      if (slide?.index !== next.index) {
-        slideChangedAt = now()
-        // Hết thời gian chờ mà ảnh slide mới chưa tới thì tính lại (ẩn ảnh cũ).
-        if (graceTimer) clearTimeout(graceTimer)
-        graceTimer = setTimeout(refresh, IMAGE_GRACE_MS + 50)
+    pushSlide: registry.pushSlide,
+    pushImage: registry.pushImage,
+    freeshowHost: registry.freeshowHost,
+    freeshowSlide: registry.freeshowSlide,
+    freeshowFrame: registry.freeshowFrame,
+
+    /** Ảnh slide của máy đang lên hình (GET /api/slide-image.jpg). */
+    imageData: (): Buffer | null => active()?.image?.data ?? null,
+
+    /** PUT /api/lyrics/active: chọn máy lên hình (null = không máy nào). */
+    select(id: string | null): LyricsState {
+      if (id !== null) known(id)
+      store.setActive(id)
+      log.info(`Trình chiếu lên hình: ${id ? known(id).name : 'không máy nào'}`)
+      refresh()
+      return getState()
+    },
+    /** PUT /api/lyrics/projectors/:id: đổi cách hiện của 1 máy. */
+    updateSettings(id: string, patch: ProjectorSettingsPatch): LyricsState {
+      known(id)
+      store.update(id, patch)
+      refresh()
+      return getState()
+    },
+    /** Ẩn / hiện lại slide đang chiếu của máy đang lên hình (máy đoán sai). Chữ y hệt lặp lại sau cũng ẩn theo. */
+    setHidden(hide: boolean): LyricsState {
+      const device = active()
+      const key = device ? hiddenKey(device) : null
+      if (!key) throw new ServiceError('conflict', 'Máy đang lên hình chưa chiếu slide nào.')
+      if (hide) hidden.add(key)
+      else hidden.delete(key)
+      refresh()
+      return getState()
+    },
+    /** Gỡ máy đã mất nối khỏi bảng (nối lại thì máy tự hiện lại, cách hiện về mặc định). */
+    remove(id: string): LyricsState {
+      if (known(id).online) {
+        throw new ServiceError('conflict', 'Máy này đang nối nên chưa gỡ được. Tắt phần mềm trình chiếu trên máy đó trước.')
       }
-      slide = next
-      // Thoát trình chiếu: bỏ luôn ảnh cũ để lần chiếu sau không hiện nhầm slide cũ.
-      if (next.index === null) image = null
-      refresh()
-    },
-
-    /** POST /api/lyrics/slide-image?index=N: ảnh JPEG của slide N (tới sau chữ khoảng 0,3 giây). */
-    pushImage(data: Buffer, index: number): void {
-      if (!showing()) return
-      image = { version: ++imageCount, index, data }
-      refresh()
-    },
-
-    imageData: (): Buffer | null => image?.data ?? null,
-
-    /** PUT /api/lyrics {mode}: Tắt · Chỉ lời · Slide góc · Cả slide. */
-    setMode(next: ProjectionMode): LyricsState {
-      mode = next
-      log.info(`Trình chiếu lên hình: ${{ off: 'Tắt', lyrics: 'Chỉ lời', corner: 'Slide góc', full: 'Cả slide' }[next]}`)
+      devices.delete(id)
+      store.forget(id)
       refresh()
       return getState()
     },
 
     getState,
+    /** Báo trang điều khiển (vd bắt đầu / xong lượt tìm máy FreeShow). */
+    notifyChange: (): void => void events.emit('change'),
     /** Cho trang /loi-bai-hat vừa mở (OBS vừa bật). */
     currentDisplay: (): OverlayDisplay | null => shown,
-
     onDisplay(listener: (display: OverlayDisplay | null) => void): () => void {
       events.on('display', listener)
       return () => events.off('display', listener)
@@ -138,14 +142,14 @@ export function createLyricsService({ getInObs = () => null, now = Date.now }: L
       return () => events.off('change', listener)
     },
 
-    sweep,
+    sweep: registry.sweep,
     start(): void {
-      timer ??= setInterval(sweep, SWEEP_MS)
+      sweepTimer ??= setInterval(registry.sweep, SWEEP_MS)
     },
     stop(): void {
-      if (timer) clearInterval(timer)
-      if (graceTimer) clearTimeout(graceTimer)
-      timer = null
+      if (sweepTimer) clearInterval(sweepTimer)
+      sweepTimer = null
+      registry.stop()
     },
   }
 }

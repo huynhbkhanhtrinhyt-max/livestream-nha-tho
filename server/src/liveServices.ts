@@ -1,11 +1,14 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
-import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, SETTINGS_FILE } from './config'
+import os from 'node:os'
+import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
+import { pickLanIp } from './lib/lanAddress'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
+import { createFreeshowService } from './services/freeshow/freeshowService'
 import { createInternetService } from './services/internetService'
 import { createLyricsService } from './services/lyricsService'
 import { createMediamtxService } from './services/mediamtxService'
@@ -13,6 +16,7 @@ import { createObsClient, spawnObs } from './services/obsClient'
 import { createObsOverlay } from './services/obsOverlay'
 import { createObsService } from './services/obsService'
 import { createPresenceService } from './services/presenceService'
+import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 import { createRestreamService } from './services/restreamService'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createStatusService } from './services/statusService'
@@ -55,7 +59,23 @@ export function createLiveServices(env: Env, link: HubLink) {
     url: `http://127.0.0.1${env.PORT === 80 ? '' : `:${env.PORT}`}/loi-bai-hat`,
     onChange: pushDashboard,
   })
-  const lyrics = createLyricsService({ getInObs: overlay.inObs })
+  // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
+  const projectorStore = createProjectorStore({
+    initial: readJsonFile(PROJECTORS_FILE, storedProjectorsSchema, EMPTY_PROJECTORS),
+    save: (data) => writeJsonFile(PROJECTORS_FILE, data),
+  })
+  const freeshow = createFreeshowService({
+    getLanIp: () => env.LAN_IP ?? pickLanIp(os.networkInterfaces()),
+    onHost: (host, name, status) => lyrics.freeshowHost(host, name, status),
+    onSlide: (host, info) => lyrics.freeshowSlide(host, info),
+    onFrame: (host, jpeg) => lyrics.freeshowFrame(host, jpeg),
+  })
+  const lyrics = createLyricsService({
+    store: projectorStore,
+    getInObs: overlay.inObs,
+    isScanning: freeshow.isScanning,
+    setFrames: freeshow.setFrames,
+  })
   const lock = createControlLock({
     pinSha256: env.CONTROL_PIN ? sha256Hex(env.CONTROL_PIN) : DEFAULT_PIN_SHA256,
     onRevoked: (token, reason) => link.hub?.revokeControl(token, reason),
@@ -74,7 +94,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const status = createStatusService({ mediamtx, getStandbyText: settings.standbyText, getTicker: ticker.forLateViewer })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, lyrics, lock, system, deviceReports, status }
+  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, lyrics, freeshow, lock, system, deviceReports, status }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

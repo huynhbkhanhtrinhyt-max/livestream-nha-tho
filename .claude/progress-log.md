@@ -4,6 +4,29 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-18 (tối) — Thiết bị trình chiếu nhiều máy + FreeShow, lời tự động, trang vào xem gọn, số trễ ms
+
+**Đã hoàn thành:**
+- Daniel chốt qua 4 lượt hộp câu hỏi (chi tiết ở `docs/KE-HOACH-TRIEN-KHAI.md` T12–T14). Làm liên tục, xong phần nào commit + báo phần đó.
+- Agent Sonnet: trang vào xem gọn ~50% (TV giữ to), tự điền tên máy theo User-Agent, "Kiểm tra nhanh" hiện "trễ N ms" (`lib/player/latency.ts`). Commit `867ef49`.
+- Agent Sonnet: kết nối FreeShow `server/src/services/freeshow/` (socket.io cổng Stage 5511, quét LAN /24, đọc slide theo layout refs, ảnh khung hình `STREAM_FRAME`). Thêm `socket.io-client`.
+- Thiết bị trình chiếu: `lyricsService` + `projectors/{projectorRegistry,projectorStore,projectorDisplay}`; `shared/slideKind.ts` (luật tựa đề/lời/home/khác, thử trên show FreeShow + PowerPoint mẫu ở `Business/`); REST mới `PUT /api/lyrics/active`, `PUT|DELETE /api/lyrics/projectors/:id`, `PUT /api/lyrics/hidden`, `POST /api/lyrics/scan`; web `components/control/projector/*`, `components/overlay/*` (đơn vị cqw, dùng chung cho OBS và khung xem trước), `lib/chromaKey.ts`. Font tựa đề `@fontsource/playfair-display`.
+- Thử thật với server tạm cổng 3001 (OBS trỏ cổng trống để không đụng OBS của anh): tự thấy FreeShow "Máy chính", laptop PowerPoint giả gửi slide nền xanh → tựa đề, lời 2 dòng, ẩn/hiện, cửa sổ nhỏ xoá nền xanh đều đúng (ảnh trong scratchpad). Review bằng agent code-reviewer, sửa 8 điểm.
+- `npm test` 207 test, lint, build pass. Hướng dẫn chỉnh OBS trễ thấp: `docs/OBS-HUONG-DAN.md` mục 6.
+
+**Trạng thái hiện tại từng phần:**
+- Server cổng 80 anh đang chạy vẫn là bản cũ; `web/dist` đã build bản mới → tắt/bật lại hệ thống để dùng.
+- FreeShow: chưa thử lúc đang chiếu bài (cần người bấm chiếu; Claude không được dùng cổng Remote 5510). Ảnh khung hình FreeShow (Cửa sổ nhỏ / Toàn màn hình) chưa xác minh được.
+- `data/projectors.json` trên máy dev để trống (đã xoá dấu vết máy thử).
+
+**Bước tiếp theo (session sau nên làm gì):**
+- T13 Phòng phát (hỏi Daniel duyệt UI trước khi làm), rồi T14 điện thoại làm camera (cổng 8443).
+- Nhờ Daniel chiếu thử 1 bài trên FreeShow để xác minh lời tự động + ảnh khung hình.
+
+**Quyết định quan trọng & lý do:**
+- FreeShow đọc qua cổng Stage (không cần cài gì trên laptop, không cần mật khẩu Remote). Phân loại slide bằng luật vì chạy offline, tức thì, đủ đúng với slide của hội thánh; sai thì "Ẩn slide này".
+- Lớp lời trong OBS không làm nhoè được camera → dải tối ~65% mép trên mờ dần.
+
 ### 2026-12-16 (trưa) — Hướng dẫn PDF cho nhà thờ; sửa bộ cài: FFmpeg không qua winget, font cửa sổ
 
 **Đã hoàn thành:**
@@ -46,29 +69,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Lời/slide đưa vào hình bằng Browser Source của OBS (không phải lớp phủ web trên TV) để TV lẫn Facebook/YouTube đều có.
 - Lấy chữ bằng PowerPoint COM thay vì HDMI + nhận dạng chữ: đúng dấu 100%, không cần capture card. Ảnh slide xuất bằng `Slide.Export` 1080p (~270 KB).
 - Trang home nhận bằng "ảnh phủ ≥ 1/2 slide" hoặc chữ kiểu bìa chương trình, không dùng ảnh nền (1 slide tựa đề bài hát của anh có ảnh nền).
-
-### 2026-12-16 (sáng) — Code T4–T8: player thật, khoá điều khiển, OBS, chữ chạy, FB/YT + Internet
-
-**Đã hoàn thành:**
-- T4: `web/src/lib/player/` (WHEP, HLS bằng `hls.js/light` tải khi cần, watchdog 6 s / 15 s, nút "Bấm để xem", số đo Kiểm tra nhanh bằng `getStats` + Web Audio). Khung Xem live trên trang điều khiển phát thật, không bị tính là thiết bị xem.
-- T7: `controlLock` (PIN hash + `timingSafeEqual`, 30 s, cùng IP thì thay phiên), giới hạn 5 lần sai/phút, `requireControl`, `GET /api/control/session`, `hub.revokeControl`, tắt hệ thống (FB/YT → MediaMTX → server). Web: `lib/api.ts` + `realControlService.ts`.
-- T5: `obsService` (+ `obsClient`, `obsStatus`): tự nối lại 3 s, phân biệt OBS tắt / đang mở / chưa bật WebSocket / sai mật khẩu; bắt đầu phát chờ OBS báo đã phát.
-- T6: `tickerService` (tự ẩn, TV vào giữa chừng chạy 1 lượt). T8: `restreamService` (+ che stream key), `internetService`.
-- Server nối ở `server/src/liveServer.ts`; `index.ts` chỉ mở cổng/tắt.
-- Máy dev: cài ffmpeg 9.1 (winget, đúng lệnh trong tài liệu). Tạo `.env` (không commit) có sẵn mật khẩu WebSocket lấy từ cấu hình OBS của anh.
-- Thử thật trên máy dev (MediaMTX chỉ localhost + luồng mẫu ffmpeg + Chromium tự động): WebRTC/HLS có hình + tiếng, tắt/bật luồng tự về màn chờ / tự phát lại; trang điều khiển thấy 2 thiết bị đang xem, chữ chạy hiện/ẩn trên TV, Internet: Tốt; đẩy luồng tới máy chủ RTMP giả chạy/thử lại/dừng đúng; Tắt hệ thống tắt hết tiến trình.
-- `npm run build`, `npm run lint`, `npm test` (106 test) pass.
-
-**Trạng thái hiện tại từng phần:**
-- T4, T6, T7 xong (phần máy khác nhập PIN mới có test tự động, chưa thử bằng điện thoại thật).
-- T5: OBS 33 của anh đang tắt WebSocket (cổng 4455 chưa mở) nên chưa thử bắt đầu/dừng phát, đổi cảnh thật; trang báo đúng lỗi + cách sửa.
-- T8: chưa có stream key YouTube trong `.env` nên chưa thử YouTube Studio thật.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Khi anh bật WebSocket OBS + đặt Stream = WHIP + dán key YouTube: thử mốc 2–3 (OBS từ trang web, YouTube Studio có hình), xác nhận thứ tự cảnh `sceneIndex` khớp danh sách trong OBS.
-- T9 `/kiem-tra` thật, T10 bộ cài 1 chạm.
-
-**Quyết định quan trọng & lý do:**
-- Đăng nhập lại từ cùng IP thay phiên cũ: tải lại trang hoặc React StrictMode (dev) không bị báo "máy khác đang giữ".
-- Mức tiếng điện thoại đo bằng Web Audio vì `audioLevel` của WebRTC = 0 khi đang tắt tiếng (đã kiểm trên Chromium + Edge).
-- Lỗi FB/YT trên UI chỉ giữ dòng cuối của ffmpeg (đã che key), log giữ 5 dòng.

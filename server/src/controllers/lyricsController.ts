@@ -1,29 +1,36 @@
-// Trình chiếu PowerPoint: laptop gửi chữ + ảnh slide, 4 nút chế độ, nút "Thêm vào OBS", ảnh slide cho lớp trong OBS.
+// Thiết bị trình chiếu: laptop PowerPoint gửi chữ + ảnh slide; người điều khiển chọn máy lên hình, đổi cách hiện từng
+// máy, ẩn slide máy đoán sai, tìm máy FreeShow, thêm lớp vào OBS; ảnh slide cho lớp trong OBS.
 // Body đã kiểm bằng zod ở route (ảnh: express.raw + kiểm đầu file JPEG ở đây).
 import { z } from 'zod'
-import type { LyricsSlide, ProjectionMode } from '../../../shared/protocol'
+import type { LyricsSlide, ProjectorSettingsPatch } from '../../../shared/protocol'
 import type { ControlLock } from '../services/controlLock'
 import type { LyricsService } from '../services/lyricsService'
 import type { ObsOverlay } from '../services/obsOverlay'
 import { handle } from './handle'
 
 export interface LyricsControllerDeps {
-  lyrics: Pick<LyricsService, 'pushSlide' | 'pushImage' | 'imageData' | 'setMode'>
+  lyrics: Pick<
+    LyricsService,
+    'pushSlide' | 'pushImage' | 'imageData' | 'select' | 'updateSettings' | 'setHidden' | 'remove' | 'notifyChange'
+  >
   lock: Pick<ControlLock, 'session'>
   overlay: Pick<ObsOverlay, 'ensure'>
   /** Các cảnh đang hiện trên nút (OBS đã nối). */
   getScenes: () => string[]
+  /** Tìm máy FreeShow trong wifi ngay (freeshowService.scan): trả số máy đang thấy. */
+  scanFreeshow: () => Promise<number>
 }
 
 const isJpeg = (data: unknown): data is Buffer => Buffer.isBuffer(data) && data.length > 3 && data[0] === 0xff && data[1] === 0xd8
 const imageQuery = z.object({ index: z.coerce.number().int().min(1).max(10_000) })
 
-export function createLyricsController({ lyrics, lock, overlay, getScenes }: LyricsControllerDeps) {
+export function createLyricsController({ lyrics, lock, overlay, getScenes, scanFreeshow }: LyricsControllerDeps) {
+  const senderName = (token: unknown) => lock.session(String(token))?.deviceName ?? 'Laptop trình chiếu'
+
   return {
-    /** POST /api/lyrics/slide (Bearer của laptop trình chiếu) */
+    /** POST /api/lyrics/slide (Bearer của laptop PowerPoint) */
     slide: handle((req, res) => {
-      const deviceName = lock.session(String(res.locals.token))?.deviceName ?? 'Laptop trình chiếu'
-      lyrics.pushSlide(deviceName, req.body as LyricsSlide)
+      lyrics.pushSlide(senderName(res.locals.token), req.body as LyricsSlide)
       res.status(204).end()
     }),
     /** POST /api/lyrics/slide-image?index=N (image/jpeg) */
@@ -33,7 +40,7 @@ export function createLyricsController({ lyrics, lock, overlay, getScenes }: Lyr
         res.status(400).json({ error: 'Ảnh slide không hợp lệ (phải là JPEG, kèm số slide)' })
         return
       }
-      lyrics.pushImage(req.body, query.data.index)
+      lyrics.pushImage(senderName(res.locals.token), req.body, query.data.index)
       res.status(204).end()
     }),
     /** GET /api/slide-image.jpg (công khai: lớp trong OBS không có token; ảnh là thứ đang chiếu trong nhà thờ). */
@@ -46,8 +53,22 @@ export function createLyricsController({ lyrics, lock, overlay, getScenes }: Lyr
       res.setHeader('Cache-Control', 'no-store')
       res.type('image/jpeg').send(data)
     }),
-    /** PUT /api/lyrics {mode} */
-    setMode: handle((req, res) => void res.json(lyrics.setMode((req.body as { mode: ProjectionMode }).mode))),
+    /** PUT /api/lyrics/active {id} */
+    select: handle((req, res) => void res.json(lyrics.select((req.body as { id: string | null }).id))),
+    /** PUT /api/lyrics/projectors/:id {mode?, chroma?, corner?, size?} */
+    update: handle((req, res) => void res.json(lyrics.updateSettings(String(req.params.id), req.body as ProjectorSettingsPatch))),
+    /** DELETE /api/lyrics/projectors/:id */
+    remove: handle((req, res) => void res.json(lyrics.remove(String(req.params.id)))),
+    /** PUT /api/lyrics/hidden {hidden} */
+    hide: handle((req, res) => void res.json(lyrics.setHidden((req.body as { hidden: boolean }).hidden))),
+    /** POST /api/lyrics/scan: tìm máy FreeShow ngay. */
+    scan: handle(async (_req, res) => {
+      const pending = scanFreeshow()
+      lyrics.notifyChange()
+      const found = await pending
+      lyrics.notifyChange()
+      res.json({ found })
+    }),
     /** POST /api/lyrics/obs: thêm lớp lời bài hát vào mọi cảnh OBS. */
     addToObs: handle(async (_req, res) => void res.json({ added: await overlay.ensure(getScenes()) })),
   }

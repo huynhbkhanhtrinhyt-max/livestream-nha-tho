@@ -48,7 +48,7 @@ beforeEach(async () => {
     getRestream: () => ({ facebook: stopped, youtube: stopped }),
     getTickerPresets: () => [],
     getControllers: () => [],
-    getLyrics: () => ({ mode: 'lyrics', sender: null, slide: null, display: null, inObs: null }),
+    getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
   })
   server = createServer()
   hub = createHub(server, {

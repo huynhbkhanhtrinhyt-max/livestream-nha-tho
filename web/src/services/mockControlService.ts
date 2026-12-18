@@ -1,9 +1,10 @@
 // Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ (mockStore.ts), trễ ~300ms.
-// Cài đặt, câu có sẵn, lời bài hát, "Cho thoát": mockControlFeatures.ts.
+// Cài đặt, câu có sẵn, thiết bị trình chiếu, "Cho thoát": mockControlFeatures.ts (+ mockProjectors.ts).
 import type { Dashboard, RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
 import { MOCK_SCENES } from '@/mocks/dashboardMock'
-import { mockControlFeatures, mockLyricsDemo } from './mockControlFeatures'
+import { mockControlFeatures } from './mockControlFeatures'
+import { mockLyricsDemo } from './mockProjectors'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 

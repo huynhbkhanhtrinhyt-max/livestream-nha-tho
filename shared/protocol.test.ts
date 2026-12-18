@@ -35,11 +35,21 @@ const dashboard: Dashboard = {
   tickerPresets: [{ id: 'mac-dinh-1', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   controllers: [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
   lyrics: {
-    mode: 'lyrics',
-    sender: { deviceName: 'Laptop trình chiếu', online: true },
-    slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', hasImage: true },
+    activeId: 'freeshow:192.168.1.23',
+    projectors: [
+      {
+        id: 'freeshow:192.168.1.23',
+        name: 'LAPTOP-CHIEU',
+        app: 'freeshow',
+        online: true,
+        problem: null,
+        settings: { mode: 'lyrics', chroma: false, corner: 'top-right', size: 'medium' },
+        slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', showName: 'Chúc Tôn', hasImage: true, hidden: false },
+      },
+    ],
     display: { kind: 'lyrics', lines: ['Chúc Tôn Chúa'] },
     inObs: true,
+    scanning: false,
   },
 }
 

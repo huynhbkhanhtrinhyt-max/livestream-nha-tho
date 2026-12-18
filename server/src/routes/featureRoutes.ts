@@ -1,11 +1,13 @@
-// Route của Cài đặt, câu chữ chạy có sẵn, trình chiếu PowerPoint (đều qua requireControl), ảnh slide cho OBS và
+// Route của Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu (đều qua requireControl), ảnh slide cho OBS và
 // kết quả /kiem-tra (công khai).
 import express, { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import {
   deviceReportBodySchema,
-  lyricsModeBodySchema,
+  hideSlideBodySchema,
   lyricsSlideBodySchema,
+  projectorSettingsPatchSchema,
+  selectProjectorBodySchema,
   settingsPatchSchema,
   tickerPresetBodySchema,
 } from '../../../shared/protocol'
@@ -15,6 +17,7 @@ import type { SettingsController } from '../controllers/settingsController'
 import { validateBody, validateParams } from '../middleware/validate'
 
 const idParams = z.object({ id: z.string().min(1).max(40) })
+const projectorParams = z.object({ id: z.string().min(1).max(120) })
 /** Ảnh slide 1920×1080 JPEG thường 150–600 KB. */
 const slideImageBody = express.raw({ type: 'image/jpeg', limit: '5mb' })
 
@@ -35,7 +38,11 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
 
   router.post('/lyrics/slide', validateBody(lyricsSlideBodySchema), c.lyrics.slide)
   router.post('/lyrics/slide-image', slideImageBody, c.lyrics.slideImage)
-  router.put('/lyrics', validateBody(lyricsModeBodySchema), c.lyrics.setMode)
+  router.put('/lyrics/active', validateBody(selectProjectorBodySchema), c.lyrics.select)
+  router.put('/lyrics/projectors/:id', validateParams(projectorParams), validateBody(projectorSettingsPatchSchema), c.lyrics.update)
+  router.delete('/lyrics/projectors/:id', validateParams(projectorParams), c.lyrics.remove)
+  router.put('/lyrics/hidden', validateBody(hideSlideBodySchema), c.lyrics.hide)
+  router.post('/lyrics/scan', c.lyrics.scan)
   router.post('/lyrics/obs', c.lyrics.addToObs)
   router.get('/slide-image.jpg', c.lyrics.image)
 

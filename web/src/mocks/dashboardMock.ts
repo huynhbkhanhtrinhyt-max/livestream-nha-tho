@@ -1,6 +1,6 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
 import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
-import { MOCK_LYRIC_SLIDES, MOCK_LYRICS_SENDER } from './lyricsMock'
+import { initialMockLyrics } from './lyricsMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
@@ -45,7 +45,7 @@ export interface MockScenario {
   internet: InternetState
   noViewers: boolean
   facebookMissing: boolean
-  /** ?lyrics=none: laptop trình chiếu chưa nối, OBS chưa có lớp lời bài hát. */
+  /** ?lyrics=none: chưa có máy trình chiếu nào, OBS chưa có lớp lời bài hát. */
   noLyrics: boolean
 }
 
@@ -102,14 +102,6 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     ticker: null,
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
     controllers: initialControllers(me),
-    lyrics: {
-      mode: 'off',
-      sender: s.noLyrics ? null : { deviceName: MOCK_LYRICS_SENDER, online: true },
-      slide: s.noLyrics
-        ? null
-        : { text: MOCK_LYRIC_SLIDES[1], index: 2, total: MOCK_LYRIC_SLIDES.length, kind: 'lyrics', hasImage: true },
-      display: null,
-      inObs: s.obs === 'ready' ? !s.noLyrics : null,
-    },
+    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready'),
   }
 }

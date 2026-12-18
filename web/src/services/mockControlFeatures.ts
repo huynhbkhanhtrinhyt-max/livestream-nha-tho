@@ -1,16 +1,8 @@
-// Phần mock cho Cài đặt, câu chữ chạy có sẵn, lời bài hát và "Cho thoát" (cùng chữ ký với realControlService).
-import {
-  classifySlide,
-  DEFAULT_RESTREAM_SERVER,
-  layoutLyrics,
-  MAX_TICKER_PRESETS,
-  type Dashboard,
-  type OverlayDisplay,
-  type RestreamTarget,
-  type SettingsView,
-} from '@shared/protocol'
+// Phần mock cho Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu (mockProjectors.ts) và "Cho thoát" (cùng chữ ký
+// với realControlService).
+import { DEFAULT_RESTREAM_SERVER, MAX_TICKER_PRESETS, type RestreamTarget, type SettingsView } from '@shared/protocol'
 import { MOCK_STANDBY_TEXT } from '@/mocks/dashboardMock'
-import { MOCK_LYRIC_SLIDES } from '@/mocks/lyricsMock'
+import { mockProjectors } from './mockProjectors'
 import { delay, getDashboard, isMainPc, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
@@ -21,51 +13,9 @@ let settings: SettingsView = {
   obsPassword: 'obs',
 }
 let presetCounter = 0
-let imageVersion = 1
 
-/** Giống lyricsService của server: chế độ + slide đang chiếu → thứ vẽ lên hình. */
-function displayOf({ mode, slide }: Dashboard['lyrics']): OverlayDisplay | null {
-  if (mode === 'off' || !slide) return null
-  if (mode === 'corner' || mode === 'full') return { kind: 'slide', size: mode, version: imageVersion }
-  return slide.kind === 'lyrics' ? { kind: 'lyrics', lines: layoutLyrics(slide.text) } : null
-}
-
-function setLyrics(patch: Partial<Dashboard['lyrics']>) {
-  update((d) => {
-    const lyrics = { ...d.lyrics, ...patch }
-    return { ...d, lyrics: { ...lyrics, display: displayOf(lyrics) } }
-  })
-}
-
-let slideTimer: ReturnType<typeof setInterval> | null = null
-/** Giả lập người chiếu bấm sang slide mới mỗi 5 giây (khi có trang điều khiển đang mở). */
-export const mockLyricsDemo = {
-  start() {
-    if (scenario.noLyrics || slideTimer) return
-    slideTimer = setInterval(() => {
-      const current = getDashboard().lyrics.slide?.index ?? 0
-      const index = (current % MOCK_LYRIC_SLIDES.length) + 1
-      const text = MOCK_LYRIC_SLIDES[index - 1]
-      imageVersion++
-      setLyrics({ slide: { text, index, total: MOCK_LYRIC_SLIDES.length, kind: classifySlide(text, false), hasImage: true } })
-    }, 5000)
-  },
-  stop() {
-    if (slideTimer) clearInterval(slideTimer)
-    slideTimer = null
-  },
-}
-
-type Features = Pick<
-  ControlService,
-  | 'kickController'
-  | 'getSettings'
-  | 'saveSettings'
-  | 'addTickerPreset'
-  | 'removeTickerPreset'
-  | 'setLyricsMode'
-  | 'addLyricsToObs'
->
+type Features = typeof mockProjectors &
+  Pick<ControlService, 'kickController' | 'getSettings' | 'saveSettings' | 'addTickerPreset' | 'removeTickerPreset'>
 
 export const mockControlFeatures: Features = {
   async kickController(sessionId) {
@@ -110,16 +60,5 @@ export const mockControlFeatures: Features = {
     return getDashboard().tickerPresets
   },
 
-  async setLyricsMode(mode) {
-    await delay(150)
-    setLyrics({ mode })
-    return getDashboard().lyrics
-  },
-
-  async addLyricsToObs() {
-    await delay()
-    if (getDashboard().obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
-    setLyrics({ inObs: true })
-    return getDashboard().obs.scenes.length
-  },
+  ...mockProjectors,
 }

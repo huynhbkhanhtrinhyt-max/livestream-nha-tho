@@ -54,18 +54,26 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 - Chuyển camera: bấm nút **Camera 1 / Camera 2 / Màn chờ**.
 - Chữ chạy trên TV: bấm 1 câu có sẵn (hoặc gõ câu mới) → **HIỆN CHỮ**. Câu hay dùng: gõ xong bấm **＋ Lưu thành câu có sẵn**; bấm **✕** cạnh câu để xoá.
 - Facebook/YouTube: bấm **Phát lên Facebook** / **Phát lên YouTube**. Chưa có stream key thì bấm **Dán stream key** (xem mục "Cài đặt").
-- Trình chiếu PowerPoint lên hình (TV + Facebook/YouTube): xem mục "Trình chiếu PowerPoint" bên dưới.
+- Đưa lời bài hát / slide lên hình (TV + Facebook/YouTube): xem mục "Thiết bị trình chiếu" bên dưới.
 
-## Trình chiếu PowerPoint (lời bài hát, slide)
-- **Cài 1 lần trên laptop trình chiếu** (laptop Windows có PowerPoint, bắt wifi chính nhà thờ): mở link ghi trong thẻ **Trình chiếu** của trang điều khiển (dạng `http://192.168.1.10/gui-loi-bai-hat.cmd`) → tải về → bấm đúp file **Gui-loi-bai-hat.cmd**. Windows hỏi "Windows protected your PC" thì bấm **More info → Run anyway**. Lần đầu nhập mã PIN (hỏi anh Daniel), lần sau tự nhớ.
-- Mỗi buổi: trên laptop bấm đúp **Gui-loi-bai-hat.cmd**, để cửa sổ đen đó chạy, rồi chiếu PowerPoint như mọi khi (bấm F5).
-- Trên trang điều khiển, thẻ **Trình chiếu** (điện thoại: tab **Chữ**) có 4 nút:
+## Thiết bị trình chiếu (PowerPoint, FreeShow)
+Thẻ **Thiết bị trình chiếu** trên trang điều khiển (điện thoại: tab **Chữ**) liệt kê mọi máy đang chiếu slide. Thường có 2 máy: 1 máy chiếu slide chính, 1 máy chiếu lời cho live.
+
+- **Máy dùng FreeShow** (cùng wifi): không cài gì. Trong FreeShow mở tab **Stage**, có sẵn 1 màn hình Stage **không đặt mật khẩu**. Máy live tự tìm mỗi phút; muốn tìm ngay thì bấm **Tìm máy FreeShow**.
+- **Máy dùng PowerPoint** (cùng wifi):
+  - Cài 1 lần: mở link trong mục **Thêm máy trình chiếu** của thẻ (dạng `http://192.168.1.10/gui-loi-bai-hat.cmd`) → tải về → bấm đúp **Gui-loi-bai-hat.cmd**. Windows hỏi "Windows protected your PC" thì bấm **More info → Run anyway**. Lần đầu nhập mã PIN (hỏi anh Daniel).
+  - Mỗi buổi: bấm đúp **Gui-loi-bai-hat.cmd**, để cửa sổ đen chạy, rồi chiếu PowerPoint như mọi khi (F5).
+- **Chọn máy lên hình:** bấm vào dòng của máy đó trong bảng (dòng có chữ đỏ **LÊN HÌNH**). Mỗi máy nhớ cách hiện riêng, nên đổi máy là đổi luôn cách hiện.
+- **Cách hiện** của máy đang lên hình:
   - **Tắt:** trên hình chỉ có camera.
-  - **Chỉ lời:** chữ của slide hiện thành 2 dòng ngang ở mép dưới. Slide tựa đề bài hát cũng hiện 2 dòng. Trang home (bìa chương trình) và slide không có chữ thì ẩn, chỉ thấy camera.
-  - **Slide góc:** slide nhỏ ở góc trên bên phải, vẫn thấy người giảng (hợp với câu Kinh Thánh).
-  - **Cả slide:** slide phủ kín hình, giống màn chiếu.
+  - **Lời tự động:** máy tự nhận ra slide tựa đề bài hát và slide lời. Tựa đề hiện tên bài + "Trình bày: …", lời hiện 2 dòng ở dải mờ mép dưới. Trang home, slide mục chương trình, câu hỏi giao lưu thì ẩn (chỉ thấy camera).
+  - **Cửa sổ nhỏ:** cả slide thu nhỏ ở 1 góc. Chọn **Vị trí** (4 góc) và **Cỡ** (Nhỏ / Vừa / Lớn).
+  - **Toàn màn hình:** cả slide phủ kín hình, giống màn chiếu.
+  - **Xoá nền xanh lá** (khi hiện Cửa sổ nhỏ / Toàn màn hình): slide làm nền xanh lá thì phần xanh trong suốt, chữ đè lên camera.
+- Khung **Trên hình live** cho thấy đúng thứ đang lên TV và Facebook/YouTube. Máy đoán sai (vd hiện slide không phải lời) thì bấm **Ẩn slide này**. Bấm lại là **Hiện lại slide này**.
 - Người chiếu chuyển slide nào, TV và Facebook/YouTube đổi theo trong khoảng 1 giây. Hiệu ứng động và video trong slide không lên hình (chỉ hình tĩnh).
 - Lần đầu dùng mà thẻ báo "OBS chưa có lớp trình chiếu": bấm **Thêm vào OBS** (1 lần là xong).
+- Máy cũ không dùng nữa (dòng xám "Mất liên lạc"): bấm **✕** để gỡ khỏi bảng.
 
 ## Cài đặt (menu ☰ → Cài đặt)
 Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dùng ngay, tắt máy vẫn còn.
@@ -77,7 +85,7 @@ Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dù
 ## Dùng điện thoại
 - **Điều khiển bằng điện thoại:** mở link điều khiển (ví dụ `http://192.168.1.10/dieu-khien`) → nhập mã PIN (hỏi anh Daniel). **Điện thoại và máy chính điều khiển cùng lúc được**, không ai phải thoát; bấm nút ở máy này thì máy kia thấy ngay. Có 4 tab ở dưới cùng:
   - **Phát sóng:** trạng thái, hình live, nút đổi camera, nút **BẮT ĐẦU PHÁT / DỪNG PHÁT**.
-  - **Chữ** (trình chiếu PowerPoint + chữ chạy), **FB/YT**, **Thiết bị** (link xem live + máy đang xem). Tab **Phát sóng** có chấm đỏ khi đang phát.
+  - **Chữ** (thiết bị trình chiếu + chữ chạy), **FB/YT**, **Thiết bị** (link xem live + máy đang xem). Tab **Phát sóng** có chấm đỏ khi đang phát.
 - Menu ☰ liệt kê các máy đang điều khiển. Trên máy chính, bấm vào một máy → **Cho thoát** để đẩy máy lạ ra.
 - **Đi các tầng kiểm tra:** mở link xem live → nhập tên (ví dụ "Điện thoại anh Tâm") → **XEM LIVE**. Điện thoại mặc định **tắt tiếng**. Nhìn mục **Kiểm tra nhanh**:
   - **Hình:** Tốt hay giật.
@@ -103,7 +111,9 @@ Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dù
 | TV báo không vào được trang | Kiểm máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa, rồi bấm F5 trên TV |
 | Trang báo "Internet: Mất" | TV trong nhà thờ vẫn xem bình thường; chỉ Facebook/YouTube bị ảnh hưởng. Gọi người kỹ thuật bật 4G dự phòng |
 | Điện thoại báo "Máy chính đã cho máy này thoát" | Máy chính vừa cho điện thoại thoát. Cần điều khiển tiếp thì bấm **Vào lại** |
-| Thẻ Trình chiếu báo "Laptop trình chiếu chưa nối" | Trên laptop trình chiếu bấm đúp **Gui-loi-bai-hat.cmd** (cửa sổ đen phải đang mở); kiểm laptop bắt wifi chính |
+| Máy PowerPoint ghi "Mất liên lạc" | Trên laptop đó bấm đúp **Gui-loi-bai-hat.cmd** (cửa sổ đen phải đang mở); kiểm laptop bắt wifi chính |
+| Không thấy máy FreeShow trong bảng | Kiểm laptop bắt cùng wifi, FreeShow đang mở, tab **Stage** có màn hình Stage; Windows trên laptop hỏi tường lửa cho FreeShow thì bấm **Allow**; rồi bấm **Tìm máy FreeShow** |
+| Máy FreeShow ghi "Cần mở khoá" | Trong FreeShow mở tab **Stage**, bỏ mật khẩu của màn hình Stage (hoặc tạo 1 màn hình mới không mật khẩu) |
 | Bấm **Chỉ lời** mà không thấy lời | Slide đang chiếu là trang home hoặc không có chữ (thẻ ghi rõ). Muốn chiếu nguyên slide thì bấm **Cả slide** |
 | Điện thoại không mở được link | Kiểm điện thoại đang bắt **wifi chính** của nhà thờ (không phải 4G, không phải wifi khách) |
 

@@ -36,9 +36,10 @@ paths:
 `Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
-- `LyricsState = {mode: 'off'|'lyrics'|'corner'|'full', sender: {deviceName, online}|null, slide: {text, index, total, kind: 'empty'|'home'|'lyrics', hasImage}|null, display: OverlayDisplay|null, inObs: boolean|null}`.
-- `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'slide', size:'corner'|'full', version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng và nhận trang home: `layoutLyrics`, `classifySlide` trong `shared/lyrics.ts`.
-- Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` (protocol.ts xuất lại cả hai).
+- `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean}` (thiết bị trình chiếu, 18/12).
+- `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage, hidden}|null}`. Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
+- `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, chroma, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
+- Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` + `shared/slideKind.ts` (protocol.ts xuất lại cả ba).
 
 Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer.ts` nối các service vào `dashboardService`). `internet` = `'unknown'` cho tới lần kiểm tra đầu tiên.
 
@@ -72,9 +73,13 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
 | `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
 | `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |
-| `POST /api/lyrics/slide` `{text, index, total, graphic}` | Bearer (laptop trình chiếu) | 204 |
-| `POST /api/lyrics/slide-image` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop trình chiếu) | 204 · 400 không phải JPEG |
-| `PUT /api/lyrics` `{mode}` | Bearer | 200 `LyricsState` |
+| `POST /api/lyrics/slide` `{text, index, total, graphic}` | Bearer (laptop PowerPoint) | 204 |
+| `POST /api/lyrics/slide-image?index=N` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop PowerPoint) | 204 · 400 không phải JPEG |
+| `PUT /api/lyrics/active` `{id\|null}` | Bearer | 200 `LyricsState` (chọn máy lên hình) · 400 máy không có |
+| `PUT /api/lyrics/projectors/:id` `{mode?, chroma?, corner?, size?}` | Bearer | 200 `LyricsState` |
+| `DELETE /api/lyrics/projectors/:id` | Bearer | 200 `LyricsState` · 409 máy đang nối |
+| `PUT /api/lyrics/hidden` `{hidden}` | Bearer | 200 `LyricsState` (ẩn/hiện slide đang chiếu của máy lên hình; chữ y hệt lặp lại cũng ẩn) · 409 chưa có slide |
+| `POST /api/lyrics/scan` | Bearer | 200 `{found}`: tìm máy FreeShow trong LAN ngay (bình thường tự tìm mỗi 60 giây) |
 | `POST /api/lyrics/obs` | Bearer | 200 `{added}`: thêm Browser Source "Lời bài hát (tự động)" vào mọi cảnh OBS |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
