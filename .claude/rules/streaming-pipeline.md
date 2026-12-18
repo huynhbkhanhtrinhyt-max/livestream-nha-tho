@@ -32,7 +32,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - `rtmp: false`, `srt: false`, `moq: false` (v1.22 bật sẵn MoQ ở cổng 8892/8893, không dùng).
   - `hlsVariant: mpegts`. Giữ mặc định: `webrtcAddress: :8889`, `webrtcLocalUDPAddress: :8189`, `hlsAddress: :8888`, `hlsSegmentDuration: 1s`.
 - `authInternalUsers`: publish/api/metrics/pprof chỉ từ `127.0.0.1`/`::1`; read/playback cho mọi IP.
-- `paths`: chỉ `live` và `live-aac` (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
+- `paths`: `live`, `live-aac` và `~^cam[1-8]$` (điện thoại làm camera, 18/12; publisher là server Node chuyển tiếp WHIP từ 127.0.0.1) (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
 - IP LAN được bơm qua biến môi trường `MTX_WEBRTCADDITIONALHOSTS` lúc khởi động (`start-all.ps1`), không ghi cứng trong yml. Biến `MTX_<TÊN KHOÁ VIẾT HOA>` ghi đè được mọi khoá.
 - **API `GET /v3/paths/list` (đã curl với v1.22.1):** mỗi item có `name`, `online` (đang có hình), `available`, `inboundBytes`, `outboundBytes`, `readerCount`, `tracks2`. Trường cũ `ready`, `bytesReceived`, `readers`, `tracks` vẫn còn nhưng đã lỗi thời: `mediamtxService` đọc trường mới, thiếu mới dùng trường cũ.
 - **HLS v1.22:** lần đầu gọi `.../index.m3u8` trả **302** sang `?cookieCheck=1` rồi mới 200 (lần đầu ~3s để tạo muxer). hls.js và trình duyệt tự theo redirect; kiểm lại trên TV thật ở T9.

@@ -4,6 +4,7 @@ import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, SETTINGS_FILE
 import type { Env } from './env'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { pickLanIp } from './lib/lanAddress'
+import { createLiveCameras } from './liveCameras'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
@@ -59,7 +60,14 @@ export function createLiveServices(env: Env, link: HubLink) {
     isObsRunning: () => isProcessRunning('obs64.exe'),
     launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
   })
-  const studio = createStudioService({ request: obs.request })
+  const studio = createStudioService({ request: obs.request, getCameras: () => cameras.views() })
+  const cameras = createLiveCameras({
+    env,
+    request: obs.request,
+    currentScene: () => obs.getState().currentScene,
+    obsReady: () => obs.getState().status === 'ready',
+    onlinePaths: () => mediamtx.getState().onlinePaths,
+  })
   // OBS chạy trên chính máy này nên mở trang lời bài hát bằng 127.0.0.1 (không phụ thuộc IP mạng).
   const overlay = createObsOverlay({
     request: obs.request,
@@ -101,7 +109,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const status = createStatusService({ mediamtx, getStandbyText: settings.standbyText, getTicker: ticker.forLateViewer })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, lyrics, freeshow, lock, system, deviceReports, status }
+  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, deviceReports, status }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

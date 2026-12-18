@@ -12,6 +12,8 @@ export const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 export const DEVICE_REPORTS_FILE = path.join(DATA_DIR, 'device-reports.json')
 /** Máy trình chiếu đang lên hình + cách hiện của từng máy. */
 export const PROJECTORS_FILE = path.join(DATA_DIR, 'projectors.json')
+/** Điện thoại làm camera (mã bí mật của từng link). */
+export const CAMERAS_FILE = path.join(DATA_DIR, 'cameras.json')
 
 /**
  * Hash SHA-256 của mã PIN mặc định (hỏi anh Daniel). Daniel quyết định ngày 15/12/2026:

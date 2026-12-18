@@ -8,13 +8,13 @@
 - Internet chỉ dùng cho 3 việc: cài đặt/cập nhật, đẩy luồng Facebook/YouTube, và kiểm tra "Internet: Tốt/Chậm/Mất" (`internetService`).
 
 ## 2. Không đổi cổng
-80 (web/API/WS), 8889/tcp + 8189/udp (WebRTC), 8888 (HLS), 8554 (RTSP nội bộ), 9997 (API MediaMTX, chỉ localhost), 4455 (OBS WebSocket). Firewall, script, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này. Riêng cổng 80 bị chiếm thì cho đổi qua `.env` `PORT=3000`, nhưng không đổi mặc định.
+80 (web/API/WS), 8443 (https: điện thoại làm camera, Daniel duyệt 18/12), 8889/tcp + 8189/udp (WebRTC), 8888 (HLS), 8554 (RTSP nội bộ), 9997 (API MediaMTX, chỉ localhost), 4455 (OBS WebSocket). Firewall, script, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này. Riêng cổng 80 bị chiếm thì cho đổi qua `.env` `PORT=3000`, nhưng không đổi mặc định.
 
 ## 3. Bảo mật luồng và quyền điều khiển
-- MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác.
+- MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác. Điện thoại làm camera gửi WHIP tới server Node (https 8443), Node kiểm mã bí mật của link rồi chuyển tiếp từ `127.0.0.1`; chỉ hình/tiếng (UDP 8189) đi thẳng điện thoại ↔ MediaMTX.
 - Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, trình chiếu, Cài đặt, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của phiên điều khiển). Không viết API điều khiển nào bỏ qua. Nhiều máy điều khiển cùng lúc được (Daniel chốt 16/12), máy khác máy chính phải có PIN.
 - "Cho thoát" (đẩy máy khác ra) và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
-- Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), file tải `/gui-loi-bai-hat.cmd`.
+- Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), file tải `/gui-loi-bai-hat.cmd`. Riêng cổng https 8443: trang `/camera/<mã>`, `GET /api/camera/<mã>`, `/whip/<mã>…` (mã bí mật 24 ký tự trong link, sai → 404).
 
 ## 4. Repo GitHub CÔNG KHAI: không lộ bí mật
 - **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/` (có `settings.json` chứa stream key nhập trên web), `Business/` (PowerPoint, ảnh của nhà thờ).

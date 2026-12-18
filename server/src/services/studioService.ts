@@ -3,7 +3,7 @@
 // Gắn sự kiện vào mỗi client OBS lúc tạo (`attach`), nên không phải sửa obsService.
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
-import { mulToDb, type AudioLevel, type AudioPatch, type StudioState, type TransitionKind } from '../../../shared/protocol'
+import { mulToDb, type AudioLevel, type AudioPatch, type CameraView, type StudioState, type TransitionKind } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
@@ -31,8 +31,13 @@ const nameEvent = z.object({ inputName: z.string() })
 export interface StudioServiceDeps {
   /** obsService.request: OBS chưa nối thì ném ServiceError 503. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
+  /** Điện thoại làm camera (cameraService), ghép vào StudioState. */
+  getCameras?: () => CameraView[]
   now?: () => number
 }
+
+/** Phần do OBS quyết định (bàn âm thanh + chuyển cảnh). */
+type Mixer = Omit<StudioState, 'cameras'>
 
 /** Nguồn tiếng hiện trên bàn: bỏ lớp trình chiếu và nguồn phụ tên bắt đầu bằng "_". */
 const shownOnMixer = (name: string) => name !== LYRICS_INPUT_NAME && !name.startsWith('_')
@@ -44,17 +49,18 @@ export function levelFromMeters(name: string, channels: number[][]): AudioLevel 
   return { name, levelDb: mulToDb(level), peakDb: mulToDb(peak) }
 }
 
-export function createStudioService({ request, now = Date.now }: StudioServiceDeps) {
+export function createStudioService({ request, getCameras = () => [], now = Date.now }: StudioServiceDeps) {
   const events = new EventEmitter<{ change: [] }>()
-  let state: StudioState = { audio: [], transition: null }
+  let state: Mixer = { audio: [], transition: null }
   const levels = new Map<string, AudioLevel>()
   let thumbs: { at: number; data: Record<string, string> } = { at: -Infinity, data: {} }
 
-  function set(next: StudioState): void {
+  function set(next: Mixer): void {
     if (JSON.stringify(next) === JSON.stringify(state)) return
     state = next
     events.emit('change')
   }
+  const getState = (): StudioState => ({ ...state, cameras: getCameras() })
   const patchAudio = (name: string, patch: Partial<StudioState['audio'][number]>) =>
     set({ ...state, audio: state.audio.map((a) => (a.name === name ? { ...a, ...patch } : a)) })
 
@@ -118,7 +124,7 @@ export function createStudioService({ request, now = Date.now }: StudioServiceDe
       levels.clear()
       set({ audio: [], transition: null })
     },
-    getState: (): StudioState => state,
+    getState,
     /** Mức tiếng mới nhất của các nguồn đang có trên bàn. */
     levels: (): AudioLevel[] => state.audio.flatMap((a) => levels.get(a.name) ?? []),
 
@@ -127,7 +133,7 @@ export function createStudioService({ request, now = Date.now }: StudioServiceDe
       if (patch.volumeDb !== undefined) await obsCall('SetInputVolume', { inputName: name, inputVolumeDb: patch.volumeDb })
       if (patch.muted !== undefined) await obsCall('SetInputMute', { inputName: name, inputMuted: patch.muted })
       patchAudio(name, patch)
-      return state
+      return getState()
     },
     async setTransition(kind: TransitionKind): Promise<StudioState> {
       const list = transitionListSchema.parse(await request('GetSceneTransitionList'))
@@ -136,7 +142,7 @@ export function createStudioService({ request, now = Date.now }: StudioServiceDe
       await obsCall('SetCurrentSceneTransition', { transitionName: found.transitionName })
       if (kind === 'fade') await obsCall('SetCurrentSceneTransitionDuration', { transitionDuration: FADE_MS })
       set({ ...state, transition: kind })
-      return state
+      return getState()
     },
 
     /** Ảnh nhỏ JPEG (data URL) của từng cảnh; cảnh nào OBS lỗi thì bỏ qua. */

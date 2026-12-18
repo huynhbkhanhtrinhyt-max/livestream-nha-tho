@@ -5,6 +5,8 @@ import { ENV_FILE } from './config'
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(80),
+  /** Cổng https cho điện thoại làm camera (chứng chỉ tự ký). */
+  HTTPS_PORT: z.coerce.number().int().min(1).max(65535).default(8443),
   /** Trống = dùng PIN mặc định (hash trong config.ts). */
   CONTROL_PIN: z.string().regex(/^\d{4,8}$/, 'phải là 4–8 chữ số').optional(),
   /** start-all.ps1 tự đặt lúc khởi động; trống thì server tự tìm IP mạng nội bộ. */

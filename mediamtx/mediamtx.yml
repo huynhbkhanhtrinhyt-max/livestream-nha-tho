@@ -865,7 +865,9 @@ pathDefaults:
 # It's possible to use regular expressions by using a tilde as prefix,
 # for example "~^(test1|test2)$" will match both "test1" and "test2",
 # for example "~^prefix" will match all paths that start with "prefix".
-paths: # [LiveStream] chỉ 2 đường, không có all_others
+paths: # [LiveStream] chỉ các đường này, không có all_others
+  "~^cam[1-8]$": # [LiveStream] camera điện thoại cam1..cam8 (nhận hình từ server Node ở 127.0.0.1)
+    source: publisher # [LiveStream]
   live:
     runOnAvailable: ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -c:v copy -c:a aac -b:a 160k -ar 48000 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/live-aac
     runOnAvailableRestart: true

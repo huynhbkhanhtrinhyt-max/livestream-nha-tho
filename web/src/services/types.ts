@@ -2,6 +2,7 @@
 // Xem .claude/rules/mock-strategy.md
 import type {
   AudioPatch,
+  CameraView,
   Dashboard,
   DeviceReport,
   LyricsState,
@@ -79,6 +80,10 @@ export interface ControlService {
   setAudio(name: string, patch: AudioPatch): Promise<StudioState>
   /** Phòng phát: kiểu chuyển cảnh (mờ dần 0,3 giây / cắt ngay). */
   setTransition(kind: TransitionKind): Promise<StudioState>
+  /** Thêm 1 điện thoại làm camera (link https + mã QR, tự tạo cảnh trong OBS). */
+  addCamera(): Promise<CameraView>
+  /** Xoá điện thoại: link cũ hết dùng được, cảnh của nó trong OBS bị xoá. */
+  removeCamera(id: string): Promise<void>
   /** Phòng phát đang mở: nhận mức tiếng (~8 lần/giây) + ảnh nhỏ các cảnh (1 lần/giây). Trả hàm huỷ. */
   watchStudio(onMessage: (message: ServerToStudioMessage) => void): () => void
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */

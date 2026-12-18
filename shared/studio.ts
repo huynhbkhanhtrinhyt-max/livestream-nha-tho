@@ -16,10 +16,25 @@ export const transitionKindSchema = z.enum(['fade', 'cut'])
 /** 1 nguồn tiếng trong OBS (bàn mixer, điện thoại, nhạc/video…). */
 export const studioAudioSchema = z.object({ name: z.string(), volumeDb: z.number(), muted: z.boolean() })
 
+/** Điện thoại làm camera (Daniel chốt 18/12: link https riêng, tự tạo cảnh "Điện thoại N" trong OBS). */
+export const MAX_CAMERAS = 8
+export const cameraViewSchema = z.object({
+  id: z.string(),
+  /** "Điện thoại 1" = tên cảnh trong OBS. */
+  name: z.string(),
+  /** Link mở trên điện thoại (có mã bí mật, chỉ trang điều khiển thấy). */
+  link: z.string(),
+  /** Điện thoại đang gửi hình. */
+  publishing: z.boolean(),
+  /** Cảnh của điện thoại này đang lên sóng. */
+  onAir: z.boolean(),
+})
+
 export const studioStateSchema = z.object({
   audio: z.array(studioAudioSchema),
   /** Kiểu chuyển cảnh đang dùng; null = chưa nối OBS hoặc OBS đang dùng kiểu khác. */
   transition: transitionKindSchema.nullable(),
+  cameras: z.array(cameraViewSchema),
 })
 
 /** Mức tiếng của 1 nguồn (dB, sau thanh kéo): `peakDb` = đỉnh, `levelDb` = mức trung bình. */
@@ -36,11 +51,14 @@ export const serverToStudioSchema = z.discriminatedUnion('type', [
 export const audioPatchSchema = z
   .object({ volumeDb: z.number().min(AUDIO_MIN_DB).max(AUDIO_MAX_DB).optional(), muted: z.boolean().optional() })
   .refine((patch) => patch.volumeDb !== undefined || patch.muted !== undefined, { message: 'Không có gì để đổi' })
+/** POST /api/cameras: điện thoại vừa thêm. */
+export const cameraCreatedSchema = z.object({ camera: cameraViewSchema })
 /** PUT /api/studio/transition */
 export const transitionBodySchema = z.object({ kind: transitionKindSchema })
 
 export type TransitionKind = z.infer<typeof transitionKindSchema>
 export type StudioAudio = z.infer<typeof studioAudioSchema>
+export type CameraView = z.infer<typeof cameraViewSchema>
 export type StudioState = z.infer<typeof studioStateSchema>
 export type AudioLevel = z.infer<typeof audioLevelSchema>
 export type ServerToStudioMessage = z.infer<typeof serverToStudioSchema>

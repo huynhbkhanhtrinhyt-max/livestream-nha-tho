@@ -10,6 +10,7 @@ const media = (patch: Partial<MediamtxState>): MediamtxState => ({
   aacReady: false,
   bitrateKbps: 0,
   readers: 0,
+  onlinePaths: [],
   ...patch,
 })
 
@@ -23,7 +24,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getTickerPresets: () => [{ id: 'a', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   getControllers: () => [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
-  getStudio: () => ({ audio: [], transition: null }),
+  getStudio: () => ({ audio: [], transition: null, cameras: [] }),
 })
 
 describe('dashboardService', () => {

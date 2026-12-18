@@ -51,7 +51,7 @@ const dashboard: Dashboard = {
     inObs: true,
     scanning: false,
   },
-  studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], transition: 'fade' },
+  studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], transition: 'fade', cameras: [] },
 }
 
 describe('protocol', () => {

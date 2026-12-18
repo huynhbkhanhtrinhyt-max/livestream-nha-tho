@@ -34,6 +34,7 @@ Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy 
 | 80/tcp | Node: web + API + `/ws` | Có |
 | 8889/tcp · 8189/udp | MediaMTX WebRTC (WHIP/WHEP) · media ICE | Có |
 | 8888/tcp | MediaMTX HLS | Có |
+| 8443/tcp | Node https: trang điện thoại làm camera + chuyển tiếp WHIP (Daniel duyệt 18/12, `.env` `HTTPS_PORT`) | Có |
 | 8554/tcp | RTSP nội bộ cho ffmpeg | Không |
 | 9997/tcp | MediaMTX API (`127.0.0.1`) | Không |
 | 4455/tcp | OBS WebSocket (chỉ server Node cùng máy dùng) | Không |
@@ -66,11 +67,11 @@ Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần
 
 ```
 shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển) và lyrics.ts (trình chiếu). tvList.ts không được xuất lại (web import `@shared/tvList`)
-server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ · middleware/ · ws/hub.ts · lib/
-web/src/                  pages/ components/{ui,viewer,control,devicecheck} services/ mocks/ lib/ hooks/ config.ts
+server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) liveCameras.ts (điện thoại làm camera + cổng https 8443) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ (freeshow/, projectors/) · https/ · middleware/ · ws/ (hub, studioPush) · lib/
+web/src/                  pages/ (+ CameraPage /camera, CameraViewPage /xem-camera) components/{ui,viewer,control,control/projector,control/studio,overlay,camera,devicecheck} services/ mocks/ lib/ hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
 ffmpeg/bin/               gitignore: tai-ffmpeg.ps1 tải FFmpeg (GitHub GyanD, không qua winget); common.ps1 tự thêm vào PATH
-data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json
+data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json, projectors.json, cameras.json (mã bí mật link camera), tls/ (chứng chỉ tự ký)
 scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên. Riêng gui-loi-bai-hat.ps1 là MẪU: server (lib/lyricsSender.ts) ghép đầu cmd + IP rồi phát ở /gui-loi-bai-hat.cmd
 docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code
 ```

@@ -86,8 +86,18 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/lyrics/obs` | Bearer | 200 `{added}`: thêm Browser Source "Lời bài hát (tự động)" vào mọi cảnh OBS |
 | `PUT /api/studio/audio/:name` `{volumeDb? (-60..6), muted?}` | Bearer | 200 `StudioState` · 400 nguồn không có |
 | `PUT /api/studio/transition` `{kind: 'fade'\|'cut'}` | Bearer | 200 `StudioState` (mờ dần 300 ms) · 409 OBS không có kiểu đó |
+| `POST /api/cameras` | Bearer | 201 `{camera: CameraView}`: thêm điện thoại làm camera (tối đa 8, tự tạo cảnh "Điện thoại N" trong OBS) · 409 đủ 8 |
+| `DELETE /api/cameras/:id` (`dt1`..`dt8`) | Bearer | 204, xoá cả cảnh + nguồn của nó trong OBS |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
+
+## Cổng https 8443: điện thoại làm camera (Daniel chốt 18/12)
+`server/src/liveCameras.ts` mở `https://<IP>:8443` (chứng chỉ tự ký trong `data/tls/`, tự tạo lại khi đổi IP LAN). Mã bí mật = 24 ký tự hex trong link (`data/cameras.json`).
+- `GET /camera/<mã>`: trang `CameraPage` trên điện thoại (getUserMedia, Wake Lock, WHIP).
+- `GET /api/camera/<mã>` → `{id, name, onAir, publishing}` (điện thoại hỏi mỗi giây; `onAir` = viền đỏ) · 404 + câu "Link camera không đúng hoặc đã bị xoá…".
+- `POST /whip/<mã>` (SDP) → chuyển tiếp từ `127.0.0.1` tới `http://127.0.0.1:8889/cam<N>/whip`; `Location` `/cam1/whip/<uuid>` viết lại thành `/whip/<mã>/<uuid>`. `PATCH`/`DELETE /whip/<mã>/<uuid>` tương tự.
+- `CameraView = {id, name, link, publishing, onAir}` nằm trong `StudioState.cameras`. `publishing` lấy theo MediaMTX (path `camN` có hình, `mediamtxService.onlinePaths`).
+- OBS: cảnh "Điện thoại N" = Browser Source "Điện thoại N (camera)" mở `http://127.0.0.1[:PORT]/xem-camera/camN` (`CameraViewPage`, WHEP, `reroute_audio`) + lớp trình chiếu trên cùng (`services/cameraObs.ts`).
 
 ## Phiên điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12)
 - Mỗi phiên = `{id, token, deviceName, isMainPc, since, lastSeen}`. Còn hiệu lực khi `now - lastSeen ≤ 30s`. Không giới hạn số máy. Code: `server/src/services/controlLock.ts` (+ test).

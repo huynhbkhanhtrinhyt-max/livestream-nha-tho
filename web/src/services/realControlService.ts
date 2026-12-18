@@ -3,6 +3,7 @@
 import type { z } from 'zod'
 import {
   addToObsResultSchema,
+  cameraCreatedSchema,
   apiErrorSchema,
   loginOkSchema,
   lyricsStateSchema,
@@ -145,6 +146,8 @@ export const realControlService: ControlService = {
   hideCurrentSlide: (hidden) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hidden', { hidden }),
   scanFreeshow: async () => (await fetchAs(scanResultSchema, 'POST', '/lyrics/scan')).found,
   setAudio: (name, patch) => fetchAs(studioStateSchema, 'PUT', `/studio/audio/${encodeURIComponent(name)}`, patch),
+  addCamera: async () => (await fetchAs(cameraCreatedSchema, 'POST', '/cameras')).camera,
+  removeCamera: (id) => act('DELETE', `/cameras/${encodeURIComponent(id)}`),
   setTransition: (kind) => fetchAs(studioStateSchema, 'PUT', '/studio/transition', { kind }),
   // WebSocket riêng (role=studio) chỉ khi tab Phòng phát đang mở: mức tiếng + ảnh nhỏ, không kèm dashboard.
   watchStudio(onMessage) {

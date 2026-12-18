@@ -257,6 +257,7 @@ npm scripts: `dev:web` (`vite --host`), `dev:server` (`tsx watch server/src/inde
 | 80/tcp | Node: web + API + `/ws` | Có |
 | 8889/tcp · 8189/udp | MediaMTX WebRTC (WHIP/WHEP) · media ICE | Có |
 | 8888/tcp | MediaMTX HLS | Có |
+| 8443/tcp | Node https: điện thoại làm camera (T14, thêm 18/12) | Có |
 | 8554/tcp | RTSP nội bộ cho ffmpeg | Không |
 | 9997/tcp | MediaMTX API (`127.0.0.1`) | Không |
 | 4455/tcp | OBS WebSocket (chỉ server Node trên cùng máy dùng) | Không |
@@ -504,7 +505,8 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [ ] Thử với OBS thật của nhà thờ (tên chuyển cảnh, nguồn tiếng, ảnh nhỏ).
 
 ### T14. Điện thoại làm camera (Daniel chọn 18/12: link https, không cài app)
-- [ ] Mỗi điện thoại 1 link/mã QR riêng, cổng mới **8443/tcp** (https, chứng chỉ tự ký, mở firewall); server chuyển tiếp WHIP tới MediaMTX nên MediaMTX vẫn chỉ nhận hình từ chính máy chính; tự thêm nguồn "Điện thoại N" vào OBS; viền đỏ trên điện thoại khi đang lên sóng.
+- [x] Mỗi điện thoại 1 link/mã QR riêng, cổng mới **8443/tcp** (https, chứng chỉ tự ký `selfsigned`, `open-firewall.ps1` thêm rule `LiveStream-Camera`); server chuyển tiếp WHIP tới MediaMTX nên MediaMTX vẫn chỉ nhận hình từ chính máy chính; tự tạo cảnh "Điện thoại N" trong OBS; viền đỏ trên điện thoại khi đang lên sóng. Thử thật với MediaMTX tạm + Chromium camera giả.
+- [ ] Thử điện thoại thật (Android + iPhone) và Browser Source trong OBS thật; máy nhà thờ chạy lại `open-firewall` (hoặc Cai-dat) sau khi cập nhật.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

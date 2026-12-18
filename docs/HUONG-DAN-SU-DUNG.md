@@ -63,6 +63,12 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
   - Lúc hát to nhất, đỉnh nên ở vùng **vàng**. Chạm **đỏ** thì trang báo "Sắp rè": kéo nhỏ lại.
   - Trang báo "Chưa nghe tiếng" thì kiểm dây và bàn mixer.
   - Nút **Tắt tiếng** đỏ = nguồn đó đang tắt, bấm lại để mở.
+- **Điện thoại làm camera** (nút dưới lưới cảnh):
+  - Bấm **Thêm điện thoại** → hiện mã QR + link riêng cho điện thoại đó.
+  - Trên điện thoại (cùng wifi nhà thờ): mở Camera quét mã QR (hoặc mở link). Lần đầu báo "Kết nối không riêng tư": bấm **Nâng cao → Tiếp tục** (iPhone: **Hiển thị chi tiết → truy cập trang web này**). Cho phép dùng camera.
+  - Bấm **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc. Màn hình điện thoại tự giữ sáng.
+  - Trên trang điều khiển, lưới cảnh có thêm ô **Điện thoại 1**: bấm là lên sóng. Điện thoại đang lên sóng thì khung hình trên điện thoại có viền đỏ.
+  - Không dùng nữa: bấm **Xoá** cạnh điện thoại đó (link cũ hết dùng được, cảnh của nó trong OBS cũng bị xoá).
 
 ## Thiết bị trình chiếu (PowerPoint, FreeShow)
 Thẻ **Thiết bị trình chiếu** trên trang điều khiển (điện thoại: tab **Chữ**) liệt kê mọi máy đang chiếu slide. Thường có 2 máy: 1 máy chiếu slide chính, 1 máy chiếu lời cho live.
@@ -119,6 +125,7 @@ Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dù
 | TV báo không vào được trang | Kiểm máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa, rồi bấm F5 trên TV |
 | Trang báo "Internet: Mất" | TV trong nhà thờ vẫn xem bình thường; chỉ Facebook/YouTube bị ảnh hưởng. Gọi người kỹ thuật bật 4G dự phòng |
 | Điện thoại báo "Máy chính đã cho máy này thoát" | Máy chính vừa cho điện thoại thoát. Cần điều khiển tiếp thì bấm **Vào lại** |
+| Điện thoại camera báo không mở được trang | Kiểm điện thoại cùng wifi nhà thờ; link phải bắt đầu bằng `https://` và có `:8443`; máy chính đã chạy **open-firewall** sau lần cập nhật này (hỏi anh Daniel) |
 | Máy PowerPoint ghi "Mất liên lạc" | Trên laptop đó bấm đúp **Gui-loi-bai-hat.cmd** (cửa sổ đen phải đang mở); kiểm laptop bắt wifi chính |
 | Không thấy máy FreeShow trong bảng | Kiểm laptop bắt cùng wifi, FreeShow đang mở, tab **Stage** có màn hình Stage; Windows trên laptop hỏi tường lửa cho FreeShow thì bấm **Allow**; rồi bấm **Tìm máy FreeShow** |
 | Máy FreeShow ghi "Cần mở khoá" | Trong FreeShow mở tab **Stage**, bỏ mật khẩu của màn hình Stage (hoặc tạo 1 màn hình mới không mật khẩu) |

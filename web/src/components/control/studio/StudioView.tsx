@@ -6,6 +6,7 @@ import { useStudioFeed } from '@/hooks/useStudioFeed'
 import { EchoWarning, MuteToggle } from '../MuteToggle'
 import { PreviewVideo } from '../PreviewVideo'
 import { AudioMixer } from './AudioMixer'
+import { CameraDialog } from './CameraDialog'
 import { SceneGrid } from './SceneGrid'
 
 /**
@@ -46,7 +47,12 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
             <CardDescription>Bấm 1 ô là lên sóng ngay</CardDescription>
           </CardHeader>
           <CardContent>
-            <SceneGrid obs={dashboard.obs} thumbs={thumbs} transition={dashboard.studio.transition} />
+            <SceneGrid
+              obs={dashboard.obs}
+              thumbs={thumbs}
+              transition={dashboard.studio.transition}
+              action={<CameraDialog cameras={dashboard.studio.cameras} />}
+            />
           </CardContent>
         </Card>
       </div>

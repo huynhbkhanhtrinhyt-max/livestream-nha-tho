@@ -27,9 +27,11 @@ export interface MediamtxState {
   bitrateKbps: number
   /** Số kết nối đang đọc path "live" (kể cả ffmpeg chuyển AAC). */
   readers: number
+  /** Mọi path đang có hình (vd "cam1" = điện thoại 1 đang gửi hình). */
+  onlinePaths: string[]
 }
 
-const DOWN: MediamtxState = { mediamtxUp: false, online: false, aacReady: false, bitrateKbps: 0, readers: 0 }
+const DOWN: MediamtxState = { mediamtxUp: false, online: false, aacReady: false, bitrateKbps: 0, readers: 0, onlinePaths: [] }
 
 interface Events {
   online: [online: boolean]
@@ -76,6 +78,7 @@ export function createMediamtxService({
       aacReady: isOnline(aac),
       bitrateKbps,
       readers: live?.readerCount ?? live?.readers?.length ?? 0,
+      onlinePaths: items.filter(isOnline).map((item) => item.name),
     }
   }
 
@@ -96,7 +99,8 @@ export function createMediamtxService({
     const changed =
       previous.online !== next.online ||
       previous.mediamtxUp !== next.mediamtxUp ||
-      previous.aacReady !== next.aacReady
+      previous.aacReady !== next.aacReady ||
+      previous.onlinePaths.join() !== next.onlinePaths.join()
     if (changed) events.emit('change', next, previous)
   }
 

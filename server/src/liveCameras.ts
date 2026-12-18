@@ -1,0 +1,97 @@
+// Điện thoại làm camera (Daniel chốt 18/12): danh sách điện thoại (data/cameras.json), cảnh OBS riêng cho từng máy,
+// cổng https 8443 cho trang trên điện thoại + chuyển tiếp WHIP. "Đang gửi hình" lấy theo MediaMTX (path camN có
+// hình), nên điện thoại tắt ngang (mất wifi, đóng trang) cũng tự về "chưa gửi" sau tối đa 2 giây.
+import type { Server } from 'node:https'
+import os from 'node:os'
+import path from 'node:path'
+import type { CameraView } from '../../shared/protocol'
+import { CAMERAS_FILE, DATA_DIR } from './config'
+import type { Env } from './env'
+import { createCameraApiRouter, createCameraWhipRouter } from './https/cameraRoutes'
+import { createCameraHttpsServer } from './https/httpsServer'
+import { loadOrCreateCert } from './https/tlsCert'
+import { readJsonFile, writeJsonFile } from './lib/jsonFile'
+import { pickLanIp } from './lib/lanAddress'
+import { log } from './lib/log'
+import { ServiceError } from './lib/serviceError'
+import { createCameraObs } from './services/cameraObs'
+import { createCameraService, storedCamerasSchema } from './services/cameraService'
+
+export interface LiveCamerasDeps {
+  env: Env
+  /** obsService.request */
+  request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
+  currentScene: () => string | null
+  obsReady: () => boolean
+  /** Path MediaMTX đang có hình (mediamtxService). */
+  onlinePaths: () => string[]
+}
+
+export function createLiveCameras({ env, request, currentScene, obsReady, onlinePaths }: LiveCamerasDeps) {
+  const cameras = createCameraService({
+    initial: readJsonFile(CAMERAS_FILE, storedCamerasSchema, []),
+    save: (list) => writeJsonFile(CAMERAS_FILE, list),
+  })
+  const webPort = env.PORT === 80 ? '' : `:${env.PORT}`
+  const cameraObs = createCameraObs({ request, viewUrl: (p) => `http://127.0.0.1${webPort}/xem-camera/${p}` })
+  const lanHost = () => env.LAN_IP ?? pickLanIp(os.networkInterfaces()) ?? '127.0.0.1'
+  const publishing = (id: string) => {
+    const camera = cameras.list().find((c) => c.id === id)
+    return camera ? onlinePaths().includes(camera.path) : false
+  }
+  let server: Server | null = null
+
+  const views = (): CameraView[] =>
+    cameras.list().map((c) => ({
+      id: c.id,
+      name: c.name,
+      link: `https://${lanHost()}:${env.HTTPS_PORT}/camera/${c.token}`,
+      publishing: publishing(c.id),
+      onAir: c.name === currentScene(),
+    }))
+
+  return {
+    views,
+    onChange: cameras.onChange,
+    /** OBS vừa nối: tạo lại cảnh cho mọi điện thoại (phòng khi lỡ xoá trong OBS). */
+    ensureObs: () => cameraObs.ensureAll(cameras.list()),
+
+    /** POST /api/cameras */
+    async add(): Promise<CameraView> {
+      const camera = cameras.create()
+      log.info(`Thêm điện thoại làm camera: ${camera.name}`)
+      if (obsReady()) await cameraObs.ensureAll([camera])
+      const view = views().find((v) => v.id === camera.id)
+      if (!view) throw new ServiceError('conflict', 'Chưa thêm được điện thoại. Thử lại.')
+      return view
+    },
+    /** DELETE /api/cameras/:id: link cũ hết dùng được, xoá cảnh của nó trong OBS. */
+    async remove(id: string): Promise<void> {
+      const camera = cameras.list().find((c) => c.id === id)
+      if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Tải lại trang rồi thử lại.')
+      cameras.remove(id)
+      await cameraObs.remove(camera)
+      log.info(`Đã xoá ${camera.name}`)
+    },
+
+    /** Mở cổng https (chứng chỉ tự ký trong data/tls). Lỗi thì chỉ mất tính năng camera, phần còn lại vẫn chạy. */
+    async start(): Promise<void> {
+      try {
+        const tls = await loadOrCreateCert({ dir: path.join(DATA_DIR, 'tls'), ips: [lanHost()] })
+        const deps = { cameras: { ...cameras, isPublishing: publishing }, isOnAir: (id: string) => views().some((v) => v.id === id && v.onAir) }
+        server = createCameraHttpsServer({ tls, apiRoutes: [createCameraApiRouter(deps)], rootRoutes: [createCameraWhipRouter(deps)] })
+        server.on('error', (error) => log.warn(`Không mở được cổng ${env.HTTPS_PORT} cho điện thoại làm camera: ${error.message}`))
+        server.listen(env.HTTPS_PORT, () => log.info(`Điện thoại làm camera: https cổng ${env.HTTPS_PORT}`))
+      } catch (error) {
+        log.warn(`Chưa bật được tính năng điện thoại làm camera: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    },
+    async stop(): Promise<void> {
+      const current = server
+      server = null
+      if (current) await new Promise<void>((resolve) => current.close(() => resolve()))
+    },
+  }
+}
+
+export type LiveCameras = ReturnType<typeof createLiveCameras>

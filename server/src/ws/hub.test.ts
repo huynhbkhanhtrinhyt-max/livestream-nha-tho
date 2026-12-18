@@ -37,7 +37,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   presence = createPresenceService()
-  const mediamtx = { getState: () => ({ mediamtxUp: true, online: false, aacReady: false, bitrateKbps: 0, readers: 0 }) }
+  const mediamtx = { getState: () => ({ mediamtxUp: true, online: false, aacReady: false, bitrateKbps: 0, readers: 0, onlinePaths: [] }) }
   const dashboard = createDashboardService({
     lanUrl: 'http://192.168.1.10',
     mediamtx,
@@ -49,7 +49,7 @@ beforeEach(async () => {
     getTickerPresets: () => [],
     getControllers: () => [],
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
-    getStudio: () => ({ audio: [], transition: null }),
+    getStudio: () => ({ audio: [], transition: null, cameras: [] }),
   })
   server = createServer()
   hub = createHub(server, {

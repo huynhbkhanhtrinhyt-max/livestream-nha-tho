@@ -1,0 +1,69 @@
+import { useLayoutEffect, useState } from 'react'
+import { Video } from 'lucide-react'
+import { CameraOptions } from '@/components/camera/CameraOptions'
+import { CameraPreview } from '@/components/camera/CameraPreview'
+import { useCameraInfo } from '@/hooks/useCameraInfo'
+import { useCameraSender, type Facing, type Quality, type SendState } from '@/hooks/useCameraSender'
+import { useWakeLock } from '@/hooks/useWakeLock'
+import type { NetworkQuality } from '@/lib/whipPublisher'
+
+const STATE_TEXT: Record<SendState, string> = {
+  idle: 'Chưa gửi hình',
+  connecting: 'Đang nối với máy chính…',
+  sending: 'Đang gửi',
+  retrying: 'Mất kết nối, đang thử lại…',
+}
+const NETWORK_TEXT: Record<NetworkQuality, string> = { good: 'Tốt', slow: 'Chậm', bad: 'Yếu, lại gần wifi hơn' }
+
+/** Trang "/camera/<token>" mở trên điện thoại: gửi hình + tiếng tới máy chính làm 1 nguồn camera. */
+export default function CameraPage({ token }: { token: string }) {
+  const { info, error: infoError } = useCameraInfo(token)
+  const [facing, setFacing] = useState<Facing>('environment')
+  const [quality, setQuality] = useState<Quality>('720')
+  const [withAudio, setWithAudio] = useState(false)
+  const sender = useCameraSender(token, { facing, quality, withAudio })
+  useWakeLock(sender.wantSend)
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('dark')
+    document.title = info ? `Camera: ${info.name}` : 'Camera'
+  }, [info])
+
+  const sending = sender.wantSend
+  const problem = infoError ?? sender.mediaError ?? sender.sendError
+  return (
+    <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-4 bg-zinc-950 p-4 text-white">
+      <h1 className="flex items-center gap-2 text-xl font-bold">
+        <Video className="size-6" aria-hidden />
+        Camera: {info?.name ?? '…'}
+      </h1>
+      <CameraPreview stream={sender.stream} onAir={info?.onAir ?? false} />
+      <CameraOptions
+        facing={facing}
+        quality={quality}
+        withAudio={withAudio}
+        onFacing={setFacing}
+        onQuality={setQuality}
+        onAudio={setWithAudio}
+      />
+      <button
+        type="button"
+        disabled={!sender.stream || (infoError !== null && info === null)}
+        onClick={sending ? sender.stop : sender.start}
+        className={`h-16 rounded-xl text-lg font-bold disabled:opacity-40 ${sending ? 'bg-zinc-700 text-white' : 'bg-red-600 text-white'}`}
+      >
+        {sending ? 'DỪNG GỬI HÌNH' : '● BẮT ĐẦU GỬI HÌNH'}
+      </button>
+      <p className="text-center text-base text-zinc-300" aria-live="polite">
+        {STATE_TEXT[sender.state]}
+        {sender.state === 'sending' && ` · Mạng: ${NETWORK_TEXT[sender.network]}`}
+      </p>
+      {problem && (
+        <p role="alert" className="rounded-lg bg-red-950 p-3 text-base text-red-200">
+          {problem}
+        </p>
+      )}
+      <p className="text-center text-sm text-zinc-500">Xoay ngang điện thoại, cắm sạc. Màn hình tự giữ sáng khi đang gửi.</p>
+    </main>
+  )
+}

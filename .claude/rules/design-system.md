@@ -39,6 +39,8 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - Máy tính: `ViewTabs` [Điều khiển] [Phòng phát] trên cùng (`ControlDashboard`), `BroadcastHero` hiện ở cả 2 tab. `studio/StudioView`: trái "Đang lên sóng" (`PreviewVideo`, video thật) + thẻ "Cảnh" (`SceneGrid`); phải `AudioMixer`.
 - `SceneGrid`: mỗi cảnh 1 ô 16:9 có ảnh nhỏ (1 hình/giây qua `studio:thumbs`), **bấm là lên sóng ngay**; ô đang phát viền đỏ dày + nhãn "LÊN SÓNG". Dưới lưới: Chuyển cảnh [Mờ dần] [Cắt ngay] (mờ dần 0,3 giây).
 - `AudioMixer` → mỗi nguồn 1 `AudioStrip`: tên + nút [Tắt tiếng]/[Đang tắt tiếng] (đỏ) · thanh đo mức (xanh tới -18 dB, vàng tới -6 dB, đỏ; vạch đen = đỉnh) · thanh kéo -60..+6 dB (gửi OBS khi tay dừng 250 ms) · cảnh báo chữ: "Sắp rè: kéo nhỏ lại" (đỉnh ≥ -1 dB), "Chưa nghe tiếng" (im > 8 giây).
+- Nút [Điện thoại làm camera (đang gửi/tổng)] cạnh nút chuyển cảnh → `studio/CameraDialog`: mỗi điện thoại 1 dòng `CameraRow` (mã QR từ `qrcode`, đóng gói sẵn · link + Sao chép · trạng thái Chưa gửi hình / Đang gửi hình / Đang lên sóng · [Xoá] có hỏi lại) + nút [Thêm điện thoại] (tối đa 8).
+- Trang trên điện thoại `/camera/<mã>` (https 8443, nền tối, `CameraPage`): tên camera → khung xem trước (viền đỏ dày + "ĐANG LÊN SÓNG" khi cảnh của nó đang phát) → Camera trước/sau · Độ nét 720p/1080p → Gửi kèm tiếng [Tắt] → nút to BẮT ĐẦU GỬI HÌNH / DỪNG GỬI HÌNH → "Đang gửi · Mạng: Tốt" → nhắc xoay ngang, cắm sạc.
 - Điện thoại: tab thứ 2 "Phòng phát" (`studio/MobileStudioTab`: lưới cảnh + bàn âm thanh, 5 tab dưới cùng). Chỉ nối WebSocket `role=studio` khi tab đang mở (`useStudioFeed`).
 
 ## B. Màn hình TV `/` và `/kiem-tra` (dùng được bằng remote)

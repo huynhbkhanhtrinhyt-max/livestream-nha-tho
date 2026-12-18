@@ -1,7 +1,7 @@
 // Phần mock của Phòng phát (cùng chữ ký với realControlService): bàn âm thanh, kiểu chuyển cảnh, mức tiếng giả
 // (lên xuống như người đang nói, hàm sin, không random). Ảnh nhỏ các cảnh để trống: ô cảnh vẽ khung mẫu.
 // Bàn âm thanh ban đầu: mocks/studioMock.ts.
-import type { AudioLevel, StudioState } from '@shared/protocol'
+import { MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
 import { delay, getDashboard, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
@@ -22,7 +22,12 @@ function mockLevels(t: number): AudioLevel[] {
   })
 }
 
-type StudioFeatures = Pick<ControlService, 'setAudio' | 'setTransition' | 'watchStudio'>
+/** Điện thoại giả: thêm xong 3 giây thì "đang gửi hình"; có cảnh riêng trong lưới cảnh. */
+function patchCamera(id: string, patch: Partial<CameraView>) {
+  setStudio((s) => ({ ...s, cameras: s.cameras.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
+}
+
+type StudioFeatures = Pick<ControlService, 'setAudio' | 'setTransition' | 'watchStudio' | 'addCamera' | 'removeCamera'>
 
 export const mockStudio: StudioFeatures = {
   async setAudio(name, patch) {
@@ -35,6 +40,31 @@ export const mockStudio: StudioFeatures = {
     await delay(150)
     if (getDashboard().obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
     return setStudio((s) => ({ ...s, transition: kind }))
+  },
+
+  async addCamera() {
+    await delay()
+    const used = new Set(getDashboard().studio.cameras.map((c) => c.id))
+    const n = Array.from({ length: MAX_CAMERAS }, (_, i) => i + 1).find((i) => !used.has(`dt${i}`))
+    if (!n) throw new ServiceError(`Đã đủ ${MAX_CAMERAS} điện thoại. Xoá bớt rồi thêm lại.`)
+    const camera: CameraView = {
+      id: `dt${n}`,
+      name: `Điện thoại ${n}`,
+      link: `https://192.168.1.10:8443/camera/mock-dt${n}`,
+      publishing: false,
+      onAir: false,
+    }
+    setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
+    update((d) => ({ ...d, obs: { ...d.obs, scenes: [...d.obs.scenes, camera.name] } }))
+    setTimeout(() => patchCamera(camera.id, { publishing: true }), 3000)
+    return camera
+  },
+
+  async removeCamera(id) {
+    await delay()
+    const camera = getDashboard().studio.cameras.find((c) => c.id === id)
+    setStudio((s) => ({ ...s, cameras: s.cameras.filter((c) => c.id !== id) }))
+    if (camera) update((d) => ({ ...d, obs: { ...d.obs, scenes: d.obs.scenes.filter((s) => s !== camera.name) } }))
   },
 
   watchStudio(onMessage) {

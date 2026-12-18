@@ -66,7 +66,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createControlRoutes(createControlController(s.lock, createFailureLimiter()), requireControl),
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
-      createStudioRoutes(createStudioController(s.studio), requireControl),
+      createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl)],
   })
@@ -108,6 +108,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     if (state.status === 'ready' && obsStatus !== 'ready') {
       void (async () => {
         await s.overlay.refresh()
+        await s.cameras.ensureObs()
         await s.studio.refresh()
       })()
     }
@@ -121,6 +122,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
   s.lyrics.onDisplay((display) => hub.broadcastOverlays({ type: 'lyrics', display }))
   s.lyrics.onChange(hub.pushDashboard)
   s.studio.onChange(hub.pushDashboard)
+  s.cameras.onChange(hub.pushDashboard)
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)
   s.internet.onChange(hub.pushDashboard)
@@ -134,6 +136,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lock.start()
       s.lyrics.start()
       s.freeshow.start()
+      void s.cameras.start()
     },
     async stop(): Promise<void> {
       s.mediamtx.stop()
@@ -142,6 +145,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lyrics.stop()
       await s.freeshow.stop()
       studioPush.stop()
+      await s.cameras.stop()
       s.ticker.stop()
       await s.restream.stopAll()
       await s.obs.stop()

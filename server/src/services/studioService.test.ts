@@ -54,6 +54,7 @@ describe('studioService', () => {
         { name: 'Điện thoại 1', volumeDb: -10, muted: true },
       ],
       transition: 'cut',
+      cameras: [],
     })
   })
 
@@ -83,7 +84,7 @@ describe('studioService', () => {
     fire('InputMuteStateChanged', { inputName: 'Điện thoại 1', inputMuted: false })
     expect(studio.getState().audio[1].muted).toBe(false)
     studio.markDisconnected()
-    expect(studio.getState()).toEqual({ audio: [], transition: null })
+    expect(studio.getState()).toEqual({ audio: [], transition: null, cameras: [] })
   })
 
   it('ảnh nhỏ: dùng lại ảnh vừa lấy trong 0,9 giây', async () => {
