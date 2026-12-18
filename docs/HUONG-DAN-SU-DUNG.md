@@ -74,6 +74,10 @@ Phần mềm: **OBS Studio 30 trở lên** (bản cũ hơn không có WHIP), **M
 Thẻ **Thiết bị trình chiếu** trên trang điều khiển (điện thoại: tab **Chữ**) liệt kê mọi máy đang chiếu slide. Thường có 2 máy: 1 máy chiếu slide chính, 1 máy chiếu lời cho live.
 
 - **Máy dùng FreeShow** (cùng wifi): không cài gì. Trong FreeShow mở tab **Stage**, có sẵn 1 màn hình Stage **không đặt mật khẩu**. Máy live tự tìm mỗi phút; muốn tìm ngay thì bấm **Tìm máy FreeShow**.
+- **FreeShow muốn hiện kiểu Cửa sổ nhỏ / Toàn màn hình** (hiện đúng hình slide, không chỉ chữ): cần FreeShow **1.6.4 trở lên** và màn hình Stage phải có mục **Current output**:
+  1. Trong FreeShow mở tab **Stage**, chọn màn hình Stage không mật khẩu.
+  2. Bấm **+** (thêm mục) → chọn **Current output**. Thấy khung hình slide hiện trong màn hình Stage là đúng.
+  3. Để FreeShow mở. Trên trang điều khiển, khung "Trên hình live" hiện slide sau vài giây là đúng.
 - **Máy dùng PowerPoint** (cùng wifi):
   - Cài 1 lần: mở link trong mục **Thêm máy trình chiếu** của thẻ (dạng `http://192.168.1.10/gui-loi-bai-hat.cmd`) → tải về → bấm đúp **Gui-loi-bai-hat.cmd**. Windows hỏi "Windows protected your PC" thì bấm **More info → Run anyway**. Lần đầu nhập mã PIN (hỏi anh Daniel).
   - Mỗi buổi: bấm đúp **Gui-loi-bai-hat.cmd**, để cửa sổ đen chạy, rồi chiếu PowerPoint như mọi khi (F5).
@@ -129,6 +133,8 @@ Máy nào đang điều khiển cũng mở được. Bấm **LƯU** xong là dù
 | Máy PowerPoint ghi "Mất liên lạc" | Trên laptop đó bấm đúp **Gui-loi-bai-hat.cmd** (cửa sổ đen phải đang mở); kiểm laptop bắt wifi chính |
 | Không thấy máy FreeShow trong bảng | Kiểm laptop bắt cùng wifi, FreeShow đang mở, tab **Stage** có màn hình Stage; Windows trên laptop hỏi tường lửa cho FreeShow thì bấm **Allow**; rồi bấm **Tìm máy FreeShow** |
 | Máy FreeShow ghi "Cần mở khoá" | Trong FreeShow mở tab **Stage**, bỏ mật khẩu của màn hình Stage (hoặc tạo 1 màn hình mới không mật khẩu) |
+| Thẻ Thiết bị trình chiếu báo "Chưa nhận được ảnh slide" (FreeShow) | Làm 3 bước "Current output" ở mục Thiết bị trình chiếu. Bản FreeShow cũ hơn 1.6.4 thì cập nhật FreeShow. Tạm thời chọn **Lời tự động** (chỉ cần chữ, chạy ngay) |
+| Ô cảnh điện thoại ghi "Ngừng kết nối" / "Mạng yếu" | Điện thoại đó: mở lại trang camera, bấm **BẮT ĐẦU GỬI HÌNH**; mạng yếu thì đứng gần cục wifi hơn |
 | Bấm **Chỉ lời** mà không thấy lời | Slide đang chiếu là trang home hoặc không có chữ (thẻ ghi rõ). Muốn chiếu nguyên slide thì bấm **Cả slide** |
 | Điện thoại không mở được link | Kiểm điện thoại đang bắt **wifi chính** của nhà thờ (không phải 4G, không phải wifi khách) |
 

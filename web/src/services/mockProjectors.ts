@@ -50,7 +50,8 @@ export const mockLyricsDemo = {
           const slides = p.id === MOCK_FREESHOW_ID ? MOCK_LYRIC_SLIDES : MOCK_PROGRAM_SLIDES
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT
-          return p.online ? { ...p, slide: mockSlide(slides, index, ctx) } : p
+          const hasImage = !(scenario.lyricsIssue === 'noimage' && p.id === MOCK_FREESHOW_ID)
+          return p.online ? { ...p, slide: mockSlide(slides, index, ctx, false, hasImage) } : p
         }),
       }))
     }, 5000)

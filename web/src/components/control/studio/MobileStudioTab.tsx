@@ -19,6 +19,7 @@ export function MobileStudioTab({ dashboard, active }: { dashboard: Dashboard; a
           <SceneGrid
             obs={dashboard.obs}
             thumbs={thumbs}
+            cameras={dashboard.studio.cameras}
             transition={dashboard.studio.transition}
             action={<CameraDialog cameras={dashboard.studio.cameras} />}
           />

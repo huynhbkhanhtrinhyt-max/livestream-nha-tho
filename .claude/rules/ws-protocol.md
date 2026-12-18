@@ -22,7 +22,7 @@ paths:
 | Chiều | `type` | Nội dung |
 |---|---|---|
 | Viewer → Server | `viewer:hello` | `{tvId, tvName, device: DeviceInfo}` |
-| Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported'}` |
+| Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported', quality?: 'good'\|'weak'\|null}` (`quality` máy tự chấm, `lib/player/viewerQuality.ts`) |
 | Control → Server | `control:ping` | `{}`, mỗi 10s (giữ khoá điều khiển) |
 | Server → Viewer | `state` | `{streamOnline, standbyText, ticker: Ticker\|null}`, gửi **ngay khi kết nối** |
 | Server → Viewer | `stream:status` | `{online}` |
@@ -35,7 +35,7 @@ paths:
 | Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có tab Phòng phát mở + OBS đã nối) |
 | Server → Studio | `studio:thumbs` | `{thumbs: {[tên cảnh]: data URL JPEG 320px}}`, 1 lần/giây |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers}, viewers: TvPresence[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean}` (thiết bị trình chiếu, 18/12).
@@ -52,7 +52,9 @@ Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer
 - `Ticker = {id, text (1..200 ký tự), repeat (1..5), startedAt}`.
 - `RestreamStatus = {configured, state: 'stopped'|'starting'|'running'|'retrying'|'error', since: number|null, lastError: string|null}`. `lastError` đã che stream key.
 - `DeviceInfo = {kind, label, webrtc, hlsNative, mse, ua (≤300 ký tự), screen}`. `kind` ∈ `samsung-tizen | lg-webos | fire-tv | android-tv | smart-tv | mobile | desktop`.
-- `TvPresence = {tvId, tvName, device: DeviceInfo, playback, state, connectedAt}`. "Thiết bị xem live" trên UI chỉ lọc `state === 'playing'`.
+- `TvPresence = {tvId, tvName, device: DeviceInfo, playback, state, quality: 'good'|'weak'|null, connectedAt}`. "Thiết bị xem live" trên UI chỉ lọc `state === 'playing'`.
+- `viewersLost`: máy đang `playing` thì rớt WS, giữ `VIEWER_LOST_KEEP_MS` (60 giây), máy cùng `tvId` vào lại thì bỏ (`presenceService.lost()`).
+- `stream.weak`: phiên OBS gửi vào path `live` mất > 2% gói hoặc đứng hình (`publishQuality.ts`, hết sau 3 lần hỏi tốt).
 - Thời gian là số mili-giây (`Date.now()`).
 
 ## REST `/api/*`
@@ -92,11 +94,11 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
 
 ## Cổng https 8443: điện thoại làm camera (Daniel chốt 18/12)
-`server/src/liveCameras.ts` mở `https://<IP>:8443` (chứng chỉ tự ký trong `data/tls/`, tự tạo lại khi đổi IP LAN). Mã bí mật = 24 ký tự hex trong link (`data/cameras.json`).
+`server/src/liveCameras.ts` mở `https://<IP>:8443` (chứng chỉ tự ký trong `data/tls/`, tự tạo lại khi đổi IP LAN). Mã bí mật = 6 ký tự (chữ thường + số, bỏ 0/o/1/l/i; Daniel chốt 18/12) trong link (`data/cameras.json`; mã 24 ký tự kiểu cũ tự đổi khi bật server). 1 địa chỉ mở sai mã 10 lần/phút → 429 cả với mã đúng (`CAMERA_WRONG_PER_MINUTE`).
 - `GET /camera/<mã>`: trang `CameraPage` trên điện thoại (getUserMedia, Wake Lock, WHIP).
 - `GET /api/camera/<mã>` → `{id, name, onAir, publishing}` (điện thoại hỏi mỗi giây; `onAir` = viền đỏ) · 404 + câu "Link camera không đúng hoặc đã bị xoá…".
 - `POST /whip/<mã>` (SDP) → chuyển tiếp từ `127.0.0.1` tới `http://127.0.0.1:8889/cam<N>/whip`; `Location` `/cam1/whip/<uuid>` viết lại thành `/whip/<mã>/<uuid>`. `PATCH`/`DELETE /whip/<mã>/<uuid>` tương tự.
-- `CameraView = {id, name, link, publishing, onAir}` nằm trong `StudioState.cameras`. `publishing` lấy theo MediaMTX (path `camN` có hình, `mediamtxService.onlinePaths`).
+- `CameraView = {id, name, link, publishing, onAir, signal}` nằm trong `StudioState.cameras`. `publishing` lấy theo MediaMTX (path `camN` có hình, `mediamtxService.onlinePaths`). `signal`: `idle` chưa gửi · `ok` · `weak` (mất > 2% gói hoặc hình đứng, đọc `GET /v3/webrtcsessions/list` → `publishQuality.ts`) · `lost` (đã gửi từ lúc bật server rồi thôi).
 - OBS: cảnh "Điện thoại N" = Browser Source "Điện thoại N (camera)" mở `http://127.0.0.1[:PORT]/xem-camera/camN` (`CameraViewPage`, WHEP, `reroute_audio`) + lớp trình chiếu trên cùng (`services/cameraObs.ts`).
 
 ## Phiên điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12)

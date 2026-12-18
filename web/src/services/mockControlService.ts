@@ -1,8 +1,8 @@
 // Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ (mockStore.ts), trễ ~300ms.
 // Cài đặt, câu có sẵn, thiết bị trình chiếu, "Cho thoát": mockControlFeatures.ts (+ mockProjectors.ts).
-import type { Dashboard, RestreamTarget } from '@shared/protocol'
+import { VIEWER_LOST_KEEP_MS, type Dashboard, type RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
-import { MOCK_SCENES } from '@/mocks/dashboardMock'
+import { mockScenes } from '@/mocks/dashboardMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockLyricsDemo } from './mockProjectors'
@@ -12,8 +12,11 @@ import { ServiceError, type ControlService, type LoginResult, type RevokeReason 
 let timer: ReturnType<typeof setInterval> | null = null
 
 function tick() {
+  const now = Date.now()
   update((d) => ({
     ...d,
+    // Giống server: máy mất kết nối chỉ hiện trong 1 phút rồi bỏ khỏi danh sách.
+    viewersLost: d.viewersLost.filter((v) => now - v.lostAt < VIEWER_LOST_KEEP_MS),
     stream: d.stream.online
       ? { ...d.stream, bitrateKbps: Math.round(3200 + Math.random() * 600), readers: d.viewers.length + 1 }
       : d.stream,
@@ -26,10 +29,11 @@ function setRestream(target: RestreamTarget, patch: Partial<Dashboard['restream'
 
 /** OBS mở xong và đã nối được: hiện các cảnh để chọn. */
 function obsReady() {
+  const scenes = mockScenes(scenario.camera)
   update((d) => ({
     ...d,
-    obs: { ...d.obs, status: 'ready', problem: null, scenes: MOCK_SCENES, currentScene: d.obs.currentScene ?? MOCK_SCENES[0] },
-    studio: d.studio.audio.length > 0 ? d.studio : initialMockStudio(true),
+    obs: { ...d.obs, status: 'ready', problem: null, scenes, currentScene: d.obs.currentScene ?? scenes[0] },
+    studio: d.studio.audio.length > 0 ? d.studio : initialMockStudio(true, scenario.camera),
   }))
 }
 
@@ -92,7 +96,11 @@ export const mockControlService: ControlService = {
     // ?obs=nosignal: OBS phát nhưng máy chủ không nhận được hình (sai cài đặt Stream trong OBS)
     if (scenario.obs === 'nosignal') return
     setTimeout(
-      () => update((d) => ({ ...d, stream: { ...d.stream, online: true, bitrateKbps: 3480, readers: d.viewers.length + 1 } })),
+      () =>
+        update((d) => ({
+          ...d,
+          stream: { ...d.stream, online: true, bitrateKbps: 3480, readers: d.viewers.length + 1, weak: scenario.streamWeak },
+        })),
       1000,
     )
   },
@@ -102,7 +110,7 @@ export const mockControlService: ControlService = {
     update((d) => ({
       ...d,
       obs: { ...d.obs, streaming: false, startedAt: null },
-      stream: { ...d.stream, online: false, bitrateKbps: 0, readers: 0 },
+      stream: { ...d.stream, online: false, bitrateKbps: 0, readers: 0, weak: false },
       restream: {
         facebook: { ...d.restream.facebook, state: 'stopped', since: null },
         youtube: { ...d.restream.youtube, state: 'stopped', since: null },

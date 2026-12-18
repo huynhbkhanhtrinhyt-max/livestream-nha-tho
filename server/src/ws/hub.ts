@@ -91,7 +91,7 @@ export function createHub(server: Server, deps: HubDeps) {
         log.info(`Thiết bị vào xem: ${presence.tvName} (${presence.device.label})`)
         pushDashboard()
       } else if (msg?.type === 'viewer:status') {
-        if (deps.presence.update(connId, msg.playback, msg.state)) pushDashboard()
+        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null)) pushDashboard()
       }
     })
     ws.on('close', () => {

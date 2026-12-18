@@ -18,6 +18,7 @@ export const studioAudioSchema = z.object({ name: z.string(), volumeDb: z.number
 
 /** Điện thoại làm camera (Daniel chốt 18/12: link https riêng, tự tạo cảnh "Điện thoại N" trong OBS). */
 export const MAX_CAMERAS = 8
+export const cameraSignalSchema = z.enum(['idle', 'ok', 'weak', 'lost'])
 export const cameraViewSchema = z.object({
   id: z.string(),
   /** "Điện thoại 1" = tên cảnh trong OBS. */
@@ -28,6 +29,8 @@ export const cameraViewSchema = z.object({
   publishing: z.boolean(),
   /** Cảnh của điện thoại này đang lên sóng. */
   onAir: z.boolean(),
+  /** Đường truyền: `idle` chưa gửi hình · `ok` tốt · `weak` mạng yếu · `lost` đang gửi thì ngừng kết nối. */
+  signal: cameraSignalSchema,
 })
 
 export const studioStateSchema = z.object({
@@ -59,6 +62,7 @@ export const transitionBodySchema = z.object({ kind: transitionKindSchema })
 export type TransitionKind = z.infer<typeof transitionKindSchema>
 export type StudioAudio = z.infer<typeof studioAudioSchema>
 export type CameraView = z.infer<typeof cameraViewSchema>
+export type CameraSignal = z.infer<typeof cameraSignalSchema>
 export type StudioState = z.infer<typeof studioStateSchema>
 export type AudioLevel = z.infer<typeof audioLevelSchema>
 export type ServerToStudioMessage = z.infer<typeof serverToStudioSchema>

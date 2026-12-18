@@ -20,6 +20,7 @@ import type {
   TickerPreset,
   TransitionKind,
   ViewerHello,
+  ViewerQuality,
 } from '@shared/protocol'
 
 export type { RevokeReason }
@@ -27,7 +28,8 @@ export type { RevokeReason }
 // ---------- Trang xem (TV) ----------
 
 export interface ViewerConnection {
-  reportStatus(playback: PlaybackMode, state: PlayerState): void
+  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). */
+  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null): void
   close(): void
 }
 

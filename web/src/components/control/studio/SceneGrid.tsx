@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { Camera } from 'lucide-react'
-import type { ObsState, TransitionKind } from '@shared/protocol'
+import type { CameraView, ObsState, TransitionKind } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
+import { ConnectionNote } from '../ConnectionNote'
 
 const TRANSITIONS: Array<{ kind: TransitionKind; label: string }> = [
   { kind: 'fade', label: 'Mờ dần' },
@@ -15,6 +16,8 @@ interface Props {
   obs: ObsState
   thumbs: Record<string, string>
   transition: TransitionKind | null
+  /** Điện thoại làm camera: cảnh trùng tên thì hiện "Ngừng kết nối" / "Mạng yếu" trong ô. */
+  cameras: CameraView[]
   /** Nút thêm (vd "Thêm điện thoại làm camera") đặt cuối lưới. */
   action?: ReactNode
 }
@@ -23,7 +26,7 @@ interface Props {
  * Lưới cảnh của Phòng phát (Daniel chốt 18/12): mỗi cảnh 1 ô có ảnh nhỏ (1 hình/giây), bấm là lên sóng ngay.
  * Viền đỏ + "LÊN SÓNG" = cảnh đang phát.
  */
-export function SceneGrid({ obs, thumbs, transition, action }: Props) {
+export function SceneGrid({ obs, thumbs, transition, cameras, action }: Props) {
   const { busy, run } = useRunAction()
   const ready = obs.status === 'ready'
 
@@ -41,6 +44,7 @@ export function SceneGrid({ obs, thumbs, transition, action }: Props) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {obs.scenes.map((scene) => {
             const onAir = scene === obs.currentScene
+            const signal = cameras.find((c) => c.name === scene)?.signal
             return (
               <button
                 key={scene}
@@ -49,7 +53,7 @@ export function SceneGrid({ obs, thumbs, transition, action }: Props) {
                 aria-pressed={onAir}
                 onClick={() => choose(scene)}
                 className={cn(
-                  'relative overflow-hidden rounded-md border bg-background text-left transition focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none',
+                  'relative flex flex-col overflow-hidden rounded-md border bg-background text-left transition focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none',
                   onAir ? 'border-red-600 ring-4 ring-red-600' : 'hover:border-zinc-400',
                 )}
               >
@@ -65,7 +69,11 @@ export function SceneGrid({ obs, thumbs, transition, action }: Props) {
                     LÊN SÓNG
                   </span>
                 )}
-                <p className={cn('truncate px-2 py-1.5 text-sm font-medium', onAir && 'text-red-600')}>{scene}</p>
+                <div className="px-2 py-1.5 text-sm">
+                  <p className={cn('truncate font-medium', onAir && 'text-red-600')}>{scene}</p>
+                  {signal === 'lost' && <ConnectionNote tone="lost" compact>Ngừng kết nối</ConnectionNote>}
+                  {signal === 'weak' && <ConnectionNote tone="weak" compact>Mạng yếu</ConnectionNote>}
+                </div>
               </button>
             )
           })}

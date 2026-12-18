@@ -42,7 +42,7 @@ export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashbo
         </div>
         <div hidden={tab !== 'devices'} className="space-y-4">
           <ShareLinkCard lanUrl={dashboard.lanUrl} />
-          <WatchingDevices viewers={dashboard.viewers} />
+          <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
           <TechDetails dashboard={dashboard} />
         </div>
       </main>

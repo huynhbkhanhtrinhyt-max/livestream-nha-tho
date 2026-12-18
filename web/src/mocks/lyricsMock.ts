@@ -8,6 +8,9 @@ import {
   type SlideContext,
 } from '@shared/protocol'
 
+/** ?lyrics=noimage: FreeShow ở "Cửa sổ nhỏ" nhưng chưa gửi ảnh slide · ?lyrics=offline: FreeShow (đang lên hình) mất kết nối. */
+export type MockLyricsIssue = 'noimage' | 'offline'
+
 export const MOCK_FREESHOW_ID = 'freeshow:192.168.1.23'
 export const MOCK_PPT_ID = 'ppt:Laptop trình chiếu (MAY-CHIEU)'
 export const MOCK_SONG_NAME = 'Đêm Đông An Lành'
@@ -32,7 +35,7 @@ export const freeshowContext = (index: number): SlideContext => ({
 export const PPT_CONTEXT: SlideContext = { app: 'powerpoint' }
 
 /** Dòng slide trong bảng máy, cho slide thứ `index` (1-based) của danh sách. */
-export function mockSlide(slides: string[], index: number, ctx: SlideContext, hidden = false): ProjectorView['slide'] {
+export function mockSlide(slides: string[], index: number, ctx: SlideContext, hidden = false, hasImage = true): ProjectorView['slide'] {
   const text = slides[index - 1]
   return {
     text,
@@ -40,13 +43,13 @@ export function mockSlide(slides: string[], index: number, ctx: SlideContext, hi
     total: slides.length,
     kind: classifySlide(text, ctx),
     showName: ctx.showName ?? null,
-    hasImage: true,
+    hasImage,
     hidden,
   }
 }
 
 /** Ban đầu: máy FreeShow lên hình (đang Tắt), laptop PowerPoint chờ sẵn. ?lyrics=none: chưa có máy nào. */
-export function initialMockLyrics(noLyrics: boolean, obsReady: boolean): LyricsState {
+export function initialMockLyrics(noLyrics: boolean, obsReady: boolean, issue: MockLyricsIssue | null = null): LyricsState {
   const projectors: ProjectorView[] = noLyrics
     ? []
     : [
@@ -54,10 +57,10 @@ export function initialMockLyrics(noLyrics: boolean, obsReady: boolean): LyricsS
           id: MOCK_FREESHOW_ID,
           name: 'LAPTOP-LOI',
           app: 'freeshow',
-          online: true,
+          online: issue !== 'offline',
           problem: null,
-          settings: { ...DEFAULT_PROJECTOR_SETTINGS },
-          slide: mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2)),
+          settings: { ...DEFAULT_PROJECTOR_SETTINGS, mode: issue === 'noimage' ? 'window' : 'off' },
+          slide: issue === 'offline' ? null : mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2), false, issue !== 'noimage'),
         },
         {
           id: MOCK_PPT_ID,

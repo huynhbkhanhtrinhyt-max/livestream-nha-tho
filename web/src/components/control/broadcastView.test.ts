@@ -19,6 +19,7 @@ const stream = (patch: Partial<StreamStats> = {}): StreamStats => ({
   online: false,
   bitrateKbps: 0,
   readers: 0,
+  weak: false,
   ...patch,
 })
 

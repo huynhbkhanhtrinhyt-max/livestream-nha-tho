@@ -3,11 +3,12 @@
 import type { Controller, Dashboard, InternetState, LyricsState, ObsState, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
+import { MEDIAMTX_PATHS } from '../config'
 
 export interface DashboardDeps {
   lanUrl: string
   mediamtx: Pick<MediamtxService, 'getState'>
-  presence: Pick<PresenceService, 'list'>
+  presence: Pick<PresenceService, 'list' | 'lost'>
   getObs: () => ObsState
   getTicker: () => Ticker | null
   getInternet: () => InternetState
@@ -33,8 +34,10 @@ export function createDashboardService(deps: DashboardDeps) {
           online: media.online,
           bitrateKbps: media.online ? media.bitrateKbps : 0,
           readers: media.readers,
+          weak: media.online && media.weakPaths.includes(MEDIAMTX_PATHS.live),
         },
         viewers: deps.presence.list(),
+        viewersLost: deps.presence.lost(),
         restream: deps.getRestream(),
         ticker: deps.getTicker(),
         tickerPresets: deps.getTickerPresets(),

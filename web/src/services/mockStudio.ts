@@ -2,7 +2,7 @@
 // (lên xuống như người đang nói, hàm sin, không random). Ảnh nhỏ các cảnh để trống: ô cảnh vẽ khung mẫu.
 // Bàn âm thanh ban đầu: mocks/studioMock.ts.
 import { MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
-import { delay, getDashboard, update } from './mockStore'
+import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
 const LEVELS_MS = 125
@@ -20,6 +20,11 @@ function mockLevels(t: number): AudioLevel[] {
     const levelDb = -24 + wave * 10 + a.volumeDb
     return { name: a.name, levelDb, peakDb: Math.min(0, levelDb + 8) }
   })
+}
+
+/** ?audio=lost: sau 8 giây nguồn đầu tiên (Bàn mixer) ngưng báo mức tiếng, như rút dây/soundcard tuột. */
+function visibleLevels(t: number): AudioLevel[] {
+  return mockLevels(t).filter((_, i) => !(scenario.audioLost && i === 0 && t > 8000))
 }
 
 /** Điện thoại giả: thêm xong 3 giây thì "đang gửi hình"; có cảnh riêng trong lưới cảnh. */
@@ -53,10 +58,11 @@ export const mockStudio: StudioFeatures = {
       link: `https://192.168.1.10:8443/camera/mock-dt${n}`,
       publishing: false,
       onAir: false,
+      signal: 'idle',
     }
     setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
     update((d) => ({ ...d, obs: { ...d.obs, scenes: [...d.obs.scenes, camera.name] } }))
-    setTimeout(() => patchCamera(camera.id, { publishing: true }), 3000)
+    setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok' }), 3000)
     return camera
   },
 
@@ -70,7 +76,7 @@ export const mockStudio: StudioFeatures = {
   watchStudio(onMessage) {
     const started = Date.now()
     const timer = setInterval(() => {
-      if (getDashboard().obs.status === 'ready') onMessage({ type: 'studio:levels', levels: mockLevels(Date.now() - started) })
+      if (getDashboard().obs.status === 'ready') onMessage({ type: 'studio:levels', levels: visibleLevels(Date.now() - started) })
     }, LEVELS_MS)
     return () => clearInterval(timer)
   },

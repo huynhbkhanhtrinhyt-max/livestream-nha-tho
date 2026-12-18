@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app'
 import { createCameraService } from '../services/cameraService'
-import { CAMERA_NOT_FOUND, createCameraApiRouter, createCameraWhipRouter, rewriteLocation } from './cameraRoutes'
+import { CAMERA_NOT_FOUND, CAMERA_TOO_MANY, CAMERA_WRONG_PER_MINUTE, createCameraApiRouter, createCameraWhipRouter, rewriteLocation } from './cameraRoutes'
 
 const servers: { close: () => void }[] = []
 afterEach(() => servers.splice(0).forEach((s) => s.close()))
@@ -38,6 +38,14 @@ describe('cameraRoutes', () => {
     const bad = await fetch(`${url}/api/camera/sai`)
     expect(bad.status).toBe(404)
     expect(await bad.json()).toEqual({ error: CAMERA_NOT_FOUND })
+  })
+
+  it('mở sai mã quá nhiều lần thì tạm chặn (429), kể cả mã đúng', async () => {
+    const { url, camera } = setup(() => new Response(''))
+    for (let i = 0; i < CAMERA_WRONG_PER_MINUTE; i++) expect((await fetch(`${url}/api/camera/sai${i}`)).status).toBe(404)
+    const blocked = await fetch(`${url}/api/camera/${camera.token}`)
+    expect(blocked.status).toBe(429)
+    expect(await blocked.json()).toEqual({ error: CAMERA_TOO_MANY })
   })
 
   it('POST /whip chuyển SDP tới MediaMTX, viết lại Location, đánh dấu đang gửi', async () => {

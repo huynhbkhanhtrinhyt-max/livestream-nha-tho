@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_CAMERAS, createCameraService, type Camera } from './cameraService'
+import { MAX_CAMERAS, TOKEN_ALPHABET, TOKEN_LENGTH, createCameraService, type Camera } from './cameraService'
 
-function setup(initial: Camera[] = []) {
+function setup(initial: Camera[] = [], randomToken?: () => string) {
   const save = vi.fn<(c: Camera[]) => void>()
   let n = 0
   const cameras = createCameraService({
     initial,
     save,
-    randomToken: () => `token${++n}`.padEnd(24, '0'),
+    randomToken: randomToken ?? (() => `tok${String(++n).padStart(3, '0')}`),
     now: () => 1000,
   })
   return { cameras, save }
@@ -18,7 +18,7 @@ describe('cameraService', () => {
     const { cameras, save } = setup()
     const camera = cameras.create()
     expect(camera).toMatchObject({ id: 'dt1', name: 'Điện thoại 1', path: 'cam1', createdAt: 1000 })
-    expect(camera.token).toHaveLength(24)
+    expect(camera.token).toHaveLength(6)
     expect(save).toHaveBeenCalledWith([camera])
   })
 
@@ -57,5 +57,27 @@ describe('cameraService', () => {
     expect(cameras.isPublishing(camera.id)).toBe(true)
     cameras.remove(camera.id)
     expect(cameras.isPublishing(camera.id)).toBe(false)
+  })
+
+  it('mã mặc định: 6 ký tự, không có ký tự dễ nhầm', () => {
+    const real = createCameraService({ initial: [], save: () => {} }).create()
+    expect(real.token).toHaveLength(TOKEN_LENGTH)
+    expect([...real.token].every((ch) => TOKEN_ALPHABET.includes(ch))).toBe(true)
+    expect(TOKEN_ALPHABET).not.toMatch(/[01ilo]/)
+  })
+
+  it('mã kiểu cũ 24 ký tự trong file được đổi sang mã ngắn và lưu lại', () => {
+    const old: Camera = { id: 'dt1', name: 'Điện thoại 1', path: 'cam1', token: '34f27b86787b8ca2497ce204', createdAt: 1 }
+    const { cameras, save } = setup([old], () => 'k7m4xa')
+    expect(cameras.list()[0]).toMatchObject({ id: 'dt1', token: 'k7m4xa' })
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(cameras.byToken(old.token)).toBeNull()
+  })
+
+  it('mã ngắn đúng chuẩn thì giữ nguyên, không lưu lại', () => {
+    const ok: Camera = { id: 'dt1', name: 'Điện thoại 1', path: 'cam1', token: 'k7m4xa', createdAt: 1 }
+    const { cameras, save } = setup([ok])
+    expect(cameras.byToken('k7m4xa')?.id).toBe('dt1')
+    expect(save).not.toHaveBeenCalled()
   })
 })

@@ -4,6 +4,29 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-18 (khuya) — Báo mất kết nối / kết nối kém, link camera 6 ký tự, điều tra FreeShow không lên hình
+
+**Đã hoàn thành:**
+- Daniel chốt qua 3 lượt hộp câu hỏi (T15 trong kế hoạch). Agent Sonnet làm UI, tôi làm server + đo chất lượng.
+- FreeShow không lên hình: máy 192.168.1.27 để "Toàn màn hình"; FreeShow gửi chữ bình thường nhưng không gửi ảnh vì màn hình Stage chưa có mục **Current output** (đọc mã nguồn FreeShow: `stageHasOutput`; `STREAM_SUBSCRIBE/STREAM_FRAME` chỉ có từ 1.6.4, máy chính đang 1.6.8). Thêm cảnh báo + hướng dẫn, không đổi code kết nối.
+- `server/src/services/publishQuality.ts`: chấm phiên publish (mất > 2% gói / đứng hình, hết sau 3 lần tốt) → `MediamtxState.weakPaths` → `stream.weak` + `CameraView.signal` (`liveCameras` nhớ máy đã từng gửi → `lost`).
+- `presenceService`: `quality` + `lost()` (giữ 60 giây). Máy xem: `lib/player/viewerQuality.ts` → `viewer:status.quality`. `studioService` bỏ mức tiếng cũ quá 2 giây.
+- Mã link camera 6 ký tự (`TOKEN_ALPHABET`), mã cũ tự đổi lúc bật server, `failureLimiter` 10 lần sai/phút/IP → 429. `shared/viewer.ts` tách từ `protocol.ts` (giữ ≤ 200 dòng).
+- UI (Sonnet): `ConnectionNote`, `StreamConnectionNote`, `ProjectorConnectionNote`, `streamNote`/`restreamNote` (+ test), hộp camera hết tràn. Mock mới: `?camera=lost|weak`, `?stream=weak`, `?lyrics=offline|noimage`, `?audio=lost`, `?restream=retrying`, `?viewer=weak|lost`.
+- Build + 268 test + lint pass.
+
+**Trạng thái hiện tại từng phần:**
+- Server cổng 80 anh đang chạy vẫn là bản cũ (không tự tắt khi đang dùng). Bật lại hệ thống thì link camera đổi sang mã 6 ký tự → điện thoại quét lại QR.
+- Ngưỡng "Mạng yếu" (2% gói) chưa thử với điện thoại thật trên wifi nhà thờ.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Daniel thêm Current output trong FreeShow, thử Cửa sổ nhỏ / Toàn màn hình; thử điện thoại camera tắt wifi giữa chừng; rút soundcard xem bàn âm thanh báo.
+- Merge `dev` → `main` khi Daniel duyệt.
+
+**Quyết định quan trọng & lý do:**
+- Mã 6 ký tự thay vì 2 số (Daniel chọn): 2 số người trong wifi đoán ra ngay và đưa được hình lên live; 6 ký tự + chặn đoán vẫn đủ ngắn để gõ tay.
+- "Kết nối kém" đo ở máy chủ (gói mất của phiên gửi hình) cho camera/OBS, ở chính máy xem cho TV: không cần cài gì thêm.
+
 ### 2026-12-18 (tối) — Thiết bị trình chiếu + FreeShow, Phòng phát, điện thoại làm camera, trang vào xem gọn, số trễ ms
 
 **Đã hoàn thành:**
@@ -47,28 +70,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 **Quyết định quan trọng & lý do:**
 - FFmpeg tải vào thư mục phần mềm (giống MediaMTX), không qua winget, không sửa PATH của Windows: không phụ thuộc phạm vi cài của winget hay tài khoản Windows nào chạy.
-
-### 2026-12-16 (sáng, lần 2) — Nhiều máy cùng điều khiển, Cài đặt trên web, câu có sẵn, trình chiếu PowerPoint, T5 thật, T9, T10
-
-**Đã hoàn thành:**
-- Daniel chốt qua 3 lượt hộp câu hỏi (đều chọn phương án khuyến nghị, riêng slide tựa đề: hiện 2 dòng như lời; trang home: ẩn). Chi tiết ở `docs/KE-HOACH-TRIEN-KHAI.md` mục "Thay đổi" 16/12 (sáng, lần 2).
-- Nhiều máy cùng điều khiển (`controlLock` nhiều phiên, "Cho thoát" cho máy chính). Cài đặt trên web (`settingsService`, `data/settings.json`): stream key FB/YT, chữ màn chờ, mật khẩu OBS (tự đọc cấu hình OBS). Câu chữ chạy có sẵn thêm/xoá.
-- Trình chiếu PowerPoint: `scripts/gui-loi-bai-hat.ps1` (server phát thành `/gui-loi-bai-hat.cmd`), `lyricsService` (4 chế độ, nhận trang home, giữ ảnh cũ tối đa 1,5 s), `obsOverlay` (Browser Source trong mọi cảnh), trang `/loi-bai-hat`.
-- T9 thật (`testPlayback` + `POST /api/devices/report`). T10 script do 1 agent viết (bộ cài, BẬT HỆ THỐNG LIVE, CẬP NHẬT, 4G, biểu tượng) + tài liệu cài đặt.
-- Thử thật trên máy anh (server thử ở cổng 3000, không đụng server cổng 80 anh đang chạy): OBS 33 đổi cảnh / dừng / phát lại đúng; 2 trình duyệt cùng điều khiển, cho thoát được; Cài đặt đổi chữ màn chờ → `/api/status` đổi ngay; PowerPoint của anh (file trong `Business/ppt`) → lời 2 dòng / slide góc / cả slide hiện đúng trong hình OBS (chụp bằng `GetSourceScreenshot`), trễ ~0,8 s; trang home (ảnh phủ slide) bị ẩn ở Chỉ lời; `/kiem-tra` WebRTC 0,8 s, HLS 2 s.
-- Agent `code-reviewer`: không lỗi nghiêm trọng; đã sửa 4 điểm (ảnh slide cũ, ô máy chủ nhận cả key, che key cũ trong log ffmpeg, biểu tượng ở Desktop chung).
-- `npm run build`, `npm run lint`, `npm test` (143 test) pass.
-
-**Trạng thái hiện tại từng phần:**
-- Thử xong thì đã gỡ lớp "Lời bài hát (tự động)" khỏi OBS của anh (lớp đó trỏ tới server thử cổng 3000), đóng file PowerPoint đã mở để thử, dừng mọi tiến trình thử. `data/settings.json` để trống như chưa nhập.
-- Server cổng 80 anh đang chạy vẫn là **bản cũ** (chưa có tính năng mới) cho tới khi tắt/bật lại hệ thống.
-- T8 YouTube thật, đăng nhập PIN bằng điện thoại thật, bộ cài trên máy sạch: chưa thử.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Anh tắt/bật lại hệ thống để chạy bản mới → bấm "Thêm vào OBS" → thử trình chiếu bằng laptop thật qua wifi, thử điện thoại nhập PIN cùng điều khiển, dán key YouTube.
-- Merge `dev` → `main` khi anh duyệt, rồi thử `Cai-dat.cmd` trên máy sạch (T10) và T11.
-
-**Quyết định quan trọng & lý do:**
-- Lời/slide đưa vào hình bằng Browser Source của OBS (không phải lớp phủ web trên TV) để TV lẫn Facebook/YouTube đều có.
-- Lấy chữ bằng PowerPoint COM thay vì HDMI + nhận dạng chữ: đúng dấu 100%, không cần capture card. Ảnh slide xuất bằng `Slide.Export` 1080p (~270 KB).
-- Trang home nhận bằng "ảnh phủ ≥ 1/2 slide" hoặc chữ kiểu bìa chương trình, không dùng ảnh nền (1 slide tựa đề bài hát của anh có ảnh nền).

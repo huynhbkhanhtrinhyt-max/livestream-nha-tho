@@ -508,6 +508,14 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Mỗi điện thoại 1 link/mã QR riêng, cổng mới **8443/tcp** (https, chứng chỉ tự ký `selfsigned`, `open-firewall.ps1` thêm rule `LiveStream-Camera`); server chuyển tiếp WHIP tới MediaMTX nên MediaMTX vẫn chỉ nhận hình từ chính máy chính; tự tạo cảnh "Điện thoại N" trong OBS; viền đỏ trên điện thoại khi đang lên sóng. Thử thật với MediaMTX tạm + Chromium camera giả.
 - [ ] Thử điện thoại thật (Android + iPhone) và Browser Source trong OBS thật; máy nhà thờ chạy lại `open-firewall` (hoặc Cai-dat) sau khi cập nhật.
 
+### T15. Báo mất kết nối / kết nối kém + link camera ngắn (18/12, Daniel chốt qua hộp câu hỏi)
+- [x] Hộp "Điện thoại làm camera" hết tràn ngang: link xuống dòng hiện đủ, điện thoại xếp dọc (QR ở giữa).
+- [x] Mã link camera 6 ký tự (bỏ ký tự dễ nhầm), mã cũ tự đổi; 1 địa chỉ mở sai 10 lần/phút thì tạm chặn.
+- [x] Đo đường truyền: phiên gửi hình vào MediaMTX (`/v3/webrtcsessions/list`, mất > 2% gói hoặc đứng hình) → điện thoại làm camera "Mạng yếu"/"Ngừng kết nối", OBS → máy chủ "Kết nối kém"; máy xem tự chấm và gửi `quality`; máy đang xem rớt mạng hiện "Mất kết nối" 1 phút; nguồn tiếng ngưng báo mức quá 5 giây = "Mất kết nối".
+- [x] Dòng chữ đỏ/vàng (`ConnectionNote`) ở ô cảnh điện thoại, khung hình live, Thiết bị trình chiếu (kể cả "Chưa nhận được ảnh slide" + cách thêm Current output trong FreeShow), bàn âm thanh, FB/YT, Thiết bị xem live.
+- [x] FreeShow không lên hình kiểu Cửa sổ nhỏ / Toàn màn hình: nguyên nhân là màn hình Stage chưa có mục **Current output** (FreeShow ≥ 1.6.4 chỉ gửi ảnh khi có mục này). Đã ghi hướng dẫn trong `docs/HUONG-DAN-SU-DUNG.md`.
+- [ ] Thử thật: thêm Current output trong FreeShow, điện thoại thật tắt wifi giữa chừng, rút dây soundcard.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

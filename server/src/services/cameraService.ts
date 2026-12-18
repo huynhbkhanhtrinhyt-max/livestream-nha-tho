@@ -1,6 +1,6 @@
 // Điện thoại làm camera: mỗi điện thoại có 1 link riêng (token), 1 đường hình trong MediaMTX (cam1..cam8).
 // Danh sách lưu ở data/cameras.json. Trạng thái "đang gửi hình" chỉ giữ trong bộ nhớ.
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomInt, timingSafeEqual } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
 import { ServiceError } from '../lib/serviceError'
@@ -24,7 +24,11 @@ export interface CameraDeps {
   now?: () => number
 }
 
-const defaultToken = () => randomBytes(12).toString('hex')
+/** Mã trong link (Daniel chốt 18/12: 6 ký tự cho link ngắn). Bỏ 0/o, 1/l/i dễ nhìn nhầm: 31^6 ≈ 887 triệu mã. */
+export const TOKEN_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+export const TOKEN_LENGTH = 6
+const defaultToken = () => Array.from({ length: TOKEN_LENGTH }, () => TOKEN_ALPHABET[randomInt(TOKEN_ALPHABET.length)]).join('')
+const isCurrentToken = (token: string) => token.length === TOKEN_LENGTH && [...token].every((ch) => TOKEN_ALPHABET.includes(ch))
 
 function sameToken(a: string, b: string): boolean {
   const left = Buffer.from(a)
@@ -33,7 +37,9 @@ function sameToken(a: string, b: string): boolean {
 }
 
 export function createCameraService({ initial, save, randomToken = defaultToken, now = Date.now }: CameraDeps) {
-  let cameras: Camera[] = initial
+  // Mã kiểu cũ (24 ký tự) đổi sang mã ngắn: điện thoại đó phải quét lại mã QR.
+  let cameras: Camera[] = initial.map((camera) => (isCurrentToken(camera.token) ? camera : { ...camera, token: randomToken() }))
+  if (cameras.some((camera, i) => camera.token !== initial[i].token)) save(cameras)
   const publishing = new Set<string>()
   const events = new EventEmitter<{ change: [] }>()
   const emit = () => events.emit('change')

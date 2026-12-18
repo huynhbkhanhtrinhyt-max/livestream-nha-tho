@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ObsClient } from './obsClient'
-import { createStudioService, levelFromMeters } from './studioService'
+import { LEVEL_STALE_MS, createStudioService, levelFromMeters } from './studioService'
 
 /** OBS giả: 2 nguồn tiếng, 1 camera (không có tiếng), lớp trình chiếu; chuyển cảnh Fade + Cut. */
 function setup() {
@@ -85,6 +85,18 @@ describe('studioService', () => {
     expect(studio.getState().audio[1].muted).toBe(false)
     studio.markDisconnected()
     expect(studio.getState()).toEqual({ audio: [], transition: null, cameras: [] })
+  })
+
+  it('nguồn thôi gửi mức tiếng quá 2 giây (rút dây) hoặc không còn kênh nào thì bỏ khỏi danh sách mức tiếng', async () => {
+    const { studio, fire, tick } = setup()
+    await studio.refresh()
+    fire('InputVolumeMeters', { inputs: [{ inputName: 'Bàn mixer', inputLevelsMul: [[0.1, 1, 1]] }] })
+    tick(LEVEL_STALE_MS)
+    expect(studio.levels()).toHaveLength(1)
+    tick(1)
+    expect(studio.levels()).toEqual([])
+    fire('InputVolumeMeters', { inputs: [{ inputName: 'Bàn mixer', inputLevelsMul: [] }] })
+    expect(studio.levels()).toEqual([])
   })
 
   it('ảnh nhỏ: dùng lại ảnh vừa lấy trong 0,9 giây', async () => {

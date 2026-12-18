@@ -8,6 +8,7 @@ import { BroadcastStatus } from './BroadcastStatus'
 import { EchoWarning, MuteToggle } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SceneButtons } from './SceneButtons'
+import { StreamConnectionNote } from './StreamConnectionNote'
 
 /**
  * Tab "Phát sóng" trên điện thoại (Daniel chọn 15/12): trạng thái → hình live → đổi camera →
@@ -24,6 +25,7 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
         <BroadcastStatus view={view} />
         <div className="space-y-1">
           <PreviewVideo online={dashboard.stream.online} ticker={dashboard.ticker} muted={muted} active={active} />
+          <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
           {!muted && <EchoWarning />}
         </div>
         <SceneButtons obs={dashboard.obs} action={<MuteToggle muted={muted} onToggle={() => setMuted((m) => !m)} />} />

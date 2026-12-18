@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import type { PlaybackMode, PlayerState } from '@shared/protocol'
+import type { PlaybackMode, PlayerState, ViewerQuality } from '@shared/protocol'
 import { choosePlayback, getFeatures } from '@/lib/detectDevice'
 import { hlsDriver } from '@/lib/player/hlsDriver'
 import { mockDriver } from '@/lib/player/mockDriver'
 import { playVideo } from '@/lib/player/playback'
 import type { PlayerDriver, PlayerStats } from '@/lib/player/types'
+import { createQualityTracker } from '@/lib/player/viewerQuality'
 import { whepDriver } from '@/lib/player/whepDriver'
 import { USE_MOCK } from '@/services/serviceFactory'
 
@@ -45,6 +46,8 @@ export function usePlayer(
   const [failures, setFailures] = useState(0)
   const [outcome, setOutcome] = useState<'playing' | 'offline' | 'error' | null>(null)
   const [stats, setStats] = useState<PlayerStats | null>(null)
+  // Luôn chấm (kể cả TV) để trang điều khiển báo "Kết nối kém"; chỉ vẽ lại khi đổi tốt ↔ kém.
+  const [quality, setQuality] = useState<ViewerQuality | null>(null)
   const [blocked, setBlocked] = useState(false)
   const whepErrors = useRef(0)
   // Xoay máy (đổi bố cục) không được khởi động lại player, nên đọc qua ref.
@@ -59,6 +62,7 @@ export function usePlayer(
     if (!active || !video) return
     let cancelled = false
     let stop: (() => void) | null = null
+    const tracker = createQualityTracker()
     const fail = (reason: 'offline' | 'error') => {
       if (cancelled) return
       if (mode === 'webrtc') {
@@ -79,7 +83,9 @@ export function usePlayer(
           },
           onFail: fail,
           onStats: (next) => {
-            if (!cancelled && withStatsRef.current) setStats(next)
+            if (cancelled) return
+            setQuality(tracker.push(next))
+            if (withStatsRef.current) setStats(next)
           },
           onBlocked: () => {
             if (!cancelled) setBlocked(true)
@@ -97,6 +103,7 @@ export function usePlayer(
       stop?.()
       setOutcome(null)
       setStats(null)
+      setQuality(null)
       setBlocked(false)
     }
   }, [active, mode, canHls, restartSignal, retry, videoRef])
@@ -122,5 +129,12 @@ export function usePlayer(
   else if (!streamOnline) state = 'offline'
   else state = outcome ?? 'connecting'
 
-  return { state, mode, blocked: blocked && state !== 'playing', resume, stats: state === 'playing' ? stats : null }
+  return {
+    state,
+    mode,
+    blocked: blocked && state !== 'playing',
+    resume,
+    stats: state === 'playing' ? stats : null,
+    quality: state === 'playing' ? quality : null,
+  }
 }

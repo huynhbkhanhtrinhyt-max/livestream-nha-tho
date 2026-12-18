@@ -40,6 +40,14 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 ## Tình huống giả lập qua URL (chỉ khi mock)
 `/dieu-khien?pin=1` (giả làm máy khác → phải nhập PIN; thử `1111` = sai PIN), `?internet=down` hoặc `?internet=slow`, `?empty=1` (chưa có thiết bị nào xem), `?fb=none` (Facebook chưa có stream key), `?lyrics=none` (chưa có máy trình chiếu nào, OBS chưa có lớp trình chiếu). Gộp được: `?pin=1&obs=off`.
 
+Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nối, vàng = Kết nối kém, kèm việc cần làm; mọi thứ ổn thì không hiện gì). Gộp được với các tham số khác:
+- `?camera=lost|weak`: thêm điện thoại "Điện thoại 1" (cảnh cùng tên trong lưới cảnh, có ở máy tính lẫn điện thoại): `lost` → ô cảnh + hộp camera hiện đỏ "Ngừng kết nối"; `weak` → vàng "Mạng yếu" (chữ nhỏ 75%, góc dưới trái ô cảnh).
+- `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, thẻ Đang lên sóng của Phòng phát, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
+- `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
+- `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (vào tab Phòng phát).
+- `?restream=retrying`: Facebook đang thử lại (đỏ), YouTube đang phát. Thêm `&internet=slow` hoặc `&internet=down` để thấy dòng vàng/đỏ của YouTube.
+- `?viewer=weak`: Tầng 3 và Ngoài trời "Kết nối kém". `?viewer=lost`: thêm "Tầng 5" vừa mất kết nối (mock bỏ sau 60 giây như server).
+
 Trang trí theo mùa (chạy cả ở bản thật): `?season=christmas` (tuyết, ngôi sao) hoặc `?season=normal` (nền trơn, hình nhà thờ). Không có thì tính theo ngày (1/12 → 6/1 là mùa Giáng sinh).
 
 Kết nối OBS và máy chủ hình:
@@ -62,6 +70,7 @@ Kết nối OBS và máy chủ hình:
 - **Thiết bị** (`dashboardMock.ts`, ID tĩnh):
   - 4 thiết bị `state: 'playing'`: Tầng 1 (Samsung TV, webrtc), Tầng 2 (Laptop, webrtc), Tầng 3 (LG TV, hls), Ngoài trời (Android TV, webrtc).
   - 1 thiết bị `state: 'connecting'` (Tầng 4, Samsung TV), dùng để kiểm tra rằng "Thiết bị xem live" **chỉ** hiện máy đang xem.
+  - `quality`: 4 máy đang xem là `good`, máy đang kết nối là `null`. `viewersLost` ban đầu rỗng; `stream.weak` ban đầu `false`; điện thoại làm camera mới thêm có `signal: 'idle'`, 3 giây sau `'ok'`.
 - **Chữ chạy:** ban đầu `null`. Câu có sẵn = 3 câu mặc định `DEFAULT_TICKER_PRESETS` (`shared/settings.ts`, giống server). `tickerPresets.ts` (5 câu) chỉ còn dùng cho chữ chạy mẫu trên trang TV.
 - **Máy điều khiển:** máy này + "Điện thoại Android" (để thử "Cho thoát" trên máy chính).
 - **Thiết bị trình chiếu** (`lyricsMock.ts`, slide tự viết): máy FreeShow "LAPTOP-LOI" chiếu bài hát (slide 1 là tựa đề), đang lên hình, chế độ Tắt · laptop PowerPoint "MAY-CHIEU" chiếu chương trình (home, "Cầu Nguyện"…), nhớ chế độ Cửa sổ nhỏ · 1 máy PowerPoint đã mất liên lạc (để thử nút gỡ). Cả 2 máy đổi slide mỗi 5 giây.

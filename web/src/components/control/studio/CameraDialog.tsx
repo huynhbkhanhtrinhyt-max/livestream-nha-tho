@@ -22,7 +22,7 @@ export function CameraDialog({ cameras }: { cameras: CameraView[] }) {
         <Smartphone /> Điện thoại làm camera{cameras.length > 0 ? ` (${sending}/${cameras.length})` : ''}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[92svh] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Điện thoại làm camera</DialogTitle>
             <DialogDescription>

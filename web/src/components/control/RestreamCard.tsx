@@ -8,6 +8,8 @@ import { formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from './ConfirmAction'
+import { ConnectionNote } from './ConnectionNote'
+import { describeRestreamNote } from './restreamNote'
 import { StatusDot } from './StatusDot'
 import { TONE_TEXT, type Tone } from './tone'
 
@@ -87,9 +89,10 @@ function RestreamRow({ target, name, badge, badgeClass, status, internet, stream
   else if (status.state === 'running') {
     tone = 'live'
     text = `Đang phát${status.since ? ` ${formatDuration(now - status.since)}` : ''}`
-  } else if (status.state === 'retrying') [tone, text] = ['warn', 'Mất kết nối, đang thử lại…']
+  } else if (status.state === 'retrying') [tone, text] = ['live', 'Mất kết nối: đang tự thử lại…']
   else if (status.state === 'error') [tone, text] = ['live', 'Phát không được, hãy thử lại']
 
+  const note = describeRestreamNote(status, internet)
   const blockedReason = !streaming ? 'Bấm BẮT ĐẦU PHÁT trước' : internet === 'down' ? 'Đang mất internet' : null
 
   return (
@@ -98,11 +101,16 @@ function RestreamRow({ target, name, badge, badgeClass, status, internet, stream
         <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full font-bold text-white', badgeClass)}>
           {badge}
         </span>
-        <div>
+        <div className="min-w-0">
           <p className="font-semibold">{name}</p>
           <p className={cn('flex items-center gap-2 text-sm', TONE_TEXT[tone])}>
             <StatusDot tone={tone} pulse={status.state === 'running'} /> {text}
           </p>
+          {note && (
+            <ConnectionNote tone={note.tone} className="mt-1">
+              {note.text}
+            </ConnectionNote>
+          )}
           {!active && status.configured && blockedReason && (
             <p className="text-xs text-muted-foreground">{blockedReason}</p>
           )}

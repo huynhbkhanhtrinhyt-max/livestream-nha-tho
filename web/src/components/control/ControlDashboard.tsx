@@ -75,12 +75,12 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
             <StudioView dashboard={dashboard} />
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              <LivePreview online={dashboard.stream.online} ticker={dashboard.ticker}>
+              <LivePreview obs={dashboard.obs} stream={dashboard.stream} ticker={dashboard.ticker}>
                 <SceneButtons obs={dashboard.obs} />
               </LivePreview>
               <div className="flex flex-col gap-4">
                 <ShareLinkCard lanUrl={dashboard.lanUrl} />
-                <WatchingDevices viewers={dashboard.viewers} />
+                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
               </div>
               <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
               <div className="flex flex-col gap-4">

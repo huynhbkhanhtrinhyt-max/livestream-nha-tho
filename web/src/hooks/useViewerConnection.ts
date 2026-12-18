@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PlaybackMode, PlayerState, Ticker } from '@shared/protocol'
+import type { PlaybackMode, PlayerState, Ticker, ViewerQuality } from '@shared/protocol'
 import { currentDevice } from '@/lib/detectDevice'
 import { viewerService } from '@/services/serviceFactory'
 import type { ViewerConnection } from '@/services/types'
@@ -42,8 +42,8 @@ export function useViewerConnection(tv: TvSelection) {
     }
   }, [tv.id, tv.name])
 
-  const report = useCallback((playback: PlaybackMode, state: PlayerState) => {
-    connRef.current?.reportStatus(playback, state)
+  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null) => {
+    connRef.current?.reportStatus(playback, state, quality)
   }, [])
 
   return { streamOnline, standbyText, ticker, restartSignal, report }

@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
 import { INTERVALS, MEDIAMTX_DOWN_AFTER_FAILURES, MEDIAMTX_PATHS } from '../config'
+import { createPublishQuality, sessionListSchema } from './publishQuality'
 
 // Trường của GET /v3/paths/list (đã thử với MediaMTX v1.22.1): online, inboundBytes, readerCount.
 // ready / bytesReceived / readers vẫn còn nhưng đã lỗi thời: chỉ dùng khi bản MediaMTX không có trường mới.
@@ -29,9 +30,11 @@ export interface MediamtxState {
   readers: number
   /** Mọi path đang có hình (vd "cam1" = điện thoại 1 đang gửi hình). */
   onlinePaths: string[]
+  /** Path đang gửi hình nhưng mất gói nhiều / hình đứng (publishQuality). */
+  weakPaths: string[]
 }
 
-const DOWN: MediamtxState = { mediamtxUp: false, online: false, aacReady: false, bitrateKbps: 0, readers: 0, onlinePaths: [] }
+const DOWN: MediamtxState = { mediamtxUp: false, online: false, aacReady: false, bitrateKbps: 0, readers: 0, onlinePaths: [], weakPaths: [] }
 
 interface Events {
   online: [online: boolean]
@@ -59,8 +62,9 @@ export function createMediamtxService({
   let lastBytes: { bytes: number; at: number } | null = null
   let timer: NodeJS.Timeout | null = null
   let running = false
+  const quality = createPublishQuality()
 
-  function fromItems(items: PathItem[]): MediamtxState {
+  function fromItems(items: PathItem[], weakPaths: string[]): MediamtxState {
     const live = items.find((item) => item.name === MEDIAMTX_PATHS.live)
     const aac = items.find((item) => item.name === MEDIAMTX_PATHS.aac)
     const online = isOnline(live)
@@ -79,6 +83,18 @@ export function createMediamtxService({
       bitrateKbps,
       readers: live?.readerCount ?? live?.readers?.length ?? 0,
       onlinePaths: items.filter(isOnline).map((item) => item.name),
+      weakPaths,
+    }
+  }
+
+  /** Lỗi khi đọc phiên WebRTC thì coi như không có đường nào yếu (không ảnh hưởng trạng thái có hình). */
+  async function fetchWeakPaths(): Promise<string[]> {
+    try {
+      const res = await fetchFn(`${apiUrl}/v3/webrtcsessions/list`, { signal: AbortSignal.timeout(1500) })
+      if (!res.ok) return []
+      return quality.update(sessionListSchema.parse(await res.json()).items)
+    } catch {
+      return []
     }
   }
 
@@ -86,7 +102,8 @@ export function createMediamtxService({
     try {
       const res = await fetchFn(`${apiUrl}/v3/paths/list`, { signal: AbortSignal.timeout(1500) })
       if (!res.ok) return null
-      return fromItems(pathListSchema.parse(await res.json()).items)
+      const items = pathListSchema.parse(await res.json()).items
+      return fromItems(items, await fetchWeakPaths())
     } catch {
       return null
     }
@@ -100,7 +117,8 @@ export function createMediamtxService({
       previous.online !== next.online ||
       previous.mediamtxUp !== next.mediamtxUp ||
       previous.aacReady !== next.aacReady ||
-      previous.onlinePaths.join() !== next.onlinePaths.join()
+      previous.onlinePaths.join() !== next.onlinePaths.join() ||
+      previous.weakPaths.join() !== next.weakPaths.join()
     if (changed) events.emit('change', next, previous)
   }
 

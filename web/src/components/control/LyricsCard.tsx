@@ -7,6 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService, USE_MOCK } from '@/services/serviceFactory'
 import { AddProjectorHelp } from './projector/AddProjectorHelp'
+import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
 import { ProjectorOptions } from './projector/ProjectorOptions'
 import { describeOnAir } from './projector/projectorText'
@@ -68,6 +69,8 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
             onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
           />
         )}
+
+        {active && <ProjectorConnectionNote projector={active} />}
 
         {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
 

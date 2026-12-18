@@ -42,6 +42,9 @@ type Mixer = Omit<StudioState, 'cameras'>
 /** Nguồn tiếng hiện trên bàn: bỏ lớp trình chiếu và nguồn phụ tên bắt đầu bằng "_". */
 const shownOnMixer = (name: string) => name !== LYRICS_INPUT_NAME && !name.startsWith('_')
 
+/** OBS gửi mức tiếng ~20 lần/giây; quá chừng này không có số mới thì coi nguồn đó mất tín hiệu. */
+export const LEVEL_STALE_MS = 2_000
+
 /** Mức tiếng từ sự kiện InputVolumeMeters: mỗi kênh [trung bình, đỉnh, đỉnh trước thanh kéo] (hệ số 0..1). */
 export function levelFromMeters(name: string, channels: number[][]): AudioLevel {
   const level = Math.max(0, ...channels.map((c) => c[0] ?? 0))
@@ -52,7 +55,8 @@ export function levelFromMeters(name: string, channels: number[][]): AudioLevel 
 export function createStudioService({ request, getCameras = () => [], now = Date.now }: StudioServiceDeps) {
   const events = new EventEmitter<{ change: [] }>()
   let state: Mixer = { audio: [], transition: null }
-  const levels = new Map<string, AudioLevel>()
+  /** Mức tiếng mới nhất + lúc nhận. Nguồn rút dây / mất thiết bị thì OBS thôi gửi: quá LEVEL_STALE_MS thì bỏ. */
+  const levels = new Map<string, { level: AudioLevel; at: number }>()
   let thumbs: { at: number; data: Record<string, string> } = { at: -Infinity, data: {} }
 
   function set(next: Mixer): void {
@@ -103,7 +107,8 @@ export function createStudioService({ request, getCameras = () => [], now = Date
         const parsed = metersSchema.safeParse(data)
         if (!parsed.success) return
         for (const { inputName, inputLevelsMul } of parsed.data.inputs) {
-          levels.set(inputName, levelFromMeters(inputName, inputLevelsMul))
+          if (inputLevelsMul.length === 0) continue // nguồn không còn kênh tiếng nào (mất thiết bị)
+          levels.set(inputName, { level: levelFromMeters(inputName, inputLevelsMul), at: now() })
         }
       })
       client.on('InputVolumeChanged', (data) => {
@@ -126,7 +131,11 @@ export function createStudioService({ request, getCameras = () => [], now = Date
     },
     getState,
     /** Mức tiếng mới nhất của các nguồn đang có trên bàn. */
-    levels: (): AudioLevel[] => state.audio.flatMap((a) => levels.get(a.name) ?? []),
+    levels: (): AudioLevel[] =>
+      state.audio.flatMap((a) => {
+        const entry = levels.get(a.name)
+        return entry && now() - entry.at <= LEVEL_STALE_MS ? [entry.level] : []
+      }),
 
     async setAudio(name: string, patch: AudioPatch): Promise<StudioState> {
       if (!state.audio.some((a) => a.name === name)) throw new ServiceError('bad-request', 'Không có nguồn tiếng này trong OBS')

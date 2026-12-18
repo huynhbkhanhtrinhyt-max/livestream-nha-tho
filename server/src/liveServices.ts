@@ -67,6 +67,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     currentScene: () => obs.getState().currentScene,
     obsReady: () => obs.getState().status === 'ready',
     onlinePaths: () => mediamtx.getState().onlinePaths,
+    weakPaths: () => mediamtx.getState().weakPaths,
   })
   // OBS chạy trên chính máy này nên mở trang lời bài hát bằng 127.0.0.1 (không phụ thuộc IP mạng).
   const overlay = createObsOverlay({

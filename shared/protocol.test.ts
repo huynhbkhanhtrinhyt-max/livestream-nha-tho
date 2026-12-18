@@ -25,8 +25,9 @@ const dashboard: Dashboard = {
   lanUrl: 'http://192.168.1.10',
   internet: 'ok',
   obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Màn chờ', 'Camera 1'], currentScene: 'Camera 1' },
-  stream: { mediamtxUp: true, online: true, bitrateKbps: 3500, readers: 3 },
-  viewers: [{ tvId: 'tang-3', tvName: 'Tầng 3', device, playback: 'hls', state: 'playing', connectedAt: 2 }],
+  stream: { mediamtxUp: true, online: true, bitrateKbps: 3500, readers: 3, weak: false },
+  viewers: [{ tvId: 'tang-3', tvName: 'Tầng 3', device, playback: 'hls', state: 'playing', quality: 'good', connectedAt: 2 }],
+  viewersLost: [{ tvId: 'tang-4', tvName: 'Tầng 4', lostAt: 5 }],
   restream: {
     facebook: { configured: true, state: 'running', since: 3, lastError: null },
     youtube: { configured: false, state: 'stopped', since: null, lastError: null },

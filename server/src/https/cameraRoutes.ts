@@ -2,17 +2,40 @@
 // gửi WHIP tới đây, server kiểm token rồi chuyển tiếp tới MediaMTX ở 127.0.0.1. Hình/tiếng đi thẳng điện thoại ↔ MediaMTX.
 import express, { Router, type Request, type Response } from 'express'
 import type { Camera, CameraService } from '../services/cameraService'
+import { createFailureLimiter, type FailureLimiter } from '../lib/failureLimiter'
 import { log } from '../lib/log'
 
 export const CAMERA_NOT_FOUND = 'Link camera không đúng hoặc đã bị xoá. Xin link mới trên máy chính.'
+export const CAMERA_TOO_MANY = 'Mở sai link quá nhiều lần. Chờ 1 phút rồi quét lại mã QR trên máy chính.'
 const SESSION_PATTERN = /^[\w-]+$/
+/** Mã link chỉ 6 ký tự: 1 địa chỉ mở sai quá chừng này lần/phút thì tạm chặn (chống đoán mã). */
+export const CAMERA_WRONG_PER_MINUTE = 10
 
 export interface CameraRoutesDeps {
   cameras: Pick<CameraService, 'byToken' | 'setPublishing' | 'isPublishing'>
   isOnAir: (cameraId: string) => boolean
   mediamtxWebrtcUrl?: string
   fetch?: typeof fetch
+  /** Dùng chung cho cả 2 router (liveCameras tạo 1 cái). */
+  limiter?: FailureLimiter
 }
+
+/** Tìm camera theo mã trong link; sai thì đếm theo địa chỉ, sai nhiều thì 429. Trả null khi đã trả lời lỗi. */
+function findCamera(req: Request, res: Response, cameras: CameraRoutesDeps['cameras'], limiter: FailureLimiter): Camera | null {
+  const key = req.ip ?? 'unknown'
+  if (limiter.isBlocked(key)) {
+    res.status(429).json({ error: CAMERA_TOO_MANY })
+    return null
+  }
+  const camera = cameras.byToken(req.params.token as string)
+  if (!camera) {
+    limiter.fail(key)
+    res.status(404).json({ error: CAMERA_NOT_FOUND })
+  }
+  return camera
+}
+
+const defaultLimiter = () => createFailureLimiter({ max: CAMERA_WRONG_PER_MINUTE })
 
 /** `Location` của MediaMTX (đường dẫn kết thúc bằng mã phiên) → đường dẫn qua server này. */
 export function rewriteLocation(location: string, token: string): string {
@@ -20,14 +43,11 @@ export function rewriteLocation(location: string, token: string): string {
   return `/whip/${token}/${session}`
 }
 
-export function createCameraApiRouter({ cameras, isOnAir }: CameraRoutesDeps): Router {
+export function createCameraApiRouter({ cameras, isOnAir, limiter = defaultLimiter() }: CameraRoutesDeps): Router {
   const router = Router()
   router.get('/camera/:token', (req, res) => {
-    const camera = cameras.byToken(req.params.token)
-    if (!camera) {
-      res.status(404).json({ error: CAMERA_NOT_FOUND })
-      return
-    }
+    const camera = findCamera(req, res, cameras, limiter)
+    if (!camera) return
     res.json({ id: camera.id, name: camera.name, onAir: isOnAir(camera.id), publishing: cameras.isPublishing(camera.id) })
   })
   return router
@@ -37,6 +57,7 @@ export function createCameraWhipRouter({
   cameras,
   mediamtxWebrtcUrl = 'http://127.0.0.1:8889',
   fetch: doFetch = fetch,
+  limiter = defaultLimiter(),
 }: CameraRoutesDeps): Router {
   const router = Router()
   const base = mediamtxWebrtcUrl.replace(/\/+$/, '')
@@ -71,11 +92,8 @@ export function createCameraWhipRouter({
 
   function guarded(session: boolean) {
     return async (req: Request, res: Response) => {
-      const camera = cameras.byToken(req.params.token as string)
-      if (!camera) {
-        res.status(404).json({ error: CAMERA_NOT_FOUND })
-        return
-      }
+      const camera = findCamera(req, res, cameras, limiter)
+      if (!camera) return
       const id = session ? (req.params.session as string) : null
       if (id !== null && !SESSION_PATTERN.test(id)) {
         res.status(400).json({ error: 'Mã phiên không hợp lệ' })

@@ -15,9 +15,10 @@ const item = (name: string, online: boolean, inboundBytes = 0, readerCount = 0) 
 
 type Reply = { items: unknown[] } | 'error' | 'http500'
 
-function fakeApi(replies: Reply[]) {
+function fakeApi(replies: Reply[], sessions: unknown[] = []) {
   let index = 0
-  const fetchFn = vi.fn(async () => {
+  const fetchFn = vi.fn(async (url: string) => {
+    if (url.includes('/v3/webrtcsessions/list')) return new Response(JSON.stringify({ items: sessions }), { status: 200 })
     const reply = replies[Math.min(index++, replies.length - 1)]
     if (reply === 'error') throw new Error('ECONNREFUSED')
     if (reply === 'http500') return new Response('lỗi', { status: 500 })
@@ -82,14 +83,30 @@ describe('mediamtxService', () => {
       const service = createMediamtxService({ apiUrl: 'http://mtx', fetchFn })
       service.start()
       await vi.advanceTimersByTimeAsync(0)
-      expect(fetchFn).toHaveBeenCalledTimes(1)
+      // Mỗi lần hỏi gọi 2 API: paths/list + webrtcsessions/list
+      expect(fetchFn).toHaveBeenCalledTimes(2)
       await vi.advanceTimersByTimeAsync(4000)
-      expect(fetchFn).toHaveBeenCalledTimes(3)
+      expect(fetchFn).toHaveBeenCalledTimes(6)
       service.stop()
       await vi.advanceTimersByTimeAsync(10_000)
-      expect(fetchFn).toHaveBeenCalledTimes(3)
+      expect(fetchFn).toHaveBeenCalledTimes(6)
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('báo path yếu khi phiên gửi hình mất nhiều gói', async () => {
+    const publish = (packets: number, lost: number) => [
+      { id: 's1', state: 'publish', path: 'cam1', inboundRTPPackets: packets, inboundRTPPacketsLost: lost },
+    ]
+    let sessions = publish(0, 0)
+    const fetchFn = vi.fn(async (url: string) => {
+      const body = url.includes('webrtcsessions') ? { items: sessions } : { items: [item('cam1', true)] }
+      return new Response(JSON.stringify(body), { status: 200 })
+    })
+    const service = createMediamtxService({ apiUrl: 'http://mtx', fetchFn: fetchFn as unknown as typeof fetch })
+    expect((await service.refresh()).weakPaths).toEqual([])
+    sessions = publish(1000, 200)
+    expect((await service.refresh()).weakPaths).toEqual(['cam1'])
   })
 })

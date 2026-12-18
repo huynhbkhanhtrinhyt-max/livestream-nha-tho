@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DeviceInfo } from '../../../shared/protocol'
+import { VIEWER_LOST_KEEP_MS, type DeviceInfo } from '../../../shared/protocol'
 import { createPresenceService } from './presenceService'
 
 const tv: DeviceInfo = {
@@ -54,5 +54,32 @@ describe('presenceService', () => {
 
   it('rời khi chưa chào thì không có gì', () => {
     expect(createPresenceService().leave('chua-chao')).toBeUndefined()
+  })
+
+  it('quality chỉ giữ khi đang phát; đổi quality cũng tính là thay đổi', () => {
+    const presence = createPresenceService(() => 5)
+    presence.join('c', { tvId: 'tv', tvName: 'TV', device: tv })
+    expect(presence.update('c', 'webrtc', 'playing', 'good')).toBe(true)
+    expect(presence.update('c', 'webrtc', 'playing', 'weak')).toBe(true)
+    expect(presence.list()[0].quality).toBe('weak')
+    presence.update('c', 'webrtc', 'connecting', 'weak')
+    expect(presence.list()[0].quality).toBeNull()
+  })
+
+  it('máy đang xem rớt kết nối: vào danh sách mất kết nối 1 phút, vào lại thì bỏ', () => {
+    let clock = 1000
+    const presence = createPresenceService(() => clock)
+    presence.join('a', { tvId: 'tang-3', tvName: 'Tầng 3', device: tv })
+    presence.update('a', 'webrtc', 'playing')
+    presence.join('b', { tvId: 'tang-4', tvName: 'Tầng 4', device: tv })
+    presence.leave('a')
+    presence.leave('b') // chưa từng phát được: không báo
+    expect(presence.lost()).toEqual([{ tvId: 'tang-3', tvName: 'Tầng 3', lostAt: 1000 }])
+    presence.join('a2', { tvId: 'tang-3', tvName: 'Tầng 3', device: tv })
+    expect(presence.lost()).toEqual([])
+    presence.update('a2', 'webrtc', 'playing')
+    presence.leave('a2')
+    clock += VIEWER_LOST_KEEP_MS
+    expect(presence.lost()).toEqual([])
   })
 })

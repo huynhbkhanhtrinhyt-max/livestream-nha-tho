@@ -31,6 +31,7 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
   - Tốt / đang xem: xanh lá `green-600`.
   - Đang kết nối / Chậm / Đang thử lại: hổ phách `amber-500`.
   - Chưa phát / Tắt / Mất: xám `zinc-400`. Lỗi cần xử lý thì đỏ `red-600` kèm câu hướng dẫn.
+- **Báo mất kết nối / kết nối kém** (Daniel chốt 18/12, `ConnectionNote`): dòng chữ nhỏ có chấm màu, **đỏ = "Mất kết nối" / "Ngừng kết nối"**, **vàng = "Kết nối kém" / "Mạng yếu"**, luôn kèm việc cần làm. Chỉ hiện khi có sự cố, mọi thứ ổn hoặc chưa dùng thì không hiện gì. Có ở: ô cảnh điện thoại làm camera (chữ nhỏ 75%, góc dưới trái ô) và hộp camera · dưới khung hình live (OBS → máy chủ; mất hình quá 5 giây mới báo) · Thiết bị trình chiếu (máy mất kết nối; không nhận được ảnh slide quá 4 giây) · bàn âm thanh (nguồn ngưng báo mức quá 5 giây) · FB/YT (đang thử lại; internet chậm/mất khi đang phát) · Thiết bị xem live (máy mạng yếu; máy vừa mất kết nối hiện thêm 1 phút, không tính vào số trong tiêu đề).
 - **Xác nhận:** Dừng phát, Dừng FB/YT, Tắt hệ thống, Kết nối lại các thiết bị đều dùng `AlertDialog`. Nút xác nhận ghi rõ việc sẽ làm ("Dừng phát"), không ghi "OK".
 - **Phản hồi:** mỗi thao tác xong hiện toast `sonner` ngắn ("Đã sao chép", "Đã bắt đầu phát").
 - **Chữ:** đời thường, xem mục 8 của `mandatory-rules.md`. Ví dụ đúng: "Đang phát sóng 00:42:10", "Chất lượng: Tốt", "Thiết bị xem live (4)", "Chưa có thiết bị nào đang xem", "Internet: Tốt / Chậm / Mất", "Chưa có stream key (nhờ anh Daniel thêm)".

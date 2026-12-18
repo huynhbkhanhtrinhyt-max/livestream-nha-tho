@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { AUDIO_MAX_DB, AUDIO_MIN_DB, audioWarning, meterFraction, type StudioAudio } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
+import { useLostAfterSeen } from '@/hooks/useDelayedFlag'
 import type { LiveLevel } from '@/hooks/useStudioFeed'
 import { cn } from '@/lib/utils'
+import { ConnectionNote } from '../ConnectionNote'
 
 /** Xanh tới -18 dB, vàng tới -6 dB, đỏ từ -6 dB (thang -60..0 dB). */
 const METER_GRADIENT = 'linear-gradient(to right, #16a34a 0%, #16a34a 70%, #f59e0b 70%, #f59e0b 90%, #dc2626 90%)'
 /** Kéo thanh âm lượng: chờ tay dừng chừng này mới gửi OBS (đỡ gửi dồn). */
 const COMMIT_MS = 250
+/** Nguồn từng có tiếng mà ngưng báo mức liên tục chừng này thì coi là mất kết nối (rút dây, soundcard tuột). */
+const SOURCE_LOST_MS = 5_000
 
 const WARNING_TEXT = { clip: 'Sắp rè: kéo nhỏ lại', silent: 'Chưa nghe tiếng: kiểm dây / bàn mixer' } as const
 
@@ -27,6 +31,7 @@ export function AudioStrip({ audio, level, disabled, onChange }: Props) {
   const lit = audio.muted || !level ? 0 : meterFraction(level.levelDb)
   const peak = audio.muted || !level ? 0 : meterFraction(level.peakDb)
   const warning = audioWarning(level, audio.muted, level?.silentMs ?? 0)
+  const lost = useLostAfterSeen(level !== undefined || audio.muted, SOURCE_LOST_MS)
 
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
@@ -77,8 +82,12 @@ export function AudioStrip({ audio, level, disabled, onChange }: Props) {
         />
         <span className="w-16 text-right text-sm tabular-nums">{volume > 0 ? '+' : ''}{volume.toFixed(1)} dB</span>
       </div>
-      {warning && (
-        <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600' : 'text-amber-600')}>⚠ {WARNING_TEXT[warning]}</p>
+      {lost ? (
+        <ConnectionNote tone="lost">Mất kết nối: kiểm tra dây/soundcard của nguồn này</ConnectionNote>
+      ) : (
+        warning && (
+          <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600' : 'text-amber-600')}>⚠ {WARNING_TEXT[warning]}</p>
+        )
       )}
     </div>
   )

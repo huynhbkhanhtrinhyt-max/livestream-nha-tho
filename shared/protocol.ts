@@ -4,38 +4,15 @@ import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { studioStateSchema } from './studio'
+import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
 export * from './lyrics'
 export * from './settings'
 export * from './slideKind'
 export * from './studio'
+export * from './viewer'
 
 // ---------- Kiểu dữ liệu chung ----------
-
-export const tvIdSchema = z.string().regex(/^[a-z0-9-]{1,32}$/)
-
-export const deviceKindSchema = z.enum([
-  'samsung-tizen',
-  'lg-webos',
-  'fire-tv',
-  'android-tv',
-  'smart-tv',
-  'mobile',
-  'desktop',
-])
-
-export const deviceInfoSchema = z.object({
-  kind: deviceKindSchema,
-  label: z.string().max(40),
-  webrtc: z.boolean(),
-  hlsNative: z.boolean(),
-  mse: z.boolean(),
-  ua: z.string().max(300),
-  screen: z.string().max(20),
-})
-
-export const playbackModeSchema = z.enum(['webrtc', 'hls', 'none'])
-export const playerStateSchema = z.enum(['idle', 'connecting', 'playing', 'offline', 'error', 'unsupported'])
 
 export const tickerSchema = z.object({
   id: z.string(),
@@ -44,14 +21,6 @@ export const tickerSchema = z.object({
   startedAt: z.number(),
 })
 
-export const tvPresenceSchema = z.object({
-  tvId: tvIdSchema,
-  tvName: z.string().max(40),
-  device: deviceInfoSchema,
-  playback: playbackModeSchema,
-  state: playerStateSchema,
-  connectedAt: z.number(),
-})
 
 /**
  * Kết nối tới OBS: `off` OBS chưa mở · `starting` đang mở / đang nối · `ready` sẵn sàng ·
@@ -86,6 +55,8 @@ export const streamStatsSchema = z.object({
   online: z.boolean(),
   bitrateKbps: z.number(),
   readers: z.number().int(),
+  /** Hình từ OBS về máy chủ bị rơi gói nhiều (mạng/máy quá tải): "Kết nối kém". */
+  weak: z.boolean(),
 })
 
 export const dashboardSchema = z.object({
@@ -94,6 +65,8 @@ export const dashboardSchema = z.object({
   obs: obsStateSchema,
   stream: streamStatsSchema,
   viewers: z.array(tvPresenceSchema),
+  /** Máy đang xem (đã phát được hình) thì mất kết nối trong 1 phút qua. */
+  viewersLost: z.array(lostViewerSchema),
   restream: z.object({ facebook: restreamStatusSchema, youtube: restreamStatusSchema }),
   ticker: tickerSchema.nullable(),
   tickerPresets: z.array(tickerPresetSchema),
@@ -116,6 +89,7 @@ export const viewerStatusSchema = z.object({
   type: z.literal('viewer:status'),
   playback: playbackModeSchema,
   state: playerStateSchema,
+  quality: viewerQualitySchema.nullable().optional(),
 })
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
@@ -174,12 +148,7 @@ export const apiErrorSchema = z.object({ error: z.string(), code: z.enum(['pin-r
 
 // ---------- Type xuất ra cho web và server ----------
 
-export type DeviceKind = z.infer<typeof deviceKindSchema>
-export type DeviceInfo = z.infer<typeof deviceInfoSchema>
-export type PlaybackMode = z.infer<typeof playbackModeSchema>
-export type PlayerState = z.infer<typeof playerStateSchema>
 export type Ticker = z.infer<typeof tickerSchema>
-export type TvPresence = z.infer<typeof tvPresenceSchema>
 export type ObsStatus = z.infer<typeof obsStatusSchema>
 export type ObsState = z.infer<typeof obsStateSchema>
 export type RestreamTarget = z.infer<typeof restreamTargetSchema>

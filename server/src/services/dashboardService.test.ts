@@ -10,6 +10,7 @@ const media = (patch: Partial<MediamtxState>): MediamtxState => ({
   aacReady: false,
   bitrateKbps: 0,
   readers: 0,
+  weakPaths: [],
   onlinePaths: [],
   ...patch,
 })
@@ -37,14 +38,14 @@ describe('dashboardService', () => {
     })
     const service = createDashboardService({
       lanUrl: 'http://192.168.1.10',
-      mediamtx: { getState: () => media({ online: true, bitrateKbps: 3400, readers: 2 }) },
+      mediamtx: { getState: () => media({ online: true, bitrateKbps: 3400, readers: 2, weakPaths: ['live', 'cam1'] }) },
       presence,
       ...sources({ facebook: true, youtube: false }),
     })
     const dashboard = service.build()
     expect(dashboardSchema.safeParse(dashboard).success).toBe(true)
     expect(dashboard.lanUrl).toBe('http://192.168.1.10')
-    expect(dashboard.stream).toEqual({ mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2 })
+    expect(dashboard.stream).toEqual({ mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2, weak: true })
     expect(dashboard.viewers.map((v) => v.tvName)).toEqual(['Tầng 1'])
     expect(dashboard.restream.facebook).toMatchObject({ configured: true, state: 'stopped' })
     expect(dashboard.restream.youtube.configured).toBe(false)

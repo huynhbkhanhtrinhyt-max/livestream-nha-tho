@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useStudioFeed } from '@/hooks/useStudioFeed'
 import { EchoWarning, MuteToggle } from '../MuteToggle'
 import { PreviewVideo } from '../PreviewVideo'
+import { StreamConnectionNote } from '../StreamConnectionNote'
 import { AudioMixer } from './AudioMixer'
 import { CameraDialog } from './CameraDialog'
 import { SceneGrid } from './SceneGrid'
@@ -36,6 +37,7 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
               muted={muted}
               className="mx-auto lg:max-w-[calc(40svh*16/9)]"
             />
+            <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
             {!muted && <EchoWarning />}
           </CardContent>
         </Card>
@@ -50,6 +52,7 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
             <SceneGrid
               obs={dashboard.obs}
               thumbs={thumbs}
+              cameras={dashboard.studio.cameras}
               transition={dashboard.studio.transition}
               action={<CameraDialog cameras={dashboard.studio.cameras} />}
             />

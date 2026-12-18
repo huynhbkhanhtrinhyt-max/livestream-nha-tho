@@ -1,11 +1,14 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
 import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
-import { initialMockLyrics } from './lyricsMock'
-import { initialMockStudio } from './studioMock'
+import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
+import { initialMockStudio, MOCK_CAMERA_NAME, type MockCameraScenario } from './studioMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
 export const MOCK_SCENES = ['Màn chờ', 'Camera 1', 'Camera 2']
+
+/** Cảnh của OBS giả; ?camera=… thêm cảnh "Điện thoại 1" để thấy dòng báo trong ô cảnh. */
+export const mockScenes = (camera: MockCameraScenario | null): string[] => (camera ? [...MOCK_SCENES, MOCK_CAMERA_NAME] : MOCK_SCENES)
 
 const device = (kind: DeviceInfo['kind'], label: string, webrtc = true): DeviceInfo => ({
   kind,
@@ -25,12 +28,12 @@ export function todayAt(hour: number, minute: number): number {
 }
 
 export const MOCK_VIEWERS: TvPresence[] = [
-  { tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', connectedAt: todayAt(18, 41) },
-  { tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', connectedAt: todayAt(18, 42) },
-  { tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', connectedAt: todayAt(18, 44) },
-  { tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', connectedAt: todayAt(18, 47) },
+  { tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 41) },
+  { tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 42) },
+  { tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', quality: 'good', connectedAt: todayAt(18, 44) },
+  { tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 47) },
   // Đang kết nối: KHÔNG được hiện trong "Thiết bị xem live"
-  { tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', connectedAt: todayAt(18, 50) },
+  { tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', quality: null, connectedAt: todayAt(18, 50) },
 ]
 
 /** Tình huống OBS để duyệt giao diện kết nối OBS. */
@@ -48,29 +51,51 @@ export interface MockScenario {
   facebookMissing: boolean
   /** ?lyrics=none: chưa có máy trình chiếu nào, OBS chưa có lớp lời bài hát. */
   noLyrics: boolean
+  /** ?lyrics=noimage (chưa nhận được ảnh slide) | ?lyrics=offline (máy đang lên hình mất kết nối). */
+  lyricsIssue: MockLyricsIssue | null
+  /** ?camera=lost|weak: điện thoại làm camera ngừng kết nối / mạng yếu. */
+  camera: MockCameraScenario | null
+  /** ?stream=weak: hình từ OBS về máy chủ bị rơi gói (Kết nối kém). */
+  streamWeak: boolean
+  /** ?viewer=weak (2 máy xem mạng yếu) | ?viewer=lost (1 máy vừa mất kết nối). */
+  viewer: 'weak' | 'lost' | null
+  /** ?audio=lost: nguồn "Bàn mixer" ngưng báo mức tiếng sau 8 giây. */
+  audioLost: boolean
+  /** ?restream=retrying: Facebook mất kết nối đang thử lại, YouTube đang phát. */
+  restreamRetrying: boolean
 }
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none (xem .claude/rules/mock-strategy.md).
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak
+ * ?viewer=weak|lost ?audio=lost ?restream=retrying (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
   const internet = p.get('internet')
   const obs = p.get('obs')
+  const lyrics = p.get('lyrics')
+  const camera = p.get('camera')
+  const viewer = p.get('viewer')
   return {
     obs: OBS_SCENARIOS.find((s) => s === obs) ?? 'ready',
     mediamtxDown: p.get('mediamtx') === 'down',
     internet: internet === 'down' || internet === 'slow' ? internet : 'ok',
     noViewers: p.get('empty') === '1',
     facebookMissing: p.get('fb') === 'none',
-    noLyrics: p.get('lyrics') === 'none',
+    noLyrics: lyrics === 'none',
+    lyricsIssue: lyrics === 'noimage' || lyrics === 'offline' ? lyrics : null,
+    camera: camera === 'lost' || camera === 'weak' ? camera : null,
+    streamWeak: p.get('stream') === 'weak',
+    viewer: viewer === 'weak' || viewer === 'lost' ? viewer : null,
+    audioLost: p.get('audio') === 'lost',
+    restreamRetrying: p.get('restream') === 'retrying',
   }
 }
 
-function initialObs(s: MockObsScenario): ObsState {
+function initialObs(s: MockObsScenario, camera: MockCameraScenario | null): ObsState {
   const status = s === 'off' || s === 'starting' || s === 'error' ? s : 'ready'
-  const scenes = status === 'ready' && s !== 'noscene' ? MOCK_SCENES : []
+  const scenes = status === 'ready' && s !== 'noscene' ? mockScenes(camera) : []
   return {
     status,
     problem: s === 'error' ? MOCK_OBS_PROBLEM : null,
@@ -89,21 +114,37 @@ function initialControllers(me: { sessionId: string; isMainPc: boolean }): Dashb
   ]
 }
 
+/** ?viewer=weak: 2 máy xem mạng yếu. ?viewer=lost: thêm 1 máy vừa mất kết nối (server bỏ khỏi danh sách sau 1 phút). */
+function scenarioViewers(s: MockScenario): TvPresence[] {
+  if (s.noViewers) return []
+  if (s.viewer !== 'weak') return MOCK_VIEWERS
+  return MOCK_VIEWERS.map((v) => (v.tvId === 'tang-3' || v.tvId === 'ngoai-troi' ? { ...v, quality: 'weak' } : v))
+}
+
+function initialRestream(s: MockScenario): Dashboard['restream'] {
+  const idle = { state: 'stopped', since: null, lastError: null } as const
+  if (s.restreamRetrying) {
+    return {
+      facebook: { configured: true, state: 'retrying', since: null, lastError: null },
+      youtube: { configured: true, state: 'running', since: todayAt(18, 41), lastError: null },
+    }
+  }
+  return { facebook: { configured: !s.facebookMissing, ...idle }, youtube: { configured: true, ...idle } }
+}
+
 export function createInitialDashboard(s: MockScenario, me: { sessionId: string; isMainPc: boolean }): Dashboard {
   return {
     lanUrl: MOCK_LAN_URL,
     internet: s.internet,
-    obs: initialObs(s.obs),
-    stream: { mediamtxUp: !s.mediamtxDown, online: false, bitrateKbps: 0, readers: 0 },
-    viewers: s.noViewers ? [] : MOCK_VIEWERS,
-    restream: {
-      facebook: { configured: !s.facebookMissing, state: 'stopped', since: null, lastError: null },
-      youtube: { configured: true, state: 'stopped', since: null, lastError: null },
-    },
+    obs: initialObs(s.obs, s.camera),
+    stream: { mediamtxUp: !s.mediamtxDown, online: false, bitrateKbps: 0, readers: 0, weak: false },
+    viewers: scenarioViewers(s),
+    viewersLost: s.viewer === 'lost' ? [{ tvId: 'tang-5', tvName: 'Tầng 5', lostAt: Date.now() }] : [],
+    restream: initialRestream(s),
     ticker: null,
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
     controllers: initialControllers(me),
-    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready'),
-    studio: initialMockStudio(s.obs === 'ready'),
+    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
+    studio: initialMockStudio(s.obs === 'ready', s.camera),
   }
 }
