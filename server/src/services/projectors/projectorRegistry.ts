@@ -6,8 +6,6 @@ import type { FreeshowSlideInfo, FreeshowStatus } from '../freeshow/freeshowServ
 import { IMAGE_GRACE_MS, type ProjectorDevice, type ProjectorSlide } from './projectorDisplay'
 
 export const SENDER_TIMEOUT_MS = 15_000
-/** FreeShow: lấy ảnh khung hình sau khi đổi slide chừng này (chờ hiệu ứng chuyển slide xong). */
-export const FRAME_SETTLE_MS = 800
 export const FREESHOW_PREFIX = 'freeshow:'
 const LOCKED_HINT = 'FreeShow chưa cho đọc slide. Trong FreeShow mở tab Stage, tạo 1 màn hình Stage không đặt mật khẩu.'
 
@@ -101,12 +99,14 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       const ctx = { app: 'freeshow' as const, showName: info.showName, category: info.category, isFirst: info.isFirst, temp: info.temp }
       if (setSlide(device, { text: info.text, index: info.index, total: info.total, ctx })) onUpdate()
     },
-    /** Ảnh khung hình FreeShow: chỉ lấy 1 ảnh mỗi slide, sau khi hiệu ứng chuyển slide xong. */
+    /**
+     * Ảnh khung hình FreeShow: freeshowConnection chỉ báo ảnh khi hình đã đứng (chuyển slide xong), nên ảnh nào tới
+     * cũng là ảnh đúng của slide đang chiếu. FreeShow chỉ gửi khi màn hình đổi, bỏ ảnh nào là slide đó không có ảnh.
+     */
     freeshowFrame(host: string, jpeg: Buffer): void {
       const device = devices.get(freeshowId(host))
       const slide = device?.slide
-      if (!device || !slide?.index || now() - device.slideChangedAt < FRAME_SETTLE_MS) return
-      if (device.image && device.image.index === slide.index && device.image.takenAt >= device.slideChangedAt) return
+      if (!device || !slide?.index) return
       device.image = { version: ++imageCount, index: slide.index, takenAt: now(), data: jpeg }
       onUpdate()
     },

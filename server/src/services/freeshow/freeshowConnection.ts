@@ -1,9 +1,10 @@
-// Một kết nối tới cổng Stage (5511) của 1 máy FreeShow: đọc slide đang chiếu và (tuỳ chọn) ảnh khung hình.
-// Chỉ ĐỌC. Không gửi lệnh điều khiển, không dùng mật khẩu.
+// Kết nối tới cổng Stage (5511) của 1 máy FreeShow: chỉ ĐỌC slide đang chiếu và (tuỳ chọn) ảnh khung hình, không điều khiển.
 import { io } from 'socket.io-client'
 import { z } from 'zod'
-import { emptySlideInfo, outSlideSchema, readCurrentSlide, showSchema } from './freeshowSlide'
-import { type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
+import { decodeJpeg } from './freeshowJpeg'
+import { emptySlideInfo, outSlideSchema, readCurrentSlide, showSchema, type FreeshowOutSlide } from './freeshowSlide'
+import { type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
+export { decodeJpeg }
 
 export type FreeshowStatus = 'online' | 'offline' | 'locked'
 
@@ -17,9 +18,11 @@ export interface FreeshowSocket {
 
 export const STAGE_PORT = 5511
 const FRAME_KEEPALIVE_MS = 3000
-const FRAME_MIN_GAP_MS = 500
-const SHOW_REFRESH_MS = 3_000 // hỏi lại dữ liệu show: chưa về, hoặc người chiếu vừa sửa lời trong FreeShow
-const MAX_JPEG_BYTES = 5 * 1024 * 1024 // ảnh lớn hơn thì bỏ (như giới hạn ảnh slide PowerPoint gửi lên)
+/** FreeShow chỉ gửi ảnh lúc màn hình đổi (đang chuyển slide); im chừng này là hình đã đứng, lấy ảnh cuối. */
+export const FRAME_QUIET_MS = 250
+/** Nền video (ảnh gửi liên tục, không bao giờ im): vẫn lấy ảnh mới nhất mỗi chừng này. */
+export const FRAME_MAX_WAIT_MS = 1000
+const SHOW_REFRESH_MS = 3_000 // hỏi lại dữ liệu show (chưa về / người chiếu vừa sửa lời)
 
 export function createRealSocket(url: string): FreeshowSocket {
   return io(url, { transports: ['websocket'], reconnectionDelay: 3000 }) as unknown as FreeshowSocket
@@ -42,22 +45,6 @@ const outEntrySchema = z
 const showDataSchema = z.object({ id: z.string(), show: showSchema.nullish() })
 const frameSchema = z.object({ jpeg: z.unknown() })
 
-/** Đổi dữ liệu ảnh (base64 / data URL / nhị phân) ra Buffer; không phải JPEG thì trả null. */
-export function decodeJpeg(raw: unknown): Buffer | null {
-  let buf: Buffer | null = null
-  if (typeof raw === 'string') {
-    const comma = raw.startsWith('data:') ? raw.indexOf(',') : -1
-    buf = Buffer.from(comma >= 0 ? raw.slice(comma + 1) : raw, 'base64')
-  } else if (Buffer.isBuffer(raw)) {
-    buf = raw
-  } else if (raw instanceof ArrayBuffer) {
-    buf = Buffer.from(raw)
-  } else if (ArrayBuffer.isView(raw)) {
-    buf = Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength)
-  }
-  return buf && buf.length > 2 && buf.length <= MAX_JPEG_BYTES && buf[0] === 0xff && buf[1] === 0xd8 ? buf : null
-}
-
 export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   const { host, onStatus, onSlide, onFrame, now = Date.now } = deps
   const socket = (deps.createSocket ?? createRealSocket)(`http://${host}:${STAGE_PORT}`)
@@ -68,7 +55,9 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let haveOut = false
   let framesOn = false
   let frameTimer: NodeJS.Timeout | null = null
-  let lastFrameAt = Number.NEGATIVE_INFINITY
+  let pendingFrame: Buffer | null = null
+  let pendingSince = 0
+  let quietTimer: NodeJS.Timeout | null = null
   let lastSlideJson = ''
   const shows = new Map<string, FreeshowShow>()
   /** Lần cuối xin SHOW_DATA của từng show. */
@@ -143,15 +132,25 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     emitSlide()
   }
 
+  function flushFrame(): void {
+    if (quietTimer) clearTimeout(quietTimer)
+    quietTimer = null
+    const jpeg = pendingFrame
+    pendingFrame = null
+    if (jpeg && framesOn) onFrame(jpeg)
+  }
+
+  /** Giữ ảnh mới nhất, chỉ báo khi FreeShow ngừng gửi (chuyển slide xong) để không lấy ảnh đang mờ giữa 2 slide. */
   function handleFrame(data: unknown): void {
     if (!framesOn) return
-    const t = now()
-    if (t - lastFrameAt < FRAME_MIN_GAP_MS) return
     const parsed = frameSchema.safeParse(data)
     const jpeg = parsed.success ? decodeJpeg(parsed.data.jpeg) : null
     if (!jpeg) return
-    lastFrameAt = t
-    onFrame(jpeg)
+    if (!pendingFrame) pendingSince = now()
+    pendingFrame = jpeg
+    if (quietTimer) clearTimeout(quietTimer)
+    if (now() - pendingSince >= FRAME_MAX_WAIT_MS) flushFrame()
+    else quietTimer = setTimeout(flushFrame, FRAME_QUIET_MS)
   }
 
   socket.on('connect', () => {
@@ -184,6 +183,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
       } else {
         if (frameTimer) clearInterval(frameTimer)
         frameTimer = null
+        flushFrame()
         if (outputId !== null) send('STREAM_UNSUBSCRIBE', { outputId })
       }
     },
@@ -191,6 +191,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
       if (frameTimer) clearInterval(frameTimer)
       frameTimer = null
       framesOn = false
+      flushFrame()
       socket.close()
     },
   }

@@ -10,7 +10,7 @@ import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './project
 import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
 
 export { IMAGE_GRACE_MS } from './projectors/projectorDisplay'
-export { FRAME_SETTLE_MS, SENDER_TIMEOUT_MS } from './projectors/projectorRegistry'
+export { SENDER_TIMEOUT_MS } from './projectors/projectorRegistry'
 const SWEEP_MS = 5_000
 
 export interface LyricsServiceOptions {

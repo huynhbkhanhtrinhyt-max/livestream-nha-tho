@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OverlayDisplay } from '../../../shared/protocol'
 import type { FreeshowSlideInfo } from './freeshow/freeshowService'
-import { createLyricsService, FRAME_SETTLE_MS, IMAGE_GRACE_MS, SENDER_TIMEOUT_MS } from './lyricsService'
+import { createLyricsService, IMAGE_GRACE_MS, SENDER_TIMEOUT_MS } from './lyricsService'
 import { createProjectorStore, type StoredProjectors } from './projectors/projectorStore'
 
 function setup() {
@@ -89,7 +89,7 @@ describe('lyricsService: 1 laptop PowerPoint', () => {
     expect(lyrics.imageData()).toEqual(JPEG)
   })
 
-  it('đổi slide mà ảnh mới không tới: giữ ảnh cũ 1,5 giây rồi ẩn', () => {
+  it('đổi slide mà ảnh mới không tới: giữ ảnh cũ 3 giây rồi ẩn', () => {
     const { lyrics, advance } = setup()
     lyrics.pushSlide(LAPTOP, slide('Chúc Tôn Chúa', 2))
     lyrics.updateSettings(PPT, { mode: 'full' })
@@ -133,18 +133,22 @@ describe('lyricsService: nhiều máy + FreeShow', () => {
     expect(saved.at(-1)).toMatchObject({ activeId: PPT, settings: { [FS]: { mode: 'lyrics' }, [PPT]: { mode: 'off' } } })
   })
 
-  it('FreeShow chế độ ảnh: bật nhận ảnh khung hình, lấy 1 ảnh mỗi slide sau khi chuyển slide xong', () => {
+  it('FreeShow chế độ ảnh: bật nhận ảnh khung hình, mỗi lần đổi slide lấy ảnh mới (không chỉ slide đầu)', () => {
     const { lyrics, frames, advance } = setup()
     lyrics.freeshowHost(HOST, 'LAPTOP-LOI', 'online')
     lyrics.freeshowSlide(HOST, fsSlide('Lời 1', 2))
     lyrics.updateSettings(FS, { mode: 'window' })
     expect(frames).toEqual([`${HOST}:true`])
-    lyrics.freeshowFrame(HOST, JPEG)
     expect(lyrics.getState().display).toBeNull()
-    advance(FRAME_SETTLE_MS)
-    lyrics.freeshowFrame(HOST, JPEG)
     lyrics.freeshowFrame(HOST, JPEG)
     expect(lyrics.getState().display).toMatchObject({ kind: 'slide', size: 'window', version: 1 })
+    // Slide kế: ảnh cũ giữ tạm, ảnh mới tới sau ~1 giây (chuyển slide xong) thì thay ngay.
+    lyrics.freeshowSlide(HOST, fsSlide('Lời 2', 3))
+    advance(1_200)
+    lyrics.updateSettings(FS, { mode: 'window' })
+    expect(lyrics.getState().display).toMatchObject({ version: 1 })
+    lyrics.freeshowFrame(HOST, JPEG)
+    expect(lyrics.getState().display).toMatchObject({ kind: 'slide', version: 2 })
     lyrics.updateSettings(FS, { mode: 'lyrics' })
     expect(frames).toEqual([`${HOST}:true`, `${HOST}:false`])
   })

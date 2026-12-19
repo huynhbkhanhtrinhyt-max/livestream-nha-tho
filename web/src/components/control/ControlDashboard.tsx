@@ -80,11 +80,11 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
               </LivePreview>
               <div className="flex flex-col gap-4">
                 <ShareLinkCard lanUrl={dashboard.lanUrl} />
-                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
+                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
               </div>
               <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
               <div className="flex flex-col gap-4">
-                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
                 <RestreamCard
                   restream={dashboard.restream}
                   internet={dashboard.internet}

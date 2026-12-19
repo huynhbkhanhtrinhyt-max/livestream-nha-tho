@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFreeshowConnection, decodeJpeg } from './freeshowConnection'
+import { createFreeshowConnection, decodeJpeg, FRAME_QUIET_MS } from './freeshowConnection'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -146,21 +146,36 @@ describe('freeshowConnection', () => {
     expect(fake.channels().filter((c) => c === 'STREAM_SUBSCRIBE')).toHaveLength(3)
   })
 
-  it('ảnh: chỉ nhận khi bật, đúng JPEG, tối đa 2 lần/giây', () => {
+  it('ảnh: chỉ nhận khi bật, đúng JPEG, lấy ảnh cuối khi FreeShow ngừng gửi (chuyển slide xong)', () => {
     const { fake, conn, frames, tick } = setup()
     fake.fire('connect')
-    const frame = { id: 'default', jpeg: JPEG.toString('base64'), size: 7 }
-    fake.stage('STREAM_FRAME', frame)
+    const frame = (n: number) => ({ id: 'default', jpeg: Buffer.from([0xff, 0xd8, n]), size: 3 })
+    fake.stage('STREAM_FRAME', frame(1))
+    vi.advanceTimersByTime(FRAME_QUIET_MS)
     expect(frames).toHaveLength(0)
     conn.setFrames(true)
-    fake.stage('STREAM_FRAME', frame)
-    tick(100)
-    fake.stage('STREAM_FRAME', frame)
-    tick(500)
-    fake.stage('STREAM_FRAME', frame)
+    for (const n of [2, 3, 4]) {
+      fake.stage('STREAM_FRAME', frame(n))
+      tick(80)
+      vi.advanceTimersByTime(80)
+    }
     fake.stage('STREAM_FRAME', { jpeg: Buffer.from('khong phai anh').toString('base64') })
-    expect(frames).toHaveLength(2)
-    expect(frames[0]).toEqual(JPEG)
+    expect(frames).toHaveLength(0)
+    vi.advanceTimersByTime(FRAME_QUIET_MS)
+    expect(frames).toEqual([Buffer.from([0xff, 0xd8, 4])])
+  })
+
+  it('ảnh gửi liên tục (nền video): vẫn báo ảnh mới nhất mỗi giây', () => {
+    const { fake, conn, frames, tick } = setup()
+    fake.fire('connect')
+    conn.setFrames(true)
+    for (let i = 0; i < 12; i++) {
+      fake.stage('STREAM_FRAME', { jpeg: JPEG })
+      tick(100)
+      vi.advanceTimersByTime(100)
+    }
+    expect(frames.length).toBeGreaterThanOrEqual(1)
+    expect(frames.length).toBeLessThanOrEqual(2)
   })
 
   it('close đóng socket', () => {

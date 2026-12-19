@@ -516,6 +516,13 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] FreeShow không lên hình kiểu Cửa sổ nhỏ / Toàn màn hình: nguyên nhân là màn hình Stage chưa có mục **Current output** (FreeShow ≥ 1.6.4 chỉ gửi ảnh khi có mục này). Đã ghi hướng dẫn trong `docs/HUONG-DAN-SU-DUNG.md`.
 - [ ] Thử thật: thêm Current output trong FreeShow, điện thoại thật tắt wifi giữa chừng, rút dây soundcard.
 
+### T16. Sửa trình chiếu + mã QR link xem live (19/12, Daniel chốt qua hộp câu hỏi)
+- [x] Xoá nền xanh giữ lại hộp nền mờ của slide (tách nền theo màu xanh hay gặp nhất).
+- [x] Lời tự động: cỡ chữ cố định 3cqw ≈ 58px, dải nền mờ đen 55% sau lời + tựa đề, tựa đề bỏ icon ♪.
+- [x] Thẻ Thiết bị trình chiếu: bỏ khung xem trước, đổi chỗ với Thiết bị xem live. Link xem live có mã QR (bấm phóng to).
+- [x] FreeShow chỉ lên slide đầu / bật tắt: FreeShow chỉ gửi ảnh lúc chuyển slide (~0,2–1 giây), server bỏ ảnh 0,8 giây đầu + chỉ nhận 2 ảnh/giây nên slide sau không có ảnh. Sửa: lấy ảnh cuối khi FreeShow ngừng gửi 250 ms, giữ ảnh cũ tối đa 3 giây.
+- [ ] Thử thật với FreeShow 192.168.1.27 sau khi bật lại hệ thống; tìm nguyên nhân máy chiếu HDMI của FreeShow bị đen.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

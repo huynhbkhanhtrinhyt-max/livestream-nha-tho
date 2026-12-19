@@ -12,7 +12,7 @@ import {
 } from '../../../../shared/protocol'
 
 /** Đổi slide mà ảnh mới chưa tới: giữ ảnh cũ chừng này (đỡ nháy camera), quá thì ẩn (ẩn còn hơn hiện sai slide). */
-export const IMAGE_GRACE_MS = 1_500
+export const IMAGE_GRACE_MS = 3_000
 
 export interface ProjectorSlide {
   text: string

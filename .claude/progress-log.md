@@ -4,6 +4,24 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-19 (sáng) — Sửa trình chiếu PowerPoint/FreeShow, dải nền mờ cho lời, QR link xem live
+
+**Đã hoàn thành:**
+- Daniel chốt qua 2 lượt hộp câu hỏi (T16): bố cục đổi chỗ thẻ, cỡ lời 3cqw, QR nhỏ bên phải, dải nền mờ kiểu slide.
+- Đo FreeShow thật (192.168.1.27, 1.6.x): `OUT` tới trước, ảnh `STREAM_FRAME` (nhị phân, 1280×675) tới ~0,2–1,1 giây sau theo hiệu ứng chuyển, rồi **ngừng** (chỉ gửi khi màn hình đổi). Server cũ bỏ ảnh < 0,8 giây + chặn 500 ms → nhiều slide không có ảnh, hết 1,5 giây thì ẩn = "chỉ slide đầu, bật tắt".
+- `freeshowConnection`: giữ ảnh mới nhất, báo khi im 250 ms (tối đa 1 giây/lần với nền video); `freeshowJpeg.ts` tách ra. `projectorRegistry` nhận mọi ảnh của slide hiện tại; `IMAGE_GRACE_MS` 3 giây.
+- `chromaKey.ts` tách nền kiểu "độ đục nhỏ nhất" theo màu nền tìm được → hộp đen mờ trên nền xanh giữ lại.
+
+**Trạng thái hiện tại từng phần:**
+- Server đang chạy là bản cũ: cần tắt/bật lại hệ thống để thử.
+- Máy chiếu HDMI của FreeShow bị đen khi đang chiếu (Daniel báo, kể cả lúc chỉ có công cụ đo của Claude nối Stage): chưa rõ có phải do đăng ký ảnh khung hình (`STREAM_SUBSCRIBE` mỗi 3 giây) không.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Daniel thử: Tắt hệ thống live → máy chiếu HDMI có hết đen không; bật lại, để FreeShow "Lời tự động" (không đăng ký ảnh) rồi "Toàn màn hình" so sánh. Nếu do đăng ký ảnh: bỏ giữ đăng ký mỗi 3 giây / đọc ảnh nền từ `OUT.background` thay vì chụp màn hình.
+
+**Quyết định quan trọng & lý do:**
+- Lấy ảnh "khi FreeShow ngừng gửi" thay vì "sau X giây": không phụ thuộc độ dài hiệu ứng chuyển slide của từng máy.
+
 ### 2026-12-18 (khuya) — Báo mất kết nối / kết nối kém, link camera 6 ký tự, điều tra FreeShow không lên hình
 
 **Đã hoàn thành:**
@@ -52,21 +70,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Quyết định quan trọng & lý do:**
 - FreeShow đọc qua cổng Stage (không cần cài gì trên laptop, không cần mật khẩu Remote). Phân loại slide bằng luật vì chạy offline, tức thì, đủ đúng với slide của hội thánh; sai thì "Ẩn slide này".
 - Lớp lời trong OBS không làm nhoè được camera → dải tối ~65% mép trên mờ dần.
-
-### 2026-12-16 (trưa) — Hướng dẫn PDF cho nhà thờ; sửa bộ cài: FFmpeg không qua winget, font cửa sổ
-
-**Đã hoàn thành:**
-- `main` = `dev` (`db1133e`) theo duyệt của Daniel. Hướng dẫn PDF 29 trang ở `Business/guide/` (gitignore): bìa ghi tay, A cài đặt, B mỗi buổi lễ, C sự cố, trang tóm tắt; nguồn HTML + `build.mjs` (Playwright, 2 lượt để điền mục lục). Đang tách thêm 2 bản ngắn (cài đặt / sử dụng) theo yêu cầu Daniel.
-- Daniel cài thử máy khác theo hướng dẫn, bộ cài dừng ở bước 1: winget (quyền Admin) từ chối cài FFmpeg vì máy đã có FFmpeg cài kiểu user scope (*not permitted from an administrator context on packages installed within the user scope*). Chữ tiếng Việt trong cửa sổ hiện ô vuông.
-- Sửa: `scripts/tai-ffmpeg.ps1` mới (FFmpeg 9.1 essentials từ GitHub GyanD vào `ffmpeg\bin`, gitignore; có ffmpeg rồi thì bỏ qua); bộ cài gọi ở bước 4, CẬP NHẬT PHẦN MỀM cũng gọi; `common.ps1` thêm `ffmpeg\bin` vào PATH và `Set-ConsoleFont` (Consolas) trong `Initialize-Log`; bộ cài mở lại quyền Admin qua `cmd.exe`.
-- Đã thử: bản essentials có RTSP vào/ra, giải mã Opus, mã hoá AAC, FLV, RTMP/RTMPS; `tai-ffmpeg.ps1` tải 15 giây, chạy lại thì bỏ qua; cửa sổ PowerShell trước Lucida Console → sau Consolas, cửa sổ qua cmd là Consolas ngay; cú pháp PS 5.1 không lỗi.
-
-**Trạng thái hiện tại từng phần:**
-- Bản sửa bộ cài nằm trên `dev`. Máy nhà thờ tải `cai-dat.ps1` từ `main` nên **cần Daniel duyệt merge `dev` → `main`** rồi bấm đúp lại `Cai-dat.cmd`.
-- Chưa thử bộ cài trọn vẹn trên máy sạch (máy Daniel đang cài là lần thử đầu).
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Theo dõi lần cài lại trên máy đó; lỗi tiếp thì xin ảnh chụp và `C:\LiveStream\logs\cai-dat.log` (hoặc `%TEMP%\livestream-cai-dat.log` nếu dừng trước bước 2).
-
-**Quyết định quan trọng & lý do:**
-- FFmpeg tải vào thư mục phần mềm (giống MediaMTX), không qua winget, không sửa PATH của Windows: không phụ thuộc phạm vi cài của winget hay tài khoản Windows nào chạy.

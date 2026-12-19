@@ -1,11 +1,10 @@
 import { Eye, EyeOff, Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import type { LyricsState, ProjectorSettingsPatch } from '@shared/protocol'
-import { OverlayStage } from '@/components/overlay/OverlayStage'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
-import { controlService, USE_MOCK } from '@/services/serviceFactory'
+import { controlService } from '@/services/serviceFactory'
 import { AddProjectorHelp } from './projector/AddProjectorHelp'
 import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
@@ -21,11 +20,11 @@ interface Props {
 
 /**
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
- * mỗi máy nhớ cách hiện riêng. Khung xem trước vẽ đúng như trên TV và Facebook/YouTube.
+ * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
-  const { projectors, activeId, display, inObs, scanning } = lyrics
+  const { projectors, activeId, inObs, scanning } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
   const note = describeOnAir(lyrics)
   const canHide = active?.online && active.slide && active.settings.mode !== 'off'
@@ -75,27 +74,21 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
         {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
 
         {active && (
-          <div className="space-y-2">
-            <div className="relative mx-auto aspect-video max-w-md overflow-hidden rounded-md border bg-gradient-to-br from-zinc-700 via-zinc-800 to-zinc-900">
-              <span className="absolute top-2 left-2 text-xs text-white/50">Trên hình live</span>
-              <OverlayStage display={display} mock={USE_MOCK} className="absolute inset-0" />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="flex-1 text-sm text-muted-foreground">{note}</p>
-              {canHide && (
-                <Button
-                  variant="outline"
-                  className="h-10"
-                  disabled={busy !== null}
-                  onClick={() => {
-                    const hidden = !active.slide?.hidden
-                    void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
-                  }}
-                >
-                  {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
-                </Button>
-              )}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="flex-1 text-sm text-muted-foreground">{note}</p>
+            {canHide && (
+              <Button
+                variant="outline"
+                className="h-10"
+                disabled={busy !== null}
+                onClick={() => {
+                  const hidden = !active.slide?.hidden
+                  void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
+                }}
+              >
+                {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
+              </Button>
+            )}
           </div>
         )}
 
