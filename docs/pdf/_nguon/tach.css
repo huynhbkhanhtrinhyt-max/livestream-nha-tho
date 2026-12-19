@@ -1,0 +1,55 @@
+/* Bổ sung cho 2 bản tách (Huong-dan-Cai-dat.pdf, Huong-dan-Su-dung.pdf). Nạp sau style.css (build-tach.mjs). */
+
+/* Bìa bản cài đặt: màu xanh, khác bìa đỏ của bản sử dụng */
+.bia .dau.kt { background: linear-gradient(135deg, #172554, #1d4ed8 55%, #0e7490); }
+
+/* Trang "Đọc trước" gọn */
+.doc-truoc .so-do { margin: 4pt 0 8pt; }
+.doc-truoc .so-do .may { padding: 4pt 6pt; font-size: 9pt; line-height: 1.4; }
+.doc-truoc .so-do .may code { font-size: 8pt; }
+ul.gon { margin: 0 0 6pt; }
+ul.gon li { margin-bottom: 2pt; }
+.chu-giai {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4pt 14pt;
+  font-size: 9.5pt;
+  border: 1px solid var(--vien);
+  border-radius: 8px;
+  padding: 6pt 10pt;
+  margin: 6pt 0;
+  break-inside: avoid;
+}
+.doc-truoc + .muc-luc h2 { margin-top: 8pt; }
+.doc-truoc + .muc-luc .ml { margin: 2pt 0; }
+
+/* Băng đầu nhóm mục: thấp hơn băng phần của bản đầy đủ */
+.phan-dau.gon { padding: 10pt 16pt; margin-bottom: 8pt; }
+.phan-dau.gon h1 { font-size: 19pt; margin: 1pt 0 2pt; }
+.phan-dau.gon p { font-size: 10pt; }
+
+h2.dau-trang { margin-top: 0; }
+
+/* Hai cột chữ */
+.hai-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt; }
+.hai-cot h3 { margin-top: 4pt; }
+
+/* Chữ (bước, bảng) bên trái, ảnh bên phải */
+.anh-ben { display: flex; gap: 12pt; align-items: flex-start; margin: 4pt 0 6pt; }
+.anh-ben > ol, .anh-ben > table, .anh-ben > .hop, .anh-ben > div { flex: 1; margin-top: 0; }
+.anh-ben > figure { flex: 0 0 44%; margin: 0; }
+.anh-ben > figure.hep { flex: 0 0 36%; }
+.anh-ben > figure img { width: 100%; height: auto; }
+
+/* Ảnh điện thoại thấp hơn bản đầy đủ */
+.anh-dt img { max-height: 80mm; }
+
+/* Bản 19/12 (docs/pdf): đánh số và khoanh đỏ trực tiếp trên ảnh chụp. Toạ độ tính theo % kích thước ảnh. */
+.anh-so { position: relative; display: inline-block; max-width: 100%; }
+.anh-so img { display: block; width: 100%; max-height: none; margin: 0; }
+.anh-so .tron { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; margin: 0; }
+.anh-so .khoanh { position: absolute; border: 2.5px solid #e11d48; border-radius: 5px; }
+.bieu-tuong { display: inline-flex; flex-direction: column; align-items: center; width: 30mm; font-size: 8.5pt; text-align: center; gap: 2pt; }
+.bieu-tuong img { width: 12mm; height: 12mm; border: 0; }
+.hai-bieu-tuong { display: flex; gap: 14mm; justify-content: center; align-items: flex-end; margin: 6pt 0; }
+.hai-bieu-tuong .noi { font-size: 8pt; color: var(--nhat); }

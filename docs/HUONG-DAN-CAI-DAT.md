@@ -1,7 +1,7 @@
 # Hướng dẫn cài đặt Live Nhà Thờ
 
 Làm 1 lần trên máy chính (phòng nhóm chính) và trên laptop trình chiếu. Mã PIN: hỏi anh Daniel.
-Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì làm gì.
+Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì làm gì. Bản PDF có ảnh từng bước: [pdf/Huong-dan-Cai-dat.pdf](pdf/Huong-dan-Cai-dat.pdf).
 
 ## Bước 0. Chuẩn bị
 1. Máy chính: Windows 10/11 64-bit, Core i5 đời 8 / Ryzen 5 trở lên, RAM 8 GB (nên 16 GB), ổ SSD.
@@ -23,9 +23,8 @@ Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì l�
    - Windows hỏi quyền: bấm **Yes** (Có).
 2. Cửa sổ **Cài đặt Live Nhà Thờ** tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
 3. ✓ Thấy: dòng xanh **CÀI ĐẶT XONG** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm Enter.
-4. ✓ Có 3 biểu tượng:
-   - Desktop: **BẬT HỆ THỐNG LIVE** và **CẬP NHẬT PHẦN MỀM**.
-   - Trong thư mục `C:\LiveStream`: **BẬT HỆ THỐNG LIVE** (dự phòng khi lỡ xoá biểu tượng ngoài Desktop).
+4. ✓ Có biểu tượng **BẬT HỆ THỐNG LIVE** ở 2 chỗ: Desktop và thư mục `C:\LiveStream` (dự phòng khi lỡ xoá ngoài Desktop).
+   - ⚠ Không thấy trên Desktop: bấm chuột phải ra Desktop → **Refresh** (Làm mới). Vẫn không có thì dùng biểu tượng trong `C:\LiveStream`.
    - ⚠ Mất cả 2 chỗ: bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` để tạo lại.
 5. ⚠ Có chữ đỏ: chụp màn hình gửi anh Daniel (nhật ký ở `C:\LiveStream\logs\cai-dat.log`).
 
@@ -76,11 +75,11 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
    - Vì sao: không bật thì màn chiếu HDMI bị **đen** khi có mục Current output (bước 5). Bật thì máy chiếu vẫn có hình, máy live nhận slide sau khoảng 0,5 giây.
    - Đổi lại: hiệu ứng chuyển slide có thể kém mượt hơn một chút. Máy yếu thấy giật thì chọn cách hiện **Lời tự động** (không cần Current output) và tắt lại tuỳ chọn này.
    - ⚠ Không thấy tuỳ chọn trong **Other**: FreeShow cũ, cập nhật lên bản mới nhất.
-4. Tab **Stage** (Sân khấu) → **+** (New stage) → **không đặt Password**.
-5. Trong màn hình Stage vừa tạo: **+** → **Current output** (Hình đang chiếu). ✓ Khung slide hiện trong màn hình Stage.
+4. Tab **Stage** (Sân khấu) → **+ New layout** (góc dưới trái) → **không đặt Password** cho layout này.
+5. Trong layout vừa tạo: nút tròn **+** (góc dưới phải) → **Current output** (Hình đang chiếu). ✓ Khung slide hiện trong layout Stage.
    - ⚠ Không thấy Current output: FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu **Lời tự động**.
 6. ✓ Trên trang điều khiển, thẻ **Thiết bị trình chiếu** có tên laptop trong vòng 1 phút. Muốn nhanh: bấm **Tìm máy FreeShow**.
-   - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của màn hình Stage.
+   - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của layout Stage.
 
 ## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
 1. Trên trang điều khiển, thẻ **Thiết bị trình chiếu** → **Thêm máy trình chiếu** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
@@ -96,7 +95,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 
 ## Cập nhật phần mềm
 - Cách 1 (trên trang điều khiển, máy chính): menu ☰ → **Cài đặt** → mục **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay**. Mất 2–5 phút, hệ thống và OBS tự tắt rồi tự bật lại, trang tự mở lại.
-- Cách 2: bấm đúp **CẬP NHẬT PHẦN MỀM** trên Desktop. Xong thì bấm **BẬT HỆ THỐNG LIVE**.
+- Cách 2 (trang điều khiển lỗi): mở thư mục `C:\LiveStream\scripts`, bấm đúp **Cap-nhat.cmd**. Xong thì bấm **BẬT HỆ THỐNG LIVE**.
 - Đang phát sóng thì không cập nhật được. Phần mềm không bao giờ tự cập nhật.
 
 ## Internet yếu: cho Facebook/YouTube đi qua 4G (người kỹ thuật)
@@ -109,5 +108,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 |---|---|
 | Bộ cài báo "Đã có thư mục C:\LiveStream nhưng không phải bản tải bằng Git" | Đổi tên thư mục đó (vd `LiveStream-cu`) rồi bấm đúp lại `Cai-dat.cmd` |
 | BẬT HỆ THỐNG LIVE báo một phần mềm đang dùng cổng | Bấm Enter để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
+| Không thấy biểu tượng BẬT HỆ THỐNG LIVE trên Desktop | Chuột phải ra Desktop → **Refresh**. Vẫn không có: dùng biểu tượng trong `C:\LiveStream`, hoặc bấm đúp lại `Cai-dat.cmd` |
 | Tầng khác không mở được link | Laptop đó chạy `ping <IP máy chính>`. Không ping được: xem lại Bước 0 mục 4 |
 | Không tìm thấy OBS | Cài OBS ở https://obsproject.com/download vào chỗ mặc định, hoặc báo anh Daniel đặt `OBS_PATH` trong `.env` |
+| Máy chiếu HDMI đen khi dùng FreeShow | Làm lại Bước 4 mục 3 (Disable hardware acceleration) |

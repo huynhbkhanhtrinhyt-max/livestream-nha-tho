@@ -1,4 +1,4 @@
-﻿# Biểu tượng CẬP NHẬT PHẦN MỀM gọi file này (qua Cap-nhat.cmd): lấy bản mới từ GitHub (nhánh main),
+﻿# Nút CẬP NHẬT HỆ THỐNG LIVE trên trang điều khiển (-TuWeb) hoặc bấm đúp scripts\Cap-nhat.cmd gọi file này: lấy bản mới từ GitHub (nhánh main),
 # cài lại thư viện, dựng lại trang web. TỪ CHỐI khi đang phát sóng.
 # Chỉ "git pull --ff-only origin main": không bao giờ reset hay xoá thay đổi trên máy; lỗi thì báo gọi anh Daniel.
 # -TuWeb: nút Cập nhật trên trang điều khiển mở cửa sổ này; xong thì tự bật lại hệ thống, không chờ bấm Enter.
@@ -40,7 +40,7 @@ if ($branch -ne 'main') {
 }
 Write-Step 'Đang hỏi GitHub có bản mới không...'
 if ((Invoke-Git @('fetch', 'origin', 'main')) -ne 0) {
-    Stop-WithError 'Không kết nối được GitHub. Kiểm tra internet rồi bấm lại CẬP NHẬT PHẦN MỀM.'
+    Stop-WithError 'Không kết nối được GitHub. Kiểm tra internet rồi cập nhật lại.'
 }
 $newCommits = [int](Get-GitText @('rev-list', '--count', 'HEAD..origin/main'))
 # File đánh dấu: lần trước lấy bản mới xong nhưng cài thư viện/dựng web chưa xong thì lần này làm lại.
@@ -56,7 +56,7 @@ if ($newCommits -eq 0 -and -not $needBuild) {
 Write-Step 'Đang tắt hệ thống live và OBS để cập nhật...'
 Clear-LiveProcesses -IncludeObs
 if (Wait-Http "http://127.0.0.1:$(Get-WebPort)/api/status" 1) {
-    Stop-WithError 'Hệ thống live vẫn đang chạy. Trên trang điều khiển bấm menu > Tắt hệ thống live, rồi bấm lại CẬP NHẬT PHẦN MỀM.'
+    Stop-WithError 'Hệ thống live vẫn đang chạy. Trên trang điều khiển bấm menu > Tắt hệ thống live, rồi cập nhật lại.'
 }
 
 # 4. Lấy bản mới: chỉ tiến thẳng (fast-forward). Lỗi thì không tự sửa gì.
@@ -73,7 +73,7 @@ Write-Step 'Đang cài thư viện và dựng trang web (vài phút, cần inter
 Push-Location $LiveRoot
 try {
     if ((Invoke-Native 'npm.cmd' @('ci', '--no-audit', '--no-fund')) -ne 0) {
-        Stop-WithError 'Cài thư viện bị lỗi (npm ci). Kiểm tra internet rồi bấm lại CẬP NHẬT PHẦN MỀM.'
+        Stop-WithError 'Cài thư viện bị lỗi (npm ci). Kiểm tra internet rồi cập nhật lại.'
     }
     if ((Invoke-Native 'npm.cmd' @('run', 'build')) -ne 0) {
         Stop-WithError 'Dựng trang web bị lỗi (npm run build). Gọi anh Daniel.'
@@ -81,7 +81,7 @@ try {
 } finally { Pop-Location }
 Remove-Item -Path $pendingFile -ErrorAction SilentlyContinue
 
-# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng Desktop (tạo lại cho khớp bản mới).
+# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng BẬT HỆ THỐNG LIVE (tạo lại cho khớp bản mới).
 $global:LASTEXITCODE = 0
 & "$PSScriptRoot\tai-mediamtx.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }

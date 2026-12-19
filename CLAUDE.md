@@ -104,7 +104,7 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 
 ## Git & GitHub (repo CÔNG KHAI)
 
-- Làm và commit trên nhánh **`dev`**. **`main`** là bản ổn định mà máy nhà thờ lấy về qua biểu tượng "CẬP NHẬT PHẦN MỀM". Chỉ merge `dev` → `main` khi Daniel duyệt. Không bao giờ `--force`.
+- Làm và commit trên nhánh **`dev`**. **`main`** là bản ổn định mà máy nhà thờ lấy về qua nút **CẬP NHẬT HỆ THỐNG LIVE** (menu ☰ → Cài đặt) hoặc `scripts\Cap-nhat.cmd`. Chỉ merge `dev` → `main` khi Daniel duyệt. Không bao giờ `--force`.
 - Repo công khai, nên **không bao giờ commit**: `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/`. Tài liệu không ghi PIN mà ghi "hỏi anh Daniel".
 - PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts`. Đây là quyết định có chủ đích của Daniel (15/12/2026), ngoại lệ với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
 - Trước mỗi lần push: chạy `git grep` tìm bí mật (lệnh ở [mandatory-rules.md](.claude/rules/mandatory-rules.md)).
@@ -137,6 +137,7 @@ Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh 
 
 - [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): GitHub → bộ cài → OBS (chỉnh trễ thấp) → FreeShow/PowerPoint → đo trễ, cập nhật, 4G dự phòng.
 - [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
+- [docs/pdf/](docs/pdf/): 2 PDF có ảnh của 2 hướng dẫn trên. Nguồn HTML + ảnh ở `docs/pdf/_nguon/` (`node docs/pdf/_nguon/build.mjs`, biến `PLAYWRIGHT` trỏ module playwright). Sửa .md thì sửa cả HTML tương ứng rồi dựng lại. Ảnh chỉ từ dữ liệu giả/OBS thử, không dùng gì trong `Business/`.
 - Kiểu viết hướng dẫn (Daniel chốt 19/12): bước đánh số, tên menu tiếng Anh kèm tiếng Việt, **✓** thấy gì là đúng, **⚠** không thấy thì làm gì; không lý thuyết.
 
 ## Rules

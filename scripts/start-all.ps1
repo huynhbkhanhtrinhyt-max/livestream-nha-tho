@@ -11,7 +11,7 @@ if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
     Stop-WithError 'Máy chưa có Node.js. Bấm đúp Cai-dat.cmd để cài.'
 }
 if (-not (Test-Path (Join-Path $LiveRoot 'node_modules')) -or -not (Test-Path (Join-Path $LiveRoot 'web\dist\index.html'))) {
-    Stop-WithError 'Phần mềm chưa cài xong. Bấm đúp biểu tượng CẬP NHẬT PHẦN MỀM rồi thử lại.'
+    Stop-WithError 'Phần mềm chưa cài xong. Mở thư mục C:\LiveStream\scripts, bấm đúp Cap-nhat.cmd rồi thử lại.'
 }
 
 # 1. IP mạng nội bộ: TV dùng IP này để xem; MediaMTX cần biết để TV nối được WebRTC.

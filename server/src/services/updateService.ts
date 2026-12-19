@@ -78,7 +78,7 @@ export function createUpdateService({ git, isStreaming, launchUpdater }: UpdateS
       try {
         launchUpdater()
       } catch {
-        throw new ServiceError('not-ready', 'Không mở được cửa sổ cập nhật. Bấm đúp biểu tượng CẬP NHẬT PHẦN MỀM trên Desktop.')
+        throw new ServiceError('not-ready', 'Không mở được cửa sổ cập nhật. Mở thư mục C:\\LiveStream\\scripts, bấm đúp Cap-nhat.cmd.')
       }
       launched = true
     },

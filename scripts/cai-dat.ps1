@@ -1,6 +1,6 @@
 ﻿# Cài máy chính "Live Nhà Thờ" (cần quyền Admin, Cai-dat.cmd gọi file này). Chạy lại nhiều lần không sao.
 # 1) Cài Git, Node.js, OBS (winget)  2) Tải code về C:\LiveStream, nhánh main  3) Tạo .env
-# 4) Tải MediaMTX, FFmpeg  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng Desktop.
+# 4) Tải MediaMTX, FFmpeg  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng BẬT HỆ THỐNG LIVE (Desktop + thư mục phần mềm).
 # KHÔNG đăng ký tự chạy khi bật máy. Stream key Facebook/YouTube, chữ màn chờ: nhập trên trang điều khiển (menu > Cài đặt).
 # File này chạy được khi đứng một mình (Cai-dat.cmd tải về thư mục tạm), nên phần đầu chưa dùng lib\common.ps1.
 $ErrorActionPreference = 'Stop'
@@ -105,7 +105,7 @@ if (Test-Path (Join-Path $InstallDir '.git')) {
 } elseif ((Invoke-Native 'git' @('clone', '--branch', 'main', $RepoUrl, $InstallDir)) -ne 0) {
     Stop-WithError 'Không tải được phần mềm từ GitHub. Kiểm tra internet rồi bấm đúp lại Cai-dat.cmd.'
 }
-# Thư mục do quyền Admin tạo thuộc nhóm Administrators: báo Git đây là thư mục tin cậy để CẬP NHẬT PHẦN MỀM chạy được.
+# Thư mục do quyền Admin tạo thuộc nhóm Administrators: báo Git đây là thư mục tin cậy để cập nhật phần mềm chạy được.
 $safeDir = $InstallDir -replace '\\', '/'
 $knownSafe = & { $ErrorActionPreference = 'Continue'; & git config --system --get-all safe.directory 2>$null }
 if (@($knownSafe) -notcontains $safeDir) { Invoke-Native 'git' @('config', '--system', '--add', 'safe.directory', $safeDir) | Out-Null }
@@ -170,9 +170,9 @@ Write-Step 'Bước 7/8: Cho trang web điều khiển OBS (OBS WebSocket)...'
 Install-ObsWebSocket
 
 Write-Step ''
-Write-Step 'Bước 8/8: Tạo biểu tượng trên Desktop...'
+Write-Step "Bước 8/8: Tạo biểu tượng trên Desktop và trong thư mục $LiveRoot..."
 $global:LASTEXITCODE = 0
-& (Join-Path $LiveRoot 'scripts\tao-bieu-tuong.ps1') -Desktop ([Environment]::GetFolderPath('CommonDesktopDirectory'))
+& (Join-Path $LiveRoot 'scripts\tao-bieu-tuong.ps1')
 Assert-StepOk 'tao-bieu-tuong'
 
 $port = Get-WebPort
@@ -188,7 +188,7 @@ if ($ip) {
     Write-Warn 'Chưa thấy IP mạng nội bộ: cắm dây mạng cho máy chính. Link xem live sẽ hiện trên trang điều khiển.'
 }
 Write-Step 'Việc tiếp theo:'
-Write-Step '  1. Bấm đúp biểu tượng BẬT HỆ THỐNG LIVE trên Desktop.'
+Write-Step "  1. Bấm đúp biểu tượng BẬT HỆ THỐNG LIVE trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
 Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube và chữ màn chờ.'
 Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
 Read-Host 'Bấm Enter để đóng' | Out-Null

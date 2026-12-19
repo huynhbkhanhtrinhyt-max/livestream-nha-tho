@@ -1,0 +1,34 @@
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">★</span>Cập nhật phần mềm</h2>
+  <p class="ai-lam">2–5 phút · chỉ trên máy chính · khi không phát sóng</p>
+  <ol class="buoc">
+    <li>Menu ☰ → <span class="nut">Cài đặt</span> → kéo xuống mục <b>Cập nhật phần mềm</b>.</li>
+    <li>Thấy chấm đỏ <b>Có bản mới</b> → bấm <span class="nut do">CẬP NHẬT HỆ THỐNG LIVE</span> → <span class="nut">Cập nhật ngay</span>.</li>
+  </ol>
+  <div class="hai-anh">
+    <figure><img src="anh/cap-nhat-muc.png"><figcaption>Mục Cập nhật phần mềm trong Cài đặt.</figcaption></figure>
+    <figure><img src="anh/cap-nhat-hoi.png"><figcaption>Hỏi lại trước khi cập nhật.</figcaption></figure>
+  </div>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> trang hiện <b>Đang cập nhật phần mềm…</b>. Hệ thống và OBS tự tắt rồi tự bật lại, trang tự mở lại và báo:</div>
+  <figure><img src="anh/cap-nhat-xong-toast.png" style="max-height:12mm;width:auto"></figure>
+  <div class="hop luu-y"><span class="tieu">⚠ Trang điều khiển lỗi, không bấm được:</span> mở thư mục <code>C:\LiveStream\scripts</code>, bấm đúp <b>Cap-nhat.cmd</b>. Xong thì bấm <b>BẬT HỆ THỐNG LIVE</b>.
+    <br>Đang phát sóng thì không cập nhật được. Phần mềm không bao giờ tự cập nhật.</div>
+
+  <h2><span class="so">★</span>Internet yếu: cho Facebook/YouTube đi qua 4G (người kỹ thuật)</h2>
+  <ol class="buoc">
+    <li>Cắm điện thoại vào máy chính bằng cáp USB, bật <b>USB tethering</b> (Chia sẻ Internet qua USB). Máy chính <b>vẫn cắm dây</b> mạng nhà thờ.</li>
+    <li>Mở <b>PowerShell</b>, gõ: <code>powershell -ExecutionPolicy Bypass -File C:\LiveStream\scripts\uu-tien-4g.ps1 on</code> → bấm <span class="nut">Yes</span>.</li>
+  </ol>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> dòng xanh "Internet: tốt, đang đi qua …". Xong lễ (điện thoại còn cắm): chạy lại lệnh với <code>off</code>.</div>
+
+  <h2><span class="so">★</span>Nếu… thì…</h2>
+  <table class="giu">
+    <thead><tr><th style="width:38%">Nếu</th><th>Thì</th></tr></thead>
+    <tr><td>Bộ cài báo "Đã có thư mục C:\LiveStream nhưng không phải bản tải bằng Git"</td><td>Đổi tên thư mục đó (vd <code>LiveStream-cu</code>) rồi bấm đúp lại <code>Cai-dat.cmd</code></td></tr>
+    <tr><td>Không thấy biểu tượng BẬT HỆ THỐNG LIVE trên Desktop</td><td>Chuột phải ra Desktop → Refresh. Vẫn không có: dùng biểu tượng trong <code>C:\LiveStream</code>, hoặc bấm đúp lại <code>Cai-dat.cmd</code></td></tr>
+    <tr><td>BẬT HỆ THỐNG LIVE báo một phần mềm đang dùng cổng</td><td>Bấm <span class="phim">Enter</span> để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở <code>C:\LiveStream\.env</code>, thêm dòng <code>PORT=3000</code></td></tr>
+    <tr><td>Tầng khác không mở được link</td><td>Laptop đó chạy <code>ping &lt;IP máy chính&gt;</code>. Không ping được: xem lại Bước 0 mục 4</td></tr>
+    <tr><td>Không tìm thấy OBS</td><td>Cài OBS ở https://obsproject.com/download vào chỗ mặc định, hoặc báo anh Daniel đặt <code>OBS_PATH</code> trong <code>.env</code></td></tr>
+    <tr><td>Máy chiếu HDMI đen khi dùng FreeShow</td><td>Làm lại Bước 4 mục 3 (Disable hardware acceleration)</td></tr>
+  </table>
+</section>

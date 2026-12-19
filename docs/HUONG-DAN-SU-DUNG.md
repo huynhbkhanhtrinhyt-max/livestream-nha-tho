@@ -1,7 +1,7 @@
 # Hướng dẫn sử dụng Live Nhà Thờ (người vận hành)
 
 Mọi thao tác nằm trên **1 cửa sổ "Live Nhà Thờ"** của máy chính. Không cần mở OBS. Mã PIN: hỏi anh Daniel.
-Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md).
+Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PDF có ảnh: [pdf/Huong-dan-Su-dung.pdf](pdf/Huong-dan-Su-dung.pdf).
 
 ## 1. Trước lễ 60 phút (máy chính)
 1. Cắm sạc, cắm dây mạng, cắm camera và soundcard (cắm thẳng vào máy, không qua bộ chia USB).
@@ -57,7 +57,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md).
 | Facebook/YouTube "Mất kết nối, đang thử lại…" | Không cần làm gì (tự thử lại). Quá 1 phút: xem dòng **Internet**, gọi người kỹ thuật |
 | "Internet: Mất" | TV trong nhà thờ vẫn xem được. Gọi người kỹ thuật bật 4G dự phòng |
 | Laptop PowerPoint "Mất liên lạc" | Trên laptop bấm đúp **Gui-loi-bai-hat.cmd** (để cửa sổ đen mở) |
-| Không thấy máy FreeShow | Laptop cùng wifi, FreeShow đang mở, tab **Stage** có màn hình không mật khẩu → **Tìm máy FreeShow** |
+| Không thấy máy FreeShow | Laptop cùng wifi, FreeShow đang mở, tab **Stage** có layout không mật khẩu → **Tìm máy FreeShow** |
 | "Chưa nhận được ảnh slide" (FreeShow) | Tạm chọn **Lời tự động**. Báo người kỹ thuật làm Bước 4 của hướng dẫn cài đặt |
 | Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → mở lại FreeShow |
 | Cập nhật quá 15 phút chưa xong | Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: chữ đỏ thì chụp màn hình gửi anh Daniel |

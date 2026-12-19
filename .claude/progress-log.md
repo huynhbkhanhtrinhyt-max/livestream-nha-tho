@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-19 (chiều) — Sửa biểu tượng Desktop, bỏ biểu tượng CẬP NHẬT, 2 PDF hướng dẫn có ảnh
+
+**Đã hoàn thành:**
+- Daniel báo: cài mới từ GitHub chỉ thấy biểu tượng trong C:\LiveStream, Desktop không có dù cửa sổ báo đã tạo. Nguyên nhân khả dĩ: bộ cài (Admin) chỉ ghi Desktop chung. `tao-bieu-tuong.ps1` giờ ghi Desktop của chủ `explorer.exe` (đọc `HKU\<SID>\...\Shell Folders`), làm mới Desktop (SHChangeNotify), kiểm lại, xoá .lnk cũ của bộ cài ở Desktop chung (chỉ file trỏ vào `scripts\`), không còn tạo CẬP NHẬT PHẦN MỀM (Daniel duyệt).
+- Bộ cài: dòng Bước 8 ghi 2 nơi, Việc tiếp theo nhắc thư mục dự phòng (Daniel chọn). Câu lỗi cập nhật trỏ `scripts\Cap-nhat.cmd`.
+- `docs/pdf/` 2 PDF có ảnh (OBS Settings/Properties chụp bằng UI Automation rồi Cancel; FreeShow; web dữ liệu giả). FreeShow 1.6.8 ghi **New layout** (không phải New stage): đã sửa .md.
+
+**Trạng thái hiện tại từng phần:**
+- Build/test (281)/lint pass. Script parse 0 lỗi; thử `tao-bieu-tuong.ps1 -Desktop <thư mục tạm>` + dò Desktop người dùng (OneDrive) đúng. Chưa chạy bộ cài trọn trên máy sạch.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Daniel cài lại bằng Cai-dat.cmd → kiểm biểu tượng Desktop. Thử thật cập nhật trên web, BẬT khi OBS đang mở.
+
 ### 2026-12-19 (trưa) — Cập nhật từ trang điều khiển, tự dọn tiến trình khi Bật/Cập nhật, hướng dẫn mới
 
 **Đã hoàn thành:**
@@ -44,26 +57,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 **Quyết định quan trọng & lý do:**
 - Lấy ảnh "khi FreeShow ngừng gửi" thay vì "sau X giây": không phụ thuộc độ dài hiệu ứng chuyển slide của từng máy.
-
-### 2026-12-18 (khuya) — Báo mất kết nối / kết nối kém, link camera 6 ký tự, điều tra FreeShow không lên hình
-
-**Đã hoàn thành:**
-- Daniel chốt qua 3 lượt hộp câu hỏi (T15 trong kế hoạch). Agent Sonnet làm UI, tôi làm server + đo chất lượng.
-- FreeShow không lên hình: máy 192.168.1.27 để "Toàn màn hình"; FreeShow gửi chữ bình thường nhưng không gửi ảnh vì màn hình Stage chưa có mục **Current output** (đọc mã nguồn FreeShow: `stageHasOutput`; `STREAM_SUBSCRIBE/STREAM_FRAME` chỉ có từ 1.6.4, máy chính đang 1.6.8). Thêm cảnh báo + hướng dẫn, không đổi code kết nối.
-- `server/src/services/publishQuality.ts`: chấm phiên publish (mất > 2% gói / đứng hình, hết sau 3 lần tốt) → `MediamtxState.weakPaths` → `stream.weak` + `CameraView.signal` (`liveCameras` nhớ máy đã từng gửi → `lost`).
-- `presenceService`: `quality` + `lost()` (giữ 60 giây). Máy xem: `lib/player/viewerQuality.ts` → `viewer:status.quality`. `studioService` bỏ mức tiếng cũ quá 2 giây.
-- Mã link camera 6 ký tự (`TOKEN_ALPHABET`), mã cũ tự đổi lúc bật server, `failureLimiter` 10 lần sai/phút/IP → 429. `shared/viewer.ts` tách từ `protocol.ts` (giữ ≤ 200 dòng).
-- UI (Sonnet): `ConnectionNote`, `StreamConnectionNote`, `ProjectorConnectionNote`, `streamNote`/`restreamNote` (+ test), hộp camera hết tràn. Mock mới: `?camera=lost|weak`, `?stream=weak`, `?lyrics=offline|noimage`, `?audio=lost`, `?restream=retrying`, `?viewer=weak|lost`.
-- Build + 268 test + lint pass.
-
-**Trạng thái hiện tại từng phần:**
-- Server cổng 80 anh đang chạy vẫn là bản cũ (không tự tắt khi đang dùng). Bật lại hệ thống thì link camera đổi sang mã 6 ký tự → điện thoại quét lại QR.
-- Ngưỡng "Mạng yếu" (2% gói) chưa thử với điện thoại thật trên wifi nhà thờ.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Daniel thêm Current output trong FreeShow, thử Cửa sổ nhỏ / Toàn màn hình; thử điện thoại camera tắt wifi giữa chừng; rút soundcard xem bàn âm thanh báo.
-- Merge `dev` → `main` khi Daniel duyệt.
-
-**Quyết định quan trọng & lý do:**
-- Mã 6 ký tự thay vì 2 số (Daniel chọn): 2 số người trong wifi đoán ra ngay và đưa được hình lên live; 6 ký tự + chặn đoán vẫn đủ ngắn để gõ tay.
-- "Kết nối kém" đo ở máy chủ (gói mất của phiên gửi hình) cho camera/OBS, ở chính máy xem cho TV: không cần cài gì thêm.

@@ -1,0 +1,84 @@
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">3</span>OBS Studio: chỉnh trễ thấp nhất</h2>
+  <p class="ai-lam">15 phút · trên máy chính · ảnh chụp từ OBS 33</p>
+  <p>Bộ cài tự cài OBS. Cài tay thì tải ở trang chính thức: <b>https://obsproject.com/download</b> (bản Windows). Cần <b>OBS 30 trở lên</b> (bản cũ không có WHIP).
+    Mở OBS. Lần đầu OBS hiện <b>Auto-Configuration Wizard</b> (Trình hướng dẫn cấu hình): bấm <span class="nut">Cancel</span> (Huỷ).</p>
+  <figure><div class="anh-so" style="width:118mm"><img src="anh/obs-man-hinh-chinh.png">
+    <span class="tron" style="left:91.2%;top:88.8%">1</span><span class="tron" style="left:1.9%;top:49%">2</span><span class="tron" style="left:1.9%;top:94.2%">3</span><span class="tron" style="left:43%;top:67.5%">4</span></div>
+    <figcaption>Màn hình chính OBS. <span class="tron">1</span> Settings (Cài đặt) · <span class="tron">2</span> thêm cảnh · <span class="tron">3</span> thêm nguồn · <span class="tron">4</span> Properties (Thuộc tính) của nguồn đang chọn. Khung camera đã làm mờ.</figcaption></figure>
+
+  <h3>3.1 Settings (Cài đặt) → Stream (Luồng)</h3>
+  <ol class="buoc">
+    <li>Bấm <span class="nut">Settings</span> (số <span class="tron">1</span> ở ảnh trên) → cột trái <span class="menu">Stream</span>.</li>
+    <li><b>Service</b> (Dịch vụ): <b>WHIP</b> · <b>Server</b> (Máy chủ): <code>http://127.0.0.1:8889/live/whip</code> · <b>Bearer Token</b>: để trống.</li>
+  </ol>
+  <figure><div class="anh-so" style="width:100mm"><img src="anh/obs-settings-stream.png">
+    <span class="khoanh" style="left:35.3%;top:5%;width:63.5%;height:19.5%"></span></div>
+    <figcaption>Khung đỏ: Service = WHIP, Server, Bearer Token trống.</figcaption></figure>
+  <div class="hop luu-y"><span class="tieu">⚠ Không có WHIP trong danh sách:</span> OBS cũ hơn 30. Bấm <span class="menu">Help (Trợ giúp) → Check For Updates (Kiểm tra cập nhật)</span>, hoặc tải lại ở link trên.</div>
+</section>
+
+<section class="a trang">
+  <h3 style="margin-top:0">3.2 Settings → Output (Đầu ra): trễ thấp nhất</h3>
+  <ol class="buoc">
+    <li><b>Output Mode</b> (Chế độ đầu ra): <b>Advanced</b> (Nâng cao) → tab <b>Streaming</b> (số <span class="tron">1</span>).</li>
+    <li><b>Video Encoder</b> (Bộ mã hoá, số <span class="tron">2</span>), chọn theo thứ tự: có <b>NVIDIA NVENC H.264</b> thì chọn; không có mà có <b>QuickSync H.264</b> thì chọn; không có cả hai thì <b>x264</b>.</li>
+    <li>Điền khung <span class="tron">3</span> theo bảng dưới (ô nào không có thì bỏ qua). Bấm <span class="nut">Apply</span> (Áp dụng).</li>
+  </ol>
+  <figure><div class="anh-so" style="width:125mm"><img src="anh/obs-settings-output.png">
+    <span class="tron" style="left:66.8%;top:7.3%">1</span><span class="tron" style="left:66.8%;top:29.5%">2</span>
+    <span class="khoanh" style="left:19.5%;top:44.5%;width:77.5%;height:38.5%"></span><span class="tron" style="left:19.5%;top:44.5%">3</span></div>
+    <figcaption>Máy này không có card NVIDIA nên dùng x264. Ảnh đã chỉnh đúng như cột x264.</figcaption></figure>
+  <table class="giu">
+    <thead><tr><th style="width:24%"></th><th>NVENC H.264</th><th>QuickSync H.264</th><th>x264</th></tr></thead>
+    <tr><td class="nhan">Rate Control · Bitrate</td><td colspan="3">CBR · 3500 Kbps</td></tr>
+    <tr><td class="nhan">Keyframe Interval · Profile</td><td colspan="3">2 s · baseline</td></tr>
+    <tr><td class="nhan">Trễ thấp</td><td>Preset <b>P4: Medium</b> · Tuning <b>Ultra Low Latency</b> · Multipass <b>Disabled</b></td><td>Latency <b>Ultra-low</b></td><td>CPU Usage Preset <b>veryfast</b> · Tune <b>zerolatency</b></td></tr>
+    <tr><td class="nhan">Tắt</td><td>Bỏ tick <b>Look-ahead</b>, <b>Psycho Visual Tuning</b> · Max B-frames <b>0</b></td><td>B-frames <b>0</b></td><td>x264 Options để trống (zerolatency đã tắt B-frames)</td></tr>
+  </table>
+  <div class="hop luu-y"><span class="tieu">⚠ Chỉ thấy NVENC HEVC hoặc AV1:</span> không chọn (TV không xem được). Chọn bản <b>H.264</b>.
+    x264 không có ô "Tuning" hay "B-frames" là bình thường.</div>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> không ô nào báo đỏ sau khi bấm Apply.</div>
+</section>
+
+<section class="a trang">
+  <h3 style="margin-top:0">3.3 Settings → Video, Audio, Advanced</h3>
+  <ol class="buoc">
+    <li><b>Video</b>: <b>Base (Canvas) Resolution</b> 1920x1080 · <b>Output (Scaled) Resolution</b> 1280x720 (máy mạnh thì 1920x1080) · <b>Common FPS Values</b> 30.</li>
+    <li><b>Audio</b> (Âm thanh): <b>Sample Rate</b> 48 kHz.</li>
+    <li><b>Advanced</b> (Nâng cao): mục <b>Stream Delay</b> (Trì hoãn luồng) <b>bỏ tick Enable</b>.</li>
+    <li>Bấm <span class="nut">OK</span>. Chỉnh 3.1–3.3 khi đang phát thì phải <b>DỪNG PHÁT</b> rồi <b>BẮT ĐẦU PHÁT</b> lại.</li>
+  </ol>
+  <div class="hai-anh">
+    <figure><div class="anh-so"><img src="anh/obs-settings-video.png"><span class="khoanh" style="left:35.3%;top:9%;width:52.5%;height:20%"></span></div>
+      <figcaption>Video: 3 dòng trong khung đỏ (máy này phát 1920x1080).</figcaption></figure>
+    <figure><div class="anh-so"><img src="anh/obs-settings-advanced.png"><span class="khoanh" style="left:35%;top:76%;width:9%;height:4.2%"></span></div>
+      <figcaption>Advanced: Stream Delay → Enable không tick.</figcaption></figure>
+  </div>
+
+  <h3>3.4 Nguồn hình, tiếng và cảnh</h3>
+  <ol class="buoc">
+    <li>Khung <b>Scenes</b> (Cảnh) → <span class="nut">+</span> (số <span class="tron">2</span> ở ảnh đầu): tạo <b>Màn chờ</b>, <b>Camera 1</b>, <b>Camera 2</b>. Tên cảnh = chữ trên nút của trang điều khiển. Cảnh phụ đặt tên bắt đầu bằng <code>_</code> để trang không hiện nút.</li>
+    <li>Cảnh camera → khung <b>Sources</b> (Nguồn) → <span class="nut">+</span> → <b>Video Capture Device</b> (Thiết bị quay video) → chọn camera.</li>
+    <li>Chọn camera → <span class="nut">Properties</span> (Thuộc tính) → kéo xuống <b>Buffering</b> (Bộ đệm): <b>Disable</b> (Tắt).</li>
+  </ol>
+  <figure><div class="anh-so" style="width:120mm"><img src="anh/obs-camera-buffering.png"><span class="khoanh" style="left:2%;top:55%;width:94.5%;height:8.5%"></span></div>
+    <figcaption>Properties của camera, phần dưới: Buffering = Disable.</figcaption></figure>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> hình camera vẫn hiện bình thường sau khi tắt Buffering.</div>
+</section>
+
+<section class="a trang">
+  <ol class="buoc" start="4" style="counter-reset: b 3">
+    <li>Tiếng mixer: <span class="nut">+</span> → <b>Audio Input Capture</b> (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.</li>
+    <li>Lời bài hát: bấm <b>BẬT HỆ THỐNG LIVE</b> → trang điều khiển, thẻ <b>Thiết bị trình chiếu</b> → <span class="nut">Thêm vào OBS</span>.</li>
+  </ol>
+  <div class="anh-ben">
+    <div>
+      <div class="hop dung" style="margin-top:0"><span class="tieu">✓ Đúng là:</span> mọi cảnh có nguồn <code>Lời bài hát (tự động)</code> nằm trên cùng (xem khung Sources ở ảnh đầu).
+        Thêm cảnh mới sau này: bấm lại <b>Thêm vào OBS</b>.</div>
+      <div class="hop luu-y"><span class="tieu">⚠</span> Không bật "Refresh browser when scene becomes active" cho nguồn này.</div>
+      <div class="hop luu-y"><span class="tieu">⚠ Trang báo "Không kết nối được OBS":</span> OBS → <span class="menu">Tools (Công cụ) → WebSocket Server Settings</span> → tick <b>Enable WebSocket server</b>, <b>Server Port</b> 4455, tick <b>Enable Authentication</b> → OK. (Bộ cài đã bật sẵn.)</div>
+    </div>
+    <figure><img src="anh/the-trinh-chieu-trong.png"><figcaption>Chưa có lớp trình chiếu trong OBS: thẻ hiện nút Thêm vào OBS.</figcaption></figure>
+  </div>
+</section>

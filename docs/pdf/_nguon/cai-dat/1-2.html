@@ -1,0 +1,99 @@
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">0</span>Chuẩn bị</h2>
+  <p class="ai-lam">Khoảng 30 phút · người kỹ thuật</p>
+  <ol class="buoc">
+    <li>Máy chính: <b>Windows 10/11 64-bit</b>, Core i5 đời 8 / Ryzen 5 trở lên, RAM 8 GB (nên 16 GB), ổ SSD.</li>
+    <li>Máy chính <b>cắm dây mạng</b> vào router chính. Không có dây thì bắt <b>wifi chính</b> (5 GHz), không dùng wifi khách.</li>
+    <li>Đăng nhập Windows bằng <b>tài khoản có quyền quản trị (Admin)</b>. Dùng luôn tài khoản này để phát live.</li>
+    <li>Router: giữ chỗ IP cho máy chính (<b>DHCP reservation</b>), tắt <b>client isolation</b> trên wifi chính.
+      Mọi tầng phải cùng dải IP với máy chính (router tầng khác dải thì chuyển sang <b>AP mode</b>).</li>
+  </ol>
+
+  <h2><span class="so">1</span>Tải bộ cài từ GitHub</h2>
+  <p class="ai-lam">2 phút · trên máy chính</p>
+  <ol class="buoc">
+    <li>Mở <b>Edge</b>, gõ địa chỉ:<br><code>https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd</code></li>
+    <li>Bấm nút <span class="nut">⤓</span> <b>Download raw file</b> (Tải tệp gốc), góc phải phía trên khung chữ (số <span class="tron">1</span>).</li>
+  </ol>
+  <figure><img src="anh/github-tai-cai-dat-cat.png" style="width:140mm;max-height:none"><figcaption>Trang GitHub của file Cai-dat.cmd. Bấm nút <span class="tron">1</span> để tải về.</figcaption></figure>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> thấy file <code>Cai-dat.cmd</code> trong thư mục <b>Downloads</b> (Tải xuống).</div>
+  <div class="khung">
+    <div class="win" style="width:105mm">
+      <div class="thanh"><span>Downloads (Tải xuống)</span><span>✕</span></div>
+      <div class="than">
+        <b>Cai-dat.cmd</b> isn't commonly downloaded. Make sure you trust Cai-dat.cmd before you open it.
+        <div class="hang-nut"><span class="wnut">Delete</span><span class="wnut cham" data-so="1">···</span></div>
+        <div style="margin-top:8pt;border-top:1px solid #e5e7eb;padding-top:6pt;display:flex;gap:10pt;align-items:center">
+          <span class="wnut cham" data-so="2">Keep</span><span style="color:#6b7280">Report this file as safe · Learn more</span>
+        </div>
+      </div>
+    </div>
+    <div class="khung-ghi">Khung vẽ minh hoạ thông báo của Edge. Edge tiếng Việt ghi "Giữ lại" thay cho "Keep".</div>
+  </div>
+  <div class="hop luu-y"><span class="tieu">⚠ Edge báo "có thể gây hại":</span> bấm <span class="nut">···</span> → <span class="nut">Keep</span> (Giữ lại).
+    Không thấy Keep: bấm <span class="nut">Show more</span> (Hiện thêm) → <span class="nut">Keep anyway</span>.</div>
+  <div class="hop"><span class="tieu">Người kỹ thuật đã có Git:</span>
+    <code>git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream</code>
+    rồi bấm đúp <code>C:\LiveStream\scripts\Cai-dat.cmd</code>. Phải đúng thư mục <code>C:\LiveStream</code>, đúng nhánh <b>main</b>.</div>
+</section>
+
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">2</span>Chạy bộ cài</h2>
+  <p class="ai-lam">10–20 phút · cần internet · không tắt cửa sổ</p>
+  <ol class="buoc">
+    <li><b>Tắt OBS</b> nếu đang mở. Bấm đúp <code>Cai-dat.cmd</code>.</li>
+    <li>Windows hiện khung xanh <b>Windows protected your PC</b> (Windows đã bảo vệ PC của bạn): bấm <span class="nut">More info</span> (Thông tin thêm) → <span class="nut">Run anyway</span> (Vẫn chạy).</li>
+    <li>Windows hỏi quyền: bấm <span class="nut">Yes</span> (Có).</li>
+  </ol>
+  <div class="hai-anh">
+    <div class="win smartscreen" style="width:76mm">
+      <div class="thanh"><span>Windows SmartScreen</span><span>✕</span></div>
+      <div class="than">
+        <h4>Windows protected your PC</h4>
+        <p style="margin-bottom:4pt">Microsoft Defender SmartScreen prevented an unrecognized app from starting.</p>
+        <p><span class="lien-ket cham" data-so="1">More info</span></p>
+        <div class="hang-nut"><span class="wnut cham" data-so="2">Run anyway</span><span class="wnut">Don't run</span></div>
+      </div>
+    </div>
+    <div class="win uac" style="width:78mm">
+      <div class="thanh"><span>User Account Control</span><span>✕</span></div>
+      <div class="than">
+        <h4>Do you want to allow this app to make changes to your device?</h4>
+        <div class="hang-nut"><span class="wnut chinh cham" data-so="3">Yes</span><span class="wnut">No</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="khung-ghi" style="text-align:center">Khung vẽ minh hoạ 2 hộp của Windows.</p>
+  <ol class="buoc" start="4" style="counter-reset: b 3">
+    <li>Cửa sổ <b>Cài đặt Live Nhà Thờ</b> tự chạy <b>Bước 1/8 → 8/8</b>: cài Git, Node.js, OBS → tải phần mềm về <code>C:\LiveStream</code> → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng. Không cần bấm gì.</li>
+  </ol>
+  <div class="khung">
+    <div class="console" style="width:150mm">
+      <div class="thanh">Cài đặt Live Nhà Thờ</div>
+<pre style="font-size:7.2pt;line-height:1.35">Bước 8/8: Tạo biểu tượng trên Desktop và trong thư mục C:\LiveStream...
+<span class="g">Đã tạo biểu tượng BẬT HỆ THỐNG LIVE trong thư mục C:\LiveStream.</span>
+<span class="g">Đã tạo biểu tượng BẬT HỆ THỐNG LIVE trên Desktop (C:\Users\...\Desktop).</span>
+
+<span class="g">=== CÀI ĐẶT XONG ===</span>
+<span class="g">IP máy chính: 192.168.1.10</span>
+<span class="g">Link xem live cho TV, laptop, điện thoại: http://192.168.1.10</span>
+Việc tiếp theo:
+  1. Bấm đúp biểu tượng BẬT HỆ THỐNG LIVE trên Desktop (mất biểu tượng: mở thư mục C:\LiveStream).
+  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube và chữ màn chờ.
+  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).
+Bấm Enter để đóng</pre>
+    </div>
+    <div class="khung-ghi">Phần cuối cửa sổ bộ cài (chữ y như trên máy, IP ví dụ).</div>
+  </div>
+  <div class="anh-ben" style="align-items:center">
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> dòng xanh <b>=== CÀI ĐẶT XONG ===</b> + <b>Link xem live</b>. Ghi IP và link lên trang bìa, bấm <span class="phim">Enter</span>.
+    Có biểu tượng <b>BẬT HỆ THỐNG LIVE</b> ở 2 chỗ (hình bên).</div>
+  <div class="hai-bieu-tuong" style="flex:0 0 40%;gap:4mm">
+    <div class="bieu-tuong"><img src="anh/icon-bat-he-thong.png"><b>BẬT HỆ THỐNG LIVE</b><span class="noi">trên Desktop</span></div>
+    <div class="bieu-tuong"><img src="anh/icon-bat-he-thong.png"><b>BẬT HỆ THỐNG LIVE</b><span class="noi">trong thư mục C:\LiveStream (dự phòng)</span></div>
+  </div>
+  </div>
+  <div class="hop luu-y"><span class="tieu">⚠ Không thấy trên Desktop:</span> bấm chuột phải ra Desktop → <span class="nut">Refresh</span> (Làm mới). Vẫn không có thì dùng biểu tượng trong <code>C:\LiveStream</code>.
+    Mất cả 2 chỗ: bấm đúp <code>C:\LiveStream\scripts\Cai-dat.cmd</code> để tạo lại.</div>
+  <div class="hop cam"><span class="tieu">⚠ Có chữ đỏ:</span> chụp màn hình gửi anh Daniel (nhật ký ở <code>C:\LiveStream\logs\cai-dat.log</code>).</div>
+</section>

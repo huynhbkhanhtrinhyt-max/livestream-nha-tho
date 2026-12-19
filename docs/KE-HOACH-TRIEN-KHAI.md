@@ -529,6 +529,9 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Biểu tượng BẬT HỆ THỐNG LIVE thêm trong thư mục C:\LiveStream (gitignore `/*.lnk`).
 - [x] Viết lại HUONG-DAN-CAI-DAT (gộp OBS + FreeShow, link tải chính thức, Disable hardware acceleration) và HUONG-DAN-SU-DUNG; README có hướng dẫn nhanh; xoá OBS-HUONG-DAN.md (đã gộp).
 - [ ] Thử thật trên máy nhà thờ: bấm cập nhật trên web khi có bản mới trên main; bấm BẬT khi OBS đang mở.
+- [x] (19/12 chiều) Bộ cài tạo biểu tượng BẬT ở Desktop của người đang đăng nhập (chủ explorer.exe), không còn ghi Desktop chung (có máy không hiện); bỏ biểu tượng CẬP NHẬT PHẦN MỀM ngoài Desktop (cập nhật trong Cài đặt, dự phòng `scripts\Cap-nhat.cmd`); bộ cài kiểm lại biểu tượng sau khi tạo.
+- [x] (19/12 chiều) 2 PDF có ảnh: `docs/pdf/Huong-dan-Cai-dat.pdf`, `docs/pdf/Huong-dan-Su-dung.pdf` (ảnh OBS 33, FreeShow 1.6.8, trang web dữ liệu giả; nguồn `docs/pdf/_nguon/`).
+- [ ] Cài lại bằng `Cai-dat.cmd` trên máy sạch: biểu tượng hiện trên Desktop.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

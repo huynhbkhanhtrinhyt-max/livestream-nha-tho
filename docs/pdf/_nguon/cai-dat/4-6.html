@@ -1,0 +1,58 @@
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">4</span>FreeShow (laptop trình chiếu)</h2>
+  <p class="ai-lam">10 phút · ảnh chụp từ FreeShow 1.6.8</p>
+  <ol class="buoc">
+    <li>Tải ở trang chính thức: <b>https://freeshow.app</b> → <b>Download</b> (Windows). Cần <b>1.6.4 trở lên</b>.</li>
+    <li>Laptop bắt <b>cùng wifi chính</b> với máy chính. Lần đầu Windows hỏi tường lửa cho FreeShow: tick cả 2 ô rồi bấm <span class="nut">Allow access</span> (Cho phép).</li>
+    <li>Bấm bánh răng <b>Settings</b> (số <span class="tron">1</span>) → <span class="menu">Other</span> (Khác, số <span class="tron">2</span>) → bật <b>Disable hardware acceleration</b> (Tắt tăng tốc phần cứng, khung đỏ) → tắt FreeShow, mở lại.</li>
+  </ol>
+  <figure><div class="anh-so" style="width:150mm"><img src="anh/freeshow-other.png">
+    <span class="tron" style="left:92.2%;top:4%">1</span><span class="tron" style="left:7.5%;top:39.7%">2</span>
+    <span class="khoanh" style="left:23%;top:28.8%;width:49.2%;height:5%"></span></div>
+    <figcaption>Settings → Other. Ảnh chụp lúc chưa bật: bấm công tắc ở khung đỏ cho sáng màu hồng.</figcaption></figure>
+  <div class="hop"><span class="tieu">Vì sao bật:</span> không bật thì màn chiếu HDMI bị <b>đen</b> khi có mục Current output (bước 5). Bật thì máy chiếu vẫn có hình, máy live nhận slide sau khoảng 0,5 giây.
+    <br><b>Đổi lại:</b> hiệu ứng chuyển slide có thể kém mượt hơn một chút. Máy yếu thấy giật thì chọn cách hiện <b>Lời tự động</b> (không cần Current output) và tắt lại tuỳ chọn này.</div>
+  <div class="hop luu-y"><span class="tieu">⚠ Không thấy tuỳ chọn trong Other:</span> FreeShow cũ, cập nhật lên bản mới nhất.</div>
+</section>
+
+<section class="a trang">
+  <ol class="buoc" start="4" style="counter-reset: b 3">
+    <li>Tab <span class="menu">Stage</span> (Sân khấu, số <span class="tron">1</span>) → <span class="nut">+ New layout</span> (số <span class="tron">2</span>). <b>Không đặt mật khẩu (Password)</b> cho layout này.</li>
+    <li>Trong layout vừa tạo: bấm nút tròn <span class="nut">+</span> (số <span class="tron">3</span>) → <b>Current output</b> (Hình đang chiếu).</li>
+  </ol>
+  <figure><div class="anh-so" style="width:150mm"><img src="anh/freeshow-stage.png">
+    <span class="tron" style="left:59%;top:4%">1</span><span class="tron" style="left:16.5%;top:96.6%">2</span><span class="tron" style="left:74.5%;top:96%">3</span></div>
+    <figcaption>Tab Stage. Cột trái là các layout (ở đây có 1 layout tên Default).</figcaption></figure>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> khung slide hiện trong layout Stage. Trên trang điều khiển, thẻ <b>Thiết bị trình chiếu</b> có tên laptop trong vòng 1 phút. Muốn nhanh: bấm <span class="nut">Tìm máy FreeShow</span>.</div>
+  <div class="hop luu-y"><span class="tieu">⚠ Không thấy Current output:</span> FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu <b>Lời tự động</b>.
+    <br><span class="tieu">⚠ Dòng máy ghi "Cần mở khoá":</span> bỏ Password của layout Stage.</div>
+
+  <h2><span class="so">5</span>PowerPoint (laptop trình chiếu, nếu dùng)</h2>
+  <div class="anh-ben">
+    <ol class="buoc">
+      <li>Trên trang điều khiển, thẻ <b>Thiết bị trình chiếu</b> → <span class="nut">Thêm máy trình chiếu</span> → mở link <code>http://&lt;IP máy chính&gt;/gui-loi-bai-hat.cmd</code> trên laptop → tải về.</li>
+      <li>Bấm đúp <b>Gui-loi-bai-hat.cmd</b> (⚠ "Windows protected your PC" → <span class="nut">More info</span> → <span class="nut">Run anyway</span>). Lần đầu nhập mã PIN (hỏi anh Daniel).</li>
+      <li>Chiếu PowerPoint như thường (<span class="phim">F5</span>).</li>
+    </ol>
+    <figure><img src="anh/the-trinh-chieu-trong.png"><figcaption>Mục Thêm máy trình chiếu: link tải file và nút Sao chép.</figcaption></figure>
+  </div>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> cửa sổ đen chạy, slide lên trang điều khiển trong khoảng 1 giây.</div>
+</section>
+
+<section class="a trang">
+  <h2 class="dau-trang"><span class="so">6</span>Thử và đo độ trễ</h2>
+  <ol class="buoc">
+    <li>Bấm đúp <b>BẬT HỆ THỐNG LIVE</b>.</li>
+    <li>Menu <span class="tron">4</span> → <span class="nut">Cài đặt</span>: dán stream key YouTube/Facebook, sửa chữ màn chờ → <span class="nut">LƯU</span>.</li>
+    <li>Bấm <span class="nut xanh">BẮT ĐẦU PHÁT</span> (số <span class="tron">1</span>). Trên TV/laptop tầng khác mở link xem live → nhập tên → <span class="nut">XEM LIVE</span>.</li>
+  </ol>
+  <figure><div class="anh-so" style="width:165mm"><img src="anh/dk-san-sang.png">
+    <span class="tron" style="left:78.6%;top:19.6%">1</span><span class="tron" style="left:24.2%;top:80%">2</span><span class="tron" style="left:72.6%;top:35%">3</span><span class="tron" style="left:93.8%;top:3.6%">4</span><span class="tron" style="left:79.6%;top:56.8%">5</span></div>
+    <figcaption>Trang điều khiển lúc sẵn sàng. <span class="tron">1</span> BẮT ĐẦU PHÁT · <span class="tron">2</span> nút đổi cảnh · <span class="tron">3</span> Sao chép link xem live · <span class="tron">4</span> menu ☰ · <span class="tron">5</span> Tìm máy FreeShow.</figcaption></figure>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải, dòng trạng thái <b>Chưa phát sóng · OBS đã sẵn sàng</b>.</div>
+  <ol class="buoc" start="4" style="counter-reset: b 3">
+    <li>Đo trễ: mở đồng hồ bấm giờ (<b>Stopwatch</b>) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.</li>
+  </ol>
+  <div class="hop dung"><span class="tieu">✓ Dưới 0,5 giây là tốt.</span></div>
+  <div class="hop luu-y"><span class="tieu">⚠ Trên 1 giây:</span> xem lại Bước 3.2–3.4 (Buffering, Stream Delay). TV nên cắm dây mạng.</div>
+</section>
