@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Hướng dẫn cho Claude Code khi làm việc trong repo này.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 **LiveStream** (tên hiển thị: **Live Nhà Thờ**): phát **hình + tiếng realtime** từ phòng nhóm chính của nhà thờ tới TV ở 4 tầng và khu ngoài trời qua **mạng nội bộ (LAN/wifi)**, trễ < 1 giây, không phụ thuộc internet. Đồng thời phát được lên Facebook/YouTube. Dùng cho mọi chương trình của nhà thờ; hạn chót bản đầu: **đêm Giáng sinh 24/12/2026**.
 
@@ -20,7 +20,8 @@ Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (b
                        │  MediaMTX ── "live" → WebRTC/WHEP :8889 (<1s) → TV/laptop + khung Xem live
                        │           ── runOnAvailable ffmpeg Opus→AAC → "live-aac" → HLS :8888 (~5s) → TV không có WebRTC
                        │           ── API :9997 (chỉ localhost)
-                       └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra , /loi-bai-hat) + WebSocket /ws
+                       └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra , /loi-bai-hat , /xem-camera/<đường>) + WebSocket /ws
+                                         Node https :8443 → /camera/<mã> (điện thoại làm camera) + chuyển tiếp WHIP
                                          → ffmpeg đẩy "live-aac" lên Facebook (RTMPS) / YouTube (RTMP)
 Laptop PowerPoint ── Gui-loi-bai-hat.cmd: chữ + ảnh slide ──► Node server ──► /loi-bai-hat
 Laptop FreeShow ◄── Node tự tìm trong LAN, đọc cổng Stage 5511 (socket.io) ──┘  (Browser Source "Lời bài hát (tự động)"
@@ -43,6 +44,8 @@ Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy 
 
 ## Lệnh
 
+Cần Node ≥ 22 (`engines` trong package.json; `env.ts` dùng `process.loadEnvFile`).
+
 ```bash
 npm run dev:web      # Vite (vite --host) http://localhost:5173. Mặc định dùng DỮ LIỆU GIẢ (mock)
 npm run dev:server   # tsx watch server/src/index.ts (cổng 80; bận thì PORT=3000 trong .env)
@@ -60,7 +63,8 @@ npx vitest run -t "presence"               # lọc theo tên describe/it
 Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần `*.test.ts`, chưa có test component React.
 
 - Luồng test khi chưa có OBS/camera: `scripts/test-stream.ps1` (ffmpeg phát test pattern + tiếng 440 Hz vào `rtsp://127.0.0.1:8554/live`).
-- Biểu tượng "BẬT HỆ THỐNG LIVE" = `Bat-he-thong-live.cmd` → `bat-he-thong-live.ps1` → `start-all.ps1` (MediaMTX + server chạy ẩn, log ở `logs/`, đặt `LAN_IP` + `MTX_WEBRTCADDITIONALHOSTS`) → mở OBS → mở `/dieu-khien` bằng Edge chế độ ứng dụng. Dừng: `stop-all.ps1` (taskkill cả cây tiến trình).
+- Biểu tượng "BẬT HỆ THỐNG LIVE" (Desktop + bản dự phòng trong thư mục phần mềm) = `Bat-he-thong-live.cmd` → `bat-he-thong-live.ps1` → dọn tiến trình cũ (`lib/don-tien-trinh.ps1`: đóng OBS, tắt node/MediaMTX/ffmpeg sót, hỏi trước khi đóng phần mềm lạ giữ cổng; đang phát thì hỏi Y) → `start-all.ps1` (MediaMTX + server chạy ẩn, log ở `logs/`, đặt `LAN_IP` + `MTX_WEBRTCADDITIONALHOSTS`) → mở OBS → mở `/dieu-khien` bằng Edge chế độ ứng dụng. Dừng: `stop-all.ps1` (taskkill cả cây tiến trình).
+- Cập nhật từ web (menu ☰ → Cài đặt): `updateService` (`GET/POST /api/update`, POST chỉ máy chính) mở `cap-nhat.ps1 -TuWeb` qua `cmd /c start` (không là con của server nên `stop-all` không tắt nhầm) → cập nhật xong tự chạy `bat-he-thong-live.ps1 -KhongMoTrang`. Trang web chờ `/api/status` (có `version`) tắt rồi bật lại thì tự tải lại.
 - Giả lập tình huống khi dùng mock: `/dieu-khien?pin=1&obs=off`, `?mediamtx=down`, `?internet=slow`… (đủ danh sách ở [mock-strategy.md](.claude/rules/mock-strategy.md)). Chạy cả bản thật: `?season=christmas|normal`, `?mode=hls` (ép HLS).
 
 ## Cấu trúc
@@ -131,9 +135,9 @@ Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh 
 
 ## Tài liệu
 
-- [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): cài máy chính, máy xem, chuẩn bị mạng, thử hạ tầng (T2).
-- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): cấu hình tối thiểu, các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
-- [docs/OBS-HUONG-DAN.md](docs/OBS-HUONG-DAN.md): dựng cảnh OBS, lớp trình chiếu (lời bài hát), cài đặt phát.
+- [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): GitHub → bộ cài → OBS (chỉnh trễ thấp) → FreeShow/PowerPoint → đo trễ, cập nhật, 4G dự phòng.
+- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
+- Kiểu viết hướng dẫn (Daniel chốt 19/12): bước đánh số, tên menu tiếng Anh kèm tiếng Việt, **✓** thấy gì là đúng, **⚠** không thấy thì làm gì; không lý thuyết.
 
 ## Rules
 

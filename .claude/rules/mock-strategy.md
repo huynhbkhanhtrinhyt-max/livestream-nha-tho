@@ -45,6 +45,7 @@ Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nố
 - `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, thẻ Đang lên sóng của Phòng phát, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
 - `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
 - `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (vào tab Phòng phát).
+- `?update=latest` (Cài đặt báo đã là bản mới nhất) · `?update=offline` (không hỏi được GitHub). Mặc định có 3 thay đổi mới; bấm cập nhật thì "server" tắt 4 giây rồi bật lại bản mới (`mockUpdateService.ts`).
 - `?restream=retrying`: Facebook đang thử lại (đỏ), YouTube đang phát. Thêm `&internet=slow` hoặc `&internet=down` để thấy dòng vàng/đỏ của YouTube.
 - `?viewer=weak`: Tầng 3 và Ngoài trời "Kết nối kém". `?viewer=lost`: thêm "Tầng 5" vừa mất kết nối (mock bỏ sau 60 giây như server).
 

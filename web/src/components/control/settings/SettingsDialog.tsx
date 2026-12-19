@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ObsPasswordSource, SettingsView } from '@shared/protocol'
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { controlService } from '@/services/serviceFactory'
 import { buildPatch, draftFrom, type SettingsDraft } from './settingsDraft'
 import { StreamKeyField } from './StreamKeyField'
+import { UpdateSection } from './UpdateSection'
 
 const OBS_SOURCE: Record<ObsPasswordSource, string> = {
   obs: 'Đang tự lấy mật khẩu từ OBS trên máy chính (nên để vậy).',
@@ -20,10 +21,17 @@ const OBS_SOURCE: Record<ObsPasswordSource, string> = {
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
+  isMainPc: boolean
+  streaming: boolean
+  /** Đã bấm Cập nhật: trang chuyển sang màn "Đang cập nhật…". */
+  onUpdateStarted: (oldVersion: string) => void
 }
 
-/** ⚙ Cài đặt: stream key Facebook/YouTube, chữ màn chờ, mật khẩu OBS. Máy nào đang điều khiển cũng sửa được. */
-export function SettingsDialog({ open, onOpenChange }: Props) {
+/**
+ * ⚙ Cài đặt: stream key Facebook/YouTube, chữ màn chờ, mật khẩu OBS (máy nào đang điều khiển cũng sửa được)
+ * và Cập nhật phần mềm (chỉ máy chính bấm được).
+ */
+export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpdateStarted }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
@@ -32,13 +40,23 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
           <DialogDescription>Lưu trên máy chính. Tắt máy, bật lại vẫn còn.</DialogDescription>
         </DialogHeader>
         {/* Nội dung chỉ có khi hộp đang mở: mỗi lần mở là tải lại cài đặt mới nhất. */}
-        <SettingsBody onClose={() => onOpenChange(false)} />
+        <SettingsBody onClose={() => onOpenChange(false)}>
+          <UpdateSection
+            isMainPc={isMainPc}
+            streaming={streaming}
+            onStarted={(oldVersion) => {
+              onOpenChange(false)
+              onUpdateStarted(oldVersion)
+            }}
+          />
+        </SettingsBody>
       </DialogContent>
     </Dialog>
   )
 }
 
-function SettingsBody({ onClose }: { onClose: () => void }) {
+/** `children`: mục Cập nhật phần mềm, nằm trên nút Huỷ / LƯU. */
+function SettingsBody({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const [view, setView] = useState<SettingsView | null>(null)
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [saving, setSaving] = useState(false)
@@ -161,6 +179,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           </section>
         </form>
       )}
+      {children}
       <DialogFooter>
         <Button variant="outline" className="h-10" onClick={onClose}>
           Huỷ

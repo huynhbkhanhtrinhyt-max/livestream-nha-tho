@@ -1,0 +1,117 @@
+﻿# Dọn tiến trình cũ trước khi BẬT HỆ THỐNG LIVE hoặc CẬP NHẬT (Daniel yêu cầu 19/12):
+# server/MediaMTX/ffmpeg còn sót, OBS đang mở, phần mềm khác đang giữ cổng của hệ thống live.
+# Dùng sau common.ps1:  . "$PSScriptRoot\lib\don-tien-trinh.ps1"
+
+# Cổng hệ thống live cần (xem CLAUDE.md, không đổi). UDP 8189 kiểm riêng.
+$LiveTcpPorts = @(8889, 8888, 8554, 8443, 9997)
+$OurProcessNames = @('node', 'mediamtx', 'ffmpeg')
+
+# Đang có hình (server hoặc MediaMTX báo) = đang phát sóng.
+function Test-LiveStreaming {
+    try {
+        $status = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$(Get-WebPort)/api/status"
+        if ($status.streamOnline) { return $true }
+    } catch { Write-LogLine 'INFO' 'Server web không trả lời (có thể đang tắt).' }
+    try {
+        $paths = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri 'http://127.0.0.1:9997/v3/paths/list'
+        if (@($paths.items | Where-Object { $_.online -or $_.ready }).Count -gt 0) { return $true }
+    } catch { Write-LogLine 'INFO' 'MediaMTX không trả lời (có thể đang tắt).' }
+    return $false
+}
+
+# Chạy lệnh ngoài, bỏ qua chữ báo lỗi (vd taskkill khi tiến trình đã tắt).
+function Invoke-Quiet([string]$FilePath, [string[]]$Arguments) {
+    $ErrorActionPreference = 'Continue'
+    & $FilePath @Arguments 2>&1 | Out-Null
+}
+
+function Stop-ProcessTree([int]$ProcessId) {
+    Invoke-Quiet 'taskkill.exe' @('/PID', "$ProcessId", '/T', '/F')
+}
+
+# Chờ tiến trình tự tắt, tối đa $Seconds giây. Trả $true nếu đã tắt hết.
+function Wait-ProcessExit([int[]]$Ids, [int]$Seconds) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (-not (Get-Process -Id $Ids -ErrorAction SilentlyContinue)) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    return -not (Get-Process -Id $Ids -ErrorAction SilentlyContinue)
+}
+
+# Đóng OBS như bấm nút X (OBS tự lưu cảnh). OBS hiện hộp hỏi thì người dùng trả lời trên OBS.
+# Sau 15 giây chưa tắt (OBS treo, hoặc đang thu nhỏ ở khay) thì buộc tắt.
+function Stop-Obs {
+    $obs = @(Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue)
+    if ($obs.Count -eq 0) { return }
+    Write-Step 'OBS đang mở: đang đóng OBS để mở lại cho sạch (nếu OBS hỏi gì thì trả lời trên OBS)...'
+    foreach ($process in $obs) {
+        [void]$process.CloseMainWindow()
+        Invoke-Quiet 'taskkill.exe' @('/PID', "$($process.Id)")
+    }
+    $ids = @($obs | ForEach-Object { $_.Id })
+    if (-not (Wait-ProcessExit $ids 15)) {
+        Write-Warn 'OBS không tự đóng sau 15 giây: buộc tắt.'
+        Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue
+        [void](Wait-ProcessExit $ids 5)
+    }
+    Write-Ok 'Đã đóng OBS.'
+}
+
+# Phần mềm lạ đang giữ cổng: hỏi người dùng, đóng nhẹ nhàng (để phần mềm đó hỏi lưu), không được thì hỏi buộc tắt.
+function Close-ForeignApp($Process, [string]$PortText) {
+    Write-Warn "Phần mềm '$($Process.ProcessName)' đang dùng cổng $PortText mà hệ thống live cần."
+    $answer = Read-Host 'Bấm Enter để đóng phần mềm đó (nếu nó hỏi lưu thì chọn Lưu/Save), hoặc gõ K rồi Enter để bỏ qua'
+    if ($answer -match '^[Kk]') { return }
+    [void]$Process.CloseMainWindow()
+    if (Wait-ProcessExit @($Process.Id) 30) { Write-Ok "Đã đóng $($Process.ProcessName)."; return }
+    $force = Read-Host "$($Process.ProcessName) chưa đóng (có thể đang chờ bạn bấm Lưu). Lưu xong bấm Enter; gõ T rồi Enter để buộc tắt"
+    if ($force -match '^[Tt]') {
+        Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+        Write-Ok "Đã tắt $($Process.ProcessName)."
+    }
+}
+
+# Ai đang giữ các cổng của hệ thống live: trả danh sách @{ Id; Port }.
+function Get-PortOwners {
+    $owners = @()
+    foreach ($port in (@(Get-WebPort) + $LiveTcpPorts)) {
+        foreach ($conn in @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
+            $owners += @{ Id = [int]$conn.OwningProcess; Port = "$port" }
+        }
+    }
+    foreach ($udp in @(Get-NetUDPEndpoint -LocalPort 8189 -ErrorAction SilentlyContinue)) {
+        $owners += @{ Id = [int]$udp.OwningProcess; Port = '8189 (UDP)' }
+    }
+    return $owners
+}
+
+# Tắt hết những gì có thể làm kẹt lần bật mới: OBS (tuỳ chọn), server + MediaMTX đã lưu PID, tiến trình sót, cổng bị giữ.
+function Clear-LiveProcesses([switch]$IncludeObs) {
+    if ($IncludeObs) { Stop-Obs }
+    & (Join-Path $LiveRoot 'scripts\stop-all.ps1')
+
+    # Tiến trình sót (mất file PID, hoặc bật tay): MediaMTX/FFmpeg của phần mềm, server node chạy từ thư mục phần mềm.
+    $stray = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            ($_.Name -eq 'mediamtx.exe') -or
+            ($_.Name -eq 'ffmpeg.exe' -and ("$($_.ExecutablePath)" -like "$LiveRoot*" -or "$($_.CommandLine)" -like '*127.0.0.1:8554*')) -or
+            ($_.Name -eq 'node.exe' -and "$($_.CommandLine)" -like '*server*index.ts*' -and "$($_.CommandLine)$($_.ExecutablePath)" -like "*$LiveRoot*")
+        })
+    foreach ($process in $stray) {
+        Stop-ProcessTree $process.ProcessId
+        Write-Ok "Đã tắt $($process.Name) còn sót (số $($process.ProcessId))."
+    }
+
+    foreach ($owner in (Get-PortOwners)) {
+        $process = Get-Process -Id $owner.Id -ErrorAction SilentlyContinue
+        if (-not $process) { continue }
+        if ($owner.Id -eq 4) {
+            Write-Warn "Cổng $($owner.Port) đang bị Windows giữ (IIS hoặc dịch vụ web). Nếu bật không được: mở file .env, thêm dòng PORT=3000."
+        } elseif ($OurProcessNames -contains $process.ProcessName) {
+            Stop-ProcessTree $owner.Id
+            Write-Ok "Đã tắt $($process.ProcessName) đang giữ cổng $($owner.Port)."
+        } else {
+            Close-ForeignApp $process $owner.Port
+        }
+    }
+}

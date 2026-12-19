@@ -1,12 +1,13 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
 import os from 'node:os'
-import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, SETTINGS_FILE } from './config'
+import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { pickLanIp } from './lib/lanAddress'
 import { createLiveCameras } from './liveCameras'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
+import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
 import { createFreeshowService } from './services/freeshow/freeshowService'
@@ -24,6 +25,7 @@ import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
 import { createTickerService } from './services/tickerService'
+import { createUpdateService } from './services/updateService'
 import type { Hub } from './ws/hub'
 
 /** Hub cần http server, server cần route, route cần service; vài service báo hub → gán hub sau khi tạo. */
@@ -108,9 +110,20 @@ export function createLiveServices(env: Env, link: HubLink) {
     initial: readJsonFile(DEVICE_REPORTS_FILE, storedReportsSchema, []),
     save: (reports) => writeJsonFile(DEVICE_REPORTS_FILE, reports),
   })
-  const status = createStatusService({ mediamtx, getStandbyText: settings.standbyText, getTicker: ticker.forLateViewer })
+  const update = createUpdateService({
+    git: createGitRunner(ROOT_DIR),
+    isStreaming: () => obs.getState().streaming || mediamtx.getState().online,
+    launchUpdater: () => launchUpdateWindow(ROOT_DIR),
+  })
+  void update.currentVersion()
+  const status = createStatusService({
+    mediamtx,
+    getStandbyText: settings.standbyText,
+    getTicker: ticker.forLateViewer,
+    getVersion: update.knownVersion,
+  })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, deviceReports, status }
+  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update, deviceReports, status }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

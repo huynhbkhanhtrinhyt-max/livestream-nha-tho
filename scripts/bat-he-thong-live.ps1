@@ -1,8 +1,12 @@
 ﻿# Biểu tượng BẬT HỆ THỐNG LIVE gọi file này (qua Bat-he-thong-live.cmd):
-# 1) bật MediaMTX + server web (start-all.ps1)  2) mở OBS nếu chưa mở
+# 0) dọn tiến trình cũ: đóng OBS, tắt server/MediaMTX/ffmpeg còn sót, giải phóng cổng (Daniel yêu cầu 19/12)
+# 1) bật MediaMTX + server web (start-all.ps1)  2) mở OBS
 # 3) mở trang điều khiển thành cửa sổ riêng như phần mềm (Edge chế độ ứng dụng: không thanh địa chỉ, không tab).
-# Chạy lại không sao: phần nào đang chạy thì bỏ qua. Lỗi thì giữ cửa sổ kèm lời nhắn.
+# Đang phát sóng thì hỏi lại trước khi tắt. -KhongMoTrang: cap-nhat.ps1 -TuWeb gọi (trang điều khiển cũ tự tải lại).
+# Lỗi thì giữ cửa sổ kèm lời nhắn.
+param([switch]$KhongMoTrang)
 . "$PSScriptRoot\lib\common.ps1"
+. "$PSScriptRoot\lib\don-tien-trinh.ps1"
 Initialize-Log 'bat-he-thong-live'
 trap { Stop-WithError "Không bật được hệ thống live: $($_.Exception.Message)" }
 
@@ -22,6 +26,19 @@ function Find-Edge {
     if ($appPath -and $appPath.'(default)' -and (Test-Path $appPath.'(default)')) { return $appPath.'(default)' }
     return $null
 }
+
+# 0. Dọn tiến trình cũ để bật lại cho sạch. Đang phát thì hỏi trước (bật lại sẽ dừng phát).
+if (Test-LiveStreaming) {
+    Write-Warn 'Hệ thống live ĐANG PHÁT SÓNG. Bật lại sẽ dừng phát khoảng 1 phút.'
+    $answer = Read-Host 'Gõ Y rồi Enter để vẫn bật lại; chỉ bấm Enter để huỷ'
+    if ($answer -notmatch '^[Yy]') {
+        Write-Ok 'Đã huỷ, hệ thống live vẫn chạy như cũ.'
+        Start-Sleep -Seconds 3
+        exit 0
+    }
+}
+Clear-LiveProcesses -IncludeObs
+Write-Host ''
 
 # 1. MediaMTX + server web. start-all.ps1 lỗi thì đã tự báo và chờ bấm Enter.
 $global:LASTEXITCODE = 0
@@ -43,6 +60,10 @@ if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) {
 }
 
 # 3. Trang điều khiển
+if ($KhongMoTrang) {
+    Write-Ok 'Hệ thống live đã bật lại. Trang điều khiển đang mở sẽ tự tải lại.'
+    exit 0
+}
 $port = Get-WebPort
 $url = 'http://localhost/dieu-khien'
 if ($port -ne 80) { $url = "http://localhost:$($port)/dieu-khien" }

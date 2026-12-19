@@ -19,6 +19,7 @@ import type {
   StudioState,
   TickerPreset,
   TransitionKind,
+  UpdateInfo,
   ViewerHello,
   ViewerQuality,
 } from '@shared/protocol'
@@ -90,6 +91,17 @@ export interface ControlService {
   watchStudio(onMessage: (message: ServerToStudioMessage) => void): () => void
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
   addLyricsToObs(): Promise<number>
+}
+
+// ---------- Cập nhật phần mềm (menu ☰ → Cài đặt) ----------
+
+export interface UpdateService {
+  /** Bản đang dùng + số thay đổi mới trên GitHub. */
+  check(): Promise<UpdateInfo>
+  /** Chỉ máy chính: mở cửa sổ cập nhật trên máy chính (server tắt rồi tự bật lại). */
+  start(): Promise<void>
+  /** Bản phần mềm server đang chạy; null = server chưa trả lời (đang tắt để cập nhật). */
+  serverVersion(): Promise<string | null>
 }
 
 // ---------- Trang /loi-bai-hat (Browser Source trong OBS) ----------

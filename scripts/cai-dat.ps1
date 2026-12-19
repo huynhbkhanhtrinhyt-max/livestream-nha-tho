@@ -190,5 +190,5 @@ if ($ip) {
 Write-Step 'Việc tiếp theo:'
 Write-Step '  1. Bấm đúp biểu tượng BẬT HỆ THỐNG LIVE trên Desktop.'
 Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube và chữ màn chờ.'
-Write-Step '  3. Dựng cảnh OBS theo tài liệu docs\OBS-HUONG-DAN.md.'
+Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
 Read-Host 'Bấm Enter để đóng' | Out-Null

@@ -10,13 +10,15 @@ interface StatusDeps {
   getStandbyText: () => string
   /** Chữ chạy đang hiện (bản cho máy vừa vào: chạy 1 lượt). */
   getTicker: () => Ticker | null
+  /** Bản phần mềm đang chạy (trang điều khiển chờ server bật lại sau khi cập nhật). */
+  getVersion?: () => string | undefined
 }
 
-export function createStatusService({ mediamtx, getStandbyText, getTicker }: StatusDeps) {
+export function createStatusService({ mediamtx, getStandbyText, getTicker, getVersion }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
-      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText() }
+      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText(), version: getVersion?.() }
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {

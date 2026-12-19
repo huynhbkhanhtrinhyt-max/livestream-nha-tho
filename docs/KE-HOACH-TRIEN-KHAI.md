@@ -523,6 +523,13 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] FreeShow chỉ lên slide đầu / bật tắt: FreeShow chỉ gửi ảnh lúc chuyển slide (~0,2–1 giây), server bỏ ảnh 0,8 giây đầu + chỉ nhận 2 ảnh/giây nên slide sau không có ảnh. Sửa: lấy ảnh cuối khi FreeShow ngừng gửi 250 ms, giữ ảnh cũ tối đa 3 giây.
 - [x] Thử thật với FreeShow 192.168.1.27: máy chiếu HDMI đen do ô Current output của FreeShow chụp bằng GPU → bật "Disable hardware acceleration" trong FreeShow; server bỏ ảnh trùng khi hình đứng yên.
 
+### T17. Cập nhật từ trang điều khiển + tự dọn tiến trình + hướng dẫn mới (19/12, Daniel chốt qua hộp câu hỏi)
+- [x] Cài đặt → mục Cập nhật phần mềm: tự hỏi GitHub có bản mới, nút CẬP NHẬT HỆ THỐNG LIVE (chỉ máy chính, không khi đang phát), trang chờ server bật lại rồi tự tải lại.
+- [x] BẬT HỆ THỐNG LIVE / Cập nhật: đóng OBS (như bấm X, 15 giây thì buộc tắt) rồi mở lại; tắt node/MediaMTX/ffmpeg còn sót; phần mềm lạ giữ cổng thì hỏi rồi đóng nhẹ để nó hỏi lưu; đang phát thì hỏi Y.
+- [x] Biểu tượng BẬT HỆ THỐNG LIVE thêm trong thư mục C:\LiveStream (gitignore `/*.lnk`).
+- [x] Viết lại HUONG-DAN-CAI-DAT (gộp OBS + FreeShow, link tải chính thức, Disable hardware acceleration) và HUONG-DAN-SU-DUNG; README có hướng dẫn nhanh; xoá OBS-HUONG-DAN.md (đã gộp).
+- [ ] Thử thật trên máy nhà thờ: bấm cập nhật trên web khi có bản mới trên main; bấm BẬT khi OBS đang mở.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

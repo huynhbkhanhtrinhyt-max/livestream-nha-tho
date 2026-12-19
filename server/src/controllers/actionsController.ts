@@ -1,4 +1,4 @@
-// Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống.
+// Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
 import type { RestreamTarget } from '../../../shared/protocol'
@@ -6,6 +6,7 @@ import type { ObsService } from '../services/obsService'
 import type { RestreamService } from '../services/restreamService'
 import type { SystemService } from '../services/systemService'
 import type { TickerService } from '../services/tickerService'
+import type { UpdateService } from '../services/updateService'
 import { handle } from './handle'
 
 export interface ActionsDeps {
@@ -13,12 +14,13 @@ export interface ActionsDeps {
   ticker: Pick<TickerService, 'show' | 'hide'>
   restream: Pick<RestreamService, 'start' | 'stop'>
   system: Pick<SystemService, 'shutdown'>
+  update: Pick<UpdateService, 'check' | 'start'>
   restartTvs: () => void
 }
 
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
-export function createActionsController({ obs, ticker, restream, system, restartTvs }: ActionsDeps) {
+export function createActionsController({ obs, ticker, restream, system, update, restartTvs }: ActionsDeps) {
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     stopStream: handle(async (_req, res) => void res.json(await obs.stopStream())),
@@ -43,6 +45,11 @@ export function createActionsController({ obs, ticker, restream, system, restart
     }),
     shutdown: handle(async (_req, res) => {
       await system.shutdown()
+      res.status(202).end()
+    }),
+    checkUpdate: handle(async (_req, res) => void res.json(await update.check())),
+    startUpdate: handle(async (_req, res) => {
+      await update.start()
       res.status(202).end()
     }),
   }

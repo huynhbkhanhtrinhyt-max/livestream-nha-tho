@@ -47,6 +47,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     ticker: s.ticker,
     restream: s.restream,
     system: s.system,
+    update: s.update,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
   })
   const features = {

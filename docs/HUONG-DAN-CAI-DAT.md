@@ -1,89 +1,113 @@
-# Hướng dẫn cài đặt (cho anh Daniel / người kỹ thuật)
+# Hướng dẫn cài đặt Live Nhà Thờ
 
-> Mã PIN không ghi trong tài liệu này (repo công khai): hỏi anh Daniel. Ảnh chụp màn hình sẽ bổ sung sau.
+Làm 1 lần trên máy chính (phòng nhóm chính) và trên laptop trình chiếu. Mã PIN: hỏi anh Daniel.
+Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì làm gì.
 
-## 1. Chuẩn bị mạng (làm trước khi cài)
-- **Máy chính nên cắm dây mạng** vào router chính (ổn định nhất, nhất là lễ đông người). Không có dây thì dùng wifi được (Daniel chốt 16/12): bắt **wifi chính** (không phải wifi khách), ưu tiên **5 GHz**, đặt gần router; khoảng **4–5 TV trở xuống**; giữ chỗ IP cho **wifi** của máy (khác địa chỉ với dây mạng). TV hay giật thì chuyển sang dây. Khi đó 4G dự phòng chỉ dùng được qua cáp USB.
-- **Giữ chỗ IP** (DHCP reservation) cho máy chính, TV/laptop xem, điện thoại người vận hành.
-- Mọi tầng phải **cùng dải IP** với máy chính. Tầng nào khác dải thì chuyển router tầng đó sang **AP mode** (hoặc cắm dây vào cổng LAN thay vì WAN).
-- Tắt **client isolation** trên wifi chính.
-- Lúc đông người:
-  - **Ưu tiên băng thông** (QoS) cho máy chính + TV.
-  - Bật **wifi khách** cho giáo dân (giới hạn ~2 Mbps/máy, thời gian thuê IP 1 giờ).
-  - TV gần router thì **cắm dây**.
-- Đo **speedtest upload** trên máy chính (cần ≥ 5 Mbps cho Facebook/YouTube). Chuẩn bị 1 điện thoại 4G/5G dự phòng.
+## Bước 0. Chuẩn bị
+1. Máy chính: Windows 10/11 64-bit, Core i5 đời 8 / Ryzen 5 trở lên, RAM 8 GB (nên 16 GB), ổ SSD.
+2. Máy chính **cắm dây mạng** vào router chính. Không có dây thì bắt **wifi chính** (5 GHz), không dùng wifi khách.
+3. Đăng nhập Windows bằng **tài khoản có quyền quản trị (Admin)**. Dùng luôn tài khoản này để phát live.
+4. Router: giữ chỗ IP cho máy chính (DHCP reservation), tắt **client isolation** trên wifi chính. Mọi tầng phải cùng dải IP với máy chính (router tầng khác dải thì chuyển sang **AP mode**).
 
-### Internet nhà thờ yếu: cho Facebook/YouTube đi qua 4G (người kỹ thuật làm)
-TV vẫn xem bình thường vì TV đi mạng nội bộ qua dây. Chỉ phần Internet (Facebook/YouTube) đi qua điện thoại.
-1. Cắm điện thoại vào máy chính bằng cáp USB, bật **Chia sẻ Internet qua USB** (USB tethering) trên điện thoại. Hoặc cho máy chính vào wifi điểm phát sóng của điện thoại (máy chính **vẫn cắm dây** mạng nhà thờ).
-2. Mở **PowerShell**, chạy: `powershell -ExecutionPolicy Bypass -File C:\LiveStream\scripts\uu-tien-4g.ps1 on` → bấm **Yes** khi Windows hỏi quyền.
-3. Thấy đúng là: dòng xanh **"Internet: tốt, đang đi qua …"** (tên card của điện thoại) và **"IP mạng nội bộ của máy chính: …"**. Mở thử link xem live trên 1 TV.
-4. Xong lễ, **khi điện thoại vẫn đang cắm**: chạy lại lệnh trên nhưng thay `on` bằng `off`.
+## Bước 1. Tải bộ cài từ GitHub
+1. Trên máy chính, mở **Edge**, vào: `https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd`
+2. Bấm nút **⤓ Download raw file** (Tải tệp gốc), góc phải phía trên khung chữ.
+   - ✓ Thấy: `Cai-dat.cmd` trong thư mục **Downloads** (Tải xuống).
+   - ⚠ Edge báo "có thể gây hại": bấm **…** → **Keep** (Giữ lại). Không thấy Keep: bấm **Show more** (Hiện thêm) → **Keep anyway**.
 
-## 2. Cài máy chính (phòng nhóm chính)
-Cần: Windows 10/11, có internet, khoảng 20 phút. Dùng **tài khoản Windows có quyền quản trị (Admin)**, và dùng luôn tài khoản đó để phát live (OBS và biểu tượng Desktop gắn với tài khoản này).
+> Người kỹ thuật đã có Git: `git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream` rồi bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd`. Phải đúng thư mục `C:\LiveStream`, đúng nhánh **main**.
 
-1. Trên máy chính, mở trang `https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd` → bấm nút **Download raw file** (mũi tên tải xuống, góc phải phía trên khung chữ).
-   - Edge báo file có thể gây hại → bấm **Giữ lại** (Keep).
-   - Thấy đúng là: file `Cai-dat.cmd` nằm trong thư mục **Tải xuống** (Downloads).
-2. Bấm đúp `Cai-dat.cmd`.
-   - Windows báo "Windows đã bảo vệ PC của bạn" (Windows protected your PC) → bấm **Thông tin thêm** (More info) → **Vẫn chạy** (Run anyway).
-   - Windows hỏi quyền quản trị → bấm **Có** (Yes).
-3. Cửa sổ **"Cài đặt Live Nhà Thờ"** tự chạy 8 bước, không hỏi gì thêm:
-   - Cài Git, Node.js, OBS (phần nào có rồi thì bỏ qua).
-   - Tải phần mềm về `C:\LiveStream`, tải MediaMTX và FFmpeg, cài thư viện, dựng trang web.
-   - Mở tường lửa cho TV và điện thoại.
-   - Cho trang web điều khiển OBS (bật OBS WebSocket, mật khẩu tự tạo, không cần chép). **OBS đang mở** thì cửa sổ nhắc: tắt OBS rồi bấm Enter.
-   - Tạo 2 biểu tượng trên Desktop: **BẬT HỆ THỐNG LIVE**, **CẬP NHẬT PHẦN MỀM**.
-   - **Không** tự chạy khi bật máy.
-4. Thấy đúng là: dòng xanh **"CÀI ĐẶT XONG"**, kèm **IP máy chính** và **Link xem live** (ví dụ `http://192.168.1.10`). Ghi lại link này, bấm Enter để đóng.
-5. Bấm đúp **BẬT HỆ THỐNG LIVE** → trang điều khiển mở ra → menu ☰ → **Cài đặt**: dán stream key Facebook/YouTube (mục 3), sửa chữ màn chờ.
-6. Dựng cảnh OBS theo [OBS-HUONG-DAN.md](OBS-HUONG-DAN.md).
+## Bước 2. Chạy bộ cài
+1. **Tắt OBS** nếu đang mở. Bấm đúp `Cai-dat.cmd`.
+   - ⚠ "Windows protected your PC" (Windows đã bảo vệ PC của bạn): bấm **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
+   - Windows hỏi quyền: bấm **Yes** (Có).
+2. Cửa sổ **Cài đặt Live Nhà Thờ** tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
+3. ✓ Thấy: dòng xanh **CÀI ĐẶT XONG** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm Enter.
+4. ✓ Có 3 biểu tượng:
+   - Desktop: **BẬT HỆ THỐNG LIVE** và **CẬP NHẬT PHẦN MỀM**.
+   - Trong thư mục `C:\LiveStream`: **BẬT HỆ THỐNG LIVE** (dự phòng khi lỡ xoá biểu tượng ngoài Desktop).
+   - ⚠ Mất cả 2 chỗ: bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` để tạo lại.
+5. ⚠ Có chữ đỏ: chụp màn hình gửi anh Daniel (nhật ký ở `C:\LiveStream\logs\cai-dat.log`).
 
-Lưu ý:
-- Mã PIN để điện thoại vào trang điều khiển: hỏi anh Daniel.
-- Chạy lại `Cai-dat.cmd` nhiều lần không sao (phần đã xong thì bỏ qua). Đang phát sóng thì bộ cài từ chối.
-- Có lỗi: chữ đỏ + "Hãy chụp màn hình này gửi anh Daniel". Nhật ký nằm ở `C:\LiveStream\logs\cai-dat.log`.
-- Bước OBS WebSocket không tự làm được: mở OBS → Tools (Công cụ) → WebSocket Server Settings (Cài đặt máy chủ WebSocket) → tick **Enable WebSocket server** (Bật máy chủ WebSocket), Server Port (Cổng) **4455**, tick **Enable Authentication** (Bật xác thực) → OK.
-- Lỡ xoá biểu tượng trên Desktop: bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` để tạo lại.
+## Bước 3. OBS Studio
+Bộ cài tự cài OBS. Cài tay thì tải ở trang chính thức: **https://obsproject.com/download** (bản Windows). Cần **OBS 30 trở lên** (bản cũ không có WHIP).
 
-### Cập nhật phần mềm
-- Bấm đúp **CẬP NHẬT PHẦN MỀM** khi anh Daniel báo có bản mới. **Đang phát sóng thì không cập nhật được** (cửa sổ báo "Dừng phát rồi thử lại").
-- Cửa sổ tự tắt hệ thống live, tải bản mới, dựng lại trang web. Thấy đúng là: **"Xong (bản …)"**. Bấm **BẬT HỆ THỐNG LIVE** khi cần phát.
-- Cửa sổ báo "Gọi anh Daniel" thì chụp màn hình gửi anh Daniel, không tự sửa gì.
+Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng dẫn cấu hình): bấm **Cancel** (Huỷ).
 
-## 3. Lấy stream key cố định Facebook / YouTube
-- Facebook: dùng **khoá luồng cố định** (persistent stream key). Các bước chi tiết sẽ bổ sung.
-- YouTube Studio: lấy stream key ở mục phát trực tiếp. Các bước chi tiết sẽ bổ sung.
-- Dán vào **trang điều khiển** trên máy chính: menu ☰ → **Cài đặt**. Không cần mở file nào.
-- **Không** gửi key qua tin nhắn công khai, **không** đưa lên GitHub.
+### 3.1 Settings (Cài đặt) → Stream (Luồng)
+1. Bấm **Settings** (góc dưới bên phải) → cột trái **Stream**.
+2. **Service** (Dịch vụ): **WHIP** · **Server** (Máy chủ): `http://127.0.0.1:8889/live/whip` · **Bearer Token**: để trống.
+   - ⚠ Không có WHIP trong danh sách: OBS cũ hơn 30. Bấm **Help** (Trợ giúp) → **Check For Updates** (Kiểm tra cập nhật), hoặc tải lại ở link trên.
 
-## 4. Máy xem live (TV, laptop, điện thoại): không cần cài gì
-- Chỉ cần **trình duyệt có sẵn** (trình duyệt của Smart TV, Chrome/Edge trên laptop, điện thoại) và **cùng mạng** với máy chính.
-- Lấy **link xem live** trên trang người vận hành (nút **Sao chép**), gửi qua Zalo/tin nhắn, hoặc gõ thẳng vào trình duyệt (ví dụ `http://192.168.1.10`).
-- Mở link → nhập **tên thiết bị** (ví dụ "TV Tầng 2") → bấm **XEM LIVE**. Máy tự nhớ tên, lần sau chỉ cần bấm **XEM LIVE**.
-- Laptop cắm TV bằng dây HDMI: tắt chế độ ngủ (Cài đặt → Hệ thống → Nguồn → Màn hình và chế độ ngủ → Không bao giờ).
-- Smart TV: mở link xong thì **lưu dấu trang** để lần sau mở nhanh bằng remote.
-- Mở thêm trang `/kiem-tra` (ví dụ `http://192.168.1.10/kiem-tra`) trên từng TV để gửi kết quả kiểm tra về máy chính.
+### 3.2 Settings → Output (Đầu ra): trễ thấp nhất
+1. **Output Mode** (Chế độ đầu ra): **Advanced** (Nâng cao) → tab **Streaming**.
+2. **Video Encoder** (Bộ mã hoá), chọn theo thứ tự ưu tiên:
+   - Có **NVIDIA NVENC H.264** → chọn, làm bước 3.
+   - Không có (máy không có card NVIDIA) mà có **QuickSync H.264** → chọn, làm bước 4.
+   - Không có cả hai → **x264**, làm bước 5.
+   - ⚠ Chỉ thấy NVENC **HEVC** hoặc **AV1**: không chọn (TV không xem được). Chọn bản **H.264**.
+3. NVENC H.264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **Preset** P4: Medium · **Tuning** Ultra Low Latency · **Multipass Mode** Disabled · **Profile** baseline · bỏ tick **Look-ahead** và **Psycho Visual Tuning** · **Max B-frames** 0.
+4. QuickSync H.264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **Profile** baseline · **Latency** Ultra-low · **B-frames** 0 (ô nào không có thì bỏ qua).
+5. x264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **CPU Usage Preset** veryfast · **Profile** baseline · **Tune** zerolatency · **x264 Options** để trống.
+   - x264 không có ô "Tuning" hay "B-frames": bình thường, Tune = zerolatency đã tắt B-frames.
+6. ✓ Không ô nào báo đỏ. Bấm **Apply** (Áp dụng).
 
-## 5. Kiểm tra sau khi cài
-- Bấm đúp **BẬT HỆ THỐNG LIVE** → cửa sổ nhỏ "Đang khởi động hệ thống live…" (khoảng nửa phút, tự đóng) → OBS mở thu nhỏ ở góc dưới bên phải → trang điều khiển mở thành cửa sổ riêng → **BẮT ĐẦU PHÁT**.
-- TV các tầng thấy hình, nghe tiếng, trễ dưới 1 giây.
-- Link dự phòng: `http://<IP máy chính>:8889/live`.
+### 3.3 Settings → Video, Audio, Advanced
+1. **Video**: **Base (Canvas) Resolution** 1920x1080 · **Output (Scaled) Resolution** 1280x720 (máy mạnh thì 1920x1080) · **Common FPS Values** 30.
+2. **Audio** (Âm thanh): **Sample Rate** 48 kHz.
+3. **Advanced** (Nâng cao): mục **Stream Delay** (Trì hoãn luồng) **bỏ tick Enable**.
+4. Bấm **OK**. Bước 3.1–3.3 làm khi đang phát thì phải **DỪNG PHÁT** rồi **BẮT ĐẦU PHÁT** lại.
 
-## 6. Thử hạ tầng trên máy chính (T2, trước khi có bộ cài)
-Dùng để kiểm tra mạng nhà thờ khi **chưa có OBS/camera**. Cần sẵn: Node.js, FFmpeg (`powershell -ExecutionPolicy Bypass -File scripts\tai-ffmpeg.ps1`), code đã tải về và đã chạy `npm ci` rồi `npm run build` trong thư mục LiveStream.
+### 3.4 Nguồn hình, tiếng và cảnh
+1. Khung **Scenes** (Cảnh) → **+**: tạo **Màn chờ**, **Camera 1**, **Camera 2**. Tên cảnh = chữ trên nút của trang điều khiển. Cảnh phụ (lồng vào cảnh khác) đặt tên bắt đầu bằng `_` để trang không hiện nút.
+2. Cảnh camera → khung **Sources** (Nguồn) → **+** → **Video Capture Device** (Thiết bị quay video) → chọn camera.
+3. Chuột phải camera → **Properties** (Thuộc tính) → **Buffering** (Bộ đệm): **Disable** (Tắt). ✓ Hình vẫn hiện bình thường.
+4. Tiếng mixer: **+** → **Audio Input Capture** (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.
+   - ⚠ Tiếng lệch hình: chuột phải nguồn tiếng → **Advanced Audio Properties** → **Sync Offset**.
+5. Lời bài hát: bấm **BẬT HỆ THỐNG LIVE** → trang điều khiển, thẻ **Thiết bị trình chiếu** → **Thêm vào OBS**. ✓ Mọi cảnh có nguồn `Lời bài hát (tự động)` nằm trên cùng.
+   - Thêm cảnh mới sau này: bấm lại **Thêm vào OBS**.
+   - ⚠ Không bật "Refresh browser when scene becomes active" cho nguồn này.
+6. OBS WebSocket bộ cài đã bật sẵn. ⚠ Trang báo "Không kết nối được OBS": OBS → **Tools** (Công cụ) → **WebSocket Server Settings** → tick **Enable WebSocket server**, **Server Port** 4455, tick **Enable Authentication** → OK.
 
-Mở **PowerShell** trong thư mục LiveStream, chạy lần lượt từng dòng:
+## Bước 4. FreeShow (laptop trình chiếu)
+1. Tải ở trang chính thức: **https://freeshow.app** → **Download** (Windows). Cần **1.6.4 trở lên** (đã thử 1.6.8).
+2. Laptop bắt **cùng wifi chính** với máy chính. Lần đầu Windows hỏi tường lửa cho FreeShow: tick cả 2 ô rồi bấm **Allow access** (Cho phép).
+3. **Settings** (Cài đặt, bánh răng) → **Other** (Khác) → bật **Disable hardware acceleration** (Tắt tăng tốc phần cứng) → tắt FreeShow, mở lại.
+   - Vì sao: không bật thì màn chiếu HDMI bị **đen** khi có mục Current output (bước 5). Bật thì máy chiếu vẫn có hình, máy live nhận slide sau khoảng 0,5 giây.
+   - Đổi lại: hiệu ứng chuyển slide có thể kém mượt hơn một chút. Máy yếu thấy giật thì chọn cách hiện **Lời tự động** (không cần Current output) và tắt lại tuỳ chọn này.
+   - ⚠ Không thấy tuỳ chọn trong **Other**: FreeShow cũ, cập nhật lên bản mới nhất.
+4. Tab **Stage** (Sân khấu) → **+** (New stage) → **không đặt Password**.
+5. Trong màn hình Stage vừa tạo: **+** → **Current output** (Hình đang chiếu). ✓ Khung slide hiện trong màn hình Stage.
+   - ⚠ Không thấy Current output: FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu **Lời tự động**.
+6. ✓ Trên trang điều khiển, thẻ **Thiết bị trình chiếu** có tên laptop trong vòng 1 phút. Muốn nhanh: bấm **Tìm máy FreeShow**.
+   - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của màn hình Stage.
 
-1. Tải MediaMTX: `powershell -ExecutionPolicy Bypass -File scripts\tai-mediamtx.ps1`
-2. Mở tường lửa (bấm **Yes** khi Windows hỏi quyền): `powershell -ExecutionPolicy Bypass -File scripts\open-firewall.ps1`
-3. Bật hệ thống: `powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1`. Màn hình in ra **Link xem live** (ví dụ `http://192.168.1.10`).
-4. Phát hình thử (sọc màu + tiếng bíp): `powershell -ExecutionPolicy Bypass -File scripts\test-stream.ps1`. Để cửa sổ này chạy; bấm **Ctrl+C** khi muốn dừng.
-5. Trên laptop/điện thoại **ở tầng khác**, mở `http://<IP máy chính>:8889/live` (trang xem có sẵn của MediaMTX): phải thấy sọc màu, nghe tiếng bíp, trễ dưới 1 giây. Được như vậy là **đường dự phòng** đã chạy.
-6. Tắt hết: `powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1`
+## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
+1. Trên trang điều khiển, thẻ **Thiết bị trình chiếu** → **Thêm máy trình chiếu** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
+2. Bấm đúp **Gui-loi-bai-hat.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
+3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên trang điều khiển trong khoảng 1 giây.
 
-- Trang xem live của mình (`http://<IP máy chính>`) chưa hiện hình thật ở bước này (phần phát hình làm ở T4). Bước 5 dùng trang có sẵn của MediaMTX.
-- Tầng khác không mở được: trên laptop đó chạy `ping <IP máy chính>`. Không ping được thì xem lại mục 1 (cùng dải IP, tắt client isolation).
-- Script báo cổng 80 bận: mở file `.env`, thêm dòng `PORT=3000`, chạy lại bước 2 và 3; link xem live lúc đó có thêm `:3000`.
-- Có lỗi: xem `logs\start-all.log`, `logs\mediamtx.log`, `logs\server.log`, chụp màn hình gửi anh Daniel.
+## Bước 6. Thử và đo độ trễ
+1. Bấm đúp **BẬT HỆ THỐNG LIVE** → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
+2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook, sửa chữ màn chờ → **LƯU**.
+3. Bấm **BẮT ĐẦU PHÁT**. Trên TV/laptop tầng khác mở link xem live → nhập tên → **XEM LIVE**.
+4. Đo trễ: mở đồng hồ bấm giờ (Stopwatch) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.
+   - ✓ Dưới 0,5 giây là tốt. ⚠ Trên 1 giây: xem lại bước 3.2–3.4 (Buffering, Stream Delay), TV nên cắm dây mạng.
+
+## Cập nhật phần mềm
+- Cách 1 (trên trang điều khiển, máy chính): menu ☰ → **Cài đặt** → mục **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay**. Mất 2–5 phút, hệ thống và OBS tự tắt rồi tự bật lại, trang tự mở lại.
+- Cách 2: bấm đúp **CẬP NHẬT PHẦN MỀM** trên Desktop. Xong thì bấm **BẬT HỆ THỐNG LIVE**.
+- Đang phát sóng thì không cập nhật được. Phần mềm không bao giờ tự cập nhật.
+
+## Internet yếu: cho Facebook/YouTube đi qua 4G (người kỹ thuật)
+1. Cắm điện thoại vào máy chính bằng cáp USB, bật **USB tethering** (Chia sẻ Internet qua USB). Máy chính **vẫn cắm dây** mạng nhà thờ.
+2. Mở **PowerShell**: `powershell -ExecutionPolicy Bypass -File C:\LiveStream\scripts\uu-tien-4g.ps1 on` → bấm **Yes**.
+3. ✓ Dòng xanh "Internet: tốt, đang đi qua …". Xong lễ (điện thoại còn cắm): chạy lại lệnh với `off`.
+
+## Nếu… thì…
+| Nếu | Thì |
+|---|---|
+| Bộ cài báo "Đã có thư mục C:\LiveStream nhưng không phải bản tải bằng Git" | Đổi tên thư mục đó (vd `LiveStream-cu`) rồi bấm đúp lại `Cai-dat.cmd` |
+| BẬT HỆ THỐNG LIVE báo một phần mềm đang dùng cổng | Bấm Enter để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
+| Tầng khác không mở được link | Laptop đó chạy `ping <IP máy chính>`. Không ping được: xem lại Bước 0 mục 4 |
+| Không tìm thấy OBS | Cài OBS ở https://obsproject.com/download vào chỗ mặc định, hoặc báo anh Daniel đặt `OBS_PATH` trong `.env` |

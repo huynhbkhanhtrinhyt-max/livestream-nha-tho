@@ -1,7 +1,10 @@
 ﻿# Biểu tượng CẬP NHẬT PHẦN MỀM gọi file này (qua Cap-nhat.cmd): lấy bản mới từ GitHub (nhánh main),
 # cài lại thư viện, dựng lại trang web. TỪ CHỐI khi đang phát sóng.
 # Chỉ "git pull --ff-only origin main": không bao giờ reset hay xoá thay đổi trên máy; lỗi thì báo gọi anh Daniel.
+# -TuWeb: nút Cập nhật trên trang điều khiển mở cửa sổ này; xong thì tự bật lại hệ thống, không chờ bấm Enter.
+param([switch]$TuWeb)
 . "$PSScriptRoot\lib\common.ps1"
+. "$PSScriptRoot\lib\don-tien-trinh.ps1"
 Initialize-Log 'cap-nhat'
 trap { Stop-WithError "Cập nhật bị lỗi: $($_.Exception.Message)" }
 Update-SessionPath
@@ -24,21 +27,8 @@ function Close-Window([int]$Code) {
     exit $Code
 }
 
-# Đang có hình (server hoặc MediaMTX báo) = đang phát sóng.
-function Test-Streaming {
-    try {
-        $status = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$(Get-WebPort)/api/status"
-        if ($status.streamOnline) { return $true }
-    } catch { Write-LogLine 'INFO' 'Server web không trả lời (có thể đang tắt).' }
-    try {
-        $paths = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri 'http://127.0.0.1:9997/v3/paths/list'
-        if (@($paths.items | Where-Object { $_.online -or $_.ready }).Count -gt 0) { return $true }
-    } catch { Write-LogLine 'INFO' 'MediaMTX không trả lời (có thể đang tắt).' }
-    return $false
-}
-
 # 1. Đang phát thì không cập nhật.
-if (Test-Streaming) {
+if (Test-LiveStreaming) {
     Write-Warn 'Đang phát sóng, không cập nhật được. Dừng phát rồi thử lại.'
     Close-Window 1
 }
@@ -62,9 +52,9 @@ if ($newCommits -eq 0 -and -not $needBuild) {
     Close-Window 0
 }
 
-# 3. Tắt hệ thống live (nếu đang chạy) để thay file.
-Write-Step 'Đang tắt hệ thống live để cập nhật...'
-& "$PSScriptRoot\stop-all.ps1"
+# 3. Tắt hệ thống live, OBS và tiến trình còn sót (file thư viện đang bị dùng thì không thay được).
+Write-Step 'Đang tắt hệ thống live và OBS để cập nhật...'
+Clear-LiveProcesses -IncludeObs
 if (Wait-Http "http://127.0.0.1:$(Get-WebPort)/api/status" 1) {
     Stop-WithError 'Hệ thống live vẫn đang chạy. Trên trang điều khiển bấm menu > Tắt hệ thống live, rồi bấm lại CẬP NHẬT PHẦN MỀM.'
 }
@@ -101,5 +91,14 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host ''
 Write-Ok "Xong (bản $(Get-GitText @('log', '-1', '--format=%h, %cd', '--date=format:%d/%m/%Y')))."
+if ($TuWeb) {
+    # Bấm từ trang điều khiển: tự bật lại hệ thống (trang đang mở tự tải lại), cửa sổ này tự đóng.
+    Write-Step 'Đang bật lại hệ thống live...'
+    $global:LASTEXITCODE = 0
+    & "$PSScriptRoot\bat-he-thong-live.ps1" -KhongMoTrang
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+    Start-Sleep -Seconds 5
+    exit 0
+}
 Write-Ok 'Bấm BẬT HỆ THỐNG LIVE khi cần phát.'
 Close-Window 0

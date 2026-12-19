@@ -75,6 +75,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
 | `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` tới mọi viewer |
 | `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → MediaMTX → server) · 409 nếu đang phát |
+| `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
+| `POST /api/update` | Bearer + chỉ máy chính | 202 (mở cửa sổ `cap-nhat.ps1 -TuWeb`) · 409 đang phát / đã mới nhất / đang cập nhật · 503 không hỏi được GitHub |
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
 | `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
 | `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |

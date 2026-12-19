@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
+import { STORAGE_KEYS } from '@/config'
 import { useDashboard } from '@/hooks/useDashboard'
 import { cn } from '@/lib/utils'
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
@@ -19,6 +20,7 @@ import { SiteHeader } from './SiteHeader'
 import { StudioView } from './studio/StudioView'
 import { TechDetails } from './TechDetails'
 import { TickerCard } from './TickerCard'
+import { UpdatingScreen } from './UpdatingScreen'
 import { WatchingDevices } from './WatchingDevices'
 
 interface Props {
@@ -32,8 +34,23 @@ interface Props {
 
 /** Bố cục trang điều khiển (xem .claude/rules/design-system.md mục A). */
 export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, onRevoked, onShutdownDone }: Props) {
-  const dashboard = useDashboard(onRevoked)
+  /** Đang cập nhật phần mềm: bản cũ (để biết khi nào xong); server tắt nên bỏ qua báo "hết phiên". */
+  const [updatingFrom, setUpdatingFrom] = useState<string | null>(null)
+  const updatingRef = useRef(false)
+  const handleRevoked = useCallback(
+    (reason: RevokeReason) => {
+      if (!updatingRef.current) onRevoked(reason)
+    },
+    [onRevoked],
+  )
+  const dashboard = useDashboard(handleRevoked)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  useEffect(() => {
+    const updated = sessionStorage.getItem(STORAGE_KEYS.updated)
+    if (!updated) return
+    sessionStorage.removeItem(STORAGE_KEYS.updated)
+    toast.success(`Đã cập nhật xong (bản ${updated})`)
+  }, [])
   /** Máy tính: tab Điều khiển (như cũ) / Phòng phát (Daniel chốt 18/12). */
   const [view, setView] = useState<'control' | 'studio'>('control')
   const openSettings = useCallback(() => setSettingsOpen(true), [])
@@ -97,7 +114,17 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           {view === 'control' && <TechDetails dashboard={dashboard} />}
         </main>
       )}
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        isMainPc={isMainPc}
+        streaming={dashboard?.obs.streaming ?? false}
+        onUpdateStarted={(oldVersion) => {
+          updatingRef.current = true
+          setUpdatingFrom(oldVersion)
+        }}
+      />
+      {updatingFrom !== null && <UpdatingScreen oldVersion={updatingFrom} />}
       <Toaster position="top-center" richColors />
     </div>
   )

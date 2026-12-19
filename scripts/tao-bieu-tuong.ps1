@@ -1,4 +1,5 @@
 ﻿# Tạo (hoặc tạo lại) 2 biểu tượng trên Desktop: BẬT HỆ THỐNG LIVE và CẬP NHẬT PHẦN MỀM.
+# Thêm 1 biểu tượng BẬT HỆ THỐNG LIVE ngay trong thư mục phần mềm (C:\LiveStream), phòng khi lỡ xoá trên Desktop.
 # Chạy lại không sao: biểu tượng cùng tên được ghi đè. cai-dat.ps1 và cap-nhat.ps1 gọi script này.
 # Biểu tượng hình lấy từ Windows (số âm = mã tài nguyên, giữ nguyên giữa các bản Windows).
 # WScript.Shell lưu theo bảng mã cũ (ANSI): tên file có dấu thì không lưu được, chú thích có dấu thì mất dấu.
@@ -15,20 +16,29 @@ $shortcuts = @(
     @{ Name = 'CẬP NHẬT PHẦN MỀM'; Target = 'Cap-nhat.cmd'; Icon = 'shell32.dll,-16739' }
 )
 
+function New-LiveShortcut($Shell, $Item, [string]$TempLink, [string]$Folder) {
+    $link = $Shell.CreateShortcut($TempLink)
+    $link.TargetPath = Join-Path $PSScriptRoot $Item.Target
+    $link.WorkingDirectory = $LiveRoot
+    $link.IconLocation = Join-Path $env:SystemRoot "System32\$($Item.Icon)"
+    $link.Save()
+    Move-Item -LiteralPath $TempLink -Destination (Join-Path $Folder "$($Item.Name).lnk") -Force
+}
+
 try {
     $shell = New-Object -ComObject WScript.Shell
     $tempLink = Join-Path $Desktop 'livestream-bieu-tuong-tam.lnk'
     foreach ($item in $shortcuts) {
+        if ($item.Target -eq 'Bat-he-thong-live.cmd') {
+            # Trong thư mục phần mềm: luôn tạo lại (file .lnk bị gitignore nên không làm kẹt cập nhật).
+            New-LiveShortcut $shell $item (Join-Path $LiveRoot 'livestream-bieu-tuong-tam.lnk') $LiveRoot
+            Write-Ok "Đã tạo biểu tượng $($item.Name) trong thư mục $LiveRoot."
+        }
         if ($Desktop -ne $commonDesktop -and (Test-Path -LiteralPath (Join-Path $commonDesktop "$($item.Name).lnk"))) {
             Write-Ok "Biểu tượng $($item.Name) đã có trên Desktop chung: giữ nguyên."
             continue
         }
-        $link = $shell.CreateShortcut($tempLink)
-        $link.TargetPath = Join-Path $PSScriptRoot $item.Target
-        $link.WorkingDirectory = $LiveRoot
-        $link.IconLocation = Join-Path $env:SystemRoot "System32\$($item.Icon)"
-        $link.Save()
-        Move-Item -LiteralPath $tempLink -Destination (Join-Path $Desktop "$($item.Name).lnk") -Force
+        New-LiveShortcut $shell $item $tempLink $Desktop
         Write-Ok "Đã tạo biểu tượng $($item.Name) trên Desktop."
     }
 } catch {

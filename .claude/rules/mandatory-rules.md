@@ -58,7 +58,7 @@ Mỗi file ≤ 200 dòng. Dài hơn thì tách component/hàm. Ngoại lệ: fil
 Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nhận/trả lời**. Viết 1 dòng < 200 ký tự, việc cần làm đặt lên đầu. Không gửi cho tiến độ lặt vặt.
 
 ## 11. Cập nhật phần mềm trên máy nhà thờ
-- Không bao giờ tự cập nhật. Chỉ cập nhật khi người dùng bấm "CẬP NHẬT PHẦN MỀM".
+- Không bao giờ tự cập nhật. Chỉ cập nhật khi người dùng bấm "CẬP NHẬT PHẦN MỀM" (Desktop) hoặc nút **CẬP NHẬT HỆ THỐNG LIVE** trong Cài đặt (chỉ máy chính, Daniel duyệt 19/12).
 - Script đó phải **từ chối khi đang phát sóng**, chỉ `git pull --ff-only origin main`, không tự `reset`.
 
 ## 12. Chưa làm cho tới khi Daniel yêu cầu

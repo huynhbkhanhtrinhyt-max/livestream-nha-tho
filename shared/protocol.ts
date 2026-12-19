@@ -10,6 +10,7 @@ export * from './lyrics'
 export * from './settings'
 export * from './slideKind'
 export * from './studio'
+export * from './update'
 export * from './viewer'
 
 // ---------- Kiểu dữ liệu chung ----------
@@ -140,7 +141,8 @@ export const deviceReportBodySchema = deviceInfoSchema.extend({
 
 /** `id` = mã công khai của phiên (khác token), để trang biết dòng nào là "máy này" trong danh sách máy điều khiển. */
 export const loginOkSchema = z.object({ token: z.string(), id: z.string(), isMainPc: z.boolean() })
-export const statusResponseSchema = z.object({ streamOnline: z.boolean(), standbyText: z.string() })
+/** `version`: bản phần mềm của máy chính (trang điều khiển dựa vào đây để biết cập nhật xong chưa). */
+export const statusResponseSchema = z.object({ streamOnline: z.boolean(), standbyText: z.string(), version: z.string().optional() })
 /** GET /api/control/session: phiên điều khiển (token trong sessionStorage) còn dùng được không. */
 export const sessionInfoSchema = z.object({ id: z.string(), deviceName: z.string(), isMainPc: z.boolean() })
 /** Thân lỗi của mọi API: `error` là câu tiếng Việt hiện thẳng cho người vận hành. */
