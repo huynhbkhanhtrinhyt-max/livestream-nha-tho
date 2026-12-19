@@ -28,6 +28,16 @@ export function pickLanIp(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>): stri
   return candidates[0]?.ip ?? null
 }
 
+/** Mọi IPv4 của máy (wifi, dây mạng, cả 169.254.x.x khi cắm dây thẳng 2 máy), bỏ loopback và card ảo. */
+export function localIpv4s(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>): string[] {
+  const list: string[] = []
+  for (const [name, infos] of Object.entries(interfaces)) {
+    if (!infos || VIRTUAL_ADAPTER.test(name)) continue
+    for (const info of infos) if (info.family === 'IPv4' && !info.internal) list.push(info.address)
+  }
+  return list
+}
+
 /** "http://192.168.1.10" (cổng 80) hoặc "http://192.168.1.10:3000". Không có IP thì dùng localhost. */
 export function buildLanUrl(ip: string | null, port: number): string {
   const host = ip ?? 'localhost'

@@ -4,7 +4,7 @@ import type { FreeshowSocket, FreeshowStatus } from './freeshowService'
 
 type Listener = (...args: unknown[]) => void
 
-function setup(open: string[], lanIp: string | null = '192.168.1.20') {
+function setup(open: string[], localIps: string[] = ['192.168.1.20'], neighbors: string[] = []) {
   const sockets = new Map<string, { listeners: Map<string, Listener>; closed: boolean; sent: string[] }>()
   const createSocket = (url: string): FreeshowSocket => {
     const host = new URL(url).hostname
@@ -18,7 +18,8 @@ function setup(open: string[], lanIp: string | null = '192.168.1.20') {
   }
   const hostEvents: [string, string, FreeshowStatus][] = []
   const service = createFreeshowService({
-    getLanIp: () => lanIp,
+    getLocalIps: () => localIps,
+    getNeighbors: async () => neighbors,
     onHost: (h, n, s) => hostEvents.push([h, n, s]),
     onSlide: vi.fn(),
     onFrame: vi.fn(),

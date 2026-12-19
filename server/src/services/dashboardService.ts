@@ -15,6 +15,7 @@ export interface DashboardDeps {
   /** Trạng thái FB/YT (đã che stream key; chỉ báo có cấu hình hay chưa). */
   getRestream: () => Dashboard['restream']
   getTickerPresets: () => TickerPreset[]
+  getStandbyText: () => string
   /** Các máy đang điều khiển (không có token). */
   getControllers: () => Controller[]
   getLyrics: () => LyricsState
@@ -41,6 +42,7 @@ export function createDashboardService(deps: DashboardDeps) {
         restream: deps.getRestream(),
         ticker: deps.getTicker(),
         tickerPresets: deps.getTickerPresets(),
+        standbyText: deps.getStandbyText(),
         controllers: deps.getControllers(),
         lyrics: deps.getLyrics(),
         studio: deps.getStudio(),

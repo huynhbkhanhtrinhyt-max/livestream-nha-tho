@@ -20,6 +20,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 ## 3. Trong lễ
 1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. (Tab **Phòng phát**: bấm 1 ô cảnh là lên sóng ngay; ô đang phát viền đỏ.)
 2. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
+   - **Màn chờ trên TV** (thẻ ngay dưới): sửa câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00" → **LƯU**. ✓ TV đang ở màn chờ đổi chữ ngay.
 3. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → bấm dòng của laptop đang chiếu (✓ chữ đỏ **LÊN HÌNH**) → chọn cách hiện:
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
    - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
@@ -33,7 +34,6 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 
 ## 5. Cài đặt (menu ☰ → Cài đặt)
 - **YouTube / Facebook:** dán stream key → **LƯU**. Lấy key: YouTube Studio → Phát trực tiếp → Khoá sự kiện; Facebook → Video trực tiếp → bật "Dùng khoá sự kiện cố định".
-- **Màn chờ trên TV:** câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00".
 - **Mật khẩu OBS:** để trống. Chỉ nhập khi trang báo "Sai mật khẩu kết nối OBS".
 - **Cập nhật phần mềm** (chỉ máy chính, khi không phát): thấy chấm đỏ **Có bản mới** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay** → chờ 2–5 phút, trang tự mở lại và báo **Đã cập nhật xong**.
 

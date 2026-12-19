@@ -3,9 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import type { Ticker } from '../../../shared/protocol'
 
-/** Ước lượng thời gian 1 lượt chạy (ms): chữ càng dài chạy càng lâu. TV tự dừng theo số lần; server chỉ dọn trạng thái. */
+/**
+ * Thời gian chạy đủ số lần (ms), ước lượng DƯ: TV tự gỡ chữ khi chạy xong, server chỉ dọn trạng thái.
+ * TV chạy 1 lượt ≈ 9 giây + ~0,18 giây mỗi ký tự (chữ cao 3,2% bề ngang). Ước lượng thiếu thì server báo ẩn
+ * trước khi TV chạy xong, lượt cuối bị cắt giữa chừng (câu dài, chạy 3–5 lần).
+ */
 export function tickerDurationMs(text: string, repeat: number): number {
-  return repeat * (text.length * 120 + 12_000)
+  return repeat * (text.length * 300 + 12_000) + 3_000
 }
 
 export interface TickerServiceOptions {

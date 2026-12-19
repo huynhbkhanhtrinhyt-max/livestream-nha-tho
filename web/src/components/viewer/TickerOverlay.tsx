@@ -20,11 +20,15 @@ function TickerRun({ ticker, compact, onDone }: { ticker: Ticker; compact: boole
   const laneRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef(onDone)
+  const tickerRef = useRef(ticker)
 
   useLayoutEffect(() => {
     doneRef.current = onDone
+    tickerRef.current = ticker
   })
 
+  // Chỉ chạy lại khi là chữ chạy MỚI (id khác). Trang điều khiển nhận lại cùng chữ chạy mỗi 2 giây (bản sao mới),
+  // nếu phụ thuộc cả object thì chữ bị kéo về đầu liên tục (giật) và không bao giờ chạy hết số lần.
   useLayoutEffect(() => {
     const lane = laneRef.current
     const text = textRef.current
@@ -34,11 +38,11 @@ function TickerRun({ ticker, compact, onDone }: { ticker: Ticker; compact: boole
     const pxPerSecond = Math.max(60, laneWidth / TICKER_SCREEN_CROSS_SECONDS)
     const animation = text.animate(
       [{ transform: `translateX(${laneWidth}px)` }, { transform: `translateX(${-textWidth}px)` }],
-      { duration: ((laneWidth + textWidth) / pxPerSecond) * 1000, iterations: ticker.repeat, easing: 'linear' },
+      { duration: ((laneWidth + textWidth) / pxPerSecond) * 1000, iterations: tickerRef.current.repeat, easing: 'linear' },
     )
     animation.onfinish = () => doneRef.current()
     return () => animation.cancel()
-  }, [ticker])
+  }, [ticker.id])
 
   return (
     <div

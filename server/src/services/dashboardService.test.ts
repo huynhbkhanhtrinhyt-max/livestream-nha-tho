@@ -23,6 +23,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getInternet: () => 'ok' as const,
   getRestream: () => ({ facebook: restream(configured.facebook), youtube: restream(configured.youtube) }),
   getTickerPresets: () => [{ id: 'a', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
+  getStandbyText: () => 'Màn chờ',
   getControllers: () => [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
   getStudio: () => ({ audio: [], transition: null, cameras: [] }),

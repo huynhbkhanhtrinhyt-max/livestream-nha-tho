@@ -38,6 +38,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getInternet: s.internet.getState,
     getRestream: s.restream.getAll,
     getTickerPresets: s.settings.tickerPresets,
+    getStandbyText: s.settings.standbyText,
     getControllers: s.lock.list,
     getLyrics: s.lyrics.getState,
     getStudio: s.studio.getState,

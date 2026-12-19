@@ -71,6 +71,8 @@ export const dashboardSchema = z.object({
   restream: z.object({ facebook: restreamStatusSchema, youtube: restreamStatusSchema }),
   ticker: tickerSchema.nullable(),
   tickerPresets: z.array(tickerPresetSchema),
+  /** Dòng chữ trên màn chờ TV (sửa ngay trên trang điều khiển). */
+  standbyText: z.string(),
   /** Các máy đang điều khiển (nhiều máy cùng lúc). */
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,

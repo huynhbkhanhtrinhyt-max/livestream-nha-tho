@@ -47,6 +47,7 @@ beforeEach(async () => {
     getInternet: () => 'unknown',
     getRestream: () => ({ facebook: stopped, youtube: stopped }),
     getTickerPresets: () => [],
+    getStandbyText: () => '',
     getControllers: () => [],
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),

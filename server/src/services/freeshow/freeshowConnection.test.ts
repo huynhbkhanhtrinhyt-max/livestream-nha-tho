@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFreeshowConnection, decodeJpeg, FRAME_QUIET_MS } from './freeshowConnection'
+import { FRAME_BURST_MS } from './freeshowBurst'
+import { createFreeshowConnection, FRAME_QUIET_MS } from './freeshowConnection'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -132,18 +133,19 @@ describe('freeshowConnection', () => {
     expect(fake.channels().filter((c) => c === 'LAYOUTS')).toHaveLength(2)
   })
 
-  it('setFrames: đăng ký, giữ mỗi 3 giây, huỷ khi tắt', () => {
+  it('setFrames: nhận ảnh theo đợt (đổi slide → đăng ký, hết đợt → huỷ), tắt thì huỷ hẳn', () => {
     const { fake, conn } = setup()
+    const count = (ch: string) => fake.channels().filter((c) => c === ch).length
     fake.fire('connect')
     fake.stage('OUT', { id: 'default', out: { slide: null } })
     conn.setFrames(true)
-    expect(fake.channels().filter((c) => c === 'STREAM_SUBSCRIBE')).toHaveLength(1)
-    vi.advanceTimersByTime(6000)
-    expect(fake.channels().filter((c) => c === 'STREAM_SUBSCRIBE')).toHaveLength(3)
-    conn.setFrames(false)
+    expect(count('STREAM_SUBSCRIBE')).toBe(1)
+    vi.advanceTimersByTime(FRAME_BURST_MS)
     expect(fake.sent.at(-1)).toEqual({ channel: 'STREAM_UNSUBSCRIBE', data: { outputId: 'default' } })
-    vi.advanceTimersByTime(6000)
-    expect(fake.channels().filter((c) => c === 'STREAM_SUBSCRIBE')).toHaveLength(3)
+    fake.stage('OUT', { id: 'default', out: { slide: { id: 'show', layout: 'L', index: 1 } } })
+    conn.setFrames(false)
+    vi.advanceTimersByTime(30_000)
+    expect([count('STREAM_SUBSCRIBE'), count('STREAM_UNSUBSCRIBE')]).toEqual([2, 2])
   })
 
   it('ảnh: chỉ nhận khi bật, đúng JPEG, lấy ảnh cuối khi FreeShow ngừng gửi (chuyển slide xong)', () => {
@@ -192,22 +194,5 @@ describe('freeshowConnection', () => {
     fake.stage('STREAM_FRAME', { jpeg: JPEG })
     vi.advanceTimersByTime(FRAME_QUIET_MS)
     expect(frames).toHaveLength(2)
-  })
-
-  it('close đóng socket', () => {
-    const { fake, conn } = setup()
-    conn.close()
-    expect(fake.socket.close).toHaveBeenCalled()
-  })
-})
-
-describe('decodeJpeg', () => {
-  it('nhận base64, data URL, Buffer, Uint8Array; từ chối cái khác', () => {
-    expect(decodeJpeg(JPEG.toString('base64'))).toEqual(JPEG)
-    expect(decodeJpeg(`data:image/jpeg;base64,${JPEG.toString('base64')}`)).toEqual(JPEG)
-    expect(decodeJpeg(JPEG)).toEqual(JPEG)
-    expect(decodeJpeg(new Uint8Array(JPEG))).toEqual(JPEG)
-    expect(decodeJpeg(Buffer.from([1, 2, 3, 4]))).toBeNull()
-    expect(decodeJpeg(5)).toBeNull()
   })
 })

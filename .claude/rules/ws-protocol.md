@@ -35,7 +35,7 @@ paths:
 | Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có tab Phòng phát mở + OBS đã nối) |
 | Server → Studio | `studio:thumbs` | `{thumbs: {[tên cảnh]: data URL JPEG 320px}}`, 1 lần/giây |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standbyText, controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean}` (thiết bị trình chiếu, 18/12).
@@ -86,7 +86,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `PUT /api/lyrics/projectors/:id` `{mode?, chroma?, corner?, size?}` | Bearer | 200 `LyricsState` |
 | `DELETE /api/lyrics/projectors/:id` | Bearer | 200 `LyricsState` · 409 máy đang nối |
 | `PUT /api/lyrics/hidden` `{hidden}` | Bearer | 200 `LyricsState` (ẩn/hiện slide đang chiếu của máy lên hình; chữ y hệt lặp lại cũng ẩn) · 409 chưa có slide |
-| `POST /api/lyrics/scan` | Bearer | 200 `{found}`: tìm máy FreeShow trong LAN ngay (bình thường tự tìm mỗi 60 giây) |
+| `POST /api/lyrics/scan` | Bearer | 200 `{found}`: tìm máy FreeShow trong LAN ngay (bình thường tự tìm mỗi 60 giây): dải /24 của mọi card mạng máy chính + máy trong bảng ARP |
 | `POST /api/lyrics/obs` | Bearer | 200 `{added}`: thêm Browser Source "Lời bài hát (tự động)" vào mọi cảnh OBS |
 | `PUT /api/studio/audio/:name` `{volumeDb? (-60..6), muted?}` | Bearer | 200 `StudioState` · 400 nguồn không có |
 | `PUT /api/studio/transition` `{kind: 'fade'\|'cut'}` | Bearer | 200 `StudioState` (mờ dần 300 ms) · 409 OBS không có kiểu đó |

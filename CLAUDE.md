@@ -70,7 +70,7 @@ Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần
 ## Cấu trúc
 
 ```
-shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển), lyrics.ts (trình chiếu), slideKind.ts (phân loại slide), studio.ts (Phòng phát) và viewer.ts (máy xem, chất lượng đường truyền). tvList.ts không được xuất lại (web import `@shared/tvList`)
+shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển), lyrics.ts (trình chiếu), slideKind.ts (phân loại slide), studio.ts (Phòng phát), update.ts (cập nhật từ web) và viewer.ts (máy xem, chất lượng đường truyền). tvList.ts không được xuất lại (web import `@shared/tvList`)
 server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) liveCameras.ts (điện thoại làm camera + cổng https 8443) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ (freeshow/, projectors/) · https/ · middleware/ · ws/ (hub, studioPush) · lib/
 web/src/                  pages/ (+ CameraPage /camera, CameraViewPage /xem-camera) components/{ui,viewer,control,control/projector,control/studio,overlay,camera,devicecheck} services/ mocks/ lib/ hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)

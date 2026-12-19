@@ -7,6 +7,7 @@ import { RestreamCard } from './RestreamCard'
 import { ShareLinkCard } from './ShareLinkCard'
 import { MobileStudioTab } from './studio/MobileStudioTab'
 import { TechDetails } from './TechDetails'
+import { StandbyCard } from './StandbyCard'
 import { TickerCard } from './TickerCard'
 import { WatchingDevices } from './WatchingDevices'
 
@@ -31,6 +32,7 @@ export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashbo
         <div hidden={tab !== 'ticker'} className="space-y-4">
           <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
           <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+          <StandbyCard standbyText={dashboard.standbyText} />
         </div>
         <div hidden={tab !== 'restream'}>
           <RestreamCard

@@ -143,6 +143,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     restream: initialRestream(s),
     ticker: null,
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
+    standbyText: MOCK_STANDBY_TEXT,
     controllers: initialControllers(me),
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
     studio: initialMockStudio(s.obs === 'ready', s.camera),

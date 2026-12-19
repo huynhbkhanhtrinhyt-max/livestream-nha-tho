@@ -41,7 +41,10 @@ export const mockControlFeatures: Features = {
       next[target] = { server: change.server ?? next[target].server, keyHint, fromEnv: false }
       update((d) => ({ ...d, restream: { ...d.restream, [target]: { ...d.restream[target], configured: keyHint !== null } } }))
     }
-    if (patch.standbyText !== undefined) next.standbyText = patch.standbyText
+    if (patch.standbyText !== undefined) {
+      next.standbyText = patch.standbyText
+      update((d) => ({ ...d, standbyText: patch.standbyText ?? d.standbyText }))
+    }
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     settings = next
     return settings

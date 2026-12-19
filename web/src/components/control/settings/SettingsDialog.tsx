@@ -28,7 +28,7 @@ interface Props {
 }
 
 /**
- * ⚙ Cài đặt: stream key Facebook/YouTube, chữ màn chờ, mật khẩu OBS (máy nào đang điều khiển cũng sửa được)
+ * ⚙ Cài đặt: stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
  * và Cập nhật phần mềm (chỉ máy chính bấm được).
  */
 export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpdateStarted }: Props) {
@@ -130,22 +130,6 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
             draft={draft.facebook}
             onChange={(facebook) => setDraft({ ...draft, facebook })}
           />
-
-          <section className="space-y-2 rounded-lg border p-3">
-            <Label htmlFor="standby-text" className="text-base font-semibold">
-              Màn chờ trên TV
-            </Label>
-            <Input
-              id="standby-text"
-              className="h-10"
-              maxLength={200}
-              value={draft.standbyText}
-              onChange={(e) => setDraft({ ...draft, standbyText: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">
-              Dòng chữ dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00". TV thấy ngay khi lưu.
-            </p>
-          </section>
 
           <section className="space-y-2 rounded-lg border p-3">
             <Label htmlFor="obs-password" className="text-base font-semibold">

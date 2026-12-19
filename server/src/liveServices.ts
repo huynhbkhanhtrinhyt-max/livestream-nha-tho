@@ -3,7 +3,7 @@ import os from 'node:os'
 import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
-import { pickLanIp } from './lib/lanAddress'
+import { localIpv4s } from './lib/lanAddress'
 import { createLiveCameras } from './liveCameras'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
@@ -11,6 +11,7 @@ import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
 import { createFreeshowService } from './services/freeshow/freeshowService'
+import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createInternetService } from './services/internetService'
 import { createLyricsService } from './services/lyricsService'
 import { createMediamtxService } from './services/mediamtxService'
@@ -83,7 +84,8 @@ export function createLiveServices(env: Env, link: HubLink) {
     save: (data) => writeJsonFile(PROJECTORS_FILE, data),
   })
   const freeshow = createFreeshowService({
-    getLanIp: () => env.LAN_IP ?? pickLanIp(os.networkInterfaces()),
+    getLocalIps: () => localIpv4s(os.networkInterfaces()),
+    getNeighbors: arpNeighbors,
     onHost: (host, name, status) => lyrics.freeshowHost(host, name, status),
     onSlide: (host, info) => lyrics.freeshowSlide(host, info),
     onFrame: (host, jpeg) => lyrics.freeshowFrame(host, jpeg),

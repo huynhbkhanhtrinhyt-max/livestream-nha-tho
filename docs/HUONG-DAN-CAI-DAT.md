@@ -89,7 +89,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 
 ## Bước 6. Thử và đo độ trễ
 1. Bấm đúp **BẬT HỆ THỐNG LIVE** → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
-2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook, sửa chữ màn chờ → **LƯU**.
+2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook → **LƯU**. Chữ màn chờ sửa ở thẻ **Màn chờ trên TV** (dưới thẻ Chữ chạy) → **LƯU**.
 3. Bấm **BẮT ĐẦU PHÁT**. Trên TV/laptop tầng khác mở link xem live → nhập tên → **XEM LIVE**.
 4. Đo trễ: mở đồng hồ bấm giờ (Stopwatch) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.
    - ✓ Dưới 0,5 giây là tốt. ⚠ Trên 1 giây: xem lại bước 3.2–3.4 (Buffering, Stream Delay), TV nên cắm dây mạng.

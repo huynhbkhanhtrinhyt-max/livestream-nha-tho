@@ -533,6 +533,13 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] (19/12 chiều) 2 PDF có ảnh: `docs/pdf/Huong-dan-Cai-dat.pdf`, `docs/pdf/Huong-dan-Su-dung.pdf` (ảnh OBS 33, FreeShow 1.6.8, trang web dữ liệu giả; nguồn `docs/pdf/_nguon/`).
 - [ ] Cài lại bằng `Cai-dat.cmd` trên máy sạch: biểu tượng hiện trên Desktop.
 
+### T18. Sửa lỗi sau buổi thử ở nhà thờ 19/12 tối (20/12, Daniel chốt qua hộp câu hỏi)
+- [x] FreeShow cắm dây không được tìm thấy: dò dải /24 của **mọi** card mạng máy chính (wifi + dây) + các máy trong bảng ARP (cả 169.254.x.x khi cắm dây thẳng). Daniel chọn chỉ sửa cách dò, không thêm bước Firewall vào hướng dẫn.
+- [x] FreeShow qua wifi đổi slide chậm > 10 giây: (1) hỏi thăm kết nối mỗi 4 giây, không trả lời thì nối lại ngay (trước đây chờ ~45 giây), nối lại sau 1–3 giây; (2) Cửa sổ nhỏ/Toàn màn hình chỉ nhận ảnh 2,5 giây sau mỗi lần đổi slide (+ 1 đợt mỗi 10 giây) thay vì liên tục ~16 ảnh/giây làm nghẽn wifi.
+- [x] Chữ chạy giật trong khung Xem live (chạy lại từ đầu mỗi 2 giây khi trang nhận dữ liệu mới) và chạy 3–5 lần bị cắt: chữ chỉ chạy lại khi là chữ mới; server tự ẩn muộn hơn (ước lượng dư, câu dài không bị cắt lượt cuối).
+- [x] Thẻ **Màn chờ trên TV** dưới thẻ Chữ chạy (bỏ khỏi Cài đặt); hướng dẫn + 2 PDF cập nhật.
+- [ ] Thử thật ở nhà thờ: máy FreeShow cắm dây hiện trong danh sách; máy wifi đổi slide < 2 giây ở cả Lời tự động và Cửa sổ nhỏ; chữ chạy 3 lần trên TV + khung Xem live.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

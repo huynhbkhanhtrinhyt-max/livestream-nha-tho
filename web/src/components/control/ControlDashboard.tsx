@@ -19,6 +19,7 @@ import { ShareLinkCard } from './ShareLinkCard'
 import { SiteHeader } from './SiteHeader'
 import { StudioView } from './studio/StudioView'
 import { TechDetails } from './TechDetails'
+import { StandbyCard } from './StandbyCard'
 import { TickerCard } from './TickerCard'
 import { UpdatingScreen } from './UpdatingScreen'
 import { WatchingDevices } from './WatchingDevices'
@@ -99,7 +100,10 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 <ShareLinkCard lanUrl={dashboard.lanUrl} />
                 <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
               </div>
-              <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+              <div className="flex flex-col gap-4">
+                <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+                <StandbyCard standbyText={dashboard.standbyText} />
+              </div>
               <div className="flex flex-col gap-4">
                 <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
                 <RestreamCard

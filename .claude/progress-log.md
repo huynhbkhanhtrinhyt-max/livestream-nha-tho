@@ -4,6 +4,26 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-20 (rạng sáng) — Sửa lỗi sau buổi thử ở nhà thờ: FreeShow dây/wifi, chữ chạy, thẻ Màn chờ
+
+**Đã hoàn thành:**
+- Daniel thử 19/12 tối (ảnh trong `Business/temp`, không commit): máy chính 192.168.1.105, FreeShow wifi 192.168.1.99 có lúc "Mất kết nối" + đổi slide chậm > 10 giây; FreeShow cắm dây không hiện; chữ chạy giật, chạy 3–5 lần "không có gì xảy ra".
+- Dò FreeShow: `lanCandidates(localIps, neighbors)` (mọi card mạng + `arp -a`), `localIpv4s` trong `lanAddress.ts`.
+- `freeshowHeartbeat.ts` (LAYOUTS mỗi 4 giây, im → disconnect/connect), `freeshowBurst.ts` (ảnh theo đợt 2,5 giây), tách `freeshowFrames.ts` + `freeshowMessages.ts` cho file ≤ 200 dòng.
+- `TickerOverlay` chạy lại chỉ khi đổi `ticker.id` (trước phụ thuộc cả object: dashboard 2 giây/lần và `state` khi đổi màn chờ làm chữ chạy lại từ đầu). `tickerDurationMs` ước lượng dư (300 ms/ký tự + 12 giây mỗi lượt + 3 giây).
+- `StandbyCard` + `dashboard.standbyText`; bỏ ô màn chờ khỏi `SettingsDialog`/`settingsDraft`.
+- Build/test (289)/lint pass. Thẻ Màn chờ thử trên dữ liệu giả (ảnh chụp, lưu được).
+
+**Trạng thái hiện tại từng phần:**
+- Chưa thử với FreeShow thật: nguyên nhân máy dây có thể là Windows Firewall (mạng dây = Public) chứ không phải dải IP; khi đó cách dò mới vẫn không thấy.
+- Nhận ảnh theo đợt: nếu FreeShow (bật tăng tốc phần cứng) tạo/huỷ bề mặt chụp mỗi lần đăng ký thì có thể nháy máy chiếu: cần xem.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Daniel thử lại ở nhà thờ theo checklist T18; máy dây vẫn không hiện thì xem `ipconfig` máy đó + Firewall cho FreeShow ở mạng Public.
+
+**Quyết định quan trọng & lý do:**
+- Không tách ảnh sang kết nối thứ 2: giảm lượng ảnh từ gốc đơn giản hơn và cũng hết nghẽn wifi.
+
 ### 2026-12-19 (chiều) — Sửa biểu tượng Desktop, bỏ biểu tượng CẬP NHẬT, 2 PDF hướng dẫn có ảnh
 
 **Đã hoàn thành:**
@@ -35,25 +55,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Quyết định quan trọng & lý do:**
 - Cửa sổ cập nhật mở qua `cmd /c start` để không là tiến trình con của server (stop-all dùng taskkill /T sẽ tắt nhầm).
 - Trang web biết cập nhật xong khi `/api/status` tắt rồi trả lời lại (phiên điều khiển mất sau khi server bật lại nên không dùng API cần token).
-
-### 2026-12-19 (sáng) — Sửa trình chiếu PowerPoint/FreeShow, dải nền mờ cho lời, QR link xem live
-
-**Đã hoàn thành:**
-- Daniel chốt qua 2 lượt hộp câu hỏi (T16): bố cục đổi chỗ thẻ, cỡ lời 3cqw, QR nhỏ bên phải, dải nền mờ kiểu slide.
-- Đo FreeShow thật (192.168.1.27, 1.6.x): `OUT` tới trước, ảnh `STREAM_FRAME` (nhị phân, 1280×675) tới ~0,2–1,1 giây sau theo hiệu ứng chuyển, rồi **ngừng** (chỉ gửi khi màn hình đổi). Server cũ bỏ ảnh < 0,8 giây + chặn 500 ms → nhiều slide không có ảnh, hết 1,5 giây thì ẩn = "chỉ slide đầu, bật tắt".
-- `freeshowConnection`: giữ ảnh mới nhất, báo khi im 250 ms (tối đa 1 giây/lần với nền video); `freeshowJpeg.ts` tách ra. `projectorRegistry` nhận mọi ảnh của slide hiện tại; `IMAGE_GRACE_MS` 3 giây.
-- `chromaKey.ts` tách nền kiểu "độ đục nhỏ nhất" theo màu nền tìm được → hộp đen mờ trên nền xanh giữ lại.
-
-- (Trưa) Máy chiếu HDMI đen = do FreeShow (đọc mã nguồn: Stage có ô **Current output** → `createCaptureSurface` dựng cửa sổ ẩn chụp bằng GPU rồi cửa sổ HDMI lấy hình từ đó, hỏng trên máy này). Cách chữa: FreeShow 1.6.8 bật **Settings → Other → Disable hardware acceleration** + thêm lại ô Current output. Daniel làm xong: máy chiếu vẫn có hình, server nhận ảnh từng slide ~0,3–0,7 s sau khi bấm, hình live không tắt.
-- Khi đó FreeShow gửi ảnh liên tục ~16 ảnh/giây: `freeshowConnection` bỏ ảnh y hệt ảnh vừa báo (slide mới thì luôn báo lại, vì điệp khúc lặp có ảnh giống hệt).
-
-**Trạng thái hiện tại từng phần:**
-- FreeShow Toàn màn hình/Cửa sổ nhỏ chạy được trên server thật (đo bằng WS overlay + `/api/slide-image.jpg`).
-- Nút "BẬT HỆ THỐNG LIVE" khi server đang chạy chỉ bỏ qua, không nạp code mới (Daniel tưởng đã bật lại). Chưa sửa.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Daniel xem trên TV/OBS: slide FreeShow đổi theo, không bật tắt; máy chiếu HDMI vẫn ổn sau vài bài.
-- Ghi vào `docs/OBS-HUONG-DAN.md`/hướng dẫn: máy FreeShow phải bật "Disable hardware acceleration" + ô Current output.
-
-**Quyết định quan trọng & lý do:**
-- Lấy ảnh "khi FreeShow ngừng gửi" thay vì "sau X giây": không phụ thuộc độ dài hiệu ứng chuyển slide của từng máy.

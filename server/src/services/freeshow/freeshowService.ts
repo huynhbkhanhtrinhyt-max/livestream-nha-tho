@@ -1,4 +1,4 @@
-// Tự tìm các máy FreeShow trong wifi và đọc slide đang chiếu của từng máy (qua cổng Stage 5511).
+// Tự tìm các máy FreeShow trong mạng nội bộ (wifi lẫn dây mạng) và đọc slide đang chiếu của từng máy (qua cổng Stage 5511).
 import dns from 'node:dns'
 import { log } from '../../lib/log'
 import { createFreeshowConnection } from './freeshowConnection'
@@ -11,7 +11,10 @@ export type { FreeshowSocket, FreeshowStatus, FreeshowSlideInfo }
 const LOCAL = '127.0.0.1'
 
 export interface FreeshowServiceDeps {
-  getLanIp: () => string | null
+  /** Mọi IPv4 của máy chính (wifi + dây mạng). */
+  getLocalIps: () => string[]
+  /** Máy hàng xóm Windows đã thấy (bảng ARP), để tìm cả máy khác dải IP. */
+  getNeighbors?: () => Promise<string[]>
   /** Máy mới hoặc đổi trạng thái. */
   onHost: (host: string, name: string, status: FreeshowStatus) => void
   onSlide: (host: string, info: FreeshowSlideInfo) => void
@@ -38,7 +41,7 @@ const STATUS_TEXT: Record<FreeshowStatus, string> = {
 }
 
 export function createFreeshowService(deps: FreeshowServiceDeps) {
-  const { getLanIp, onHost, onSlide, onFrame, scanEveryMs = 60_000, probe, createSocket, reverseName = defaultReverseName } = deps
+  const { getLocalIps, getNeighbors = async () => [], onHost, onSlide, onFrame, scanEveryMs = 60_000, probe, createSocket, reverseName = defaultReverseName } = deps
   const hosts = new Map<string, { name: string; conn: FreeshowConnection; frames: boolean }>()
   let timer: NodeJS.Timeout | null = null
   let running = false
@@ -70,13 +73,9 @@ export function createFreeshowService(deps: FreeshowServiceDeps) {
   async function runScan(): Promise<number> {
     running = true
     try {
-      const lanIp = getLanIp()
-      const found = await scanHosts(lanCandidates(lanIp), { probe })
-      const sameMachine = found.includes(LOCAL) && lanIp
-      for (const ip of found) {
-        if (sameMachine && ip === lanIp) continue
-        if (!hosts.has(ip)) await addHost(ip)
-      }
+      // lanCandidates bỏ sẵn IP của chính máy chính: FreeShow trên máy chính chỉ hiện 1 lần (127.0.0.1).
+      const found = await scanHosts(lanCandidates(getLocalIps(), await getNeighbors()), { probe })
+      for (const ip of found) if (!hosts.has(ip)) await addHost(ip)
     } catch (error) {
       log.error('Quét máy FreeShow bị lỗi', error)
     } finally {

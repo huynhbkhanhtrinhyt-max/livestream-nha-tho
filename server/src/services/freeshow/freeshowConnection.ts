@@ -1,8 +1,12 @@
 // Kết nối tới cổng Stage (5511) của 1 máy FreeShow: chỉ ĐỌC slide đang chiếu và (tuỳ chọn) ảnh khung hình, không điều khiển.
 import { io } from 'socket.io-client'
-import { z } from 'zod'
+import { createHeartbeat } from './freeshowHeartbeat'
+import { createFrameBurst } from './freeshowBurst'
+import { createFrameGate } from './freeshowFrames'
 import { decodeJpeg } from './freeshowJpeg'
-import { emptySlideInfo, outSlideSchema, readCurrentSlide, showSchema, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
+export { FRAME_MAX_WAIT_MS, FRAME_QUIET_MS } from './freeshowFrames'
+import { frameSchema, layoutsSchema, messageSchema, outEntrySchema, showDataSchema } from './freeshowMessages'
+import { emptySlideInfo, readCurrentSlide, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
 export { decodeJpeg }
 
 export type FreeshowStatus = 'online' | 'offline' | 'locked'
@@ -12,18 +16,16 @@ export interface FreeshowSocket { // phần tối thiểu của socket.io Socket
   on(event: string, listener: (...args: unknown[]) => void): unknown
   emit(event: string, ...args: unknown[]): unknown
   close(): unknown
+  connect?(): unknown
+  disconnect?(): unknown
 }
 
 export const STAGE_PORT = 5511
-const FRAME_KEEPALIVE_MS = 3000
-/** FreeShow chỉ gửi ảnh lúc màn hình đổi (đang chuyển slide); im chừng này là hình đã đứng, lấy ảnh cuối. */
-export const FRAME_QUIET_MS = 250
-/** Nền video (ảnh gửi liên tục, không bao giờ im): vẫn lấy ảnh mới nhất mỗi chừng này. */
-export const FRAME_MAX_WAIT_MS = 1000
 const SHOW_REFRESH_MS = 3_000 // hỏi lại dữ liệu show (chưa về / người chiếu vừa sửa lời)
 
 export function createRealSocket(url: string): FreeshowSocket {
-  return io(url, { transports: ['websocket'], reconnectionDelay: 3000 }) as unknown as FreeshowSocket
+  // Nối lại nhanh (1–3 giây): đang chiếu mà mất lời lâu thì người xem thấy ngay.
+  return io(url, { transports: ['websocket'], reconnectionDelay: 1000, reconnectionDelayMax: 3000 }) as unknown as FreeshowSocket
 }
 
 export interface FreeshowConnectionDeps {
@@ -35,14 +37,6 @@ export interface FreeshowConnectionDeps {
   now?: () => number
 }
 
-const messageSchema = z.object({ channel: z.string(), data: z.unknown() })
-const layoutsSchema = z.array(z.object({ id: z.string(), password: z.boolean().optional() }).passthrough())
-const outEntrySchema = z
-  .object({ id: z.string().optional(), out: z.object({ slide: outSlideSchema.nullish() }).passthrough().nullish() })
-  .passthrough()
-const showDataSchema = z.object({ id: z.string(), show: showSchema.nullish() })
-const frameSchema = z.object({ jpeg: z.unknown() })
-
 export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   const { host, onStatus, onSlide, onFrame, now = Date.now } = deps
   const socket = (deps.createSocket ?? createRealSocket)(`http://${host}:${STAGE_PORT}`)
@@ -52,18 +46,22 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let outSlide: FreeshowOutSlide | null = null
   let haveOut = false
   let framesOn = false
-  let frameTimer: NodeJS.Timeout | null = null
-  let pendingFrame: Buffer | null = null
-  let sentFrame: Buffer | null = null // ảnh vừa báo: hình đứng yên thì FreeShow gửi lại y hệt, bỏ qua
-  let pendingSince = 0
-  let quietTimer: NodeJS.Timeout | null = null
+  const frames = createFrameGate({ onFrame, enabled: () => framesOn, now })
   let lastSlideJson = ''
+  let layoutChosen = false // đã chọn layout: LAYOUTS về sau chỉ là trả lời hỏi thăm
   const shows = new Map<string, FreeshowShow>()
   const askedAt = new Map<string, number>() // lần cuối xin SHOW_DATA của từng show
 
   const send = (channel: string, data: unknown): void => {
     socket.emit('STAGE', { id: socket.id, channel, data })
   }
+  const heartbeat = createHeartbeat({
+    ask: () => send('LAYOUTS', {}),
+    reconnect: () => {
+      socket.disconnect?.()
+      socket.connect?.()
+    },
+  })
 
   function setStatus(next: FreeshowStatus): void {
     if (next === status) return
@@ -93,16 +91,23 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   function subscribe(): void {
     if (outputId !== null) send('STREAM_SUBSCRIBE', { outputId })
   }
+  const burst = createFrameBurst({
+    subscribe,
+    unsubscribe: () => outputId !== null && send('STREAM_UNSUBSCRIBE', { outputId }),
+    flush: () => frames.flush(),
+  })
 
   function handleLayouts(data: unknown): void {
     const parsed = layoutsSchema.safeParse(data)
-    if (!parsed.success) return
+    if (!parsed.success || layoutChosen) return
     const open = parsed.data.find((l) => l.password === false)
     if (!open) {
       setStatus('locked')
       return
     }
     send('LAYOUT', { id: open.id, password: '' })
+    layoutChosen = true
+    heartbeat.start()
     setStatus('online')
   }
 
@@ -116,10 +121,11 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (!entry) return
     haveOut = true
     outSlide = entry.out?.slide ?? null
-    sentFrame = null // slide mới luôn cần ảnh, kể cả khi giống hệt slide trước (điệp khúc lặp lại)
+    frames.newSlide()
     const firstOutput = outputId === null
     outputId = entry.id ?? outputId ?? 'default'
     if (firstOutput && framesOn) subscribe()
+    if (framesOn) burst.slideChanged()
     emitSlide()
   }
 
@@ -130,41 +136,31 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     emitSlide()
   }
 
-  function flushFrame(): void {
-    if (quietTimer) clearTimeout(quietTimer)
-    quietTimer = null
-    const jpeg = pendingFrame
-    pendingFrame = null
-    if (!jpeg || !framesOn || sentFrame?.equals(jpeg)) return
-    sentFrame = jpeg
-    onFrame(jpeg)
-  }
-
-  /** Giữ ảnh mới nhất, chỉ báo khi FreeShow ngừng gửi (chuyển slide xong) để không lấy ảnh đang mờ giữa 2 slide. */
   function handleFrame(data: unknown): void {
     if (!framesOn) return
     const parsed = frameSchema.safeParse(data)
     const jpeg = parsed.success ? decodeJpeg(parsed.data.jpeg) : null
-    if (!jpeg) return
-    if (!pendingFrame) pendingSince = now()
-    pendingFrame = jpeg
-    if (quietTimer) clearTimeout(quietTimer)
-    if (now() - pendingSince >= FRAME_MAX_WAIT_MS) flushFrame()
-    else quietTimer = setTimeout(flushFrame, FRAME_QUIET_MS)
+    if (jpeg) frames.push(jpeg)
   }
 
   socket.on('connect', () => {
     outputId = null
     haveOut = false
     lastSlideJson = ''
+    layoutChosen = false
     askedAt.clear()
     shows.clear()
     send('LAYOUTS', {})
   })
-  for (const event of ['disconnect', 'connect_error']) socket.on(event, () => setStatus('offline'))
+  for (const event of ['disconnect', 'connect_error'])
+    socket.on(event, () => {
+      heartbeat.stop()
+      setStatus('offline')
+    })
   socket.on('STAGE', (raw: unknown) => {
     const msg = messageSchema.safeParse(raw)
     if (!msg.success) return
+    heartbeat.alive()
     const { channel, data } = msg.data
     if (channel === 'LAYOUTS') handleLayouts(data)
     else if (channel === 'OUT') handleOut(data)
@@ -177,21 +173,13 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     setFrames(on: boolean): void {
       if (on === framesOn) return
       framesOn = on
-      if (on) {
-        subscribe()
-        frameTimer = setInterval(subscribe, FRAME_KEEPALIVE_MS)
-      } else {
-        if (frameTimer) clearInterval(frameTimer)
-        frameTimer = null
-        flushFrame()
-        if (outputId !== null) send('STREAM_UNSUBSCRIBE', { outputId })
-      }
+      if (on) burst.start()
+      else burst.stop()
     },
     close(): void {
-      if (frameTimer) clearInterval(frameTimer)
-      frameTimer = null
+      heartbeat.stop()
       framesOn = false
-      flushFrame()
+      burst.stop()
       socket.close()
     },
   }
