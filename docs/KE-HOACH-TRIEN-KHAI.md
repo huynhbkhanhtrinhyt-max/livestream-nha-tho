@@ -521,7 +521,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Lời tự động: cỡ chữ cố định 3cqw ≈ 58px, dải nền mờ đen 55% sau lời + tựa đề, tựa đề bỏ icon ♪.
 - [x] Thẻ Thiết bị trình chiếu: bỏ khung xem trước, đổi chỗ với Thiết bị xem live. Link xem live có mã QR (bấm phóng to).
 - [x] FreeShow chỉ lên slide đầu / bật tắt: FreeShow chỉ gửi ảnh lúc chuyển slide (~0,2–1 giây), server bỏ ảnh 0,8 giây đầu + chỉ nhận 2 ảnh/giây nên slide sau không có ảnh. Sửa: lấy ảnh cuối khi FreeShow ngừng gửi 250 ms, giữ ảnh cũ tối đa 3 giây.
-- [ ] Thử thật với FreeShow 192.168.1.27 sau khi bật lại hệ thống; tìm nguyên nhân máy chiếu HDMI của FreeShow bị đen.
+- [x] Thử thật với FreeShow 192.168.1.27: máy chiếu HDMI đen do ô Current output của FreeShow chụp bằng GPU → bật "Disable hardware acceleration" trong FreeShow; server bỏ ảnh trùng khi hình đứng yên.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

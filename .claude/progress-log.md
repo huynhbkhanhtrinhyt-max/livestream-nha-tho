@@ -12,12 +12,16 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - `freeshowConnection`: giữ ảnh mới nhất, báo khi im 250 ms (tối đa 1 giây/lần với nền video); `freeshowJpeg.ts` tách ra. `projectorRegistry` nhận mọi ảnh của slide hiện tại; `IMAGE_GRACE_MS` 3 giây.
 - `chromaKey.ts` tách nền kiểu "độ đục nhỏ nhất" theo màu nền tìm được → hộp đen mờ trên nền xanh giữ lại.
 
+- (Trưa) Máy chiếu HDMI đen = do FreeShow (đọc mã nguồn: Stage có ô **Current output** → `createCaptureSurface` dựng cửa sổ ẩn chụp bằng GPU rồi cửa sổ HDMI lấy hình từ đó, hỏng trên máy này). Cách chữa: FreeShow 1.6.8 bật **Settings → Other → Disable hardware acceleration** + thêm lại ô Current output. Daniel làm xong: máy chiếu vẫn có hình, server nhận ảnh từng slide ~0,3–0,7 s sau khi bấm, hình live không tắt.
+- Khi đó FreeShow gửi ảnh liên tục ~16 ảnh/giây: `freeshowConnection` bỏ ảnh y hệt ảnh vừa báo (slide mới thì luôn báo lại, vì điệp khúc lặp có ảnh giống hệt).
+
 **Trạng thái hiện tại từng phần:**
-- Server đang chạy là bản cũ: cần tắt/bật lại hệ thống để thử.
-- Máy chiếu HDMI của FreeShow bị đen khi đang chiếu (Daniel báo, kể cả lúc chỉ có công cụ đo của Claude nối Stage): chưa rõ có phải do đăng ký ảnh khung hình (`STREAM_SUBSCRIBE` mỗi 3 giây) không.
+- FreeShow Toàn màn hình/Cửa sổ nhỏ chạy được trên server thật (đo bằng WS overlay + `/api/slide-image.jpg`).
+- Nút "BẬT HỆ THỐNG LIVE" khi server đang chạy chỉ bỏ qua, không nạp code mới (Daniel tưởng đã bật lại). Chưa sửa.
 
 **Bước tiếp theo (session sau nên làm gì):**
-- Daniel thử: Tắt hệ thống live → máy chiếu HDMI có hết đen không; bật lại, để FreeShow "Lời tự động" (không đăng ký ảnh) rồi "Toàn màn hình" so sánh. Nếu do đăng ký ảnh: bỏ giữ đăng ký mỗi 3 giây / đọc ảnh nền từ `OUT.background` thay vì chụp màn hình.
+- Daniel xem trên TV/OBS: slide FreeShow đổi theo, không bật tắt; máy chiếu HDMI vẫn ổn sau vài bài.
+- Ghi vào `docs/OBS-HUONG-DAN.md`/hướng dẫn: máy FreeShow phải bật "Disable hardware acceleration" + ô Current output.
 
 **Quyết định quan trọng & lý do:**
 - Lấy ảnh "khi FreeShow ngừng gửi" thay vì "sau X giây": không phụ thuộc độ dài hiệu ứng chuyển slide của từng máy.

@@ -178,6 +178,22 @@ describe('freeshowConnection', () => {
     expect(frames.length).toBeLessThanOrEqual(2)
   })
 
+  it('hình đứng yên (ảnh y hệt) chỉ báo 1 lần; sang slide mới thì báo lại dù ảnh giống (điệp khúc)', () => {
+    const { fake, conn, frames } = setup()
+    fake.fire('connect')
+    fake.stage('OUT', { out: { slide: { id: 'show', layout: 'L', index: 0 } } })
+    conn.setFrames(true)
+    for (let i = 0; i < 3; i++) {
+      fake.stage('STREAM_FRAME', { jpeg: JPEG })
+      vi.advanceTimersByTime(FRAME_QUIET_MS)
+    }
+    expect(frames).toHaveLength(1)
+    fake.stage('OUT', { out: { slide: { id: 'show', layout: 'L', index: 1 } } })
+    fake.stage('STREAM_FRAME', { jpeg: JPEG })
+    vi.advanceTimersByTime(FRAME_QUIET_MS)
+    expect(frames).toHaveLength(2)
+  })
+
   it('close đóng socket', () => {
     const { fake, conn } = setup()
     conn.close()

@@ -2,14 +2,12 @@
 import { io } from 'socket.io-client'
 import { z } from 'zod'
 import { decodeJpeg } from './freeshowJpeg'
-import { emptySlideInfo, outSlideSchema, readCurrentSlide, showSchema, type FreeshowOutSlide } from './freeshowSlide'
-import { type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
+import { emptySlideInfo, outSlideSchema, readCurrentSlide, showSchema, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
 export { decodeJpeg }
 
 export type FreeshowStatus = 'online' | 'offline' | 'locked'
 
-/** Phần tối thiểu của socket.io Socket mà ta dùng (để test thay bằng socket giả). */
-export interface FreeshowSocket {
+export interface FreeshowSocket { // phần tối thiểu của socket.io Socket mà ta dùng (test thay bằng socket giả)
   id?: string
   on(event: string, listener: (...args: unknown[]) => void): unknown
   emit(event: string, ...args: unknown[]): unknown
@@ -56,12 +54,12 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let framesOn = false
   let frameTimer: NodeJS.Timeout | null = null
   let pendingFrame: Buffer | null = null
+  let sentFrame: Buffer | null = null // ảnh vừa báo: hình đứng yên thì FreeShow gửi lại y hệt, bỏ qua
   let pendingSince = 0
   let quietTimer: NodeJS.Timeout | null = null
   let lastSlideJson = ''
   const shows = new Map<string, FreeshowShow>()
-  /** Lần cuối xin SHOW_DATA của từng show. */
-  const askedAt = new Map<string, number>()
+  const askedAt = new Map<string, number>() // lần cuối xin SHOW_DATA của từng show
 
   const send = (channel: string, data: unknown): void => {
     socket.emit('STAGE', { id: socket.id, channel, data })
@@ -79,8 +77,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (outSlide) {
       const isTemp = outSlide.id === 'temp'
       const show = isTemp ? null : (shows.get(outSlide.id) ?? null)
-      // Xin (lại) dữ liệu show khi chưa có hoặc đã cũ; bản mới về thì emitSlide lại.
-      const lastAsk = askedAt.get(outSlide.id)
+      const lastAsk = askedAt.get(outSlide.id) // xin (lại) dữ liệu show khi chưa có/đã cũ; về thì emitSlide lại
       if (!isTemp && (lastAsk === undefined || now() - lastAsk > SHOW_REFRESH_MS)) {
         askedAt.set(outSlide.id, now())
         send('SHOW_DATA', { id: outSlide.id })
@@ -119,6 +116,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (!entry) return
     haveOut = true
     outSlide = entry.out?.slide ?? null
+    sentFrame = null // slide mới luôn cần ảnh, kể cả khi giống hệt slide trước (điệp khúc lặp lại)
     const firstOutput = outputId === null
     outputId = entry.id ?? outputId ?? 'default'
     if (firstOutput && framesOn) subscribe()
@@ -137,7 +135,9 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     quietTimer = null
     const jpeg = pendingFrame
     pendingFrame = null
-    if (jpeg && framesOn) onFrame(jpeg)
+    if (!jpeg || !framesOn || sentFrame?.equals(jpeg)) return
+    sentFrame = jpeg
+    onFrame(jpeg)
   }
 
   /** Giữ ảnh mới nhất, chỉ báo khi FreeShow ngừng gửi (chuyển slide xong) để không lấy ảnh đang mờ giữa 2 slide. */
