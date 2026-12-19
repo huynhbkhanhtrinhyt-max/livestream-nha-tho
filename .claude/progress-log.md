@@ -55,3 +55,6 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Quyết định quan trọng & lý do:**
 - Cửa sổ cập nhật mở qua `cmd /c start` để không là tiến trình con của server (stop-all dùng taskkill /T sẽ tắt nhầm).
 - Trang web biết cập nhật xong khi `/api/status` tắt rồi trả lời lại (phiên điều khiển mất sau khi server bật lại nên không dùng API cần token).
+
+## 20/12/2026: tắt hộp "Translate page"
+- `web/index.html`: `translate="no"` + `<meta name="google" content="notranslate">` để Edge/Chrome không hỏi dịch trang tiếng Việt.
