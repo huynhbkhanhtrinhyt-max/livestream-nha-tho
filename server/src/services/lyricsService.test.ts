@@ -174,6 +174,22 @@ describe('lyricsService: nhiều máy + FreeShow', () => {
     expect(lyrics.getState().activeId).toBeNull()
   })
 
+  it('máy lên hình đã tắt, máy khác nối vào (máy duy nhất đang nối) thì tự lên hình', () => {
+    const { lyrics } = setup()
+    lyrics.freeshowHost(HOST, 'LAPTOP-LOI', 'online')
+    expect(lyrics.getState().activeId).toBe(FS)
+    lyrics.freeshowHost(HOST, 'LAPTOP-LOI', 'offline')
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    expect(lyrics.getState().activeId).toBe('freeshow:127.0.0.1')
+  })
+
+  it('máy lên hình còn nối thì máy khác nối vào không giành', () => {
+    const { lyrics } = setup()
+    lyrics.freeshowHost(HOST, 'LAPTOP-LOI', 'online')
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    expect(lyrics.getState().activeId).toBe(FS)
+  })
+
   it('ẩn được slide chỉ có ảnh (không chữ)', () => {
     const { lyrics } = setup()
     lyrics.pushSlide(LAPTOP, slide('', 4))

@@ -58,3 +58,8 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 ## 20/12/2026: tắt hộp "Translate page"
 - `web/index.html`: `translate="no"` + `<meta name="google" content="notranslate">` để Edge/Chrome không hỏi dịch trang tiếng Việt.
+
+## 20/12/2026: FreeShow máy chính không lên live
+- Nguyên nhân: máy lên hình vẫn là FreeShow trên laptop (đã tắt), FreeShow máy chính nối được nhưng không tự được chọn (quy tắc cũ chỉ tự chọn khi bảng có đúng 1 máy).
+- Sửa lyricsService: máy lên hình chưa chọn hoặc đã mất nối và máy vừa nối là máy duy nhất đang nối thì tự lên hình. 2 máy cùng nối vẫn để người điều khiển chọn. +2 test.
+

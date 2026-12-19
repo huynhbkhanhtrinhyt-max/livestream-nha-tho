@@ -35,10 +35,11 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   const registry = createProjectorRegistry({
     now,
     onUpdate: () => refresh(),
-    // Bảng mới có đúng 1 máy và chưa chọn máy nào thì chọn luôn máy đó (giống khi chỉ có 1 laptop). Có từ 2 máy
-    // trở lên thì để người điều khiển chọn, không tự đổi máy lên hình.
+    // Máy lên hình chưa chọn hoặc đã mất nối (vd FreeShow laptop tắt, giờ chiếu ở máy chính) mà máy vừa nối là máy
+    // duy nhất đang nối thì đưa luôn máy đó lên hình. Có từ 2 máy cùng nối thì để người điều khiển chọn.
     onOnline: (device) => {
-      if (store.activeId() === null && devices.size === 1) store.setActive(device.id)
+      const onlineCount = [...devices.values()].filter((d) => d.online).length
+      if (!active()?.online && onlineCount === 1) store.setActive(device.id)
     },
   })
   const { devices } = registry
