@@ -59,6 +59,6 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 | Laptop PowerPoint "Mất liên lạc" | Trên laptop bấm đúp **Gui-loi-bai-hat.cmd** (để cửa sổ đen mở) |
 | Không thấy máy FreeShow | Laptop cùng wifi, FreeShow đang mở, tab **Stage** có layout không mật khẩu → **Tìm máy FreeShow** |
 | "Chưa nhận được ảnh slide" (FreeShow) | Tạm chọn **Lời tự động**. Báo người kỹ thuật làm Bước 4 của hướng dẫn cài đặt |
-| Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → mở lại FreeShow |
+| Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → tắt hẳn FreeShow (nút X) rồi mở lại |
 | Cập nhật quá 15 phút chưa xong | Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: chữ đỏ thì chụp màn hình gửi anh Daniel |
 | Điện thoại không mở được link | Kiểm điện thoại bắt **wifi chính** |

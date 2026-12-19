@@ -54,14 +54,14 @@ describe('describeProjectorNote', () => {
     expect(describeProjectorNote(device({ online: false, problem: 'Mở tab Stage' }), false)).toBeNull()
   })
 
-  it('Cửa sổ nhỏ/Toàn màn hình mà slide chưa có ảnh: chỉ báo khi đã quá 4 giây, FreeShow chỉ cách thêm Current output', () => {
+  it('Cửa sổ nhỏ/Toàn màn hình mà slide chưa có ảnh: chỉ báo khi đã quá 4 giây, FreeShow chỉ cách thêm Output window', () => {
     const p = device({ settings: windowMode })
     expect(isMissingSlideImage(p)).toBe(true)
     expect(describeProjectorNote(p, false)).toBeNull()
     const note = describeProjectorNote(p, true)
     expect(note?.tone).toBe('weak')
     expect(note?.text).toContain('Chưa nhận được ảnh slide từ LAPTOP-LOI')
-    expect(note?.text).toContain('Current output')
+    expect(note?.text).toContain('Output window')
   })
 
   it('PowerPoint thì nhắc chạy lại file Gửi lời bài hát', () => {

@@ -71,7 +71,7 @@ export function isMissingSlideImage(p: ProjectorView): boolean {
 
 const NO_IMAGE_HINT: Record<ProjectorView['app'], string> = {
   freeshow:
-    'Trong FreeShow: mở Stage, thêm mục Current output vào trang Stage (bấm +), rồi để FreeShow mở. Tạm thời chọn Lời tự động.',
+    'Trong FreeShow: mở Stage, thêm mục Output window vào trang Stage (bấm nút tròn +), rồi để FreeShow mở. Tạm thời chọn Lời tự động.',
   powerpoint: 'Chạy lại file Gửi lời bài hát trên máy PowerPoint.',
 }
 

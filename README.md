@@ -30,7 +30,7 @@ Từng bước chi tiết (tên menu OBS/FreeShow, chỉnh trễ thấp): [docs/
    - Người kỹ thuật có Git: `git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream` rồi bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd`.
 3. Có biểu tượng **BẬT HỆ THỐNG LIVE** trên Desktop và trong thư mục `C:\LiveStream` (dự phòng).
 4. Chỉnh OBS 1 lần (OBS 30+, tải ở https://obsproject.com/download): Settings → Stream: **WHIP**, `http://127.0.0.1:8889/live/whip`; Output: CBR 3500 Kbps, keyframe 2 s, baseline, B-frames 0, tuning trễ thấp.
-5. Laptop trình chiếu: FreeShow 1.6.4+ (https://freeshow.app), bật **Settings → Other → Disable hardware acceleration**, tab **Stage** có màn hình không mật khẩu + mục **Current output**. Hoặc PowerPoint + `Gui-loi-bai-hat.cmd`.
+5. Laptop trình chiếu: FreeShow 1.6.4+ (https://freeshow.app), bật **Settings → Other → Disable hardware acceleration**, tab **Stage** có layout không mật khẩu + mục **Output window** (bấm nút tròn +). Hoặc PowerPoint + `Gui-loi-bai-hat.cmd`.
 
 ### Mỗi lần live
 1. Bấm đúp **BẬT HỆ THỐNG LIVE** (máy tự đóng OBS và phần mềm cũ còn chạy, rồi mở lại cho sạch).

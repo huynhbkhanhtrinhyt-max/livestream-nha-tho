@@ -71,13 +71,14 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 ## Bước 4. FreeShow (laptop trình chiếu)
 1. Tải ở trang chính thức: **https://freeshow.app** → **Download** (Windows). Cần **1.6.4 trở lên** (đã thử 1.6.8).
 2. Laptop bắt **cùng wifi chính** với máy chính. Lần đầu Windows hỏi tường lửa cho FreeShow: tick cả 2 ô rồi bấm **Allow access** (Cho phép).
-3. **Settings** (Cài đặt, bánh răng) → **Other** (Khác) → bật **Disable hardware acceleration** (Tắt tăng tốc phần cứng) → tắt FreeShow, mở lại.
-   - Vì sao: không bật thì màn chiếu HDMI bị **đen** khi có mục Current output (bước 5). Bật thì máy chiếu vẫn có hình, máy live nhận slide sau khoảng 0,5 giây.
-   - Đổi lại: hiệu ứng chuyển slide có thể kém mượt hơn một chút. Máy yếu thấy giật thì chọn cách hiện **Lời tự động** (không cần Current output) và tắt lại tuỳ chọn này.
+3. **Settings** (Cài đặt, bánh răng) → **Other** (Khác) → bật **Disable hardware acceleration** (Tắt tăng tốc phần cứng) → **tắt hẳn FreeShow** (nút X góc trên phải) rồi mở lại. Chưa mở lại thì tuỳ chọn chưa có tác dụng.
+   - Vì sao: không bật thì màn chiếu HDMI bị **đen** khi có mục Output window (bước 5). Bật thì máy chiếu vẫn có hình, máy live nhận slide sau khoảng 0,5 giây.
+   - Đổi lại: hiệu ứng chuyển slide có thể kém mượt hơn một chút. Máy yếu thấy giật thì chọn cách hiện **Lời tự động** (không cần Output window) và tắt lại tuỳ chọn này.
    - ⚠ Không thấy tuỳ chọn trong **Other**: FreeShow cũ, cập nhật lên bản mới nhất.
-4. Tab **Stage** (Sân khấu) → **+ New layout** (góc dưới trái) → **không đặt Password** cho layout này.
-5. Trong layout vừa tạo: nút tròn **+** (góc dưới phải) → **Current output** (Hình đang chiếu). ✓ Khung slide hiện trong layout Stage.
-   - ⚠ Không thấy Current output: FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu **Lời tự động**.
+4. Tab **Stage** (Sân khấu) → **+ New layout** (góc dưới trái) → **không đặt Password** cho layout này. Cột trái đã có sẵn 1 layout không mật khẩu thì dùng luôn layout đó.
+5. Trong layout đó: nút tròn **+** (góc dưới phải) → **Output window** (Cửa sổ hình chiếu). ✓ Khung slide hiện trong layout Stage.
+   - Bước này cần cho kiểu hiện **Cửa sổ nhỏ** và **Toàn màn hình** (máy live lấy ảnh slide). Chỉ dùng **Lời tự động** thì không cần.
+   - ⚠ Không thấy Output window (bản cũ ghi **Current output**): FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu **Lời tự động**.
 6. ✓ Trên trang điều khiển, thẻ **Thiết bị trình chiếu** có tên laptop trong vòng 1 phút. Muốn nhanh: bấm **Tìm máy FreeShow**.
    - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của layout Stage.
 
@@ -111,4 +112,4 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 | Không thấy biểu tượng BẬT HỆ THỐNG LIVE trên Desktop | Chuột phải ra Desktop → **Refresh**. Vẫn không có: dùng biểu tượng trong `C:\LiveStream`, hoặc bấm đúp lại `Cai-dat.cmd` |
 | Tầng khác không mở được link | Laptop đó chạy `ping <IP máy chính>`. Không ping được: xem lại Bước 0 mục 4 |
 | Không tìm thấy OBS | Cài OBS ở https://obsproject.com/download vào chỗ mặc định, hoặc báo anh Daniel đặt `OBS_PATH` trong `.env` |
-| Máy chiếu HDMI đen khi dùng FreeShow | Làm lại Bước 4 mục 3 (Disable hardware acceleration) |
+| Máy chiếu HDMI đen khi dùng FreeShow | Làm lại Bước 4 mục 3 (Disable hardware acceleration), nhớ **tắt hẳn FreeShow rồi mở lại** |
