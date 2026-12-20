@@ -18,6 +18,9 @@ import { ServiceError } from './lib/serviceError'
 import { CAMERA_WRONG_PER_MINUTE } from './https/cameraRoutes'
 import { createCameraObs } from './services/cameraObs'
 import { createCameraService, storedCamerasSchema } from './services/cameraService'
+import { createMediamtxSessions } from './services/mediamtxSessions'
+
+export const CAMERA_ON_AIR = 'Điện thoại này đang lên sóng. Bấm sang cảnh khác rồi mới xoá.'
 
 export interface LiveCamerasDeps {
   env: Env
@@ -29,15 +32,18 @@ export interface LiveCamerasDeps {
   onlinePaths: () => string[]
   /** Path đang gửi hình nhưng mạng yếu (mediamtxService). */
   weakPaths: () => string[]
+  /** Gọi API MediaMTX (test truyền fetch giả). */
+  fetchFn?: typeof fetch
 }
 
-export function createLiveCameras({ env, request, currentScene, obsReady, onlinePaths, weakPaths }: LiveCamerasDeps) {
+export function createLiveCameras({ env, request, currentScene, obsReady, onlinePaths, weakPaths, fetchFn }: LiveCamerasDeps) {
   const cameras = createCameraService({
     initial: readJsonFile(CAMERAS_FILE, storedCamerasSchema, []),
     save: (list) => writeJsonFile(CAMERAS_FILE, list),
   })
   const webPort = env.PORT === 80 ? '' : `:${env.PORT}`
   const cameraObs = createCameraObs({ request, viewUrl: (p) => `http://127.0.0.1${webPort}/xem-camera/${p}` })
+  const sessions = createMediamtxSessions({ apiUrl: env.MEDIAMTX_API, fetchFn })
   const lanHost = () => env.LAN_IP ?? pickLanIp(os.networkInterfaces()) ?? '127.0.0.1'
   const publishing = (id: string) => {
     const camera = cameras.list().find((c) => c.id === id)
@@ -80,12 +86,16 @@ export function createLiveCameras({ env, request, currentScene, obsReady, online
       if (!view) throw new ServiceError('conflict', 'Chưa thêm được điện thoại. Thử lại.')
       return view
     },
-    /** DELETE /api/cameras/:id: link cũ hết dùng được, xoá cảnh của nó trong OBS. */
+    /** DELETE /api/cameras/:id: link cũ hết dùng được, ngắt hình nó đang gửi, xoá cảnh của nó trong OBS. */
     async remove(id: string): Promise<void> {
       const camera = cameras.list().find((c) => c.id === id)
       if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Tải lại trang rồi thử lại.')
+      // Xoá cảnh đang phát thì OBS mất cảnh đang lên sóng.
+      if (camera.name === currentScene()) throw new ServiceError('conflict', CAMERA_ON_AIR)
       cameras.remove(id)
       everSent.delete(id)
+      // Link đã hết dùng được nên điện thoại không gửi lại được; không ngắt thì điện thoại thêm sau (dùng lại camN) hiện hình máy cũ.
+      await sessions.kickPath(camera.path)
       await cameraObs.remove(camera)
       log.info(`Đã xoá ${camera.name}`)
     },

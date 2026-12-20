@@ -109,6 +109,6 @@ describe('freeshowService', () => {
     rec?.listeners.get('STAGE')?.({ channel: 'OUT', data: { id: 'default', out: { slide: null } } })
     service.setFrames('127.0.0.1', true)
     service.setFrames('9.9.9.9', true)
-    expect(rec?.sent).toContain('STREAM_SUBSCRIBE')
+    expect(rec?.sent).toContain('OUTPUT_FRAME')
   })
 })

@@ -39,7 +39,7 @@ export function StartOverlay({ defaultName, guessed = false, onStart }: Props) {
           submit()
         }}
       >
-        <BrandIcon className="size-16" />
+        <BrandIcon className="size-24" />
         <h1 className="text-center text-4xl font-bold text-balance sm:text-5xl">Xem {APP_NAME}</h1>
         <div className="flex w-full max-w-2xl flex-col gap-3">
           <label htmlFor="device-name" className="text-2xl text-zinc-300">
@@ -86,7 +86,7 @@ export function StartOverlay({ defaultName, guessed = false, onStart }: Props) {
       }}
     >
       <div className="flex w-full max-w-[420px] flex-col items-center gap-5 rounded-2xl bg-white/5 p-6 shadow-xl ring-1 ring-white/10 sm:p-8">
-        <BrandIcon className="size-8" />
+        <BrandIcon className="size-14" />
         <h1 className="text-center text-[26px] leading-tight font-semibold text-balance">Xem {APP_NAME}</h1>
         <div className="flex w-full flex-col gap-1.5">
           <label htmlFor="device-name" className="text-sm text-zinc-300">

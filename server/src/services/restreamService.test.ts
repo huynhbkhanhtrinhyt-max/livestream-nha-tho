@@ -9,11 +9,11 @@ const FB = 'rtmps://live-api-s.facebook.com:443/rtmp/gia.khoa.fb'
 
 class FakeProc extends EventEmitter implements ChildLike {
   stderr = new EventEmitter()
-  stdin = {
+  stdin = Object.assign(new EventEmitter(), {
     write: vi.fn((data: string) => {
       if (data === 'q') setTimeout(() => this.emit('exit', 0), 10)
     }),
-  }
+  })
   kill = vi.fn(() => this.emit('exit', null))
 }
 
@@ -99,6 +99,29 @@ describe('restreamService', () => {
     await stopping
     expect(procs[0].proc.kill).toHaveBeenCalledOnce()
     expect(restream.status('youtube').state).toBe('stopped')
+  })
+
+  it('ffmpeg vừa chết lúc bấm dừng: ghi "q" bị EPIPE không làm sập server', async () => {
+    const restream = makeService()
+    restream.start('facebook')
+    restream.start('youtube')
+    const { proc: fb } = procs[0]
+    // Như Node thật: ghi vào ống đã đóng thì stdin phát 'error' (EPIPE) ở lượt sau, rồi tiến trình báo thoát
+    fb.stdin.write = vi.fn(() => {
+      setTimeout(() => fb.stdin.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })), 0)
+      setTimeout(() => fb.emit('exit', 1), 5)
+    })
+    // Ống đã đóng hẳn: write ném lỗi ngay
+    procs[1].proc.stdin.write = vi.fn(() => {
+      throw new Error('write after end')
+    })
+    const stopping = restream.stopAll()
+    await vi.advanceTimersByTimeAsync(3000)
+    await stopping
+    expect(restream.getAll()).toMatchObject({ facebook: { state: 'stopped' }, youtube: { state: 'stopped' } })
+    expect(procs[1].proc.kill).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(procs).toHaveLength(2)
   })
 })
 

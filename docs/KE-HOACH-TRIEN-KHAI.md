@@ -540,6 +540,15 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Thẻ **Màn chờ trên TV** dưới thẻ Chữ chạy (bỏ khỏi Cài đặt); hướng dẫn + 2 PDF cập nhật.
 - [ ] Thử thật ở nhà thờ: máy FreeShow cắm dây hiện trong danh sách; máy wifi đổi slide < 2 giây ở cả Lời tự động và Cửa sổ nhỏ; chữ chạy 3 lần trên TV + khung Xem live.
 
+### T19. Sửa lỗi buổi thử sáng 20/12 + rà code âm thanh/trình chiếu/camera (Daniel chốt qua hộp câu hỏi)
+- [x] FreeShow hiện liên tục "Output screen capture enabled…": nguyên nhân là cứ 10 giây và mỗi lần đổi slide lại huỷ rồi đăng ký nhận ảnh. Đổi sang chụp từng tấm (`OUTPUT_FRAME`, PNG, 1 tấm/lần đổi slide + 10 giây/lần); FreeShow không trả lời 2 lần thì quay về cách cũ.
+- [x] Slide không lên live: OBS thiếu lớp "Lời bài hát (tự động)" ở cảnh. Giờ kiểm mọi cảnh khi OBS nối và khi danh sách cảnh đổi, thiếu thì hiện nút "Thêm vào OBS".
+- [x] Trình chiếu: bật lại server không bị máy khác chiếm chỗ máy đã chọn (chờ 45 giây); FreeShow mất nối giữ slide 5 giây; PowerPoint gửi lại ảnh sau khi nối lại + 30 giây/lần.
+- [x] Camera: không xoá được điện thoại đang lên sóng; xoá thì ngắt phiên trong MediaMTX; khoá màn hình/cuộc gọi thì tự mở lại camera; link sai thì ngừng hỏi (không bị khoá 429).
+- [x] Phát hình/âm thanh: mất wifi chốc lát không đẩy TV sang HLS; ở HLS thì 60 giây/5 phút thử lại WebRTC; server không sập khi dừng FB/YT; thanh kéo âm lượng không bị khoá; TV không tạo bộ đo tiếng.
+- [x] Trang điều khiển 2 cột tự xếp (hết khoảng trắng dưới Xem live); logo nhà thờ thay ngôi sao quanh năm; cập nhật không tạo thêm biểu tượng trên Desktop.
+- [ ] Thử trên laptop của Daniel + ở nhà thờ trưa 20/12.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

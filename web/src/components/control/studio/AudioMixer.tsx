@@ -14,7 +14,7 @@ interface Props {
 
 /** Bàn âm thanh của Phòng phát (Daniel chốt 18/12): mọi nguồn tiếng trong OBS, kéo âm lượng + tắt tiếng. */
 export function AudioMixer({ studio, levels, obsReady }: Props) {
-  const { busy, run } = useRunAction()
+  const { run } = useRunAction()
 
   return (
     <Card>
@@ -35,7 +35,6 @@ export function AudioMixer({ studio, levels, obsReady }: Props) {
               key={audio.name}
               audio={audio}
               level={levels[audio.name]}
-              disabled={busy !== null}
               onChange={(patch) =>
                 run(
                   `audio-${audio.name}`,

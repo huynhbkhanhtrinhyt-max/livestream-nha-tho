@@ -8,7 +8,7 @@ import { ServiceError } from '../lib/serviceError'
 import { maskStreamKeys } from './streamKey'
 
 export interface ChildLike {
-  stdin: { write(data: string): unknown } | null
+  stdin: { write(data: string): unknown; on(event: 'error', listener: (error: Error) => void): unknown } | null
   stderr: { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown } | null
   on(event: 'exit', listener: (code: number | null) => void): unknown
   on(event: 'error', listener: (error: Error) => void): unknown
@@ -70,6 +70,8 @@ export function createRestreamService(options: RestreamServiceOptions) {
     const proc = spawnFn('ffmpeg', args)
     r.proc = proc
     r.tail = []
+    // ffmpeg vừa thoát mà ta ghi "q" thì stdin báo EPIPE: không có ai nghe sự kiện 'error' này là sập cả server.
+    proc.stdin?.on('error', (error) => log.warn(`Không gửi được lệnh dừng cho ffmpeg ${TARGET_NAME[target]} (đã thoát): ${error.message}`))
     proc.stderr?.on('data', (chunk) => {
       const lines = String(chunk).split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
       r.tail = [...r.tail, ...lines].slice(-5)

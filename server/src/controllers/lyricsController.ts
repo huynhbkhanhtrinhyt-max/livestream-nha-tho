@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import type { LyricsSlide, ProjectorSettingsPatch } from '../../../shared/protocol'
 import type { ControlLock } from '../services/controlLock'
+import { isPng } from '../services/freeshow/freeshowJpeg'
 import type { LyricsService } from '../services/lyricsService'
 import type { ObsOverlay } from '../services/obsOverlay'
 import { handle } from './handle'
@@ -51,7 +52,8 @@ export function createLyricsController({ lyrics, lock, overlay, getScenes, scanF
         return
       }
       res.setHeader('Cache-Control', 'no-store')
-      res.type('image/jpeg').send(data)
+      // Ảnh chụp FreeShow từng tấm là PNG; PowerPoint và cách nhận ảnh liên tục là JPEG.
+      res.type(isPng(data) ? 'image/png' : 'image/jpeg').send(data)
     }),
     /** PUT /api/lyrics/active {id} */
     select: handle((req, res) => void res.json(lyrics.select((req.body as { id: string | null }).id))),

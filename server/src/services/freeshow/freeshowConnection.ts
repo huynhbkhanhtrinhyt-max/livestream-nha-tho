@@ -1,13 +1,10 @@
 // Kết nối tới cổng Stage (5511) của 1 máy FreeShow: chỉ ĐỌC slide đang chiếu và (tuỳ chọn) ảnh khung hình, không điều khiển.
 import { io } from 'socket.io-client'
 import { createHeartbeat } from './freeshowHeartbeat'
-import { createFrameBurst } from './freeshowBurst'
-import { createFrameGate } from './freeshowFrames'
-import { decodeJpeg } from './freeshowJpeg'
+import { createFreeshowImages } from './freeshowImages'
 export { FRAME_MAX_WAIT_MS, FRAME_QUIET_MS } from './freeshowFrames'
-import { frameSchema, layoutsSchema, messageSchema, outEntrySchema, showDataSchema } from './freeshowMessages'
+import { layoutsSchema, messageSchema, outEntrySchema, showDataSchema } from './freeshowMessages'
 import { emptySlideInfo, readCurrentSlide, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
-export { decodeJpeg }
 
 export type FreeshowStatus = 'online' | 'offline' | 'locked'
 
@@ -42,11 +39,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   const socket = (deps.createSocket ?? createRealSocket)(`http://${host}:${STAGE_PORT}`)
 
   let status: FreeshowStatus = 'offline'
-  let outputId: string | null = null
   let outSlide: FreeshowOutSlide | null = null
   let haveOut = false
-  let framesOn = false
-  const frames = createFrameGate({ onFrame, enabled: () => framesOn, now })
   let lastSlideJson = ''
   let layoutChosen = false // đã chọn layout: LAYOUTS về sau chỉ là trả lời hỏi thăm
   const shows = new Map<string, FreeshowShow>()
@@ -55,12 +49,14 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   const send = (channel: string, data: unknown): void => {
     socket.emit('STAGE', { id: socket.id, channel, data })
   }
+  const images = createFreeshowImages({ host, send, onFrame, now })
   const heartbeat = createHeartbeat({
     ask: () => send('LAYOUTS', {}),
     reconnect: () => {
       socket.disconnect?.()
       socket.connect?.()
     },
+    busy: images.busy,
   })
 
   function setStatus(next: FreeshowStatus): void {
@@ -88,15 +84,6 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     onSlide(info)
   }
 
-  function subscribe(): void {
-    if (outputId !== null) send('STREAM_SUBSCRIBE', { outputId })
-  }
-  const burst = createFrameBurst({
-    subscribe,
-    unsubscribe: () => outputId !== null && send('STREAM_UNSUBSCRIBE', { outputId }),
-    flush: () => frames.flush(),
-  })
-
   function handleLayouts(data: unknown): void {
     const parsed = layoutsSchema.safeParse(data)
     if (!parsed.success || layoutChosen) return
@@ -121,11 +108,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (!entry) return
     haveOut = true
     outSlide = entry.out?.slide ?? null
-    frames.newSlide()
-    const firstOutput = outputId === null
-    outputId = entry.id ?? outputId ?? 'default'
-    if (firstOutput && framesOn) subscribe()
-    if (framesOn) burst.slideChanged()
+    images.slideChanged(entry.id ?? 'default')
     emitSlide()
   }
 
@@ -136,15 +119,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     emitSlide()
   }
 
-  function handleFrame(data: unknown): void {
-    if (!framesOn) return
-    const parsed = frameSchema.safeParse(data)
-    const jpeg = parsed.success ? decodeJpeg(parsed.data.jpeg) : null
-    if (jpeg) frames.push(jpeg)
-  }
-
   socket.on('connect', () => {
-    outputId = null
+    images.reset()
     haveOut = false
     lastSlideJson = ''
     layoutChosen = false
@@ -165,21 +141,17 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (channel === 'LAYOUTS') handleLayouts(data)
     else if (channel === 'OUT') handleOut(data)
     else if (channel === 'SHOW_DATA') handleShowData(data)
-    else if (channel === 'STREAM_FRAME') handleFrame(data)
+    else images.handle(channel, data)
   })
 
   return {
     getStatus: (): FreeshowStatus => status,
-    setFrames(on: boolean): void {
-      if (on === framesOn) return
-      framesOn = on
-      if (on) burst.start()
-      else burst.stop()
-    },
+    /** Cách lấy ảnh đang dùng: chụp từng tấm, hoặc nhận liên tục (FreeShow không hỗ trợ chụp). */
+    getImageMode: images.getMode,
+    setFrames: images.setOn,
     close(): void {
       heartbeat.stop()
-      framesOn = false
-      burst.stop()
+      images.close()
       socket.close()
     },
   }

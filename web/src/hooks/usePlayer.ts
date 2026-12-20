@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { PlaybackMode, PlayerState, ViewerQuality } from '@shared/protocol'
 import { choosePlayback, getFeatures } from '@/lib/detectDevice'
+import { createFallbackPolicy } from '@/lib/player/fallbackPolicy'
 import { hlsDriver } from '@/lib/player/hlsDriver'
 import { mockDriver } from '@/lib/player/mockDriver'
 import { playVideo } from '@/lib/player/playback'
-import type { PlayerDriver, PlayerStats } from '@/lib/player/types'
+import type { FailReason, PlayerDriver, PlayerStats } from '@/lib/player/types'
 import { createQualityTracker } from '@/lib/player/viewerQuality'
 import { whepDriver } from '@/lib/player/whepDriver'
 import { USE_MOCK } from '@/services/serviceFactory'
 
 /** Thử lại sau 2 → 4 → 8 → 10 giây (giữ 10 giây). */
 const BACKOFF_MS = [2000, 4000, 8000, 10000]
-/** WebRTC lỗi (không phải "chưa phát") từng này lần liền thì chuyển sang HLS cho tới khi tải lại trang. */
-const WHEP_ERRORS_BEFORE_HLS = 2
 
 function pickDriver(mode: PlaybackMode): PlayerDriver {
   if (USE_MOCK) return mockDriver
@@ -28,7 +27,8 @@ interface Options {
 }
 
 /**
- * Điều khiển việc phát: chọn cách phát, kết nối, tự thử lại, tự chuyển HLS khi WebRTC lỗi liên tục.
+ * Điều khiển việc phát: chọn cách phát, kết nối, tự thử lại, tự chuyển HLS khi WebRTC lỗi liên tục
+ * (mất mạng chốc lát không tính) rồi một lúc sau thử lại WebRTC (xem `fallbackPolicy.ts`).
  * `restartSignal` đổi giá trị (lệnh "Kết nối lại các thiết bị") thì khởi động lại trong trang, không tải lại trang.
  */
 export function usePlayer(
@@ -49,7 +49,7 @@ export function usePlayer(
   // Luôn chấm (kể cả TV) để trang điều khiển báo "Kết nối kém"; chỉ vẽ lại khi đổi tốt ↔ kém.
   const [quality, setQuality] = useState<ViewerQuality | null>(null)
   const [blocked, setBlocked] = useState(false)
-  const whepErrors = useRef(0)
+  const [policy] = useState(() => createFallbackPolicy(canHls))
   // Xoay máy (đổi bố cục) không được khởi động lại player, nên đọc qua ref.
   const withStatsRef = useRef(withStats)
   useLayoutEffect(() => {
@@ -63,13 +63,10 @@ export function usePlayer(
     let cancelled = false
     let stop: (() => void) | null = null
     const tracker = createQualityTracker()
-    const fail = (reason: 'offline' | 'error') => {
+    const fail = (reason: FailReason) => {
       if (cancelled) return
-      if (mode === 'webrtc') {
-        whepErrors.current = reason === 'error' ? whepErrors.current + 1 : 0
-        if (whepErrors.current >= WHEP_ERRORS_BEFORE_HLS && canHls) setMode('hls')
-      }
-      setOutcome(reason)
+      if (mode === 'webrtc' && policy.fail(reason)) setMode('hls')
+      setOutcome(reason === 'offline' ? 'offline' : 'error')
       setFailures((n) => n + 1)
     }
     const begin = async () => {
@@ -77,7 +74,7 @@ export function usePlayer(
         const stopFn = await pickDriver(mode).start(video, {
           onPlaying: () => {
             if (cancelled) return
-            whepErrors.current = 0
+            if (mode === 'webrtc') policy.playing()
             setOutcome('playing')
             setFailures(0)
           },
@@ -87,6 +84,8 @@ export function usePlayer(
             setQuality(tracker.push(next))
             if (withStatsRef.current) setStats(next)
           },
+          // Chỉ tạo bộ đo tiếng khi đang cần số đo (TV không tạo AudioContext).
+          wantsAudioLevel: () => withStatsRef.current,
           onBlocked: () => {
             if (!cancelled) setBlocked(true)
           },
@@ -106,7 +105,16 @@ export function usePlayer(
       setQuality(null)
       setBlocked(false)
     }
-  }, [active, mode, canHls, restartSignal, retry, videoRef])
+  }, [active, mode, policy, restartSignal, retry, videoRef])
+
+  // Bị chuyển sang HLS vì WebRTC hỏng: một lúc sau thử lại WebRTC (trễ ~5 giây của HLS làm vọng tiếng với loa trong phòng).
+  useEffect(() => {
+    if (mode !== 'hls') return
+    const wait = policy.webrtcRetryMs()
+    if (wait === null) return
+    const id = setTimeout(() => setMode('webrtc'), wait)
+    return () => clearTimeout(id)
+  }, [mode, policy])
 
   useEffect(() => {
     if (!active || outcome === null || outcome === 'playing') return

@@ -1,4 +1,5 @@
 // WHEP (WebRTC) tới MediaMTX: nhận hình + tiếng trễ < 1 giây. Không STUN/TURN vì chỉ chạy trong mạng nội bộ.
+import type { FailReason } from './types'
 
 /** MediaMTX trả mã lỗi HTTP. 404 nghĩa là chưa có ai phát (không phải lỗi). */
 export class WhepError extends Error {
@@ -6,6 +7,21 @@ export class WhepError extends Error {
     super(`WHEP trả mã ${status}`)
     this.name = 'WhepError'
   }
+}
+
+/** Không nhận được trả lời HTTP (máy này mất wifi, máy chủ đang tắt): lỗi mạng, không phải WebRTC hỏng. */
+export class WhepNetworkError extends Error {
+  constructor() {
+    super('Không tới được máy chủ hình')
+    this.name = 'WhepNetworkError'
+  }
+}
+
+/** Lỗi khi mở phiên → lý do báo player: 404 = chưa phát, mất mạng = 'network', còn lại = WebRTC hỏng. */
+export function whepFailReason(error: unknown): FailReason {
+  if (error instanceof WhepError) return error.status === 404 ? 'offline' : 'error'
+  if (error instanceof WhepNetworkError) return 'network'
+  return 'error'
 }
 
 export interface WhepSession {
@@ -35,6 +51,26 @@ function waitIceGathering(pc: RTCPeerConnection): Promise<void> {
   })
 }
 
+/** Gửi offer, nhận answer. fetch ném lỗi (không có trả lời HTTP) → `WhepNetworkError`. */
+async function postOffer(url: string, sdp: string): Promise<{ answer: string; location: string | null }> {
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: sdp })
+  } catch {
+    throw new WhepNetworkError()
+  }
+  if (!res.ok) throw new WhepError(res.status)
+  const header = res.headers.get('Location')
+  const location = header ? new URL(header, url).toString() : null
+  let answer: string
+  try {
+    answer = await res.text()
+  } catch {
+    throw new WhepNetworkError()
+  }
+  return { answer, location }
+}
+
 async function deleteSession(location: string) {
   try {
     await fetch(location, { method: 'DELETE' })
@@ -44,8 +80,8 @@ async function deleteSession(location: string) {
 }
 
 /**
- * Mở phiên xem WHEP. Ném `WhepError` khi MediaMTX trả lỗi HTTP (404 = chưa phát),
- * ném lỗi khác khi không nối được. Sau khi mở, mất kết nối thì gọi `onFail`.
+ * Mở phiên xem WHEP. Ném `WhepError` khi MediaMTX trả lỗi HTTP (404 = chưa phát), `WhepNetworkError` khi
+ * không tới được máy chủ, lỗi khác khi WebRTC hỏng. Sau khi mở, mất kết nối thì gọi `onFail`.
  */
 export async function startWhep(url: string, onFail: () => void): Promise<WhepSession> {
   const pc = new RTCPeerConnection({ iceServers: [] })
@@ -79,15 +115,9 @@ export async function startWhep(url: string, onFail: () => void): Promise<WhepSe
   try {
     await pc.setLocalDescription(await pc.createOffer())
     await waitIceGathering(pc)
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/sdp' },
-      body: pc.localDescription?.sdp ?? '',
-    })
-    if (!res.ok) throw new WhepError(res.status)
-    const header = res.headers.get('Location')
-    if (header) location = new URL(header, url).toString()
-    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
+    const reply = await postOffer(url, pc.localDescription?.sdp ?? '')
+    location = reply.location
+    await pc.setRemoteDescription({ type: 'answer', sdp: reply.answer })
   } catch (error) {
     stop()
     throw error

@@ -9,7 +9,12 @@ export const LAUNCHER_NAME = 'BẬT HỆ THỐNG LIVE'
 /** Dòng chào trên màn chờ của TV. Giờ bắt đầu nằm ở dòng dưới (`STANDBY_TEXT` trong `.env`). */
 export const STANDBY_TITLE = 'Chào mừng quý ông bà anh chị em'
 
-/** Mùa trang trí Giáng sinh (tuyết rơi, ngôi sao): 1/12 tới hết 6/1. Ngày khác: nền trơn + hình nhà thờ. */
+/** Logo nhà thờ (tách từ logo chi hội, bỏ chữ + chim bồ câu + nền; Daniel duyệt 20/12) dùng quanh năm, nền trong suốt. */
+export const BRAND_LOGO = '/logo-nha-tho.png'
+/** Biểu tượng tab trình duyệt / cửa sổ "Live Nhà Thờ" (logo vuông 64px). */
+export const BRAND_FAVICON = '/favicon-logo.png'
+
+/** Mùa trang trí Giáng sinh (tuyết rơi, nền đỏ/xanh): 1/12 tới hết 6/1. Ngày khác: nền trơn. Logo nhà thờ dùng quanh năm. */
 export const CHRISTMAS_DECOR = { startMonth: 12, startDay: 1, endMonth: 1, endDay: 6 } as const
 
 export const MEDIA = {

@@ -17,12 +17,20 @@ export interface PlayerStats {
   latencyMs: number | null
 }
 
+/**
+ * 'offline' = server chưa có luồng (vd WHEP trả 404);
+ * 'network' = máy này không tới được máy chủ (mất wifi, máy chủ đang tắt): không phải WebRTC hỏng;
+ * 'error' = WebRTC/HLS hỏng thật (mã lỗi HTTP khác 404, nối hình thất bại, hình đứng).
+ */
+export type FailReason = 'offline' | 'network' | 'error'
+
 export interface PlayerCallbacks {
   onPlaying(): void
-  /** 'offline' = server chưa có luồng (vd WHEP trả 404); 'error' = lỗi kết nối. */
-  onFail(reason: 'offline' | 'error'): void
+  onFail(reason: FailReason): void
   /** Gọi đều đặn khi đang phát (driver nào đo được thì gửi). */
   onStats?(stats: PlayerStats): void
+  /** Lúc này có cần mức tiếng không ("Kiểm tra nhanh" trên điện thoại). Hỏi mỗi lần đo vì xoay máy là đổi. */
+  wantsAudioLevel?(): boolean
   /** Trình duyệt chặn phát có tiếng: cần người bấm 1 lần ("Bấm để xem"). */
   onBlocked?(): void
 }

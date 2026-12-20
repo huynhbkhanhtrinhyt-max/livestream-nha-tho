@@ -94,7 +94,9 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
 
         {obsReady && inObs === false && (
           <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
-            <p className="flex-1">OBS chưa có lớp trình chiếu nên chưa lên hình. Bấm 1 lần để thêm vào mọi cảnh.</p>
+            <p className="flex-1">
+              OBS còn cảnh chưa có lớp trình chiếu nên slide không lên hình ở cảnh đó. Bấm 1 lần để thêm vào mọi cảnh.
+            </p>
             <Button
               variant="outline"
               className="h-10 bg-white"

@@ -19,14 +19,19 @@ const WARNING_TEXT = { clip: 'Sắp rè: kéo nhỏ lại', silent: 'Chưa nghe 
 interface Props {
   audio: StudioAudio
   level: LiveLevel | undefined
-  disabled: boolean
   onChange: (patch: { volumeDb?: number; muted?: boolean }) => Promise<void>
 }
 
-/** 1 nguồn tiếng: thanh đo mức (xanh/vàng/đỏ + vạch đỉnh), thanh kéo âm lượng (-60..+6 dB), nút tắt tiếng, cảnh báo. */
-export function AudioStrip({ audio, level, disabled, onChange }: Props) {
+/**
+ * 1 nguồn tiếng: thanh đo mức (xanh/vàng/đỏ + vạch đỉnh), thanh kéo âm lượng (-60..+6 dB), nút tắt tiếng, cảnh báo.
+ * Thanh kéo không bao giờ bị khoá: khoá giữa lúc kéo thì trình duyệt huỷ thao tác kéo của người vận hành.
+ */
+export function AudioStrip({ audio, level, onChange }: Props) {
   const [draft, setDraft] = useState<number | null>(null)
+  const [muting, setMuting] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Lần kéo mới nhất: gửi xong lần cũ thì không xoá số đang kéo (thanh không nhảy về giữa lúc kéo).
+  const dragSeq = useRef(0)
   const volume = draft ?? audio.volumeDb
   const lit = audio.muted || !level ? 0 : meterFraction(level.levelDb)
   const peak = audio.muted || !level ? 0 : meterFraction(level.peakDb)
@@ -37,14 +42,25 @@ export function AudioStrip({ audio, level, disabled, onChange }: Props) {
 
   const drag = (value: number) => {
     setDraft(value)
+    dragSeq.current += 1
+    const seq = dragSeq.current
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
       try {
         await onChange({ volumeDb: value })
       } finally {
-        setDraft(null)
+        if (dragSeq.current === seq) setDraft(null)
       }
     }, COMMIT_MS)
+  }
+
+  const toggleMute = async () => {
+    setMuting(true)
+    try {
+      await onChange({ muted: !audio.muted })
+    } finally {
+      setMuting(false)
+    }
   }
 
   return (
@@ -55,8 +71,8 @@ export function AudioStrip({ audio, level, disabled, onChange }: Props) {
           variant={audio.muted ? 'default' : 'outline'}
           className={cn('h-10 shrink-0', audio.muted && 'bg-red-600 hover:bg-red-700')}
           aria-pressed={audio.muted}
-          disabled={disabled}
-          onClick={() => void onChange({ muted: !audio.muted })}
+          disabled={muting}
+          onClick={() => void toggleMute()}
         >
           {audio.muted ? <VolumeX /> : <Volume2 />} {audio.muted ? 'Đang tắt tiếng' : 'Tắt tiếng'}
         </Button>
@@ -75,7 +91,6 @@ export function AudioStrip({ audio, level, disabled, onChange }: Props) {
           max={AUDIO_MAX_DB}
           step={0.5}
           value={volume}
-          disabled={disabled}
           onChange={(e) => drag(Number(e.target.value))}
           aria-label={`Âm lượng ${audio.name}`}
           className="h-10 flex-1 accent-zinc-900"

@@ -81,13 +81,14 @@ try {
 } finally { Pop-Location }
 Remove-Item -Path $pendingFile -ErrorAction SilentlyContinue
 
-# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng BẬT HỆ THỐNG LIVE (tạo lại cho khớp bản mới).
+# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng BẬT HỆ THỐNG LIVE
+# trong thư mục phần mềm (tạo lại cho khớp bản mới). Không tạo trên Desktop: mỗi lần cập nhật sinh thêm 1 biểu tượng (Daniel báo 20/12).
 $global:LASTEXITCODE = 0
 & "$PSScriptRoot\tai-mediamtx.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 & "$PSScriptRoot\tai-ffmpeg.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
-& "$PSScriptRoot\tao-bieu-tuong.ps1"
+& "$PSScriptRoot\tao-bieu-tuong.ps1" -ChiThuMuc
 
 Write-Host ''
 Write-Ok "Xong (bản $(Get-GitText @('log', '-1', '--format=%h, %cd', '--date=format:%d/%m/%Y')))."

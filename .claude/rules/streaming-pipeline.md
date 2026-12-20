@@ -53,7 +53,8 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - Báo lỗi khi `failed`/`closed`, hoặc `disconnected` quá 5s.
 - **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát.
 - **`usePlayer.ts`** (state `idle|connecting|playing|offline|error|unsupported`):
-  - Có WebRTC thì dùng WHEP. WHEP lỗi (không phải 404) **2 lần liền** thì chuyển HLS cho phiên đó. `?mode=hls` ép HLS.
+  - Có WebRTC thì dùng WHEP. WHEP lỗi thật (HTTP khác 404, ICE/kết nối hỏng, hình đứng) **2 lần liền** thì chuyển HLS. Mất mạng chốc lát (`fetch` lỗi, `WhepNetworkError` → `'network'`) **không tính**. Bị chuyển sang HLS thì 60 giây sau thử lại WebRTC, lần sau 5 phút, bị chuyển 3 lần thì ở HLS tới khi tải lại trang (`lib/player/fallbackPolicy.ts`, 20/12: TV ở HLS trễ ~5 giây gây vọng tiếng với loa trong phòng). `?mode=hls` ép HLS, không thử lại WebRTC.
+  - Bộ đo tiếng (`AudioContext`, `createLazyAudioMeter`) chỉ tạo khi cần số đo (`wantsAudioLevel`, tức điện thoại đang mở "Kiểm tra nhanh"); tạo lỗi thì bỏ qua, vẫn phát.
   - Thử lại sau 2 → 4 → 8 → 10s (giữ 10s). Nhận `stream:status {online:true}` thì thử lại ngay.
   - Watchdog: đang `playing` mà `video.currentTime` đứng yên 6s, hoặc nối được mà 15s chưa ra hình, thì khởi động lại player. Video đang tạm dừng (chờ người bấm) thì không tính.
   - `play()` bị chặn (`NotAllowedError`) → nút **Bấm để xem** (`TapToPlay`) trong trang.
@@ -76,5 +77,5 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 `ffmpeg -hide_banner -loglevel warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live-aac -c copy -f flv <URL>`.
 - Sống quá 5 giây thì coi là `running`.
 - Thoát ngoài ý muốn mà vẫn muốn phát thì chuyển `retrying`, chạy lại sau 3s.
-- Dừng: ghi `q` vào stdin, 3s chưa thoát thì `kill()`.
+- Dừng: ghi `q` vào stdin, 3s chưa thoát thì `kill()`. stdin luôn có listener `'error'` (ffmpeg vừa chết thì ghi `q` gây EPIPE, không bắt là sập cả server).
 - **Che stream key** trước khi log hoặc đưa lỗi lên UI.

@@ -7,7 +7,9 @@
 # rồi xoá biểu tượng cũ do bộ cài tạo ở Desktop chung (chỉ file trỏ vào thư mục phần mềm, Daniel duyệt 19/12).
 # WScript.Shell lưu theo bảng mã cũ (ANSI): tên file có dấu thì không lưu được, nên lưu tên tạm không dấu rồi đổi tên,
 # và không đặt chú thích (Description). Biểu tượng hình lấy từ Windows (số âm = mã tài nguyên).
-param([string]$Desktop = '')
+# -ChiThuMuc: chỉ làm mới biểu tượng trong thư mục phần mềm, không đụng Desktop. cap-nhat.ps1 dùng cách này để cập nhật
+# không sinh thêm biểu tượng trên Desktop (Daniel yêu cầu 20/12). Chỉ bộ cài (cai-dat.ps1) mới tạo biểu tượng trên Desktop.
+param([string]$Desktop = '', [switch]$ChiThuMuc)
 . "$PSScriptRoot\lib\common.ps1"
 Initialize-Log 'tao-bieu-tuong'
 
@@ -61,8 +63,6 @@ function Update-DesktopView {
     }
 }
 
-if (-not $Desktop) { $Desktop = Get-UserDesktop }
-$commonDesktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
 $folderLink = Join-Path $LiveRoot "$Name.lnk"
 
 try {
@@ -70,9 +70,17 @@ try {
     # Trong thư mục phần mềm: file .lnk bị gitignore nên không làm kẹt cập nhật.
     New-LiveShortcut $shell $LiveRoot | Out-Null
     Write-Ok "Đã tạo biểu tượng $Name trong thư mục $LiveRoot."
-    $desktopLink = New-LiveShortcut $shell $Desktop
 } catch {
     Stop-WithError "Không tạo được biểu tượng: $($_.Exception.Message)"
+}
+if ($ChiThuMuc) { return }
+
+if (-not $Desktop) { $Desktop = Get-UserDesktop }
+$commonDesktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
+try {
+    $desktopLink = New-LiveShortcut $shell $Desktop
+} catch {
+    Stop-WithError "Không tạo được biểu tượng trên Desktop: $($_.Exception.Message)"
 }
 
 # Bỏ biểu tượng cũ: ở Desktop chung (bản cũ của bộ cài), và CẬP NHẬT PHẦN MỀM ở Desktop người dùng.

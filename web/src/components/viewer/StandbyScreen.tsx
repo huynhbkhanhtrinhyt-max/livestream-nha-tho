@@ -36,7 +36,7 @@ export function StandbyScreen({ text, tvName }: { text: string; tvName: string }
         ))}
       {/* Màn thấp (điện thoại xoay ngang, cao ≤ 480px): chữ nhỏ lại để không tràn khỏi màn hình. */}
       <div className="relative flex h-full flex-col items-center justify-center gap-6 px-8 text-center [@media(max-height:480px)]:gap-2">
-        <BrandIcon className="size-20 [@media(max-height:480px)]:size-10" />
+        <BrandIcon className="size-32 [@media(max-height:480px)]:size-12" />
         <h1 className="text-6xl font-extrabold text-balance [@media(max-height:480px)]:text-4xl">{STANDBY_TITLE}</h1>
         <p className="max-w-4xl text-3xl text-zinc-200 [@media(max-height:480px)]:text-xl">
           {text || 'Chương trình sắp bắt đầu'}

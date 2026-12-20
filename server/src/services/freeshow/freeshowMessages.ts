@@ -9,3 +9,5 @@ export const outEntrySchema = z
   .passthrough()
 export const showDataSchema = z.object({ id: z.string(), show: showSchema.nullish() })
 export const frameSchema = z.object({ jpeg: z.unknown() })
+/** Trả lời lệnh OUTPUT_FRAME: ảnh PNG data URL của cửa sổ trình chiếu. */
+export const snapshotSchema = z.object({ frame: z.string() })

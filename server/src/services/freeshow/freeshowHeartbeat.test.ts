@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFreeshowConnection, type FreeshowSocket } from './freeshowConnection'
-import { HEARTBEAT_MS } from './freeshowHeartbeat'
+import { BUSY_MAX_SKIPS, HEARTBEAT_MS } from './freeshowHeartbeat'
 
 type Listener = (...args: unknown[]) => void
 
@@ -37,6 +37,18 @@ describe('freeshow hỏi thăm kết nối', () => {
     vi.advanceTimersByTime(HEARTBEAT_MS)
     expect(socket.disconnect).toHaveBeenCalledOnce()
     expect(socket.connect).toHaveBeenCalledOnce()
+  })
+
+  it('đang chờ ảnh chụp (ảnh lớn qua wifi chậm) thì chờ thêm, nhưng có giới hạn: treo thật vẫn nối lại', () => {
+    const { socket, fire, layouts, conn } = setup()
+    fire('connect')
+    layouts()
+    fire('STAGE', { channel: 'OUT', data: { id: 'out1', out: { slide: null } } })
+    conn.setFrames(true) // gửi OUTPUT_FRAME, chờ ảnh
+    vi.advanceTimersByTime(HEARTBEAT_MS * 2) // lượt 1 hỏi, lượt 2 lẽ ra nối lại nhưng đang tải ảnh
+    expect(socket.disconnect).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(HEARTBEAT_MS * (BUSY_MAX_SKIPS + 1))
+    expect(socket.disconnect).toHaveBeenCalledOnce()
   })
 
   it('mất kết nối thì ngừng hỏi thăm; nối lại thì chọn layout lại', () => {

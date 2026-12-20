@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FRAME_BURST_MS } from './freeshowBurst'
-import { createFreeshowConnection, FRAME_QUIET_MS } from './freeshowConnection'
+import { SNAPSHOT_MIN_GAP_MS, SNAPSHOT_SETTLE_MS } from './freeshowSnapshot'
+import { createFreeshowConnection } from './freeshowConnection'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -33,7 +33,6 @@ const SHOW = {
   slides: { s1: { group: 'verse', items: [{ lines: [{ text: [{ value: 'Lời 1' }] }] }] } },
   layouts: { L: { slides: [{ id: 's1' }] } },
 }
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
 
 describe('freeshowConnection', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -133,66 +132,27 @@ describe('freeshowConnection', () => {
     expect(fake.channels().filter((c) => c === 'LAYOUTS')).toHaveLength(2)
   })
 
-  it('setFrames: nhận ảnh theo đợt (đổi slide → đăng ký, hết đợt → huỷ), tắt thì huỷ hẳn', () => {
-    const { fake, conn } = setup()
-    const count = (ch: string) => fake.channels().filter((c) => c === ch).length
-    fake.fire('connect')
-    fake.stage('OUT', { id: 'default', out: { slide: null } })
-    conn.setFrames(true)
-    expect(count('STREAM_SUBSCRIBE')).toBe(1)
-    vi.advanceTimersByTime(FRAME_BURST_MS)
-    expect(fake.sent.at(-1)).toEqual({ channel: 'STREAM_UNSUBSCRIBE', data: { outputId: 'default' } })
-    fake.stage('OUT', { id: 'default', out: { slide: { id: 'show', layout: 'L', index: 1 } } })
-    conn.setFrames(false)
-    vi.advanceTimersByTime(30_000)
-    expect([count('STREAM_SUBSCRIBE'), count('STREAM_UNSUBSCRIBE')]).toEqual([2, 2])
-  })
 
-  it('ảnh: chỉ nhận khi bật, đúng JPEG, lấy ảnh cuối khi FreeShow ngừng gửi (chuyển slide xong)', () => {
-    const { fake, conn, frames, tick } = setup()
-    fake.fire('connect')
-    const frame = (n: number) => ({ id: 'default', jpeg: Buffer.from([0xff, 0xd8, n]), size: 3 })
-    fake.stage('STREAM_FRAME', frame(1))
-    vi.advanceTimersByTime(FRAME_QUIET_MS)
-    expect(frames).toHaveLength(0)
-    conn.setFrames(true)
-    for (const n of [2, 3, 4]) {
-      fake.stage('STREAM_FRAME', frame(n))
-      tick(80)
-      vi.advanceTimersByTime(80)
-    }
-    fake.stage('STREAM_FRAME', { jpeg: Buffer.from('khong phai anh').toString('base64') })
-    expect(frames).toHaveLength(0)
-    vi.advanceTimersByTime(FRAME_QUIET_MS)
-    expect(frames).toEqual([Buffer.from([0xff, 0xd8, 4])])
-  })
-
-  it('ảnh gửi liên tục (nền video): vẫn báo ảnh mới nhất mỗi giây', () => {
-    const { fake, conn, frames, tick } = setup()
-    fake.fire('connect')
-    conn.setFrames(true)
-    for (let i = 0; i < 12; i++) {
-      fake.stage('STREAM_FRAME', { jpeg: JPEG })
-      tick(100)
-      vi.advanceTimersByTime(100)
-    }
-    expect(frames.length).toBeGreaterThanOrEqual(1)
-    expect(frames.length).toBeLessThanOrEqual(2)
-  })
-
-  it('hình đứng yên (ảnh y hệt) chỉ báo 1 lần; sang slide mới thì báo lại dù ảnh giống (điệp khúc)', () => {
+  it('bật ảnh: chụp từng tấm (OUTPUT_FRAME), không đăng ký nhận liên tục; đổi slide thì chụp khi chuyển xong; tắt thì thôi', () => {
     const { fake, conn, frames } = setup()
+    const count = (channel: string) => fake.channels().filter((c) => c === channel).length
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
     fake.fire('connect')
-    fake.stage('OUT', { out: { slide: { id: 'show', layout: 'L', index: 0 } } })
     conn.setFrames(true)
-    for (let i = 0; i < 3; i++) {
-      fake.stage('STREAM_FRAME', { jpeg: JPEG })
-      vi.advanceTimersByTime(FRAME_QUIET_MS)
-    }
-    expect(frames).toHaveLength(1)
-    fake.stage('OUT', { out: { slide: { id: 'show', layout: 'L', index: 1 } } })
-    fake.stage('STREAM_FRAME', { jpeg: JPEG })
-    vi.advanceTimersByTime(FRAME_QUIET_MS)
-    expect(frames).toHaveLength(2)
+    expect(count('OUTPUT_FRAME')).toBe(0) // chưa biết cửa sổ trình chiếu nào
+    fake.stage('OUT', { id: 'out1', out: { slide: null } })
+    expect(fake.sent.at(-1)).toEqual({ channel: 'OUTPUT_FRAME', data: { outputId: 'out1' } })
+    fake.stage('OUTPUT_FRAME', { frame: `data:image/png;base64,${png.toString('base64')}` })
+    expect(frames).toEqual([png])
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    fake.stage('OUT', { id: 'out1', out: { slide: { id: 'show', layout: 'L', index: 0 } } })
+    vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS - 1)
+    expect(count('OUTPUT_FRAME')).toBe(1)
+    vi.advanceTimersByTime(1)
+    expect(count('OUTPUT_FRAME')).toBe(2)
+    conn.setFrames(false)
+    vi.advanceTimersByTime(60_000)
+    expect(count('OUTPUT_FRAME')).toBe(2)
+    expect(count('STREAM_SUBSCRIBE')).toBe(0)
   })
 })

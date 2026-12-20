@@ -6,6 +6,8 @@ import type { FreeshowSlideInfo, FreeshowStatus } from '../freeshow/freeshowServ
 import { IMAGE_GRACE_MS, type ProjectorDevice, type ProjectorSlide } from './projectorDisplay'
 
 export const SENDER_TIMEOUT_MS = 15_000
+/** FreeShow mất nối: giữ slide chừng này rồi mới ẩn (nối lại kịp thì lời không chớp tắt trên live). */
+export const FREESHOW_OFFLINE_HOLD_MS = 5_000
 export const FREESHOW_PREFIX = 'freeshow:'
 const LOCKED_HINT = 'FreeShow chưa cho đọc slide. Trong FreeShow mở tab Stage, tạo 1 màn hình Stage không đặt mật khẩu.'
 
@@ -30,6 +32,8 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
   let imageCount = 0
   /** Mỗi máy 1 hẹn giờ "hết chờ ảnh slide mới". */
   const graceTimers = new Map<string, NodeJS.Timeout>()
+  /** FreeShow vừa báo mất nối: hẹn giờ ẩn slide (huỷ nếu nối lại kịp). */
+  const offlineTimers = new Map<string, NodeJS.Timeout>()
 
   function upsert(id: string, name: string, app: Device['app']): Device {
     let device = devices.get(id)
@@ -83,6 +87,23 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
     freeshowHost(host: string, name: string, status: FreeshowStatus): void {
       const device = upsert(freeshowId(host), name, 'freeshow')
       const wasOnline = device.online
+      // Wifi chập chờn làm FreeShow nối lại: giữ slide đang chiếu thêm FREESHOW_OFFLINE_HOLD_MS (lời không tắt rồi hiện
+      // lại trên live), nối lại kịp thì như chưa có gì; quá hạn mới tính là mất nối.
+      if (status === 'offline' && wasOnline) {
+        if (!offlineTimers.has(device.id))
+          offlineTimers.set(
+            device.id,
+            setTimeout(() => {
+              offlineTimers.delete(device.id)
+              log.warn(`Mất liên lạc với ${name} (FreeShow)`)
+              Object.assign(device, { online: false, slide: null, image: null })
+              onUpdate()
+            }, FREESHOW_OFFLINE_HOLD_MS),
+          )
+        return
+      }
+      clearTimeout(offlineTimers.get(device.id))
+      offlineTimers.delete(device.id)
       // Khoá Stage bằng mật khẩu: nối được nhưng không đọc được slide → coi như chưa nối, kèm lời nhắn cách mở.
       device.problem = status === 'locked' ? LOCKED_HINT : null
       if (status !== 'online') {
@@ -123,8 +144,9 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       if (changed) onUpdate()
     },
     stop(): void {
-      for (const timer of graceTimers.values()) clearTimeout(timer)
+      for (const timer of [...graceTimers.values(), ...offlineTimers.values()]) clearTimeout(timer)
       graceTimers.clear()
+      offlineTimers.clear()
     },
   }
 }

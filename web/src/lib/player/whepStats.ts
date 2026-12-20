@@ -28,12 +28,12 @@ export function networkLevel(lossRatio: number): Level {
 
 /**
  * Đo đều đặn khi đang phát. Trả về hàm dừng đo.
- * `readAudioLevel`: mức tiếng đo bằng Web Audio (audioMeter); không có thì dùng audioLevel của WebRTC.
+ * `readAudioLevel`: mức tiếng đo bằng Web Audio (audioMeter), nhận audioLevel của WebRTC làm số dự phòng.
  */
 export function watchWhepStats(
   pc: RTCPeerConnection,
   onStats: (stats: PlayerStats) => void,
-  readAudioLevel?: () => number | null,
+  readAudioLevel?: (webrtcLevel: number | null) => number | null,
 ): () => void {
   let previous: Totals | null = null
   let stopped = false
@@ -75,7 +75,7 @@ export function watchWhepStats(
       const packets = now.received - previous.received + (now.lost - previous.lost)
       onStats({
         video: videoLevel((now.frames - previous.frames) / seconds),
-        audioLevel: readAudioLevel ? readAudioLevel() : audioLevel,
+        audioLevel: readAudioLevel ? readAudioLevel(audioLevel) : audioLevel,
         network: packets > 0 ? networkLevel((now.lost - previous.lost) / packets) : null,
         latencyMs: smoothLatency(computeLatencyMs(previous.latency, now.latency)),
       })

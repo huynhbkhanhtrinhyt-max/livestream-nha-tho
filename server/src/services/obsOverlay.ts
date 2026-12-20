@@ -22,6 +22,7 @@ export interface ObsOverlayDeps {
 
 export function createObsOverlay({ request, url, onChange = () => {} }: ObsOverlayDeps) {
   let inObs: boolean | null = null
+  let refreshCount = 0
 
   function set(next: boolean | null): void {
     if (next === inObs) return
@@ -77,14 +78,23 @@ export function createObsOverlay({ request, url, onChange = () => {} }: ObsOverl
     /** null = chưa nối OBS. */
     inObs: (): boolean | null => inObs,
 
-    /** OBS vừa nối: xem đã có lớp lời bài hát chưa; có rồi thì sửa lại địa chỉ (phòng khi server đổi cổng). */
-    async refresh(): Promise<void> {
+    /**
+     * OBS vừa nối, hoặc danh sách cảnh vừa đổi: xem MỌI cảnh đã có lớp lời bài hát chưa (cảnh mới tạo/nhân bản thì chưa
+     * có, Daniel gặp 20/12: slide không lên live mà không có cảnh báo). Có rồi thì sửa lại địa chỉ (phòng khi server đổi cổng).
+     * Gọi dồn (nhiều cảnh đổi liền nhau) thì chỉ lấy kết quả lần gọi sau cùng.
+     */
+    async refresh(scenes: string[]): Promise<void> {
+      const mine = ++refreshCount
       try {
         const exists = await hasInput()
         if (exists) await request('SetInputSettings', { inputName: LYRICS_INPUT_NAME, inputSettings: { url } })
-        set(exists)
+        const missing: string[] = []
+        if (exists) for (const sceneName of scenes) if (!(await inScene(sceneName))) missing.push(sceneName)
+        if (mine !== refreshCount) return
+        if (missing.length > 0) log.warn(`Cảnh chưa có lớp trình chiếu: ${missing.join(', ')}`)
+        set(exists && missing.length === 0)
       } catch {
-        set(null)
+        if (mine === refreshCount) set(null)
       }
     },
     markDisconnected: (): void => set(null),

@@ -12,6 +12,11 @@ import { createProjectorStore, type ProjectorStore } from './projectors/projecto
 export { IMAGE_GRACE_MS } from './projectors/projectorDisplay'
 export { SENDER_TIMEOUT_MS } from './projectors/projectorRegistry'
 const SWEEP_MS = 5_000
+/**
+ * Vừa bật server: chờ máy đã chọn lần trước nối lại chừng này rồi mới cho máy khác tự lên hình. Không chờ thì máy nối
+ * trước (thường là FreeShow trên máy chính, quét trước) chiếm chỗ laptop đã chọn và ghi đè lựa chọn.
+ */
+export const BOOT_GRACE_MS = 45_000
 
 export interface LyricsServiceOptions {
   store?: ProjectorStore
@@ -31,15 +36,19 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   let shown: OverlayDisplay | null = null
   let framesHost: string | null = null
   let sweepTimer: NodeJS.Timeout | null = null
+  let bootTimer: NodeJS.Timeout | null = null
+  let bootUntil = 0
 
   const registry = createProjectorRegistry({
     now,
     onUpdate: () => refresh(),
     // Máy lên hình chưa chọn hoặc đã mất nối (vd FreeShow laptop tắt, giờ chiếu ở máy chính) mà máy vừa nối là máy
     // duy nhất đang nối thì đưa luôn máy đó lên hình. Có từ 2 máy cùng nối thì để người điều khiển chọn.
+    // Vừa bật server mà đã có máy chọn từ trước: chờ máy đó (BOOT_GRACE_MS), hết giờ mới xét lại (adoptLoneDevice).
     onOnline: (device) => {
       const onlineCount = [...devices.values()].filter((d) => d.online).length
-      if (!active()?.online && onlineCount === 1) store.setActive(device.id)
+      const waitSaved = store.activeId() !== null && now() < bootUntil
+      if (!active()?.online && onlineCount === 1 && !waitSaved) store.setActive(device.id)
     },
   })
   const { devices } = registry
@@ -69,6 +78,16 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
       framesHost = wanted
     }
     events.emit('change')
+  }
+
+  /** Hết giờ chờ máy đã chọn: máy đó vẫn chưa nối mà chỉ có đúng 1 máy đang nối thì đưa máy này lên hình. */
+  function adoptLoneDevice(): void {
+    bootTimer = null
+    if (active()?.online) return
+    const online = [...devices.values()].filter((d) => d.online)
+    if (online.length !== 1) return
+    store.setActive(online[0].id)
+    refresh()
   }
 
   function getState(): LyricsState {
@@ -146,10 +165,15 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     sweep: registry.sweep,
     start(): void {
       sweepTimer ??= setInterval(registry.sweep, SWEEP_MS)
+      if (bootUntil === 0) {
+        bootUntil = now() + BOOT_GRACE_MS
+        bootTimer = setTimeout(adoptLoneDevice, BOOT_GRACE_MS)
+      }
     },
     stop(): void {
       if (sweepTimer) clearInterval(sweepTimer)
-      sweepTimer = null
+      if (bootTimer) clearTimeout(bootTimer)
+      sweepTimer = bootTimer = null
       registry.stop()
     },
   }

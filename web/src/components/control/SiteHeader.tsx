@@ -39,7 +39,7 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6">
-        <BrandIcon className="size-6 text-amber-500" />
+        <BrandIcon className="size-10" />
         <span className="text-lg font-bold tracking-tight uppercase">{APP_NAME}</span>
         <Badge variant="outline" className="ml-auto hidden h-8 px-3 sm:inline-flex">
           {deviceName}

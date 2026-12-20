@@ -63,3 +63,14 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Nguyên nhân: máy lên hình vẫn là FreeShow trên laptop (đã tắt), FreeShow máy chính nối được nhưng không tự được chọn (quy tắc cũ chỉ tự chọn khi bảng có đúng 1 máy).
 - Sửa lyricsService: máy lên hình chưa chọn hoặc đã mất nối và máy vừa nối là máy duy nhất đang nối thì tự lên hình. 2 máy cùng nối vẫn để người điều khiển chọn. +2 test.
 
+
+## 20/12/2026 (sáng): FreeShow báo "Output screen capture", slide không lên live, rà code 3 mảng
+- FreeShow: đọc mã nguồn FreeShow 1.6.8 (app.asar) → toast hiện mỗi lần `STREAM_SUBSCRIBE` mới. Đổi sang `OUTPUT_FRAME` (chụp 1 ảnh PNG, ~0,5 giây, không toast): `freeshowSnapshot.ts` + `freeshowImages.ts` (cách cũ `freeshowBurst` làm dự phòng khi 2 lần không trả lời). Heartbeat chờ thêm tối đa 2 lượt khi đang tải ảnh lớn. Ảnh slide trả `image/png` khi là PNG. Đã chạy thật với FreeShow trên máy dev (192.168.1.25).
+- Slide không lên live: máy chính (laptop 192.168.1.27) vẫn gửi slide đúng (đã nghe WS overlay + tải ảnh), OBS thiếu lớp trình chiếu. `obsOverlay.refresh(scenes)` kiểm mọi cảnh, gọi lại khi danh sách cảnh đổi.
+- 3 agent rà code (âm thanh, trình chiếu, camera) → Daniel chọn fix 12 bug (xem T19 trong kế hoạch). 2 agent sửa camera + âm thanh, tôi sửa trình chiếu + bố cục 2 cột + logo.
+- Logo: tách từ logo chi hội (bỏ chữ, chim bồ câu, nền xanh) → `web/public/logo-nha-tho.png` + `favicon-logo.png`, Daniel đồng ý đưa lên repo công khai (ngoại lệ ghi trong mandatory-rules).
+- `cap-nhat.ps1` gọi `tao-bieu-tuong.ps1 -ChiThuMuc`: cập nhật không tạo biểu tượng trên Desktop.
+- CLAUDE.md: bỏ phần lặp với mandatory-rules, lệnh chạy 1 test dạng PowerShell ổ D: viết hoa. Skill cá nhân `bao-bug-phat-hien-them` (hỏi trước khi fix bug phát hiện thêm).
+- Build/test (342)/lint/tsc pass.
+
+**Bước tiếp theo:** Daniel cập nhật laptop (main) → thử FreeShow Cửa sổ nhỏ (không còn toast), bấm "Thêm vào OBS", thử camera điện thoại, buổi thử trưa ở nhà thờ.

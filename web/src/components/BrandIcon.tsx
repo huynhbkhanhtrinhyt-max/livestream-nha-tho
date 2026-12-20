@@ -1,12 +1,7 @@
-import { Church, Star } from 'lucide-react'
-import { currentSeason } from '@/lib/season'
+import { BRAND_LOGO } from '@/config'
 import { cn } from '@/lib/utils'
 
-/** Biểu tượng của hệ thống: ngôi sao trong mùa Giáng sinh, hình nhà thờ vào các ngày khác. */
+/** Logo nhà thờ (quanh năm, Daniel chốt 20/12). Logo cao hơn rộng: `className` đặt chiều cao (vd `size-10`), ảnh tự co. */
 export function BrandIcon({ className }: { className?: string }) {
-  return currentSeason() === 'christmas' ? (
-    <Star aria-hidden className={cn('fill-amber-400 text-amber-400', className)} />
-  ) : (
-    <Church aria-hidden className={cn('text-amber-400', className)} />
-  )
+  return <img src={BRAND_LOGO} alt="" aria-hidden draggable={false} className={cn('object-contain', className)} />
 }

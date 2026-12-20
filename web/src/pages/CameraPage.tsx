@@ -12,16 +12,18 @@ const STATE_TEXT: Record<SendState, string> = {
   connecting: 'Đang nối với máy chính…',
   sending: 'Đang gửi',
   retrying: 'Mất kết nối, đang thử lại…',
+  reopening: 'Camera bị tạm dừng, đang mở lại…',
 }
 const NETWORK_TEXT: Record<NetworkQuality, string> = { good: 'Tốt', slow: 'Chậm', bad: 'Yếu, lại gần wifi hơn' }
 
 /** Trang "/camera/<token>" mở trên điện thoại: gửi hình + tiếng tới máy chính làm 1 nguồn camera. */
 export default function CameraPage({ token }: { token: string }) {
-  const { info, error: infoError } = useCameraInfo(token)
+  const { info, error: infoError, link } = useCameraInfo(token)
   const [facing, setFacing] = useState<Facing>('environment')
   const [quality, setQuality] = useState<Quality>('720')
   const [withAudio, setWithAudio] = useState(false)
-  const sender = useCameraSender(token, { facing, quality, withAudio })
+  // Link đã bị xoá trên máy chính: thôi gửi (máy chính đã ngắt hình của điện thoại này).
+  const sender = useCameraSender(token, { facing, quality, withAudio, linkGone: link === 'gone' })
   useWakeLock(sender.wantSend)
 
   useLayoutEffect(() => {
@@ -48,7 +50,7 @@ export default function CameraPage({ token }: { token: string }) {
       />
       <button
         type="button"
-        disabled={!sender.stream || (infoError !== null && info === null)}
+        disabled={!sending && (!sender.stream || link === 'gone' || (infoError !== null && info === null))}
         onClick={sending ? sender.stop : sender.start}
         className={`h-16 rounded-xl text-lg font-bold disabled:opacity-40 ${sending ? 'bg-zinc-700 text-white' : 'bg-red-600 text-white'}`}
       >

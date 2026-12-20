@@ -34,7 +34,7 @@ export function PhoneStageOverlay({ view, standbyText }: { view: PlayerState; st
         className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 px-6 text-center text-white"
         style={{ background: STANDBY_BACKGROUND[currentSeason()] }}
       >
-        <BrandIcon className="mb-1 size-6" />
+        <BrandIcon className="mb-1 size-10" />
         <p className="text-base font-bold">Chưa phát sóng</p>
         <p className="text-sm text-balance text-zinc-300">{standbyText || 'Chương trình sắp bắt đầu'}</p>
         <p className="text-xs text-zinc-400">Hình sẽ tự hiện khi bắt đầu phát</p>

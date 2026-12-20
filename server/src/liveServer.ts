@@ -105,15 +105,21 @@ export function createLiveServer(env: Env, lanUrl: string) {
     hub.pushDashboard()
   })
   let obsStatus: ObsStatus = s.obs.getState().status
+  let sceneKey = ''
   s.obs.onChange((state) => {
-    // OBS vừa nối: xem đã có lớp lời bài hát chưa; mất OBS thì "chưa biết".
+    // OBS vừa nối: xem mọi cảnh đã có lớp lời bài hát chưa; mất OBS thì "chưa biết".
+    const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
     if (state.status === 'ready' && obsStatus !== 'ready') {
       void (async () => {
-        await s.overlay.refresh()
+        await s.overlay.refresh(s.obs.getState().scenes)
         await s.cameras.ensureObs()
         await s.studio.refresh()
       })()
+    } else if (state.status === 'ready' && scenes !== sceneKey) {
+      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì hiện lại nút "Thêm vào OBS".
+      void s.overlay.refresh(state.scenes)
     }
+    sceneKey = scenes
     if (state.status !== 'ready') {
       s.overlay.markDisconnected()
       s.studio.markDisconnected()

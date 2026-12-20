@@ -143,6 +143,8 @@ $warnedNoPowerPoint = $false
 # Slide vừa đổi mà ảnh chưa gửi được: thử lại mỗi 2 giây.
 $needImage = $false
 $lastImageTry = [DateTime]::MinValue
+# Máy live quên ảnh khi mất nối > 15 giây hoặc bật lại: nối lại thì gửi lại ảnh, và cứ 30 giây gửi lại cho chắc (20/12).
+$ImageRefreshSeconds = 30; $hadError = $false; $lastImageOk = [DateTime]::MinValue
 
 while ($true) {
     $slide = Get-CurrentSlide
@@ -165,21 +167,29 @@ while ($true) {
                 $needImage = [bool]$slide.index
                 $lastImageTry = [DateTime]::MinValue
             }
+            if ($hadError) { $needImage = [bool]$slide.index }
+            $hadError = $false
             $lastKey = $key
             $lastSent = Get-Date
         } catch {
+            $hadError = $true
             if ((Get-HttpStatus $_) -eq 403) {
                 Write-Status 'Phiên đã hết (máy live vừa bật lại?). Đang nối lại...' Yellow
                 $token = Connect-LiveServer
+                $lastKey = $null
             } else {
                 Write-Status 'Mất kết nối máy live, đang thử lại...' Yellow
                 Start-Sleep -Seconds 2
             }
         }
     }
+    if ($slide.index -and ((Get-Date) - $lastImageOk).TotalSeconds -ge $ImageRefreshSeconds) { $needImage = $true }
     if ($needImage -and $slide.index -and ((Get-Date) - $lastImageTry).TotalSeconds -ge 2) {
         $lastImageTry = Get-Date
-        if (Send-SlideImage $slide $token) { $needImage = $false }
+        if (Send-SlideImage $slide $token) {
+            $needImage = $false
+            $lastImageOk = Get-Date
+        }
     }
     # Thả tham chiếu tới PowerPoint ngay, để tắt PowerPoint không bị kẹt lại trong máy.
     $slide = $null

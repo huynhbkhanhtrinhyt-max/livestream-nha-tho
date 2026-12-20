@@ -56,15 +56,34 @@ describe('obsOverlay', () => {
   it('refresh: đã có lớp lời bài hát thì sửa lại địa chỉ trang', async () => {
     const obs = fakeObs({ 'Camera 1': [LYRICS_INPUT_NAME] })
     const overlay = createObsOverlay({ request: obs.request, url: URL })
-    await overlay.refresh()
+    await overlay.refresh(['Camera 1'])
     expect(overlay.inObs()).toBe(true)
     expect(obs.request).toHaveBeenCalledWith('SetInputSettings', { inputName: LYRICS_INPUT_NAME, inputSettings: { url: URL } })
+  })
+
+  it('refresh: cảnh mới tạo chưa có lớp thì báo chưa có (hiện nút Thêm vào OBS); thêm xong thì đủ', async () => {
+    const obs = fakeObs({ 'Camera 1': [LYRICS_INPUT_NAME], 'Camera 2': [] })
+    const overlay = createObsOverlay({ request: obs.request, url: URL })
+    await overlay.refresh(['Camera 1', 'Camera 2'])
+    expect(overlay.inObs()).toBe(false)
+    await overlay.ensure(['Camera 1', 'Camera 2'])
+    await overlay.refresh(['Camera 1', 'Camera 2'])
+    expect(overlay.inObs()).toBe(true)
+  })
+
+  it('refresh gọi dồn: chỉ lấy kết quả lần sau cùng', async () => {
+    const obs = fakeObs({ 'Camera 1': [LYRICS_INPUT_NAME], 'Camera 2': [] })
+    const overlay = createObsOverlay({ request: obs.request, url: URL })
+    const first = overlay.refresh(['Camera 1', 'Camera 2'])
+    const second = overlay.refresh(['Camera 1'])
+    await Promise.all([first, second])
+    expect(overlay.inObs()).toBe(true)
   })
 
   it('refresh: biết OBS đã có lớp lời bài hát chưa; mất OBS thì null', async () => {
     const onChange = vi.fn()
     const overlay = createObsOverlay({ request: fakeObs({ 'Camera 1': [] }).request, url: URL, onChange })
-    await overlay.refresh()
+    await overlay.refresh(['Camera 1'])
     expect(overlay.inObs()).toBe(false)
     overlay.markDisconnected()
     expect(overlay.inObs()).toBeNull()

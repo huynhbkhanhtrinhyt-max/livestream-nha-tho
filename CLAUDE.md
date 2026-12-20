@@ -56,8 +56,13 @@ npm run test:watch   # vitest (chạy lại khi sửa file)
 npm run lint         # eslint, bỏ qua web/src/components/ui (shadcn sinh)
 npx tsc -b           # chỉ kiểm kiểu (3 project: tsconfig.web / .server / .node)
 
-npx vitest run server/src/ws/hub.test.ts   # 1 file test
-npx vitest run -t "presence"               # lọc theo tên describe/it
+```
+
+Chạy 1 file test hoặc lọc theo tên: dùng PowerShell từ ổ `D:` viết HOA (xem Gotchas, Git Bash `/d/...` làm vitest báo lỗi giả):
+
+```powershell
+Set-Location 'D:\CodeProject\LiveStream'; npx vitest run server/src/ws/hub.test.ts
+Set-Location 'D:\CodeProject\LiveStream'; npx vitest run -t "presence"
 ```
 
 Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần `*.test.ts`, chưa có test component React.
@@ -102,25 +107,11 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 - `web/.env.development` = `true` (đang làm UI), `web/.env.production` = `false`. Muốn dev với server thật thì tạo `web/.env.development.local` chứa `VITE_USE_MOCK=false`.
 - Mock và real phải cùng chữ ký hàm. Chi tiết ở [mock-strategy.md](.claude/rules/mock-strategy.md).
 
-## Git & GitHub (repo CÔNG KHAI)
+## Git, bí mật, xong task, báo Daniel
 
-- Làm và commit trên nhánh **`dev`**. **`main`** là bản ổn định mà máy nhà thờ lấy về qua nút **CẬP NHẬT HỆ THỐNG LIVE** (menu ☰ → Cài đặt) hoặc `scripts\Cap-nhat.cmd`. Chỉ merge `dev` → `main` khi Daniel duyệt. Không bao giờ `--force`.
-- Repo công khai, nên **không bao giờ commit**: `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/`. Tài liệu không ghi PIN mà ghi "hỏi anh Daniel".
-- PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts`. Đây là quyết định có chủ đích của Daniel (15/12/2026), ngoại lệ với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
-- Trước mỗi lần push: chạy `git grep` tìm bí mật (lệnh ở [mandatory-rules.md](.claude/rules/mandatory-rules.md)).
+Đã ghi đủ trong [mandatory-rules.md](.claude/rules/mandatory-rules.md) (luôn được nạp): repo GitHub công khai, nhánh `dev`/`main` (mục 4–5), định nghĩa "xong task" (mục 9), `PushNotification` (mục 10).
 
-## Thông báo cho Daniel
-
-Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nhận/trả lời**. Viết 1 dòng < 200 ký tự, việc cần làm đặt lên đầu (vd "T1 xong: UI dữ liệu giả đã push dev, mời anh duyệt 3 trang"). Không gửi cho tiến độ lặt vặt.
-
-Báo cáo có phần Daniel cần thử (Daniel yêu cầu 16/12): mục **"Anh cần làm gì để test"** tách 2 phần **Trên OBS** và **Trên phần mềm live**. Bước đánh số, tên menu OBS ghi cả tiếng Anh lẫn tiếng Việt (vd Settings (Cài đặt) → Stream (Luồng)), mỗi bước ghi "thấy gì là đúng". Tới mốc cần Daniel thử OBS cùng web thì báo bằng `PushNotification`.
-
-## Xong một task nghĩa là
-
-1. `npm run build` + `npm test` pass (giai đoạn cuối: thử trên TV thật).
-2. Ghi `.claude/progress-log.md`, tick checklist trong `docs/KE-HOACH-TRIEN-KHAI.md`.
-3. Commit + push `dev` (kiểm bí mật trước).
-4. `PushNotification`.
+Riêng báo cáo (Daniel yêu cầu 16/12): mục **"Anh cần làm gì để test"** tách 2 phần **Trên OBS** và **Trên phần mềm live**. Bước đánh số, tên menu OBS ghi cả tiếng Anh lẫn tiếng Việt (vd Settings (Cài đặt) → Stream (Luồng)), mỗi bước ghi "thấy gì là đúng".
 
 ## Gotchas (Windows)
 

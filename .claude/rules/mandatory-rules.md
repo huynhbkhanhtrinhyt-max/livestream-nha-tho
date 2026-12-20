@@ -18,6 +18,7 @@
 
 ## 4. Repo GitHub CÔNG KHAI: không lộ bí mật
 - **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/` (có `settings.json` chứa stream key nhập trên web), `Business/` (PowerPoint, ảnh của nhà thờ).
+  - Ngoại lệ duy nhất (Daniel đồng ý 20/12): logo nhà thờ đã tách `web/public/logo-nha-tho.png` + `favicon-logo.png` (chỉ hình toà nhà, không có tên chi hội), để máy nhà thờ tự có khi cập nhật.
 - Tài liệu (`README.md`, `docs/`) **không ghi PIN**, chỉ ghi "hỏi anh Daniel".
 - PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts` (`DEFAULT_PIN_SHA256`). Đây là quyết định của Daniel ngày 15/12/2026, ngoại lệ có chủ đích với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
 - **Không viết PIN thật dạng chữ** ở bất kỳ file nào trong repo: code, test, mock, tài liệu, nhật ký, commit message.

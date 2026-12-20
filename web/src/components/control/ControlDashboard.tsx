@@ -92,19 +92,18 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           {view === 'studio' ? (
             <StudioView dashboard={dashboard} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <LivePreview obs={dashboard.obs} stream={dashboard.stream} ticker={dashboard.ticker}>
-                <SceneButtons obs={dashboard.obs} />
-              </LivePreview>
+            // 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
+            <div className="grid items-start gap-4 lg:grid-cols-2">
               <div className="flex flex-col gap-4">
-                <ShareLinkCard lanUrl={dashboard.lanUrl} />
-                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
-              </div>
-              <div className="flex flex-col gap-4">
+                <LivePreview obs={dashboard.obs} stream={dashboard.stream} ticker={dashboard.ticker}>
+                  <SceneButtons obs={dashboard.obs} />
+                </LivePreview>
                 <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
                 <StandbyCard standbyText={dashboard.standbyText} />
               </div>
               <div className="flex flex-col gap-4">
+                <ShareLinkCard lanUrl={dashboard.lanUrl} />
+                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
                 <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
                 <RestreamCard
                   restream={dashboard.restream}

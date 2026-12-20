@@ -1,6 +1,6 @@
 import { CHRISTMAS_DECOR } from '@/config'
 
-/** Kiểu trang trí: Giáng sinh (tuyết, ngôi sao) hoặc ngày thường (nền trơn, hình nhà thờ). */
+/** Kiểu trang trí: Giáng sinh (tuyết, nền đỏ/xanh) hoặc ngày thường (nền trơn). Logo nhà thờ thì dùng quanh năm. */
 export type Season = 'christmas' | 'normal'
 
 const dayKey = (month: number, day: number) => month * 100 + day
