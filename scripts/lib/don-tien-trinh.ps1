@@ -39,14 +39,44 @@ function Wait-ProcessExit([int[]]$Ids, [int]$Seconds) {
     return -not (Get-Process -Id $Ids -ErrorAction SilentlyContinue)
 }
 
+# OBS mở bằng --minimize-to-tray nằm ở khay: không có cửa sổ chính nên CloseMainWindow và taskkill (không /F) không tới
+# (thử 20/12: chờ hết 15 giây rồi phải buộc tắt, thay đổi chưa lưu trong OBS có thể mất). Gửi WM_CLOSE vào cửa sổ ẩn
+# "OBS ..." thì OBS đóng như bấm X và tự lưu cảnh.
+if (-not ('LiveObsWindow' -as [type])) {
+    Add-Type @'
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class LiveObsWindow {
+    delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    public static int Close(uint processId) {
+        int sent = 0;
+        EnumWindows((hWnd, lParam) => {
+            uint owner;
+            GetWindowThreadProcessId(hWnd, out owner);
+            if (owner != processId) return true;
+            StringBuilder title = new StringBuilder(256);
+            GetWindowText(hWnd, title, 256);
+            if (title.ToString().StartsWith("OBS ")) { PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero); sent++; }
+            return true;
+        }, IntPtr.Zero);
+        return sent;
+    }
+}
+'@
+}
+
 # Đóng OBS như bấm nút X (OBS tự lưu cảnh). OBS hiện hộp hỏi thì người dùng trả lời trên OBS.
-# Sau 15 giây chưa tắt (OBS treo, hoặc đang thu nhỏ ở khay) thì buộc tắt.
+# Sau 15 giây chưa tắt (OBS treo) thì buộc tắt.
 function Stop-Obs {
     $obs = @(Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue)
     if ($obs.Count -eq 0) { return }
     Write-Step 'OBS đang mở: đang đóng OBS để mở lại cho sạch (nếu OBS hỏi gì thì trả lời trên OBS)...'
     foreach ($process in $obs) {
-        [void]$process.CloseMainWindow()
+        if ($process.MainWindowHandle -ne [IntPtr]::Zero) { [void]$process.CloseMainWindow() }
+        else { [void][LiveObsWindow]::Close([uint32]$process.Id) } # OBS đang ở khay
         Invoke-Quiet 'taskkill.exe' @('/PID', "$($process.Id)")
     }
     $ids = @($obs | ForEach-Object { $_.Id })

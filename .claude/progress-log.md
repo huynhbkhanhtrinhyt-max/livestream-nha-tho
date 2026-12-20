@@ -85,4 +85,13 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Daniel chọn "Tự thêm + giữ trên cùng": `obsOverlay.refresh` tự thêm lớp vào cảnh thiếu + `keepOnTop` (GetSceneItemList/SetSceneItemIndex); `attach(client)` nghe `SceneItemCreated`/`SceneItemListReindexed`; lệnh chạy lần lượt. Khung vàng chỉ khi OBS từ chối, chuyển lên đầu thẻ. HUONG-DAN-CAI-DAT + PDF sửa bước 3.4.5.
 - Test 347, tsc, lint, build pass.
 
-**Bước tiếp theo:** Daniel cập nhật laptop → em thử tạo cảnh mới / thêm nguồn trên OBS laptop (tự thêm lớp, lớp lên trên cùng) rồi xoá cảnh thử; đo lại đổi slide.
+- Daniel không ở gần laptop → thử trên máy dev (server 3c546c1 + OBS 33 + FreeShow tại chỗ, laptop bản cũ vẫn nối FreeShow):
+  - Gỡ lớp khỏi mọi cảnh rồi bật server: "thêm vào 4 cảnh", lớp nằm trên cùng (đúng tình huống laptop sáng nay).
+  - Cảnh mới trống → tự thêm sau 0,11 giây; thêm nguồn đè lên → lớp lên lại trên sau 0,11 giây; kéo lớp xuống dưới → lên lại ngay. Đã xoá cảnh/nguồn thử.
+  - Toàn màn hình: slide mới lên OBS ~2,6 giây sau khi bấm (cửa sổ Output FreeShow ẩn); Lời tự động: chữ đổi ngay (< 0,1 giây).
+  - `RemoveInput` của OBS 33 chỉ gỡ lớp khỏi 1 cảnh khi nguồn đang dùng ở nhiều cảnh: giả lập phải `RemoveSceneItem` từng cảnh.
+  - OBS mở bằng `--minimize-to-tray` nằm ở khay: `CloseMainWindow` + `taskkill` (không /F) không đóng được trong 15 giây; gửi WM_CLOSE vào cửa sổ ẩn "OBS …" thì đóng đúng cách.
+
+- Daniel chọn sửa luôn: `Stop-Obs` gửi WM_CLOSE vào cửa sổ ẩn của OBS ở khay (`LiveObsWindow`, Add-Type). Thử thật: OBS ở khay đóng trong 1,2 giây, tự lưu.
+
+**Bước tiếp theo:** Daniel cập nhật laptop lên bản mới nhất khi ở gần laptop; thử ở nhà thờ trưa 20/12.

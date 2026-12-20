@@ -550,6 +550,8 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Thử trên laptop 20/12 7:30: OBS laptop chưa có lớp "Lời bài hát (tự động)" ở cảnh nào (khung vàng nằm khuất cuối thẻ) → đã thêm qua OBS WebSocket, slide lên live. FreeShow 1.6.8 **không gửi OUT khi đổi slide** (chỉ OUT_SLIDE_CACHE) nên ảnh chỉ đổi theo nhịp 10 giây, Lời tự động đứng lời: giờ hỏi OUT khi có OUT_SLIDE_CACHE + mỗi giây; đo trên FreeShow thật ảnh có sau ~1,5 giây. Nhận ảnh do máy khác xin thì chờ 1 nhịp rồi mới xin (FreeShow giới hạn 0,7 giây chung cho mọi máy).
 - [x] Laptop bản 3228610: đổi slide lên OBS ~1,75 giây. Ảnh chụp 1 giây sau khi bấm còn slide cũ (cửa sổ Output của FreeShow đang ẩn nên vẽ chậm): sau khi đổi slide chụp tới khi 2 tấm liền nhau giống nhau (2–3 tấm, cách 1 giây).
 - [x] Lớp trình chiếu **tự thêm + giữ trên cùng** (Daniel chốt qua hộp câu hỏi): OBS nối / có cảnh mới thì tự thêm; có nguồn mới / đổi thứ tự thì đưa lớp lên trên cùng; khung vàng "Thêm vào OBS" chỉ khi OBS từ chối, ở đầu thẻ. Hướng dẫn cài đặt + PDF cập nhật.
+- [x] Thử trên máy dev (Daniel không ở gần laptop): OBS không có lớp → server tự thêm vào 4 cảnh; cảnh mới/nguồn mới/kéo lớp xuống → lớp tự lên trên cùng (~0,1 giây); Toàn màn hình ~2,6 giây (Output FreeShow ẩn), Lời tự động < 0,1 giây.
+- [x] "BẬT HỆ THỐNG LIVE"/cập nhật đóng OBS đang ở khay trong ~1 giây (trước chờ 15 giây rồi buộc tắt), Daniel chọn sửa qua hộp câu hỏi.
 - [ ] Thử trên laptop sau khi cập nhật + ở nhà thờ trưa 20/12.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
