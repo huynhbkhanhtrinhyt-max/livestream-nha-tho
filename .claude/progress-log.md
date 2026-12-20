@@ -94,4 +94,6 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 - Daniel chọn sửa luôn: `Stop-Obs` gửi WM_CLOSE vào cửa sổ ẩn của OBS ở khay (`LiveObsWindow`, Add-Type). Thử thật: OBS ở khay đóng trong 1,2 giây, tự lưu.
 
-**Bước tiếp theo:** Daniel cập nhật laptop lên bản mới nhất khi ở gần laptop; thử ở nhà thờ trưa 20/12.
+- Laptop cập nhật 473d1c0 (đang phát, cảnh "Scene", FreeShow nền video tuyết, Toàn màn hình): lớp trình chiếu trên cùng ở cả 2 cảnh; đổi slide lên lớp trình chiếu OBS sau 1,45 / 1,81 giây (1 lần bấm thử không lọt vào FreeShow); cảnh thử "Thu lop" (không lên sóng): tự thêm lớp, nguồn mới/kéo lớp xuống → lớp lên lại trên cùng (~0,01 giây), đã xoá cảnh thử; khung live HLS có slide đúng.
+
+**Bước tiếp theo:** thử ở nhà thờ trưa 20/12 (FreeShow có máy chiếu thật).

@@ -552,7 +552,8 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Lớp trình chiếu **tự thêm + giữ trên cùng** (Daniel chốt qua hộp câu hỏi): OBS nối / có cảnh mới thì tự thêm; có nguồn mới / đổi thứ tự thì đưa lớp lên trên cùng; khung vàng "Thêm vào OBS" chỉ khi OBS từ chối, ở đầu thẻ. Hướng dẫn cài đặt + PDF cập nhật.
 - [x] Thử trên máy dev (Daniel không ở gần laptop): OBS không có lớp → server tự thêm vào 4 cảnh; cảnh mới/nguồn mới/kéo lớp xuống → lớp tự lên trên cùng (~0,1 giây); Toàn màn hình ~2,6 giây (Output FreeShow ẩn), Lời tự động < 0,1 giây.
 - [x] "BẬT HỆ THỐNG LIVE"/cập nhật đóng OBS đang ở khay trong ~1 giây (trước chờ 15 giây rồi buộc tắt), Daniel chọn sửa qua hộp câu hỏi.
-- [ ] Thử trên laptop sau khi cập nhật + ở nhà thờ trưa 20/12.
+- [x] Thử trên laptop bản 473d1c0: slide lên OBS 1,5–1,8 giây; lớp tự thêm + giữ trên cùng chạy đúng; live có slide.
+- [ ] Thử ở nhà thờ trưa 20/12.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
