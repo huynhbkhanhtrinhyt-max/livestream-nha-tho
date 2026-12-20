@@ -35,16 +35,21 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
   let refresh: NodeJS.Timeout | null = null
   let settle: NodeJS.Timeout | null = null // lần chụp hẹn sau khi đổi slide
 
-  function pump(): void {
-    if (!on || !wanted || inFlight || cooling) return
-    wanted = false
-    inFlight = true
+  function startCooling(): void {
+    if (cool) clearTimeout(cool)
     cooling = true
     cool = setTimeout(() => {
       cooling = false
       cool = null
       pump()
     }, SNAPSHOT_MIN_GAP_MS)
+  }
+
+  function pump(): void {
+    if (!on || !wanted || inFlight || cooling) return
+    wanted = false
+    inFlight = true
+    startCooling()
     timeout = setTimeout(missed, SNAPSHOT_TIMEOUT_MS)
     request()
   }
@@ -99,7 +104,12 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
     /** Đã nhận 1 ảnh OUTPUT_FRAME. */
     received(): void {
       misses = 0
-      if (!inFlight) return
+      if (!inFlight) {
+        // Ảnh do máy khác xin (FreeShow gửi ảnh cho mọi máy nối vào, giới hạn 0,7 giây tính chung): xin ngay thì
+        // FreeShow bỏ qua không trả lời và mình chờ tới SNAPSHOT_TIMEOUT_MS (gặp 20/12 khi 2 máy cùng nối).
+        if (on) startCooling()
+        return
+      }
       inFlight = false
       if (timeout) clearTimeout(timeout)
       timeout = null

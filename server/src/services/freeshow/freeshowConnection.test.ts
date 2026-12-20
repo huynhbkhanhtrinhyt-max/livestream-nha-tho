@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SNAPSHOT_MIN_GAP_MS, SNAPSHOT_SETTLE_MS } from './freeshowSnapshot'
-import { createFreeshowConnection } from './freeshowConnection'
+import { createFreeshowConnection, OUT_POLL_MS } from './freeshowConnection'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -130,6 +130,36 @@ describe('freeshowConnection', () => {
     fake.fire('connect')
     expect(statuses).toEqual(['online', 'offline'])
     expect(fake.channels().filter((c) => c === 'LAYOUTS')).toHaveLength(2)
+  })
+
+  it('FreeShow không tự gửi OUT khi đổi slide: hỏi mỗi giây + ngay khi có OUT_SLIDE_CACHE; OUT y hệt thì không chụp lại', () => {
+    const { fake, conn } = setup()
+    const count = (channel: string) => fake.channels().filter((c) => c === channel).length
+    const out = (index: number) => ({ id: 'out1', out: { slide: { id: 'show1', layout: 'L', index } } })
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+    fake.fire('connect')
+    fake.stage('OUT_SLIDE_CACHE', {})
+    expect(count('OUT')).toBe(0) // chưa chọn layout
+    fake.stage('LAYOUTS', [{ id: 'b', password: false }])
+    conn.setFrames(true)
+    vi.advanceTimersByTime(OUT_POLL_MS)
+    expect(count('OUT')).toBe(1)
+    fake.stage('OUT_SLIDE_CACHE', {})
+    expect(count('OUT')).toBe(2)
+    fake.stage('OUT', out(0))
+    expect(count('OUTPUT_FRAME')).toBe(1)
+    fake.stage('OUTPUT_FRAME', { frame: `data:image/png;base64,${png.toString('base64')}` })
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    fake.stage('OUT', out(0)) // trả lời lần hỏi định kỳ, slide không đổi
+    vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS)
+    expect(count('OUTPUT_FRAME')).toBe(1)
+    fake.stage('OUT', out(1))
+    vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS)
+    expect(count('OUTPUT_FRAME')).toBe(2)
+    fake.fire('disconnect')
+    const asked = count('OUT')
+    vi.advanceTimersByTime(OUT_POLL_MS * 5)
+    expect(count('OUT')).toBe(asked)
   })
 
 

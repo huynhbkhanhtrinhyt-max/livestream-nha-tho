@@ -75,6 +75,20 @@ describe('freeshowSnapshot', () => {
     expect(request).toHaveBeenCalledTimes(3)
   })
 
+  it('nhận ảnh do máy khác xin: chờ thêm 1 nhịp rồi mới xin (xin ngay thì FreeShow bỏ qua)', () => {
+    const { snaps, request, answer } = setup()
+    snaps.start()
+    answer()
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    snaps.slideChanged()
+    vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS - 100)
+    answer() // ảnh của máy khác tới, mình chưa xin
+    vi.advanceTimersByTime(100) // tới giờ chụp slide mới nhưng FreeShow vừa chụp cho máy kia
+    expect(request).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS - 100)
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
   it('không trả lời nhiều lần liên tiếp: báo không hỗ trợ và thôi chụp', () => {
     const { snaps, request, onUnsupported } = setup()
     snaps.start()

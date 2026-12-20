@@ -547,7 +547,8 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Camera: không xoá được điện thoại đang lên sóng; xoá thì ngắt phiên trong MediaMTX; khoá màn hình/cuộc gọi thì tự mở lại camera; link sai thì ngừng hỏi (không bị khoá 429).
 - [x] Phát hình/âm thanh: mất wifi chốc lát không đẩy TV sang HLS; ở HLS thì 60 giây/5 phút thử lại WebRTC; server không sập khi dừng FB/YT; thanh kéo âm lượng không bị khoá; TV không tạo bộ đo tiếng.
 - [x] Trang điều khiển 2 cột tự xếp (hết khoảng trắng dưới Xem live); logo nhà thờ thay ngôi sao quanh năm; cập nhật không tạo thêm biểu tượng trên Desktop.
-- [ ] Thử trên laptop của Daniel + ở nhà thờ trưa 20/12.
+- [x] Thử trên laptop 20/12 7:30: OBS laptop chưa có lớp "Lời bài hát (tự động)" ở cảnh nào (khung vàng nằm khuất cuối thẻ) → đã thêm qua OBS WebSocket, slide lên live. FreeShow 1.6.8 **không gửi OUT khi đổi slide** (chỉ OUT_SLIDE_CACHE) nên ảnh chỉ đổi theo nhịp 10 giây, Lời tự động đứng lời: giờ hỏi OUT khi có OUT_SLIDE_CACHE + mỗi giây; đo trên FreeShow thật ảnh có sau ~1,5 giây. Nhận ảnh do máy khác xin thì chờ 1 nhịp rồi mới xin (FreeShow giới hạn 0,7 giây chung cho mọi máy).
+- [ ] Thử trên laptop sau khi cập nhật + ở nhà thờ trưa 20/12.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

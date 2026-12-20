@@ -74,3 +74,11 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Build/test (342)/lint/tsc pass.
 
 **Bước tiếp theo:** Daniel cập nhật laptop (main) → thử FreeShow Cửa sổ nhỏ (không còn toast), bấm "Thêm vào OBS", thử camera điện thoại, buổi thử trưa ở nhà thờ.
+
+## 20/12/2026 (7:30): FreeShow vẫn không lên live trên laptop
+- Đo từ máy dev: máy chính có slide đúng (overlay WS "slide full", ảnh 1920×1080), trang `/loi-bai-hat` mở bằng Edge vẽ đúng, nhưng khung live (HLS) không có slide. Daniel đưa mật khẩu OBS WebSocket (không lưu ở đâu) → OBS laptop **không có** nguồn "Lời bài hát (tự động)" ở cảnh nào; khung vàng "Thêm vào OBS" nằm cuối thẻ, khuất dưới màn hình. Đã thêm qua WebSocket y như nút → slide lên live.
+- Đổi slide lên OBS chậm 3–5 giây, trùng nhịp chụp 10 giây: FreeShow 1.6.8 khi đổi slide chỉ gửi `SHOW_DATA` + `OUT_SLIDE_CACHE`, **không gửi `OUT`** (đo bằng chính `createFreeshowConnection` + bấm phím). Hỏi `OUT` thì trả số slide mới ngay. Sửa `freeshowConnection`: hỏi `OUT` khi có `OUT_SLIDE_CACHE` và mỗi giây (`OUT_POLL_MS`), chỉ chụp lại khi OUT khác lần trước. Lời tự động với FreeShow cũng hết đứng lời.
+- FreeShow giới hạn `OUTPUT_FRAME` 0,7 giây **chung cho mọi máy** và trả ảnh cho mọi máy: nhận ảnh do máy khác xin thì `freeshowSnapshot` chờ 1 nhịp rồi mới xin (trước đó xin ngay → bị bỏ qua → chờ 8 giây).
+- Đo lại trên FreeShow máy dev: ảnh có sau ~1,5 giây mỗi lần đổi slide. Test 344, tsc, lint, build pass.
+
+**Bước tiếp theo:** Daniel cập nhật laptop → thử đổi slide (Lời tự động + Toàn màn hình), em đo lại qua OBS laptop.

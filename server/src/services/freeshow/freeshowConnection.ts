@@ -19,6 +19,12 @@ export interface FreeshowSocket { // phần tối thiểu của socket.io Socket
 
 export const STAGE_PORT = 5511
 const SHOW_REFRESH_MS = 3_000 // hỏi lại dữ liệu show (chưa về / người chiếu vừa sửa lời)
+/**
+ * FreeShow 1.6.8 KHÔNG tự gửi OUT khi đổi slide, chỉ gửi OUT_SLIDE_CACHE (đo trên máy thật 20/12: không hỏi thì lời
+ * đứng yên, ảnh chỉ đổi theo nhịp chụp 10 giây). Nên có OUT_SLIDE_CACHE là hỏi OUT ngay, và hỏi mỗi giây phòng khi
+ * tin đó không tới. Trả lời OUT ~0,7 KB.
+ */
+export const OUT_POLL_MS = 1_000
 
 export function createRealSocket(url: string): FreeshowSocket {
   // Nối lại nhanh (1–3 giây): đang chiếu mà mất lời lâu thì người xem thấy ngay.
@@ -41,6 +47,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let status: FreeshowStatus = 'offline'
   let outSlide: FreeshowOutSlide | null = null
   let haveOut = false
+  let outKey = '' // OUT lần trước: hỏi mỗi giây nên chỉ chụp lại khi slide/nền thật sự đổi
+  let outPoll: ReturnType<typeof setInterval> | null = null
   let lastSlideJson = ''
   let layoutChosen = false // đã chọn layout: LAYOUTS về sau chỉ là trả lời hỏi thăm
   const shows = new Map<string, FreeshowShow>()
@@ -58,6 +66,12 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     },
     busy: images.busy,
   })
+
+  const askOut = (): void => send('OUT', {})
+  function stopOutPoll(): void {
+    if (outPoll) clearInterval(outPoll)
+    outPoll = null
+  }
 
   function setStatus(next: FreeshowStatus): void {
     if (next === status) return
@@ -95,6 +109,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     send('LAYOUT', { id: open.id, password: '' })
     layoutChosen = true
     heartbeat.start()
+    stopOutPoll()
+    outPoll = setInterval(askOut, OUT_POLL_MS)
     setStatus('online')
   }
 
@@ -108,7 +124,11 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (!entry) return
     haveOut = true
     outSlide = entry.out?.slide ?? null
-    images.slideChanged(entry.id ?? 'default')
+    const key = JSON.stringify([entry.id, entry.out ?? null])
+    if (key !== outKey) {
+      outKey = key
+      images.slideChanged(entry.id ?? 'default')
+    }
     emitSlide()
   }
 
@@ -122,6 +142,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   socket.on('connect', () => {
     images.reset()
     haveOut = false
+    outKey = ''
     lastSlideJson = ''
     layoutChosen = false
     askedAt.clear()
@@ -131,6 +152,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   for (const event of ['disconnect', 'connect_error'])
     socket.on(event, () => {
       heartbeat.stop()
+      stopOutPoll()
       setStatus('offline')
     })
   socket.on('STAGE', (raw: unknown) => {
@@ -141,7 +163,9 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (channel === 'LAYOUTS') handleLayouts(data)
     else if (channel === 'OUT') handleOut(data)
     else if (channel === 'SHOW_DATA') handleShowData(data)
-    else images.handle(channel, data)
+    else if (channel === 'OUT_SLIDE_CACHE') {
+      if (layoutChosen) askOut()
+    } else images.handle(channel, data)
   })
 
   return {
@@ -151,6 +175,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     setFrames: images.setOn,
     close(): void {
       heartbeat.stop()
+      stopOutPoll()
       images.close()
       socket.close()
     },

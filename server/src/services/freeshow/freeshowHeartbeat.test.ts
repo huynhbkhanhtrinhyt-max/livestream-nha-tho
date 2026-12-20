@@ -6,10 +6,15 @@ type Listener = (...args: unknown[]) => void
 
 function setup() {
   const listeners = new Map<string, Listener>()
-  const sent: string[] = []
+  const sent: string[] = [] // không tính lần hỏi OUT mỗi giây (OUT_POLL_MS), đếm riêng ở outs
+  const outs = { count: 0 }
   const socket: FreeshowSocket = {
     on: (event, l) => void listeners.set(event, l),
-    emit: (_e, payload) => void sent.push((payload as { channel: string }).channel),
+    emit: (_e, payload) => {
+      const { channel } = payload as { channel: string }
+      if (channel === 'OUT') outs.count++
+      else sent.push(channel)
+    },
     close: vi.fn(),
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -17,7 +22,7 @@ function setup() {
   const conn = createFreeshowConnection({ host: '10.0.0.5', createSocket: () => socket, onStatus: vi.fn(), onSlide: vi.fn(), onFrame: vi.fn() })
   const fire = (event: string, ...args: unknown[]) => listeners.get(event)?.(...args)
   const layouts = () => fire('STAGE', { channel: 'LAYOUTS', data: [{ id: 'b', password: false }] })
-  return { socket, sent, fire, layouts, conn }
+  return { socket, sent, outs, fire, layouts, conn }
 }
 
 describe('freeshow hỏi thăm kết nối', () => {
@@ -63,13 +68,14 @@ describe('freeshow hỏi thăm kết nối', () => {
     expect(sent).toEqual(['LAYOUTS', 'LAYOUT', 'LAYOUTS', 'LAYOUT'])
   })
 
-  it('close: đóng socket và ngừng hỏi thăm', () => {
-    const { socket, sent, fire, layouts, conn } = setup()
+  it('close: đóng socket, ngừng hỏi thăm và ngừng hỏi OUT', () => {
+    const { socket, sent, outs, fire, layouts, conn } = setup()
     fire('connect')
     layouts()
     conn.close()
     vi.advanceTimersByTime(HEARTBEAT_MS * 3)
     expect(socket.close).toHaveBeenCalled()
     expect(sent).toEqual(['LAYOUTS', 'LAYOUT'])
+    expect(outs.count).toBe(0)
   })
 })
