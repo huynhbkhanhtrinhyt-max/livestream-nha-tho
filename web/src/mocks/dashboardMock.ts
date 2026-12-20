@@ -1,5 +1,5 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
-import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
+import { DEFAULT_TICKER_PRESETS, EMPTY_RECORD_STATE, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
 import { initialMockStudio, MOCK_CAMERA_NAME, type MockCameraScenario } from './studioMock'
 
@@ -63,12 +63,14 @@ export interface MockScenario {
   audioLost: boolean
   /** ?restream=retrying: Facebook mất kết nối đang thử lại, YouTube đang phát. */
   restreamRetrying: boolean
+  /** ?disk=low: ổ đĩa máy chính chỉ còn ghi được ~20 phút. */
+  diskLow: boolean
 }
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
  * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak
- * ?viewer=weak|lost ?audio=lost ?restream=retrying (xem .claude/rules/mock-strategy.md).
+ * ?viewer=weak|lost ?audio=lost ?restream=retrying ?disk=low (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
@@ -90,6 +92,7 @@ export function readScenario(search: string): MockScenario {
     viewer: viewer === 'weak' || viewer === 'lost' ? viewer : null,
     audioLost: p.get('audio') === 'lost',
     restreamRetrying: p.get('restream') === 'retrying',
+    diskLow: p.get('disk') === 'low',
   }
 }
 
@@ -147,5 +150,6 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     controllers: initialControllers(me),
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
     studio: initialMockStudio(s.obs === 'ready', s.camera),
+    record: { ...EMPTY_RECORD_STATE, minutesLeft: s.diskLow ? 20 : 420 },
   }
 }

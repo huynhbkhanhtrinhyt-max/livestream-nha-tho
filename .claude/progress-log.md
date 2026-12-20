@@ -97,3 +97,12 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Laptop cập nhật 473d1c0 (đang phát, cảnh "Scene", FreeShow nền video tuyết, Toàn màn hình): lớp trình chiếu trên cùng ở cả 2 cảnh; đổi slide lên lớp trình chiếu OBS sau 1,45 / 1,81 giây (1 lần bấm thử không lọt vào FreeShow); cảnh thử "Thu lop" (không lên sóng): tự thêm lớp, nguồn mới/kéo lớp xuống → lớp lên lại trên cùng (~0,01 giây), đã xoá cảnh thử; khung live HLS có slide đúng.
 
 **Bước tiếp theo:** thử ở nhà thờ trưa 20/12 (FreeShow có máy chiếu thật).
+
+## 20/12/2026: Ghi hình khi đang phát (T20)
+- Daniel chốt qua hộp câu hỏi: nút cạnh DỪNG PHÁT; đóng trang lúc đang ghi → hộp "Rời trang web?" có sẵn, trang bật ghi đóng > 30 giây (không còn trang điều khiển nào mở) → dừng + XOÁ bản ghi; thêm: hỏi khi Dừng phát/Tắt hệ thống, nơi lưu + Mở thư mục, cảnh báo ổ đĩa, Cài đặt "Nơi lưu bản ghi" (trống → ghi tạm rồi hỏi).
+- Server: `recordService` (+ `recordObs`, `lib/recordFiles`: chuyển file khác ổ, `statfs`, hộp chọn thư mục PowerShell `-STA`, Explorer), `hub.hasControl(token)` (theo WebSocket, không theo ping JS nên tab nền bị trình duyệt hãm giờ không làm xoá nhầm), route `/api/record/*`, Dừng phát (web hay OBS) và Tắt hệ thống dừng ghi trước.
+- Gọi thử OBS 33 trên máy dev: `SetRecordDirectory`, `GetRecordStatus` (`outputBytes`, `outputDuration`), `StopRecord` → `outputPath` dạng `C:/…` (gạch xuôi, đã chuẩn hoá), sự kiện `RecordStateChanged` có `outputState` `…_STOPPED` + `outputPath`. OBS máy dev ghi `.mp4`.
+- Web: `components/control/record/*`, `recordService` (mock/real), Cài đặt `RecordFolderField`, mock `?disk=low`. Chụp Playwright mock: máy tính + điện thoại + hộp lưu + Cài đặt, không lỗi console.
+- Test 362, tsc, lint, build pass.
+
+**Bước tiếp theo:** thử ghi 1 buổi trên máy nhà thờ; cân nhắc đổi định dạng ghi của OBS sang MKV/Hybrid MP4 (MP4 thường hỏng file nếu OBS tắt đột ngột).

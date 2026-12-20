@@ -12,6 +12,7 @@ import { BroadcastHero } from './BroadcastHero'
 import { LivePreview } from './LivePreview'
 import { LyricsCard } from './LyricsCard'
 import { MobileControl } from './MobileControl'
+import { RecordLayer } from './record/RecordLayer'
 import { RestreamCard } from './RestreamCard'
 import { SceneButtons } from './SceneButtons'
 import { SettingsDialog } from './settings/SettingsDialog'
@@ -75,6 +76,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         sessionId={sessionId}
         controllers={dashboard?.controllers ?? []}
         streaming={dashboard?.obs.streaming ?? false}
+        recording={dashboard?.record.recording ?? false}
         onOpenSettings={openSettings}
         onLogout={onLogout}
         onShutdown={() => void shutdown()}
@@ -88,7 +90,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
           <ViewTabs view={view} onChange={setView} />
-          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
+          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} record={dashboard.record} />
           {view === 'studio' ? (
             <StudioView dashboard={dashboard} />
           ) : (
@@ -127,6 +129,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           setUpdatingFrom(oldVersion)
         }}
       />
+      {dashboard && <RecordLayer record={dashboard.record} isMainPc={isMainPc} />}
       {updatingFrom !== null && <UpdatingScreen oldVersion={updatingFrom} />}
       <Toaster position="top-center" richColors />
     </div>

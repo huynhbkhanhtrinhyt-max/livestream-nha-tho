@@ -2,11 +2,13 @@
 // Sửa ở đây trước, rồi mới sửa server/web. Chi tiết: .claude/rules/ws-protocol.md
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
+import { recordStateSchema } from './record'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { studioStateSchema } from './studio'
 import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
 export * from './lyrics'
+export * from './record'
 export * from './settings'
 export * from './slideKind'
 export * from './studio'
@@ -77,6 +79,8 @@ export const dashboardSchema = z.object({
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,
   studio: studioStateSchema,
+  /** Ghi hình (OBS ghi file trên máy chính). */
+  record: recordStateSchema,
 })
 
 // ---------- WebSocket: trình duyệt → server ----------

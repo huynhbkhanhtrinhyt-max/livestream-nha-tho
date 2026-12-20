@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { EMPTY_RECORD_STATE, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
 import { createDashboardService } from '../services/dashboardService'
 import { createPresenceService, type PresenceService } from '../services/presenceService'
 import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
@@ -51,6 +51,7 @@ beforeEach(async () => {
     getControllers: () => [],
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
+    getRecord: () => EMPTY_RECORD_STATE,
   })
   server = createServer()
   hub = createHub(server, {

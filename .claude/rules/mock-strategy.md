@@ -46,6 +46,7 @@ Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nố
 - `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
 - `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (vào tab Phòng phát).
 - `?update=latest` (Cài đặt báo đã là bản mới nhất) · `?update=offline` (không hỏi được GitHub). Mặc định có 3 thay đổi mới; bấm cập nhật thì "server" tắt 4 giây rồi bật lại bản mới (`mockUpdateService.ts`).
+- `?disk=low`: ổ đĩa máy chính chỉ còn ghi được ~20 phút (dòng vàng dưới nút ghi hình). Ghi hình giả (`mockRecordService.ts`): Cài đặt để trống nơi lưu (mặc định) thì DỪNG GHI hiện hộp "Lưu bản ghi ở đâu?"; [Chọn thư mục…] trả `D:\Video Nha Tho`.
 - `?restream=retrying`: Facebook đang thử lại (đỏ), YouTube đang phát. Thêm `&internet=slow` hoặc `&internet=down` để thấy dòng vàng/đỏ của YouTube.
 - `?viewer=weak`: Tầng 3 và Ngoài trời "Kết nối kém". `?viewer=lost`: thêm "Tầng 5" vừa mất kết nối (mock bỏ sau 60 giây như server).
 

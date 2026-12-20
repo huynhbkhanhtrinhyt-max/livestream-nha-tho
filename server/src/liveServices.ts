@@ -1,12 +1,13 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
 import os from 'node:os'
-import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
+import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, RECORD_TEMP_DIR, ROOT_DIR, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { createLiveCameras } from './liveCameras'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
+import { recordFiles } from './lib/recordFiles'
 import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
@@ -19,6 +20,7 @@ import { createObsClient, spawnObs } from './services/obsClient'
 import { createObsOverlay } from './services/obsOverlay'
 import { createObsService } from './services/obsService'
 import { createPresenceService } from './services/presenceService'
+import { createRecordService } from './services/recordService'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 import { createRestreamService } from './services/restreamService'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
@@ -60,10 +62,23 @@ export function createLiveServices(env: Env, link: HubLink) {
       const client = createObsClient()
       studio.attach(client)
       overlay.attach(client)
+      record.attach(client)
       return client
     },
     isObsRunning: () => isProcessRunning('obs64.exe'),
     launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
+  })
+  // Ghi hình: trang bật ghi đóng mà không còn máy điều khiển nào mở thì bỏ bản ghi (Daniel chốt 20/12).
+  // Hub chưa tạo (lúc khởi động) thì coi như trang còn mở, không xoá nhầm.
+  const record = createRecordService({
+    request: obs.request,
+    isStreaming: () => obs.getState().streaming,
+    getFolder: settings.recordFolder,
+    setFolder: settings.setRecordFolder,
+    tempFolder: RECORD_TEMP_DIR,
+    files: recordFiles,
+    isControlOpen: (token) => link.hub?.hasControl(token) ?? true,
+    openControlCount: () => link.hub?.controlCount() ?? 1,
   })
   const studio = createStudioService({ request: obs.request, getCameras: () => cameras.views() })
   const cameras = createLiveCameras({
@@ -105,6 +120,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const system = createSystemService({
     isStreaming: () => obs.getState().streaming,
+    stopRecording: async () => void (await record.stop()),
     stopRestreams: restream.stopAll,
     killMediamtx: () => killProcess('mediamtx.exe'),
     revokeControl: lock.revokeAll,
@@ -127,7 +143,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     getVersion: update.knownVersion,
   })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update, deviceReports, status }
+  return { settings, mediamtx, presence, ticker, internet, restream, obs, record, overlay, studio, cameras, lyrics, freeshow, lock, system, update, deviceReports, status }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

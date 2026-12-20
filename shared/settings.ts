@@ -1,6 +1,7 @@
 // Cài đặt nhập trên trang điều khiển (menu ☰ → Cài đặt), câu chữ chạy có sẵn, các máy đang điều khiển.
 // protocol.ts xuất lại mọi thứ ở đây: web/server import từ protocol như cũ.
 import { z } from 'zod'
+import { recordFolderSchema } from './record'
 
 // ---------- Máy đang điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12) ----------
 
@@ -51,6 +52,8 @@ export const settingsViewSchema = z.object({
   youtube: restreamSettingSchema,
   standbyText: z.string(),
   obsPassword: obsPasswordSourceSchema,
+  /** Nơi lưu bản ghi hình; '' = hỏi mỗi lần dừng ghi (trong lúc ghi để tạm trên máy chính). */
+  recordFolder: z.string(),
 })
 
 const restreamPatchSchema = z.object({
@@ -74,6 +77,8 @@ export const settingsPatchSchema = z.object({
   standbyText: z.string().trim().min(1).max(200).optional(),
   /** null = xoá, quay về tự đọc mật khẩu trong cấu hình OBS. */
   obsPassword: z.string().min(1).max(200).nullable().optional(),
+  /** null = để trống (hỏi mỗi lần dừng ghi). */
+  recordFolder: recordFolderSchema.nullable().optional(),
 })
 
 export type Controller = z.infer<typeof controllerSchema>

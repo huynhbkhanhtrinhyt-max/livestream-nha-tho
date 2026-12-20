@@ -12,8 +12,15 @@ let settings: SettingsView = {
   youtube: { server: DEFAULT_RESTREAM_SERVER.youtube, keyHint: 'x9y8', fromEnv: false },
   standbyText: MOCK_STANDBY_TEXT,
   obsPassword: 'obs',
+  recordFolder: '',
 }
 let presetCounter = 0
+
+/** Nơi lưu bản ghi (dùng chung với mockRecordService: "Dùng thư mục này cho các lần sau"). */
+export const mockRecordFolder = {
+  get: (): string => settings.recordFolder,
+  set: (folder: string) => void (settings = { ...settings, recordFolder: folder }),
+}
 
 type Features = typeof mockProjectors &
   typeof mockStudio &
@@ -45,6 +52,7 @@ export const mockControlFeatures: Features = {
       next.standbyText = patch.standbyText
       update((d) => ({ ...d, standbyText: patch.standbyText ?? d.standbyText }))
     }
+    if (patch.recordFolder !== undefined) next.recordFolder = patch.recordFolder ?? ''
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     settings = next
     return settings

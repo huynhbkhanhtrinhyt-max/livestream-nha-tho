@@ -6,6 +6,7 @@ import { mockScenes } from '@/mocks/dashboardMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockLyricsDemo } from './mockProjectors'
+import { mockStopRecording } from './mockRecordService'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
@@ -107,6 +108,7 @@ export const mockControlService: ControlService = {
 
   async stopStream() {
     await delay()
+    mockStopRecording()
     update((d) => ({
       ...d,
       obs: { ...d.obs, streaming: false, startedAt: null },

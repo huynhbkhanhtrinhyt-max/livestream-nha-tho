@@ -186,6 +186,7 @@ export function createHub(server: Server, deps: HubDeps) {
     },
     viewerCount: (): number => viewers.size,
     controlCount: (): number => controls.size,
+    /** Trang điều khiển của phiên này còn mở? (ghi hình: trang bật ghi đóng = bỏ bản ghi) */ hasControl: (token: string): boolean => [...controls.values()].includes(token),
     close(): void {
       clearInterval(heartbeat)
       clearInterval(dashboardTimer)

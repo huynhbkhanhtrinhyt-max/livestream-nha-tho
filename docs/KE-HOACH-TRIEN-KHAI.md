@@ -555,6 +555,13 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Thử trên laptop bản 473d1c0: slide lên OBS 1,5–1,8 giây; lớp tự thêm + giữ trên cùng chạy đúng; live có slide.
 - [ ] Thử ở nhà thờ trưa 20/12.
 
+### T20. Ghi hình khi đang phát (20/12, Daniel chốt qua hộp câu hỏi)
+- [x] Nút GHI HÌNH / DỪNG GHI cạnh DỪNG PHÁT (máy tính + điện thoại), thời gian ghi, chỗ trống ổ đĩa (vàng < 30 phút, đỏ < 15 phút)
+- [x] Cài đặt "Nơi lưu bản ghi hình" + [Chọn thư mục…] (hộp chọn thư mục Windows, chỉ máy chính). Để trống: ghi tạm vào `data/ban-ghi-tam`, dừng ghi thì hỏi lưu ở đâu (nhớ cho lần sau được)
+- [x] Đóng trang lúc đang ghi: hộp "Rời trang web?" của trình duyệt; trang bật ghi đóng > 30 giây mà không còn trang điều khiển nào mở → dừng ghi + xoá bản ghi (Daniel chọn); tải lại trang không mất
+- [x] Dừng phát / Tắt hệ thống thì dừng ghi + lưu; toast "Đã lưu bản ghi" + [Mở thư mục] (máy chính)
+- [ ] Thử trên máy nhà thờ: ghi 1 buổi thật, kiểm tra file mở được
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - Xem trước OBS khi chưa phát (`GetSourceScreenshot`).

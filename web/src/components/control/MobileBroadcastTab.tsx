@@ -7,6 +7,8 @@ import { BroadcastActionButton } from './BroadcastActionButton'
 import { BroadcastStatus } from './BroadcastStatus'
 import { EchoWarning, MuteToggle } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
+import { RecordButton } from './record/RecordButton'
+import { RecordNote } from './record/RecordNote'
 import { SceneButtons } from './SceneButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
 
@@ -29,7 +31,9 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
           {!muted && <EchoWarning />}
         </div>
         <SceneButtons obs={dashboard.obs} action={<MuteToggle muted={muted} onToggle={() => setMuted((m) => !m)} />} />
-        <BroadcastActionButton view={view} className="sm:w-full" />
+        <BroadcastActionButton view={view} recording={dashboard.record.recording} className="sm:w-full" />
+        <RecordButton record={dashboard.record} streaming={dashboard.obs.streaming} className="sm:w-full" />
+        <RecordNote record={dashboard.record} />
       </CardContent>
     </Card>
   )

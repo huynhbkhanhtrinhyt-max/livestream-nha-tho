@@ -35,13 +35,14 @@ paths:
 | Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có tab Phòng phát mở + OBS đã nối) |
 | Server → Studio | `studio:thumbs` | `{thumbs: {[tên cảnh]: data URL JPEG 320px}}`, 1 lần/giây |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standbyText, controllers: Controller[], lyrics: LyricsState, studio: StudioState}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standbyText, controllers: Controller[], lyrics: LyricsState, studio: StudioState, record: RecordState}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean}` (thiết bị trình chiếu, 18/12).
 - `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage, hidden}|null}`. Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
 - `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, chroma, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
 - `StudioState = {audio: {name, volumeDb, muted}[], transition: 'fade'|'cut'|null}` (Phòng phát, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
+- `RecordState = {recording, startedAt, toTemp, pending: {fileName, durationMs}|null, lastSaved: {fileName, folder, at}|null, discardedAt: number|null, minutesLeft: number|null}` (ghi hình, `shared/record.ts`, 20/12): `pending` = bản ghi trong `data/ban-ghi-tam` chờ chọn nơi lưu (Cài đặt để trống "Nơi lưu bản ghi"); `discardedAt` = lúc bản ghi bị xoá vì trang bật ghi đóng > 30 giây mà không còn trang điều khiển nào mở (`recordService`, theo WebSocket `role=control` của phiên đó).
 - Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` + `shared/slideKind.ts` (protocol.ts xuất lại cả ba).
 
 Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer.ts` nối các service vào `dashboardService`). `internet` = `'unknown'` cho tới lần kiểm tra đầu tiên.
@@ -78,7 +79,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
 | `POST /api/update` | Bearer + chỉ máy chính | 202 (mở cửa sổ `cap-nhat.ps1 -TuWeb`) · 409 đang phát / đã mới nhất / đang cập nhật · 503 không hỏi được GitHub |
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
-| `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
+| `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`; `recordFolder` = nơi lưu bản ghi, `''` = hỏi mỗi lần) |
 | `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |
 | `POST /api/lyrics/slide` `{text, index, total, graphic}` | Bearer (laptop PowerPoint) | 204 |
 | `POST /api/lyrics/slide-image?index=N` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop PowerPoint) | 204 · 400 không phải JPEG |
@@ -92,6 +93,9 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `PUT /api/studio/transition` `{kind: 'fade'\|'cut'}` | Bearer | 200 `StudioState` (mờ dần 300 ms) · 409 OBS không có kiểu đó |
 | `POST /api/cameras` | Bearer | 201 `{camera: CameraView}`: thêm điện thoại làm camera (tối đa 8, tự tạo cảnh "Điện thoại N" trong OBS) · 409 đủ 8 |
 | `DELETE /api/cameras/:id` (`dt1`..`dt8`) | Bearer | 204, xoá cả cảnh + nguồn của nó trong OBS |
+| `POST /api/record/start` · `POST /api/record/stop` | Bearer | 200 `RecordState` · 409 chưa phát / OBS từ chối (ổ đầy) · 503 OBS chưa nối. Dừng phát (web hay OBS) và Tắt hệ thống cũng dừng ghi |
+| `POST /api/record/save` `{folder, remember}` · `POST /api/record/keep-temp` | Bearer | 200 `RecordState` (chuyển bản ghi đang chờ sang thư mục / để trong thư mục tạm) · 409 không có bản chờ · 400 không ghi được vào thư mục |
+| `POST /api/record/open-folder` · `POST /api/record/pick-folder` | Bearer + chỉ máy chính | 204 mở Explorer ở bản ghi vừa lưu · 200 `{folder: string\|null}` hộp chọn thư mục của Windows |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
 

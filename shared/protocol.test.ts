@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clientMessageSchema,
   dashboardSchema,
+  EMPTY_RECORD_STATE,
   loginBodySchema,
   obsStateSchema,
   serverToControlSchema,
@@ -36,6 +37,7 @@ const dashboard: Dashboard = {
   tickerPresets: [{ id: 'mac-dinh-1', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   standbyText: 'Chương trình sẽ bắt đầu lúc 19:00',
   controllers: [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
+  record: { ...EMPTY_RECORD_STATE, recording: true, startedAt: 6, minutesLeft: 240 },
   lyrics: {
     activeId: 'freeshow:192.168.1.23',
     projectors: [

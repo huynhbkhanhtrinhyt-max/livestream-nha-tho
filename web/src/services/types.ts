@@ -93,6 +93,23 @@ export interface ControlService {
   addLyricsToObs(): Promise<number>
 }
 
+// ---------- Ghi hình (Daniel chốt 20/12) ----------
+
+export interface RecordService {
+  /** Chỉ khi đang phát. Đóng trang này khi chưa dừng ghi (và không còn máy điều khiển nào mở) = mất bản ghi. */
+  start(): Promise<void>
+  /** Dừng ghi: có nơi lưu trong Cài đặt thì đã lưu; chưa có thì hiện hộp hỏi lưu ở đâu. */
+  stop(): Promise<void>
+  /** Chuyển bản ghi đang chờ sang thư mục này; `remember` = dùng cho các lần sau. */
+  save(folder: string, remember: boolean): Promise<void>
+  /** Để bản ghi trong thư mục tạm trên máy chính. */
+  keepTemp(): Promise<void>
+  /** Chỉ máy chính: mở Explorer ở bản ghi vừa lưu. */
+  openFolder(): Promise<void>
+  /** Chỉ máy chính: hộp chọn thư mục của Windows; null = bấm Huỷ. */
+  pickFolder(): Promise<string | null>
+}
+
 // ---------- Cập nhật phần mềm (menu ☰ → Cài đặt) ----------
 
 export interface UpdateService {

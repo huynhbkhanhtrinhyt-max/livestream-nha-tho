@@ -25,13 +25,15 @@ interface Props {
   sessionId: string
   controllers: Controller[]
   streaming: boolean
+  /** Đang ghi hình: hộp Tắt hệ thống báo bản ghi sẽ được dừng + lưu. */
+  recording: boolean
   onOpenSettings: () => void
   onLogout: () => void
   onShutdown: () => void
 }
 
 /** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, menu Cài đặt / Thoát / Tắt hệ thống. */
-export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onLogout, onShutdown }: Props) {
+export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, recording, onOpenSettings, onLogout, onShutdown }: Props) {
   const [confirmShutdown, setConfirmShutdown] = useState(false)
   const [kickTarget, setKickTarget] = useState<Controller | null>(null)
   const { run } = useRunAction()
@@ -95,7 +97,7 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
         open={confirmShutdown}
         onOpenChange={setConfirmShutdown}
         title="Tắt hẳn hệ thống live?"
-        description="TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính."
+        description={`TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính.${recording ? ' Bản ghi hình đang ghi sẽ được dừng và lưu.' : ''}`}
         confirmLabel="Tắt hệ thống"
         onConfirm={onShutdown}
       />
