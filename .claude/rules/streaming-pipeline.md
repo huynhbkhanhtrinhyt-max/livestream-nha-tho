@@ -65,7 +65,8 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Không có Wake Lock (cần https). Không dùng STUN/TURN. Không tải gì từ internet.
 
 ## OBS (qua `obsService`, `obs-websocket-js` v5)
-- Request: `GetSceneList`, `GetStreamStatus`, `StartStream`, `StopStream`, `SetCurrentProgramScene`. Lớp trình chiếu (`obsOverlay.ts`): `GetInputList`, `GetVideoSettings`, `CreateInput` (`browser_source`), `GetSceneItemId` (lỗi mã **600** = cảnh chưa có), `CreateSceneItem`, `SetInputSettings`. Đã thử với OBS 33.0.3 (obs-websocket 5.7.6) ngày 16/12.
+- Request: `GetSceneList`, `GetStreamStatus`, `StartStream`, `StopStream`, `SetCurrentProgramScene`. Lớp trình chiếu (`obsOverlay.ts`): `GetInputList`, `GetVideoSettings`, `CreateInput` (`browser_source`), `GetSceneItemId` (lỗi mã **600** = cảnh chưa có), `CreateSceneItem`, `SetInputSettings`, `GetSceneItemList` + `SetSceneItemIndex` (index 0 = dưới cùng; lớp luôn ở index lớn nhất). Đã thử với OBS 33.0.3 (obs-websocket 5.7.6) ngày 16/12.
+- Lớp trình chiếu **tự thêm + giữ trên cùng** (Daniel chốt 20/12): OBS vừa nối hoặc danh sách cảnh đổi → thêm vào cảnh còn thiếu; event `SceneItemCreated` / `SceneItemListReindexed` → đưa lớp lên trên cùng cảnh đó. Các lệnh chạy lần lượt (`serial`) để không tạo nguồn trùng. OBS từ chối thì `inObs=false` → khung vàng "Thêm vào OBS" ở đầu thẻ Thiết bị trình chiếu.
 - Mật khẩu OBS: Cài đặt trên web → `.env` `OBS_WS_PASSWORD` → tự đọc `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`lib/obsConfig.ts`). Đổi trên web thì `obsService.reconnect()`.
 - Thứ tự nút cảnh: `GetSceneList` trả cảnh **ngược** với danh sách trong OBS (index 0 = dưới cùng), nên `visibleScenes` sắp `sceneIndex` giảm dần (đã xác nhận với OBS thật 16/12).
 - Event: `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged`.

@@ -81,4 +81,8 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - FreeShow giới hạn `OUTPUT_FRAME` 0,7 giây **chung cho mọi máy** và trả ảnh cho mọi máy: nhận ảnh do máy khác xin thì `freeshowSnapshot` chờ 1 nhịp rồi mới xin (trước đó xin ngay → bị bỏ qua → chờ 8 giây).
 - Đo lại trên FreeShow máy dev: ảnh có sau ~1,5 giây mỗi lần đổi slide. Test 344, tsc, lint, build pass.
 
-**Bước tiếp theo:** Daniel cập nhật laptop → thử đổi slide (Lời tự động + Toàn màn hình), em đo lại qua OBS laptop.
+- Laptop cập nhật 3228610: đổi slide lên OBS ~1,75 giây, nhưng tấm chụp 1 giây sau khi bấm còn slide cũ, slide mới chỉ lên ở lượt chụp 10 giây. Chụp 5 tấm liền: 0,3 giây slide cũ, 1,1 giây chữ cũ đang mờ, 1,9 giây slide mới. Cửa sổ "Output 1" của FreeShow máy dev đang ẩn (1 màn hình) nên vẽ chậm. Sửa `freeshowSnapshot`: sau khi đổi slide chụp tới khi 2 tấm liền nhau giống nhau (`SNAPSHOT_FOLLOW_MAX` = 2 tấm thêm), `freeshowImages` báo tấm mới có khác tấm trước. Đo lại: slide mới có sau ~2,5 giây (máy chiếu thật hiện cửa sổ Output nên nhanh hơn).
+- Daniel chọn "Tự thêm + giữ trên cùng": `obsOverlay.refresh` tự thêm lớp vào cảnh thiếu + `keepOnTop` (GetSceneItemList/SetSceneItemIndex); `attach(client)` nghe `SceneItemCreated`/`SceneItemListReindexed`; lệnh chạy lần lượt. Khung vàng chỉ khi OBS từ chối, chuyển lên đầu thẻ. HUONG-DAN-CAI-DAT + PDF sửa bước 3.4.5.
+- Test 347, tsc, lint, build pass.
+
+**Bước tiếp theo:** Daniel cập nhật laptop → em thử tạo cảnh mới / thêm nguồn trên OBS laptop (tự thêm lớp, lớp lên trên cùng) rồi xoá cảnh thử; đo lại đổi slide.

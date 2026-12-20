@@ -548,6 +548,8 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Phát hình/âm thanh: mất wifi chốc lát không đẩy TV sang HLS; ở HLS thì 60 giây/5 phút thử lại WebRTC; server không sập khi dừng FB/YT; thanh kéo âm lượng không bị khoá; TV không tạo bộ đo tiếng.
 - [x] Trang điều khiển 2 cột tự xếp (hết khoảng trắng dưới Xem live); logo nhà thờ thay ngôi sao quanh năm; cập nhật không tạo thêm biểu tượng trên Desktop.
 - [x] Thử trên laptop 20/12 7:30: OBS laptop chưa có lớp "Lời bài hát (tự động)" ở cảnh nào (khung vàng nằm khuất cuối thẻ) → đã thêm qua OBS WebSocket, slide lên live. FreeShow 1.6.8 **không gửi OUT khi đổi slide** (chỉ OUT_SLIDE_CACHE) nên ảnh chỉ đổi theo nhịp 10 giây, Lời tự động đứng lời: giờ hỏi OUT khi có OUT_SLIDE_CACHE + mỗi giây; đo trên FreeShow thật ảnh có sau ~1,5 giây. Nhận ảnh do máy khác xin thì chờ 1 nhịp rồi mới xin (FreeShow giới hạn 0,7 giây chung cho mọi máy).
+- [x] Laptop bản 3228610: đổi slide lên OBS ~1,75 giây. Ảnh chụp 1 giây sau khi bấm còn slide cũ (cửa sổ Output của FreeShow đang ẩn nên vẽ chậm): sau khi đổi slide chụp tới khi 2 tấm liền nhau giống nhau (2–3 tấm, cách 1 giây).
+- [x] Lớp trình chiếu **tự thêm + giữ trên cùng** (Daniel chốt qua hộp câu hỏi): OBS nối / có cảnh mới thì tự thêm; có nguồn mới / đổi thứ tự thì đưa lớp lên trên cùng; khung vàng "Thêm vào OBS" chỉ khi OBS từ chối, ở đầu thẻ. Hướng dẫn cài đặt + PDF cập nhật.
 - [ ] Thử trên laptop sau khi cập nhật + ở nhà thờ trưa 20/12.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)

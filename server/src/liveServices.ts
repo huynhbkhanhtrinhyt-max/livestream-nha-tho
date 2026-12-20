@@ -54,10 +54,12 @@ export function createLiveServices(env: Env, link: HubLink) {
   const obs = createObsService({
     url: env.OBS_WS_URL,
     getPassword: settings.obsPassword,
-    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng).
+    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng)
+    // và của lớp trình chiếu (nguồn mới trong cảnh → đưa lớp lên trên cùng).
     createClient: () => {
       const client = createObsClient()
       studio.attach(client)
+      overlay.attach(client)
       return client
     },
     isObsRunning: () => isProcessRunning('obs64.exe'),

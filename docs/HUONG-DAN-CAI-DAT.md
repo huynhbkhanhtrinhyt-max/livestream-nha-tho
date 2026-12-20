@@ -63,8 +63,9 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 3. Chuột phải camera → **Properties** (Thuộc tính) → **Buffering** (Bộ đệm): **Disable** (Tắt). ✓ Hình vẫn hiện bình thường.
 4. Tiếng mixer: **+** → **Audio Input Capture** (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.
    - ⚠ Tiếng lệch hình: chuột phải nguồn tiếng → **Advanced Audio Properties** → **Sync Offset**.
-5. Lời bài hát: bấm **BẬT HỆ THỐNG LIVE** → trang điều khiển, thẻ **Thiết bị trình chiếu** → **Thêm vào OBS**. ✓ Mọi cảnh có nguồn `Lời bài hát (tự động)` nằm trên cùng.
-   - Thêm cảnh mới sau này: bấm lại **Thêm vào OBS**.
+5. Lời bài hát: bấm **BẬT HỆ THỐNG LIVE**, phần mềm tự thêm nguồn `Lời bài hát (tự động)` vào mọi cảnh. ✓ Khung **Sources** (Nguồn) của mọi cảnh có nguồn này ở dòng trên cùng.
+   - Thêm cảnh mới hoặc nguồn mới sau này: phần mềm tự thêm và tự đưa nguồn này lên trên cùng, không cần làm gì.
+   - ⚠ Đầu thẻ **Thiết bị trình chiếu** hiện khung vàng "OBS chưa có lớp trình chiếu…": bấm **Thêm vào OBS**.
    - ⚠ Không bật "Refresh browser when scene becomes active" cho nguồn này.
 6. OBS WebSocket bộ cài đã bật sẵn. ⚠ Trang báo "Không kết nối được OBS": OBS → **Tools** (Công cụ) → **WebSocket Server Settings** → tick **Enable WebSocket server**, **Server Port** 4455, tick **Enable Authentication** → OK.
 

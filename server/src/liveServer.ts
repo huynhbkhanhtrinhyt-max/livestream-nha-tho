@@ -107,7 +107,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
   let obsStatus: ObsStatus = s.obs.getState().status
   let sceneKey = ''
   s.obs.onChange((state) => {
-    // OBS vừa nối: xem mọi cảnh đã có lớp lời bài hát chưa; mất OBS thì "chưa biết".
+    // OBS vừa nối: tự thêm lớp lời bài hát vào cảnh còn thiếu, đưa lên trên cùng; mất OBS thì "chưa biết".
     const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
     if (state.status === 'ready' && obsStatus !== 'ready') {
       void (async () => {
@@ -116,7 +116,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
         await s.studio.refresh()
       })()
     } else if (state.status === 'ready' && scenes !== sceneKey) {
-      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì hiện lại nút "Thêm vào OBS".
+      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì tự thêm.
       void s.overlay.refresh(state.scenes)
     }
     sceneKey = scenes

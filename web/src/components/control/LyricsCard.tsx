@@ -57,6 +57,21 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
+        {/* Phần mềm tự thêm lớp vào OBS (Daniel chốt 20/12); khung này chỉ hiện khi OBS từ chối, đặt đầu thẻ cho dễ thấy. */}
+        {obsReady && inObs === false && (
+          <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
+            <p className="flex-1">OBS chưa có lớp trình chiếu nên slide chưa vào live. Bấm để thêm vào mọi cảnh.</p>
+            <Button
+              variant="outline"
+              className="h-10 bg-white"
+              disabled={busy !== null}
+              onClick={() => void run('obs', async () => void (await controlService.addLyricsToObs()), 'Đã thêm lớp trình chiếu vào OBS')}
+            >
+              <Layers /> Thêm vào OBS
+            </Button>
+          </div>
+        )}
+
         {projectors.length > 0 && (
           <ProjectorList
             projectors={projectors}
@@ -89,22 +104,6 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
                 {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
               </Button>
             )}
-          </div>
-        )}
-
-        {obsReady && inObs === false && (
-          <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
-            <p className="flex-1">
-              OBS còn cảnh chưa có lớp trình chiếu nên slide không lên hình ở cảnh đó. Bấm 1 lần để thêm vào mọi cảnh.
-            </p>
-            <Button
-              variant="outline"
-              className="h-10 bg-white"
-              disabled={busy !== null}
-              onClick={() => void run('obs', async () => void (await controlService.addLyricsToObs()), 'Đã thêm lớp trình chiếu vào OBS')}
-            >
-              <Layers /> Thêm vào OBS
-            </Button>
           </div>
         )}
 

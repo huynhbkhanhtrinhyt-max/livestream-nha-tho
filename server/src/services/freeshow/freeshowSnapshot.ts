@@ -3,11 +3,14 @@
 // "Output screen capture enabled, this may cause performance issues" và chụp 20 ảnh/giây (Daniel gặp 20/12).
 // Lệnh này không bật chế độ chụp liên tục nên không có thông báo. FreeShow bỏ qua lệnh tới sớm hơn 0,7 giây sau lệnh trước.
 
-/**
- * Đổi slide: chờ hiệu ứng chuyển xong rồi mới chụp (FreeShow mặc định: chữ 0,5 giây, nền 0,8 giây). Chỉ chụp 1 tấm:
- * ảnh ~2 MB (đo 20/12, màn hình độ phân giải cao), chụp 2 tấm thì gấp đôi tải wifi.
- */
+/** Đổi slide: chờ chừng này rồi chụp tấm đầu (FreeShow mặc định: chữ mờ 0,5 giây, nền 0,8 giây). */
 export const SNAPSHOT_SETTLE_MS = 1_000
+/**
+ * Sau tấm đầu, chụp thêm tối đa chừng này tấm (mỗi tấm cách SNAPSHOT_MIN_GAP_MS) tới khi 2 tấm liền nhau giống nhau.
+ * Đo 20/12 trên máy thật: cài chữ mờ 0,5 giây nhưng ~2 giây sau khi bấm mới hiện xong slide mới, tấm chụp lúc 1 giây còn
+ * chữ cũ mờ dần. Ảnh ~2 MB/tấm nên không chụp liên tục: 2 tấm nếu chuyển nhanh, 3 tấm nếu chuyển chậm.
+ */
+export const SNAPSHOT_FOLLOW_MAX = 2
 /** Chụp lại định kỳ: nền video/ảnh nền đổi mà không có tin đổi slide, hoặc hiệu ứng chuyển dài hơn thường lệ. */
 export const SNAPSHOT_REFRESH_MS = 10_000
 /** Khoảng cách tối thiểu giữa 2 lệnh (FreeShow bỏ qua lệnh cách nhau < 0,7 giây). */
@@ -30,6 +33,8 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
   let inFlight = false // đã xin, chưa nhận ảnh
   let cooling = false // vừa gửi lệnh, chưa đủ SNAPSHOT_MIN_GAP_MS
   let misses = 0
+  let follow = 0 // số tấm còn được chụp thêm cho lần đổi slide này
+  let followFirst = false // tấm sắp nhận là tấm đầu sau khi đổi slide: luôn chụp thêm 1 tấm để so
   let timeout: NodeJS.Timeout | null = null
   let cool: NodeJS.Timeout | null = null
   let refresh: NodeJS.Timeout | null = null
@@ -77,6 +82,8 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
     wanted = false
     inFlight = false
     cooling = false
+    follow = 0
+    followFirst = false
     for (const t of [timeout, cool, settle]) if (t) clearTimeout(t)
     if (refresh) clearInterval(refresh)
     timeout = cool = settle = refresh = null
@@ -92,17 +99,20 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
       want()
     },
     stop,
-    /** Slide mới: chụp khi hiệu ứng chuyển xong (bấm slide liên tục thì chỉ chụp slide cuối). */
+    /** Slide mới: chụp khi hiệu ứng chuyển xong, tới khi ảnh đứng yên (bấm slide liên tục thì chỉ chụp slide cuối). */
     slideChanged(): void {
       if (!on) return
+      follow = 0
       if (settle) clearTimeout(settle)
       settle = setTimeout(() => {
         settle = null
+        follow = SNAPSHOT_FOLLOW_MAX
+        followFirst = true
         want()
       }, SNAPSHOT_SETTLE_MS)
     },
-    /** Đã nhận 1 ảnh OUTPUT_FRAME. */
-    received(): void {
+    /** Đã nhận 1 ảnh OUTPUT_FRAME; changed = khác ảnh nhận lần trước. */
+    received(changed = true): void {
       misses = 0
       if (!inFlight) {
         // Ảnh do máy khác xin (FreeShow gửi ảnh cho mọi máy nối vào, giới hạn 0,7 giây tính chung): xin ngay thì
@@ -113,6 +123,11 @@ export function createSnapshots({ request, onUnsupported }: SnapshotDeps) {
       inFlight = false
       if (timeout) clearTimeout(timeout)
       timeout = null
+      if (follow > 0 && (followFirst || changed)) {
+        follow--
+        wanted = true // còn đang chuyển slide: chụp thêm khi đủ khoảng cách
+      } else follow = 0
+      followFirst = false
       pump()
     },
     /** Đang chờ ảnh (ảnh lớn đang tải qua wifi): hỏi thăm chưa có trả lời thì đừng vội nối lại. */

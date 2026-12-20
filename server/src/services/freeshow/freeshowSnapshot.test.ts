@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createSnapshots,
+  SNAPSHOT_FOLLOW_MAX,
   SNAPSHOT_MAX_MISSES,
   SNAPSHOT_MIN_GAP_MS,
   SNAPSHOT_REFRESH_MS,
@@ -43,7 +44,7 @@ describe('freeshowSnapshot', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
-  it('đổi slide: chụp 1 tấm khi chuyển xong; bấm slide liên tục thì chỉ chụp slide cuối', () => {
+  it('đổi slide: chụp khi chuyển xong + 1 tấm để so; bấm slide liên tục thì chỉ chụp slide cuối', () => {
     const { snaps, request, answer } = setup()
     snaps.start()
     answer()
@@ -56,8 +57,28 @@ describe('freeshowSnapshot', () => {
     vi.advanceTimersByTime(1)
     expect(request).toHaveBeenCalledTimes(2)
     answer()
-    vi.advanceTimersByTime(SNAPSHOT_REFRESH_MS - SNAPSHOT_MIN_GAP_MS - 300 - SNAPSHOT_SETTLE_MS - 1)
-    expect(request).toHaveBeenCalledTimes(2) // chưa tới lượt chụp định kỳ
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    expect(request).toHaveBeenCalledTimes(3) // tấm để so
+    snaps.received(false) // giống tấm trước: slide đã đứng yên
+    vi.advanceTimersByTime(SNAPSHOT_REFRESH_MS - 2 * SNAPSHOT_MIN_GAP_MS - 300 - SNAPSHOT_SETTLE_MS - 1)
+    expect(request).toHaveBeenCalledTimes(3) // chưa tới lượt chụp định kỳ
+  })
+
+  it('slide chuyển chậm (tấm sau khác tấm trước): chụp thêm, tối đa 1 + SNAPSHOT_FOLLOW_MAX tấm', () => {
+    const { snaps, request, answer } = setup()
+    snaps.start()
+    answer()
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    snaps.slideChanged()
+    vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS)
+    for (let i = 0; i < 1 + SNAPSHOT_FOLLOW_MAX; i++) {
+      expect(request).toHaveBeenCalledTimes(2 + i)
+      snaps.received(true) // còn đang chuyển
+      vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS)
+    }
+    expect(request).toHaveBeenCalledTimes(2 + SNAPSHOT_FOLLOW_MAX)
+    vi.advanceTimersByTime(SNAPSHOT_MIN_GAP_MS * 3)
+    expect(request).toHaveBeenCalledTimes(2 + SNAPSHOT_FOLLOW_MAX)
   })
 
   it('giữ khoảng cách tối thiểu giữa 2 lệnh (FreeShow bỏ qua lệnh tới quá sớm)', () => {

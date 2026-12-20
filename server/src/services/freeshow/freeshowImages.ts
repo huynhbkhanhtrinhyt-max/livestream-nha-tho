@@ -21,6 +21,7 @@ export function createFreeshowImages({ host, send, onFrame, now }: FreeshowImage
   let on = false
   let outputId: string | null = null
   let mode: FreeshowImageMode = 'snapshot'
+  let lastShot: Buffer | null = null // ảnh OUTPUT_FRAME nhận lần trước
   const frames = createFrameGate({ onFrame, enabled: () => on, now })
 
   const burst = createFrameBurst({
@@ -76,9 +77,11 @@ export function createFreeshowImages({ host, send, onFrame, now }: FreeshowImage
         return true
       }
       if (channel === 'OUTPUT_FRAME') {
-        snapshots.received()
         const parsed = snapshotSchema.safeParse(data)
         const image = on && parsed.success ? decodeImage(parsed.data.frame) : null
+        // Khác tấm trước = slide còn đang chuyển, chụp thêm (freeshowSnapshot). PNG cùng hình thì trùng từng byte.
+        snapshots.received(image === null || lastShot === null || !lastShot.equals(image))
+        if (image) lastShot = image
         if (image) {
           frames.push(image)
           frames.flush()
@@ -92,6 +95,7 @@ export function createFreeshowImages({ host, send, onFrame, now }: FreeshowImage
     /** Nối lại (có thể FreeShow vừa mở lại): quên cửa sổ trình chiếu, thử lại cách chụp từng tấm. */
     reset(): void {
       outputId = null
+      lastShot = null
       mode = 'snapshot'
       sync()
     },
