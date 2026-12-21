@@ -1,6 +1,7 @@
 import type { Dashboard } from '@shared/protocol'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStudioFeed } from '@/hooks/useStudioFeed'
+import { SourceButtons } from '../sources/SourceButtons'
 import { AudioMixer } from './AudioMixer'
 import { CameraDialog } from './CameraDialog'
 import { SceneGrid } from './SceneGrid'
@@ -15,7 +16,7 @@ export function MobileStudioTab({ dashboard, active }: { dashboard: Dashboard; a
         <CardHeader>
           <CardTitle>Cảnh · bấm là lên sóng</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <SceneGrid
             obs={dashboard.obs}
             thumbs={thumbs}
@@ -23,6 +24,7 @@ export function MobileStudioTab({ dashboard, active }: { dashboard: Dashboard; a
             transition={dashboard.studio.transition}
             action={<CameraDialog cameras={dashboard.studio.cameras} />}
           />
+          <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
         </CardContent>
       </Card>
       <AudioMixer studio={dashboard.studio} levels={levels} obsReady={dashboard.obs.status === 'ready'} />

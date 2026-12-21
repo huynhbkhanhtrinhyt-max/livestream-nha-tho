@@ -10,6 +10,8 @@ interface Props {
   disabled: boolean
   /** `done`: câu báo khi xong (toast). */
   onChange: (patch: ProjectorSettingsPatch, done?: string) => void
+  /** Chú thích sau tên (mặc định "(máy này nhớ riêng)"). */
+  note?: string
 }
 
 const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white')
@@ -18,14 +20,14 @@ const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-zinc-900 text-whi
  * Cách hiện của máy đang lên hình (mỗi máy nhớ riêng): Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình;
  * xoá nền xanh (khi hiện ảnh slide); vị trí + cỡ cửa sổ nhỏ.
  */
-export function ProjectorOptions({ name, settings, disabled, onChange }: Props) {
+export function ProjectorOptions({ name, settings, disabled, onChange, note = '(máy này nhớ riêng)' }: Props) {
   const { mode, chroma, corner, size } = settings
   const imageMode = mode === 'window' || mode === 'full'
 
   return (
     <div className="space-y-3 rounded-md bg-muted/40 p-3">
       <p className="text-sm text-muted-foreground">
-        Cách hiện của <span className="font-medium text-foreground">{name}</span> (máy này nhớ riêng)
+        Cách hiện của <span className="font-medium text-foreground">{name}</span> {note}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MODES.map((m) => (

@@ -10,11 +10,13 @@ interface StatusDeps {
   getStandbyText: () => string
   /** Chữ chạy đang hiện (bản cho máy vừa vào: chạy 1 lượt). */
   getTicker: () => Ticker | null
+  /** Ảnh nền màn chờ (null = nền mặc định). */
+  getStandbyImage?: () => string | null
   /** Bản phần mềm đang chạy (trang điều khiển chờ server bật lại sau khi cập nhật). */
   getVersion?: () => string | undefined
 }
 
-export function createStatusService({ mediamtx, getStandbyText, getTicker, getVersion }: StatusDeps) {
+export function createStatusService({ mediamtx, getStandbyText, getTicker, getStandbyImage, getVersion }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
@@ -22,7 +24,12 @@ export function createStatusService({ mediamtx, getStandbyText, getTicker, getVe
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {
-      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText(), ticker: getTicker() }
+      return {
+        streamOnline: mediamtx.getState().online,
+        standbyText: getStandbyText(),
+        standbyImage: getStandbyImage?.() ?? null,
+        ticker: getTicker(),
+      }
     },
   }
 }

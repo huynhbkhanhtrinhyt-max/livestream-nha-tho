@@ -4,11 +4,14 @@ import {
   classifySlide,
   layoutLyrics,
   parseTitle,
+  type HdmiLyricsMethod,
   type OverlayDisplay,
+  type ProjectionMode,
   type ProjectorApp,
   type ProjectorSettings,
   type ProjectorView,
   type SlideContext,
+  type SlideSource,
 } from '../../../../shared/protocol'
 
 /** Đổi slide mà ảnh mới chưa tới: giữ ảnh cũ chừng này (đỡ nháy camera), quá thì ẩn (ẩn còn hơn hiện sai slide). */
@@ -68,6 +71,37 @@ export function computeDisplay(
   if (kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
   if (kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.ctx.showName) }
   return null
+}
+
+/** Nhận slide qua mạng hay HDMI (21/12) + chữ đọc được trên hình HDMI (OCR) như 1 máy trình chiếu ảo. */
+export interface DisplayRoute {
+  source: SlideSource
+  hdmiMode: ProjectionMode
+  method: HdmiLyricsMethod
+  ocr: ProjectorDevice | null
+}
+
+export const NETWORK_ROUTE: DisplayRoute = { source: 'network', hdmiMode: 'off', method: 'network', ocr: null }
+
+/**
+ * Thứ lớp "Lời bài hát" vẽ + có cần ảnh khung hình FreeShow không. Qua HDMI: hình (Cửa sổ nhỏ / Toàn màn hình) và dải
+ * "lọc chữ trắng" do OBS vẽ; lớp này chỉ vẽ Lời tự động lấy chữ qua mạng (máy đang chọn) hoặc chữ đọc được (OCR).
+ */
+export function routedDisplay(
+  route: DisplayRoute,
+  device: ProjectorDevice | null,
+  settings: ProjectorSettings,
+  hidden: boolean,
+  now: number,
+): { display: OverlayDisplay | null; wantsImages: boolean } {
+  if (route.source === 'network') {
+    const display = computeDisplay(device, settings, hidden, now)
+    return { display, wantsImages: settings.mode === 'window' || settings.mode === 'full' }
+  }
+  if (route.hdmiMode !== 'lyrics' || route.method === 'luma') return { display: null, wantsImages: false }
+  const lyricsOnly = { ...settings, mode: 'lyrics' as const }
+  if (route.method === 'ocr') return { display: computeDisplay(route.ocr, lyricsOnly, false, now), wantsImages: false }
+  return { display: computeDisplay(device, lyricsOnly, hidden, now), wantsImages: false }
 }
 
 /** Một dòng trong bảng "Thiết bị trình chiếu". */

@@ -91,7 +91,7 @@ export function createHub(server: Server, deps: HubDeps) {
         log.info(`Thiết bị vào xem: ${presence.tvName} (${presence.device.label})`)
         pushDashboard()
       } else if (msg?.type === 'viewer:status') {
-        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null)) pushDashboard()
+        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null, msg.variant ?? 'high')) pushDashboard()
       }
     })
     ws.on('close', () => {
@@ -186,7 +186,6 @@ export function createHub(server: Server, deps: HubDeps) {
     },
     viewerCount: (): number => viewers.size,
     controlCount: (): number => controls.size,
-    /** Trang điều khiển của phiên này còn mở? (ghi hình: trang bật ghi đóng = bỏ bản ghi) */ hasControl: (token: string): boolean => [...controls.values()].includes(token),
     close(): void {
       clearInterval(heartbeat)
       clearInterval(dashboardTimer)

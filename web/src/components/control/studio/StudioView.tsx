@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useStudioFeed } from '@/hooks/useStudioFeed'
 import { EchoWarning, MuteToggle } from '../MuteToggle'
 import { PreviewVideo } from '../PreviewVideo'
+import { SourceButtons } from '../sources/SourceButtons'
 import { StreamConnectionNote } from '../StreamConnectionNote'
 import { AudioMixer } from './AudioMixer'
 import { CameraDialog } from './CameraDialog'
@@ -12,7 +13,8 @@ import { SceneGrid } from './SceneGrid'
 
 /**
  * Tab Phòng phát trên máy tính (Daniel chốt 18/12): hình đang lên sóng (video thật như TV thấy) + lưới cảnh có ảnh
- * nhỏ (bấm là lên sóng) bên trái, bàn âm thanh bên phải. OBS vẫn là máy ghép hình + mã hoá.
+ * nhỏ (bấm là lên sóng) bên trái, bàn âm thanh bên phải. OBS vẫn là máy ghép hình + mã hoá. 22/12: dưới lưới cảnh có
+ * "Nguồn trong cảnh": điện thoại làm camera mới thêm nằm ở đây (đang ẩn), bấm là chiếu.
  */
 export function StudioView({ dashboard }: { dashboard: Dashboard }) {
   const [muted, setMuted] = useState(true)
@@ -35,6 +37,7 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
               online={dashboard.stream.online}
               ticker={dashboard.ticker}
               muted={muted}
+              obsReady={obsReady}
               className="mx-auto lg:max-w-[calc(40svh*16/9)]"
             />
             <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
@@ -48,7 +51,7 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
             </CardTitle>
             <CardDescription>Bấm 1 ô là lên sóng ngay</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <SceneGrid
               obs={dashboard.obs}
               thumbs={thumbs}
@@ -56,6 +59,7 @@ export function StudioView({ dashboard }: { dashboard: Dashboard }) {
               transition={dashboard.studio.transition}
               action={<CameraDialog cameras={dashboard.studio.cameras} />}
             />
+            <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
           </CardContent>
         </Card>
       </div>

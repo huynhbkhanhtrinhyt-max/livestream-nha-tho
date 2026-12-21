@@ -29,12 +29,11 @@ export const storedSettingsSchema = z.object({
   standbyText: z.string().optional(),
   obsPassword: z.string().optional(),
   tickerPresets: z.array(tickerPresetSchema).optional(),
-  recordFolder: z.string().optional(),
 })
 export type StoredSettings = z.infer<typeof storedSettingsSchema>
 type StoredRestream = z.infer<typeof storedRestreamSchema>
 
-export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'recordFolder'
+export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets'
 
 export interface SettingsDeps {
   initial: StoredSettings
@@ -83,12 +82,6 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     return fromObs ? { value: fromObs, source: 'obs' } : { value: undefined, source: 'none' }
   }
 
-  /** null = để trống (ghi tạm rồi hỏi nơi lưu mỗi lần dừng ghi). */
-  function setRecordFolder(folder: string | null): void {
-    const { recordFolder: _old, ...rest } = stored
-    commit(folder === null ? rest : { ...rest, recordFolder: folder }, 'recordFolder')
-  }
-
   const presets = (): TickerPreset[] =>
     stored.tickerPresets ?? DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text }))
   const standbyText = (): string => stored.standbyText ?? env.STANDBY_TEXT
@@ -104,7 +97,6 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       youtube: setting('youtube'),
       standbyText: standbyText(),
       obsPassword: (await obsPassword()).source,
-      recordFolder: stored.recordFolder ?? '',
     }
   }
 
@@ -115,9 +107,6 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       return current.key ? joinUrl(current.server, current.key) : undefined
     },
     standbyText,
-    /** Nơi lưu bản ghi hình; '' = chưa chọn (ghi tạm rồi hỏi). */
-    recordFolder: (): string => stored.recordFolder ?? '',
-    setRecordFolder,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
     /** GET /api/settings */
@@ -137,7 +126,6 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
         const { obsPassword: _old, ...rest } = stored
         commit(patch.obsPassword === null ? rest : { ...rest, obsPassword: patch.obsPassword }, 'obsPassword')
       }
-      if (patch.recordFolder !== undefined) setRecordFolder(patch.recordFolder)
       return view()
     },
 

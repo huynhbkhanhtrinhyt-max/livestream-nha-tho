@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createSettingsService, splitStreamUrl, type StoredSettings } from './settingsService'
+import { createSettingsService, splitStreamUrl, storedSettingsSchema, type StoredSettings } from './settingsService'
 
 // Key giả, có dấu chấm để không trùng mẫu quét bí mật trước khi push.
 const FAKE_YT_KEY = 'gia.khoa.yt.1234'
@@ -85,5 +85,12 @@ describe('settingsService', () => {
     const { settings } = setup()
     for (let i = 0; i < 7; i++) settings.addTickerPreset(`Câu ${i}`)
     expect(() => settings.addTickerPreset('Câu thứ 11')).toThrow('Đã đủ 10')
+  })
+
+  it('settings.json cũ còn "recordFolder" (đã bỏ ghi hình 21/12) vẫn đọc được, không mất stream key', () => {
+    const youtube = { server: 'rtmp://a.rtmp.youtube.com/live2', key: FAKE_YT_KEY }
+    const parsed = storedSettingsSchema.safeParse({ restream: { youtube }, recordFolder: 'D:\\Video' })
+    expect(parsed.success).toBe(true)
+    expect(parsed.data).toEqual({ restream: { youtube } })
   })
 })

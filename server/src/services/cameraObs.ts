@@ -1,14 +1,12 @@
-// Điện thoại làm camera trong OBS (Daniel chọn 18/12 "tự tạo cảnh riêng"): mỗi điện thoại có 1 cảnh tên
-// "Điện thoại N" gồm Browser Source "Điện thoại N (camera)" mở trang /xem-camera/<path> (phát WHEP từ MediaMTX,
-// trễ thấp, có tiếng nếu điện thoại gửi kèm) phủ kín khung, và lớp "Lời bài hát (tự động)" trên cùng.
-// Không đụng cảnh có sẵn. Xoá điện thoại thì xoá cảnh + nguồn đó.
+// Điện thoại làm camera trong OBS. Daniel chốt 22/12 (thay cho "tự tạo cảnh riêng" ngày 18/12): thêm điện thoại = thêm
+// Browser Source "Điện thoại N (camera)" mở trang /xem-camera/<path> (phát WHEP từ MediaMTX, trễ thấp, có tiếng nếu
+// điện thoại gửi kèm) vào CẢNH ĐANG PHÁT, phủ kín khung, ĐANG ẨN: người vận hành bấm nút nguồn đó trong "Nguồn trong
+// cảnh" để chiếu. Lớp Lời bài hát / HDMI tự nằm trên (obsOverlay, obsHdmi xếp lại khi có nguồn mới).
+// Cảnh "Điện thoại N" do bản cũ tạo vẫn giữ (có thể đang dùng), xoá điện thoại thì xoá luôn.
 import { z } from 'zod'
+import { cameraSourceName } from '../../../shared/protocol'
 import { log } from '../lib/log'
-import { obsErrorCode } from './obsClient'
-import { LYRICS_INPUT_NAME } from './obsOverlay'
 
-const OBS_RESOURCE_NOT_FOUND = 600
-const sceneListSchema = z.object({ scenes: z.array(z.object({ sceneName: z.string() })) })
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
 const videoSettingsSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
 
@@ -24,24 +22,13 @@ export interface CameraObsDeps {
   viewUrl: (path: string) => string
 }
 
-export const cameraSourceName = (camera: CameraRef) => `${camera.name} (camera)`
+/** `added` = vừa thêm vào cảnh · `updated` = đã có, chỉ cập nhật địa chỉ · `skipped` = chưa có và không có cảnh để thêm. */
+export type CameraObsResult = 'added' | 'updated' | 'skipped'
 
 export function createCameraObs({ request, viewUrl }: CameraObsDeps) {
-  async function inScene(sceneName: string, sourceName: string): Promise<boolean> {
-    try {
-      await request('GetSceneItemId', { sceneName, sourceName })
-      return true
-    } catch (error) {
-      if (obsErrorCode(error) === OBS_RESOURCE_NOT_FOUND) return false
-      throw error
-    }
-  }
-
-  /** Tạo (hoặc sửa lại) cảnh của 1 điện thoại. Gọi lại nhiều lần không sao. */
-  async function ensure(camera: CameraRef): Promise<void> {
-    const sceneName = camera.name
-    const sourceName = cameraSourceName(camera)
-    const { scenes } = sceneListSchema.parse(await request('GetSceneList'))
+  /** Thêm nguồn của 1 điện thoại vào `sceneName` (đang ẩn) nếu OBS chưa có; đã có thì chỉ cập nhật. Gọi lại nhiều lần không sao. */
+  async function ensure(camera: CameraRef, sceneName: string | null): Promise<CameraObsResult> {
+    const sourceName = cameraSourceName(camera.name)
     const { inputs } = inputListSchema.parse(await request('GetInputList'))
     const video = videoSettingsSchema.parse(await request('GetVideoSettings'))
     const inputSettings = {
@@ -53,40 +40,33 @@ export function createCameraObs({ request, viewUrl }: CameraObsDeps) {
       reroute_audio: true,
       shutdown: false,
     }
-    if (!scenes.some((s) => s.sceneName === sceneName)) {
-      await request('CreateScene', { sceneName })
-      log.info(`OBS: tạo cảnh ${sceneName}`)
-    }
-    if (!inputs.some((i) => i.inputName === sourceName)) {
-      await request('CreateInput', { sceneName, inputName: sourceName, inputKind: 'browser_source', inputSettings, sceneItemEnabled: true })
-    } else {
+    if (inputs.some((i) => i.inputName === sourceName)) {
       await request('SetInputSettings', { inputName: sourceName, inputSettings })
-      if (!(await inScene(sceneName, sourceName))) await request('CreateSceneItem', { sceneName, sourceName, sceneItemEnabled: true })
+      return 'updated'
     }
-    // Lớp trình chiếu trên cùng (thêm sau cùng = nằm trên).
-    const hasLyrics = inputs.some((i) => i.inputName === LYRICS_INPUT_NAME)
-    if (hasLyrics && !(await inScene(sceneName, LYRICS_INPUT_NAME))) {
-      await request('CreateSceneItem', { sceneName, sourceName: LYRICS_INPUT_NAME, sceneItemEnabled: true })
-    }
+    if (!sceneName) return 'skipped'
+    await request('CreateInput', { sceneName, inputName: sourceName, inputKind: 'browser_source', inputSettings, sceneItemEnabled: false })
+    log.info(`OBS: thêm nguồn ${sourceName} (đang ẩn) vào cảnh ${sceneName}`)
+    return 'added'
   }
 
   return {
     ensure,
-    /** OBS vừa nối: tạo lại cảnh cho mọi điện thoại (phòng khi người kỹ thuật lỡ xoá). */
-    async ensureAll(cameras: CameraRef[]): Promise<void> {
+    /** OBS vừa nối: điện thoại nào chưa có nguồn (người kỹ thuật lỡ xoá, hoặc thêm lúc OBS tắt) thì thêm vào cảnh đang phát. */
+    async ensureAll(cameras: CameraRef[], sceneName: string | null): Promise<void> {
       for (const camera of cameras) {
         try {
-          await ensure(camera)
+          await ensure(camera, sceneName)
         } catch (error) {
-          log.warn(`OBS chưa tạo được cảnh ${camera.name}: ${error instanceof Error ? error.message : String(error)}`)
+          log.warn(`OBS chưa thêm được nguồn của ${camera.name}: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
     },
-    /** Xoá điện thoại: bỏ cảnh + nguồn của nó trong OBS (OBS chưa nối hoặc đã xoá tay thì thôi). */
+    /** Xoá điện thoại: bỏ nguồn của nó khỏi mọi cảnh, và cảnh riêng kiểu cũ nếu có (OBS chưa nối / đã xoá tay thì thôi). */
     async remove(camera: CameraRef): Promise<void> {
       for (const [type, data] of [
+        ['RemoveInput', { inputName: cameraSourceName(camera.name) }],
         ['RemoveScene', { sceneName: camera.name }],
-        ['RemoveInput', { inputName: cameraSourceName(camera) }],
       ] as const) {
         try {
           await request(type, data)

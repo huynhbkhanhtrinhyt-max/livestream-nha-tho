@@ -3,10 +3,10 @@
 import { VIEWER_LOST_KEEP_MS, type Dashboard, type RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
 import { mockScenes } from '@/mocks/dashboardMock'
+import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockLyricsDemo } from './mockProjectors'
-import { mockStopRecording } from './mockRecordService'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
@@ -30,11 +30,13 @@ function setRestream(target: RestreamTarget, patch: Partial<Dashboard['restream'
 
 /** OBS mở xong và đã nối được: hiện các cảnh để chọn. */
 function obsReady() {
-  const scenes = mockScenes(scenario.camera)
+  const scenes = mockScenes()
   update((d) => ({
     ...d,
     obs: { ...d.obs, status: 'ready', problem: null, scenes, currentScene: d.obs.currentScene ?? scenes[0] },
     studio: d.studio.audio.length > 0 ? d.studio : initialMockStudio(true, scenario.camera),
+    sources: d.sources.scene ? d.sources : initialMockSources(true, d.obs.currentScene ?? scenes[0], scenario.camera !== null),
+    lyrics: { ...d.lyrics, hdmi: { ...d.lyrics.hdmi, inputs: MOCK_HDMI_INPUTS } },
   }))
 }
 
@@ -108,7 +110,6 @@ export const mockControlService: ControlService = {
 
   async stopStream() {
     await delay()
-    mockStopRecording()
     update((d) => ({
       ...d,
       obs: { ...d.obs, streaming: false, startedAt: null },
@@ -122,7 +123,8 @@ export const mockControlService: ControlService = {
 
   async setScene(sceneName) {
     await delay(150)
-    update((d) => ({ ...d, obs: { ...d.obs, currentScene: sceneName } }))
+    // Cảnh nào cũng giả có 3 nguồn giống nhau (đủ để thử nút chọn nguồn).
+    update((d) => ({ ...d, obs: { ...d.obs, currentScene: sceneName }, sources: { ...d.sources, scene: sceneName } }))
   },
 
   async launchObs() {

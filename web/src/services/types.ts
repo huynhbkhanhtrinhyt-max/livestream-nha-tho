@@ -5,7 +5,10 @@ import type {
   CameraView,
   Dashboard,
   DeviceReport,
+  HdmiSettingsPatch,
+  LiveChromeResult,
   LyricsState,
+  ObsPreview,
   OverlayDisplay,
   PlaybackMode,
   PlayerState,
@@ -16,6 +19,8 @@ import type {
   ServerToViewerMessage,
   SettingsPatch,
   SettingsView,
+  SlideSource,
+  StreamVariant,
   StudioState,
   TickerPreset,
   TransitionKind,
@@ -29,8 +34,8 @@ export type { RevokeReason }
 // ---------- Trang xem (TV) ----------
 
 export interface ViewerConnection {
-  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). */
-  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null): void
+  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). `variant`: bản đầy đủ / bản nhẹ 480p. */
+  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant): void
   close(): void
 }
 
@@ -83,31 +88,28 @@ export interface ControlService {
   setAudio(name: string, patch: AudioPatch): Promise<StudioState>
   /** Phòng phát: kiểu chuyển cảnh (mờ dần 0,3 giây / cắt ngay). */
   setTransition(kind: TransitionKind): Promise<StudioState>
-  /** Thêm 1 điện thoại làm camera (link https + mã QR, tự tạo cảnh trong OBS). */
+  /** Thêm 1 điện thoại làm camera (link https + mã QR, tự thêm nguồn của nó, đang ẩn, vào cảnh đang phát). */
   addCamera(): Promise<CameraView>
-  /** Xoá điện thoại: link cũ hết dùng được, cảnh của nó trong OBS bị xoá. */
+  /** Xoá điện thoại: link cũ hết dùng được, nguồn của nó trong OBS bị xoá. Đang lên sóng thì từ chối. */
   removeCamera(id: string): Promise<void>
   /** Phòng phát đang mở: nhận mức tiếng (~8 lần/giây) + ảnh nhỏ các cảnh (1 lần/giây). Trả hàm huỷ. */
   watchStudio(onMessage: (message: ServerToStudioMessage) => void): () => void
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
   addLyricsToObs(): Promise<number>
-}
-
-// ---------- Ghi hình (Daniel chốt 20/12) ----------
-
-export interface RecordService {
-  /** Chỉ khi đang phát. Đóng trang này khi chưa dừng ghi (và không còn máy điều khiển nào mở) = mất bản ghi. */
-  start(): Promise<void>
-  /** Dừng ghi: có nơi lưu trong Cài đặt thì đã lưu; chưa có thì hiện hộp hỏi lưu ở đâu. */
-  stop(): Promise<void>
-  /** Chuyển bản ghi đang chờ sang thư mục này; `remember` = dùng cho các lần sau. */
-  save(folder: string, remember: boolean): Promise<void>
-  /** Để bản ghi trong thư mục tạm trên máy chính. */
-  keepTemp(): Promise<void>
-  /** Chỉ máy chính: mở Explorer ở bản ghi vừa lưu. */
-  openFolder(): Promise<void>
-  /** Chỉ máy chính: hộp chọn thư mục của Windows; null = bấm Huỷ. */
-  pickFolder(): Promise<string | null>
+  /** Thẻ Xem live: chỉ chiếu nguồn `id` trong cảnh đang phát (ẩn các nguồn khác). */
+  showSource(id: number): Promise<void>
+  /** Mở Chrome riêng cho live trên máy chính + tự thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
+  openLiveChrome(): Promise<LiveChromeResult>
+  /** Ảnh cảnh đang chọn trong OBS để xem trước khi chưa phát (gọi ~1 lần/giây). */
+  getObsPreview(): Promise<ObsPreview>
+  /** Đổi ảnh nền màn chờ trên TV (ảnh đã thu nhỏ, JPEG/PNG/WebP ≤ 5 MB); TV đang ở màn chờ đổi ngay. */
+  uploadStandbyImage(image: Blob): Promise<void>
+  /** Màn chờ quay về nền mặc định. */
+  removeStandbyImage(): Promise<void>
+  /** Nhận slide qua mạng nội bộ hay dây HDMI. */
+  setSlideSource(source: SlideSource): Promise<LyricsState>
+  /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện, cách lấy chữ cho Lời tự động. */
+  updateHdmi(patch: HdmiSettingsPatch): Promise<LyricsState>
 }
 
 // ---------- Cập nhật phần mềm (menu ☰ → Cài đặt) ----------

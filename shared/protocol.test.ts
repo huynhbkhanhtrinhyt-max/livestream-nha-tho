@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   clientMessageSchema,
+  DEFAULT_HDMI_STATE,
   dashboardSchema,
-  EMPTY_RECORD_STATE,
   loginBodySchema,
   obsStateSchema,
   serverToControlSchema,
@@ -36,8 +36,8 @@ const dashboard: Dashboard = {
   ticker: { id: 't1', text: 'Thánh lễ bắt đầu sau 15 phút', repeat: 2, startedAt: 4 },
   tickerPresets: [{ id: 'mac-dinh-1', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   standbyText: 'Chương trình sẽ bắt đầu lúc 19:00',
+  standbyImage: null,
   controllers: [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
-  record: { ...EMPTY_RECORD_STATE, recording: true, startedAt: 6, minutesLeft: 240 },
   lyrics: {
     activeId: 'freeshow:192.168.1.23',
     projectors: [
@@ -54,8 +54,11 @@ const dashboard: Dashboard = {
     display: { kind: 'lyrics', lines: ['Chúc Tôn Chúa'] },
     inObs: true,
     scanning: false,
+    source: 'network',
+    hdmi: DEFAULT_HDMI_STATE,
   },
   studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], transition: 'fade', cameras: [] },
+  sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true }] },
 }
 
 describe('protocol', () => {

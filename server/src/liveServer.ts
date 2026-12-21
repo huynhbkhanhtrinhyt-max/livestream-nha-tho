@@ -6,21 +6,19 @@ import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
 import { createDeviceController } from './controllers/deviceController'
 import { createLyricsController } from './controllers/lyricsController'
-import { createRecordController } from './controllers/recordController'
 import { createSettingsController } from './controllers/settingsController'
+import { createStandbyController } from './controllers/standbyController'
 import { createStatusController } from './controllers/statusController'
 import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
 import { log } from './lib/log'
-import { openInExplorer, pickFolder } from './lib/recordFiles'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
-import { createRecordRoutes } from './routes/recordRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
@@ -42,10 +40,11 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getRestream: s.restream.getAll,
     getTickerPresets: s.settings.tickerPresets,
     getStandbyText: s.settings.standbyText,
+    getStandbyImage: s.standbyImage.url,
     getControllers: s.lock.list,
     getLyrics: s.lyrics.getState,
     getStudio: s.studio.getState,
-    getRecord: s.record.getState,
+    getSources: s.obsSources.getState,
   })
   const actions = createActionsController({
     obs: s.obs,
@@ -53,18 +52,26 @@ export function createLiveServer(env: Env, lanUrl: string) {
     restream: s.restream,
     system: s.system,
     update: s.update,
+    sources: s.obsSources,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
+    openLiveChrome: async () => {
+      const { source, scene } = await s.liveChrome.open()
+      return { source, scene }
+    },
+    obsPreview: s.obsPreview.get,
   })
   const features = {
     settings: createSettingsController(s.settings),
     lyrics: createLyricsController({
       lyrics: s.lyrics,
+      hdmi: s.hdmi,
       lock: s.lock,
       overlay: s.overlay,
       getScenes: () => s.obs.getState().scenes,
       scanFreeshow: s.freeshow.scan,
     }),
     devices: createDeviceController(s.deviceReports, createFailureLimiter({ max: 20 })),
+    standby: createStandbyController(s.standbyImage),
   }
   const app = createApp({
     apiRoutes: [
@@ -73,7 +80,6 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
-      createRecordRoutes(createRecordController({ record: s.record, pickFolder, openInExplorer }), requireControl),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl)],
   })
@@ -109,9 +115,13 @@ export function createLiveServer(env: Env, lanUrl: string) {
     if (change === 'obsPassword') void s.obs.reconnect()
     hub.pushDashboard()
   })
+  // Đổi ảnh nền màn chờ: TV đang ở màn chờ đổi nền ngay.
+  s.standbyImage.onChange(() => {
+    hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
+    hub.pushDashboard()
+  })
   let obsStatus: ObsStatus = s.obs.getState().status
   let sceneKey = ''
-  let wasStreaming = s.obs.getState().streaming
   s.obs.onChange((state) => {
     // OBS vừa nối: tự thêm lớp lời bài hát vào cảnh còn thiếu, đưa lên trên cùng; mất OBS thì "chưa biết".
     const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
@@ -120,28 +130,30 @@ export function createLiveServer(env: Env, lanUrl: string) {
         await s.overlay.refresh(s.obs.getState().scenes)
         await s.cameras.ensureObs()
         await s.studio.refresh()
-        await s.record.refresh()
+        await s.obsSources.refresh(s.obs.getState().currentScene)
+        await s.hdmi.refreshObs()
       })()
     } else if (state.status === 'ready' && scenes !== sceneKey) {
-      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì tự thêm.
-      void s.overlay.refresh(state.scenes)
+      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì tự thêm (lớp trình chiếu + lớp HDMI nếu đang dùng).
+      void (async () => {
+        await s.overlay.refresh(state.scenes)
+        await s.hdmi.refreshObs()
+      })()
     }
     sceneKey = scenes
     if (state.status !== 'ready') {
       s.overlay.markDisconnected()
       s.studio.markDisconnected()
-      s.record.markDisconnected()
+      s.obsSources.markDisconnected()
+      s.obsHdmi.markDisconnected()
+      s.hdmi.markDisconnected()
     }
-    // Dừng phát (bấm trên web hay trong OBS) thì dừng ghi luôn, file được lưu.
-    if (wasStreaming && !state.streaming) void s.record.stop().catch(() => undefined)
-    wasStreaming = state.streaming
     obsStatus = state.status
     hub.pushDashboard()
   })
   s.lyrics.onDisplay((display) => hub.broadcastOverlays({ type: 'lyrics', display }))
   s.lyrics.onChange(hub.pushDashboard)
   s.studio.onChange(hub.pushDashboard)
-  s.record.onChange(hub.pushDashboard)
   s.cameras.onChange(hub.pushDashboard)
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)
@@ -155,7 +167,6 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.internet.start()
       s.lock.start()
       s.lyrics.start()
-      s.record.run()
       s.freeshow.start()
       void s.cameras.start()
     },
@@ -164,7 +175,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.internet.stop()
       s.lock.stop()
       s.lyrics.stop()
-      s.record.halt()
+      s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()
       await s.cameras.stop()

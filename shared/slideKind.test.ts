@@ -73,6 +73,24 @@ describe('classifySlide: trang home và slide khác (ẩn)', () => {
   })
 })
 
+describe('classifySlide: chữ đọc từ hình HDMI (OCR hay mất dấu, 22/12)', () => {
+  const hdmi: SlideContext = { app: 'powerpoint' }
+
+  it('mất dấu vẫn nhận ra tựa đề, bìa chương trình, câu hỏi', () => {
+    expect(classifySlide('Ánh Sao Soi Lối\nTrinh bay: Ban Hat Thanh Nien', hdmi)).toBe('title')
+    expect(classifySlide('Biet thanh ca :\nAnh Sao Soi Loi', hdmi)).toBe('title')
+    expect(parseTitle('Anh Sao Soi Loi\nTrinh bay : Ban Hat')).toEqual({ title: 'Anh Sao Soi Loi', subtitle: 'Trinh bay : Ban Hat' })
+    expect(classifySlide('CHUONG TRINH MUNG CHUA GIANG SINH\nChu de: Anh Sang Cho Muon Dan', hdmi)).toBe('home')
+    expect(classifySlide('Dien gia: Muc su Nguyen Van A', hdmi)).toBe('home')
+    expect(classifySlide('Cau 1. Ai duoc bao tin truoc?\nA. Cac nha thong thai\nB. Nhung nguoi chan chien', hdmi)).toBe('other')
+  })
+
+  it('lời có chữ gần giống (diễn giải, mức sung) không bị coi là bìa; lời Kinh Thánh vẫn là lời', () => {
+    expect(classifySlide('Người dạy dỗ, diễn giải lời Chúa,\nmức sung túc chẳng ham.', hdmi)).toBe('lyrics')
+    expect(classifySlide('Lời Chúa là ngọn đèn cho chân tôi,\nÁnh sáng cho đường lối tôi.', hdmi)).toBe('lyrics')
+  })
+})
+
 describe('parseTitle', () => {
   it('tên bài + dòng trình bày', () => {
     expect(parseTitle('CHÚA ĐẾN\nTrình Bày: Ngọc Trinh')).toEqual({ title: 'CHÚA ĐẾN', subtitle: 'Trình Bày: Ngọc Trinh' })

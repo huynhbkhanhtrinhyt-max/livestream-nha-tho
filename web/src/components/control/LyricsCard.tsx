@@ -6,10 +6,12 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { AddProjectorHelp } from './projector/AddProjectorHelp'
+import { HdmiPanel } from './projector/HdmiPanel'
 import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
 import { ProjectorOptions } from './projector/ProjectorOptions'
 import { describeOnAir } from './projector/projectorText'
+import { SlideSourceSwitch } from './projector/SlideSourceSwitch'
 
 interface Props {
   lyrics: LyricsState
@@ -21,17 +23,42 @@ interface Props {
 /**
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
  * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
+ * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (nút chuyển ở đầu thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
-  const { projectors, activeId, inObs, scanning } = lyrics
+  const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
   const note = describeOnAir(lyrics)
-  const canHide = active?.online && active.slide && active.settings.mode !== 'off'
+  const canHide = active?.online && active.slide && (source === 'hdmi' || active.settings.mode !== 'off')
 
   const change = (patch: ProjectorSettingsPatch, done?: string) => {
     if (active) void run('settings', async () => void (await controlService.updateProjector(active.id, patch)), done)
   }
+
+  const projectorList = projectors.length > 0 && (
+    <ProjectorList
+      projectors={projectors}
+      activeId={activeId}
+      disabled={busy !== null}
+      onSelect={(id) => id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')}
+      onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
+    />
+  )
+  const hideButton = canHide && (
+    <Button
+      variant="outline"
+      className="h-10"
+      disabled={busy !== null}
+      onClick={() => {
+        const hidden = !active.slide?.hidden
+        void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
+      }}
+    >
+      {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
+    </Button>
+  )
+  const help = <AddProjectorHelp lanUrl={lanUrl} defaultOpen={projectors.length === 0} />
 
   return (
     <Card>
@@ -57,6 +84,18 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
+        <SlideSourceSwitch
+          source={source}
+          disabled={busy !== null}
+          onChange={(next) =>
+            void run(
+              'source',
+              async () => void (await controlService.setSlideSource(next)),
+              next === 'hdmi' ? 'Nhận slide qua dây HDMI' : 'Nhận slide qua mạng nội bộ',
+            )
+          }
+        />
+
         {/* Phần mềm tự thêm lớp vào OBS (Daniel chốt 20/12); khung này chỉ hiện khi OBS từ chối, đặt đầu thẻ cho dễ thấy. */}
         {obsReady && inObs === false && (
           <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
@@ -72,42 +111,33 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
           </div>
         )}
 
-        {projectors.length > 0 && (
-          <ProjectorList
-            projectors={projectors}
-            activeId={activeId}
-            disabled={busy !== null}
-            onSelect={(id) =>
-              id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')
+        {source === 'hdmi' ? (
+          <HdmiPanel
+            hdmi={lyrics.hdmi}
+            obsReady={obsReady}
+            networkText={
+              <div className="space-y-2">
+                {projectorList}
+                {active && <ProjectorConnectionNote projector={active} />}
+                {hideButton}
+                {help}
+              </div>
             }
-            onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
           />
-        )}
-
-        {active && <ProjectorConnectionNote projector={active} />}
-
-        {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
-
-        {active && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="flex-1 text-sm text-muted-foreground">{note}</p>
-            {canHide && (
-              <Button
-                variant="outline"
-                className="h-10"
-                disabled={busy !== null}
-                onClick={() => {
-                  const hidden = !active.slide?.hidden
-                  void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
-                }}
-              >
-                {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
-              </Button>
+        ) : (
+          <>
+            {projectorList}
+            {active && <ProjectorConnectionNote projector={active} />}
+            {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
+            {active && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="flex-1 text-sm text-muted-foreground">{note}</p>
+                {hideButton}
+              </div>
             )}
-          </div>
+            {help}
+          </>
         )}
-
-        <AddProjectorHelp lanUrl={lanUrl} defaultOpen={projectors.length === 0} />
       </CardContent>
     </Card>
   )

@@ -9,20 +9,35 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
+import { MOCK_OCR_TEXT } from '@/mocks/sourcesMock'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
 let imageVersion = 1
 
+function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide']>): OverlayDisplay | null {
+  if (slide.kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
+  if (slide.kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.showName) }
+  return null
+}
+
+/** Qua HDMI: hình + dải "lọc chữ trắng" do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng hoặc chữ đọc được). */
+function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
+  const { mode, lyricsMethod } = lyrics.hdmi.settings
+  if (mode !== 'lyrics' || lyricsMethod === 'luma') return null
+  if (lyricsMethod === 'ocr') return lyrics.hdmi.ocrText ? { kind: 'lyrics', lines: layoutLyrics(lyrics.hdmi.ocrText) } : null
+  const slide = lyrics.projectors.find((p) => p.id === lyrics.activeId && p.online)?.slide
+  return slide && !slide.hidden ? textDisplay(slide) : null
+}
+
 function displayOf(lyrics: LyricsState): OverlayDisplay | null {
+  if (lyrics.source === 'hdmi') return hdmiDisplay(lyrics)
   const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)
   const slide = device?.online ? device.slide : null
   if (!device || !slide || slide.hidden || device.settings.mode === 'off') return null
   const { mode, corner, size, chroma } = device.settings
   if (mode === 'window' || mode === 'full') return { kind: 'slide', size: mode, corner, scale: size, chroma, version: imageVersion }
-  if (slide.kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
-  if (slide.kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.showName) }
-  return null
+  return textDisplay(slide)
 }
 
 function setLyrics(change: (lyrics: LyricsState) => LyricsState): LyricsState {
@@ -64,7 +79,14 @@ export const mockLyricsDemo = {
 
 type ProjectorFeatures = Pick<
   ControlService,
-  'selectProjector' | 'updateProjector' | 'removeProjector' | 'hideCurrentSlide' | 'scanFreeshow' | 'addLyricsToObs'
+  | 'selectProjector'
+  | 'updateProjector'
+  | 'removeProjector'
+  | 'hideCurrentSlide'
+  | 'scanFreeshow'
+  | 'addLyricsToObs'
+  | 'setSlideSource'
+  | 'updateHdmi'
 >
 
 export const mockProjectors: ProjectorFeatures = {
@@ -109,5 +131,20 @@ export const mockProjectors: ProjectorFeatures = {
     if (getDashboard().obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
     setLyrics((l) => ({ ...l, inObs: true }))
     return getDashboard().obs.scenes.length
+  },
+
+  async setSlideSource(source) {
+    await delay(150)
+    return setLyrics((l) => ({ ...l, source }))
+  },
+
+  /** Chọn cách "đọc chữ" thì giả như vừa đọc được 1 slide lời bài hát. */
+  async updateHdmi(patch) {
+    await delay(150)
+    return setLyrics((l) => {
+      const settings = { ...l.hdmi.settings, ...patch }
+      const reading = settings.mode === 'lyrics' && settings.lyricsMethod === 'ocr' && settings.inputName !== null
+      return { ...l, hdmi: { ...l.hdmi, settings, ocrText: reading ? MOCK_OCR_TEXT : null } }
+    })
   },
 }

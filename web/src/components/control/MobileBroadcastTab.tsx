@@ -7,9 +7,8 @@ import { BroadcastActionButton } from './BroadcastActionButton'
 import { BroadcastStatus } from './BroadcastStatus'
 import { EchoWarning, MuteToggle } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
-import { RecordButton } from './record/RecordButton'
-import { RecordNote } from './record/RecordNote'
 import { SceneButtons } from './SceneButtons'
+import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
 
 /**
@@ -26,14 +25,19 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
       <CardContent className="space-y-4 px-4">
         <BroadcastStatus view={view} />
         <div className="space-y-1">
-          <PreviewVideo online={dashboard.stream.online} ticker={dashboard.ticker} muted={muted} active={active} />
+          <PreviewVideo
+            online={dashboard.stream.online}
+            ticker={dashboard.ticker}
+            muted={muted}
+            obsReady={dashboard.obs.status === 'ready'}
+            active={active}
+          />
           <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
           {!muted && <EchoWarning />}
         </div>
         <SceneButtons obs={dashboard.obs} action={<MuteToggle muted={muted} onToggle={() => setMuted((m) => !m)} />} />
-        <BroadcastActionButton view={view} recording={dashboard.record.recording} className="sm:w-full" />
-        <RecordButton record={dashboard.record} streaming={dashboard.obs.streaming} className="sm:w-full" />
-        <RecordNote record={dashboard.record} />
+        <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
+        <BroadcastActionButton view={view} className="sm:w-full" />
       </CardContent>
     </Card>
   )

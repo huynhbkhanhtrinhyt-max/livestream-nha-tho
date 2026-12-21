@@ -86,7 +86,7 @@ export function createCameraWhipRouter({
       res.status(response.status).send(await response.text())
     } catch (error) {
       log.warn(`Chuyển tiếp hình ${camera.path} tới MediaMTX lỗi: ${error instanceof Error ? error.message : String(error)}`)
-      res.status(502).json({ error: 'Máy chủ hình chưa chạy. Nhờ máy chính bấm "BẬT HỆ THỐNG LIVE".' })
+      res.status(502).json({ error: 'Máy chủ hình chưa chạy. Nhờ máy chính bấm đúp biểu tượng "Live Nhà Thờ".' })
     }
   }
 

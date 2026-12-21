@@ -5,11 +5,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
+import { StandbyImagePicker } from './standby/StandbyImagePicker'
+import { StandbyPreview } from './standby/StandbyPreview'
 
 const MAX_LENGTH = 200
 
-/** Dòng chữ trên màn chờ của TV (khi chưa phát). Đưa ra trang chính cho dễ thấy (Daniel yêu cầu 20/12). */
-export function StandbyCard({ standbyText }: { standbyText: string }) {
+interface Props {
+  standbyText: string
+  /** Ảnh nền đang dùng (null = nền mặc định theo mùa). */
+  standbyImage: string | null
+}
+
+/**
+ * Màn chờ trên TV (khi chưa phát). Đưa ra trang chính cho dễ thấy (Daniel yêu cầu 20/12). 22/12: thêm khung xem thử
+ * (y như TV) và đổi ảnh nền.
+ */
+export function StandbyCard({ standbyText, standbyImage }: Props) {
   const { busy, run } = useRunAction()
   // null = chưa sửa: ô luôn hiện chữ đang dùng (máy khác đổi thì thấy ngay).
   const [draft, setDraft] = useState<string | null>(null)
@@ -31,9 +42,9 @@ export function StandbyCard({ standbyText }: { standbyText: string }) {
     <Card>
       <CardHeader>
         <CardTitle>Màn chờ trên TV</CardTitle>
-        <CardDescription>Dòng chữ dưới lời chào khi chưa phát sóng</CardDescription>
+        <CardDescription>TV hiện màn này khi chưa phát sóng: dòng chữ dưới lời chào và ảnh nền</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-3">
         <form
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e) => {
@@ -53,7 +64,10 @@ export function StandbyCard({ standbyText }: { standbyText: string }) {
             <Save /> LƯU
           </Button>
         </form>
-        {!trimmed && <p className="mt-2 text-xs text-red-600">Chữ trên màn chờ không được để trống</p>}
+        {!trimmed && <p className="text-xs text-red-600">Chữ trên màn chờ không được để trống</p>}
+        {changed && trimmed && <p className="text-xs text-amber-600">Chữ mới chưa lưu: bấm LƯU thì TV mới thấy</p>}
+        <StandbyPreview text={trimmed || standbyText} image={standbyImage} />
+        <StandbyImagePicker hasImage={standbyImage !== null} />
       </CardContent>
     </Card>
   )

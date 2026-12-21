@@ -1,0 +1,22 @@
+[
+  { "id": "ppt-loi-2-dong", "style": "ppt-xanh", "kind": "lyrics", "lines": ["Ngàn ánh sao soi lối đêm nay", "Lòng con dâng lên tiếng hát tri ân"] },
+  { "id": "ppt-loi-2-dong-tiep", "style": "ppt-xanh", "kind": "lyrics", "lines": ["Ngợi khen Chúa, Đấng ban bình an", "Tình yêu Ngài chẳng hề phai tàn"] },
+  { "id": "ppt-loi-4-dong", "style": "ppt-trang", "kind": "lyrics", "lines": ["Hôm nay con xin dâng trọn đời,", "Bước theo Ngài qua mọi nẻo đường,", "Dù bao gian khó không sờn lòng,", "Vì Chúa luôn ở cùng con."] },
+  { "id": "ppt-kinh-thanh", "style": "ppt-kinh-thanh", "kind": "lyrics", "lines": ["Vì Đức Chúa Trời yêu thương thế gian,", "đến nỗi đã ban Con một của Ngài,", "hầu cho hễ ai tin Con ấy không bị hư mất", "mà được sự sống đời đời."] },
+  { "id": "ppt-nen-anh", "style": "ppt-anh", "kind": "lyrics", "lines": ["Đức Giê-hô-va là Đấng chăn giữ tôi;", "Tôi sẽ chẳng thiếu thốn gì."] },
+  { "id": "ppt-tua-de", "style": "ppt-xanh", "kind": "title", "title": "Ánh Sao Soi Lối", "lines": ["Ánh Sao Soi Lối", "Trình bày: Ban Hát Thanh Niên"] },
+  { "id": "ppt-bia", "style": "ppt-bia", "kind": "home", "lines": ["CHƯƠNG TRÌNH MỪNG CHÚA GIÁNG SINH", "Chủ đề: Ánh Sáng Cho Muôn Dân", "Diễn giả: Mục sư Nguyễn Văn A"] },
+  { "id": "ppt-cau-nguyen", "style": "ppt-xanh", "kind": "other", "lines": ["Cầu Nguyện"] },
+  { "id": "ppt-cau-hoi", "style": "ppt-trang", "kind": "other", "lines": ["Câu 1. Ai được báo tin Chúa ra đời trước?", "A. Các nhà thông thái", "B. Những người chăn chiên"] },
+  { "id": "fs-loi-vien", "style": "fs-den", "kind": "lyrics", "lines": ["Ha-lê-lu-gia! Ha-lê-lu-gia!", "Muôn dân cùng hát mừng Vua Thánh"] },
+  { "id": "fs-loi-3-dong", "style": "fs-tim", "kind": "lyrics", "lines": ["Từ nơi máng cỏ nghèo hèn,", "Con Trời giáng thế vì yêu thương,", "Đem ơn cứu rỗi cho muôn người."] },
+  { "id": "fs-tua-de-in-hoa", "style": "fs-den", "kind": "title", "title": "TÔN VINH CHÚA", "lines": ["TÔN VINH CHÚA"] },
+  { "id": "fs-trong", "style": "fs-den", "kind": "empty", "lines": [] },
+  { "id": "fs-nen-video", "style": "fs-video", "frame": 0, "kind": "lyrics", "lines": ["Sáng danh Chúa trên các từng trời rất cao,", "bình an dưới đất, ân trạch cho loài người!"] },
+  { "id": "fs-nen-video-f1", "style": "fs-video", "frame": 1, "ocr": false, "kind": "lyrics", "lines": ["Sáng danh Chúa trên các từng trời rất cao,", "bình an dưới đất, ân trạch cho loài người!"] },
+  { "id": "fs-nen-video-f2", "style": "fs-video", "frame": 2, "ocr": false, "kind": "lyrics", "lines": ["Sáng danh Chúa trên các từng trời rất cao,", "bình an dưới đất, ân trạch cho loài người!"] },
+  { "id": "fs-nen-video-doi-chu", "style": "fs-video", "frame": 3, "ocr": false, "kind": "lyrics", "lines": ["Vì có một con trẻ sanh cho chúng ta,", "tức là một con trai ban cho chúng ta."] },
+  { "id": "hdmi-mo", "style": "ppt-xanh", "blur": 0.8, "kind": "lyrics", "lines": ["Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,", "Dẫn tôi đến mé nước bình tịnh."] },
+  { "id": "hdmi-tuong-phan-thap", "style": "xam", "kind": "lyrics", "lines": ["Hãy hát xướng mà đến trước mặt Ngài,", "Khá hầu việc Đức Giê-hô-va cách vui mừng."] },
+  { "id": "hdmi-chu-nho", "style": "ppt-xanh", "size": 34, "kind": "lyrics", "lines": ["Ngài sẽ được xưng là Đấng Lạ lùng,", "là Đấng Mưu luận, là Đức Chúa Trời Quyền năng,", "là Cha Đời đời, là Chúa Bình an.", "Quyền cai trị sẽ nấy trên vai Ngài."] }
+]

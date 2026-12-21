@@ -14,8 +14,6 @@ export const DEVICE_REPORTS_FILE = path.join(DATA_DIR, 'device-reports.json')
 export const PROJECTORS_FILE = path.join(DATA_DIR, 'projectors.json')
 /** Điện thoại làm camera (mã bí mật của từng link). */
 export const CAMERAS_FILE = path.join(DATA_DIR, 'cameras.json')
-/** Bản ghi hình khi Cài đặt chưa chọn nơi lưu: ghi tạm ở đây, dừng ghi thì hỏi chuyển đi đâu. */
-export const RECORD_TEMP_DIR = path.join(DATA_DIR, 'ban-ghi-tam')
 
 /**
  * Hash SHA-256 của mã PIN mặc định (hỏi anh Daniel). Daniel quyết định ngày 15/12/2026:

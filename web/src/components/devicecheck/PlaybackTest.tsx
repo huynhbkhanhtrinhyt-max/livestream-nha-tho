@@ -8,7 +8,10 @@ import { USE_MOCK } from '@/services/serviceFactory'
 
 export type TestResults = Partial<Record<TestKind, number | null>>
 
-const LABEL: Record<TestKind, string> = { webrtc: 'Thử WebRTC', hls: 'Thử HLS' }
+const KINDS: TestKind[] = ['webrtc', 'webrtc-low', 'hls']
+const LABEL: Record<TestKind, string> = { webrtc: 'Thử WebRTC', 'webrtc-low': 'Thử bản nhẹ', hls: 'Thử HLS' }
+/** Tên trong dòng kết quả; bản nhẹ = 480p qua WebRTC, điện thoại tự xem bản này. */
+const RESULT_NAME: Record<TestKind, string> = { webrtc: 'WebRTC', 'webrtc-low': 'Bản nhẹ 480p (điện thoại)', hls: 'HLS' }
 
 /** Thử phát thật trên TV và đo bao lâu thì ra hình. */
 export function PlaybackTest({ results, onResult }: { results: TestResults; onResult: (kind: TestKind, ms: number | null) => void }) {
@@ -37,24 +40,22 @@ export function PlaybackTest({ results, onResult }: { results: TestResults; onRe
     <section className="space-y-4">
       <h2 className="text-3xl font-bold">Thử phát</h2>
       <div className="flex flex-wrap gap-4">
-        {(['webrtc', 'hls'] as const).map((kind) => (
+        {KINDS.map((kind) => (
           <button key={kind} data-nav className={cn(tvButton, tvSecondary)} disabled={testing !== null} onClick={() => void run(kind)}>
             {testing === kind && <Loader2 className="size-6 animate-spin" />} {LABEL[kind]}
           </button>
         ))}
       </div>
       <ul className="space-y-1 text-2xl">
-        {(['webrtc', 'hls'] as const)
-          .filter((kind) => kind in results)
-          .map((kind) => {
-            const ms = results[kind]
-            return (
-              <li key={kind} className={ms != null ? 'text-green-400' : 'text-red-400'}>
-                {kind === 'webrtc' ? 'WebRTC' : 'HLS'}:{' '}
-                {ms != null ? `ra hình sau ${(ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây ✓` : 'không ra hình ✗'}
-              </li>
-            )
-          })}
+        {KINDS.filter((kind) => kind in results).map((kind) => {
+          const ms = results[kind]
+          return (
+            <li key={kind} className={ms != null ? 'text-green-400' : 'text-red-400'}>
+              {RESULT_NAME[kind]}:{' '}
+              {ms != null ? `ra hình sau ${(ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây ✓` : 'không ra hình ✗'}
+            </li>
+          )
+        })}
       </ul>
       <div className="@container relative aspect-video w-full max-w-xl overflow-hidden rounded-2xl bg-black">
         <VideoStage videoRef={videoRef} mock={USE_MOCK} playing={lastOk} muted />

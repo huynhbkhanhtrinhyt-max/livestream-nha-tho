@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Người vận hành là thành viên nhà thờ không biết code.** Mọi thao tác phải là bấm đúp biểu tượng Desktop hoặc bấm nút to trên **một** trang web. Chữ trên UI viết bằng lời đời thường. Thuật ngữ kỹ thuật chỉ nằm trong mục "Chi tiết kỹ thuật".
 
-- **Kế hoạch + checklist tiến độ (nguồn sự thật cho scope, task T0–T11):** [docs/KE-HOACH-TRIEN-KHAI.md](docs/KE-HOACH-TRIEN-KHAI.md). File dài: `Grep "^###"` để tìm task rồi `Read` đúng đoạn.
+- **Kế hoạch + checklist tiến độ (nguồn sự thật cho scope, các task `T<số>`):** [docs/KE-HOACH-TRIEN-KHAI.md](docs/KE-HOACH-TRIEN-KHAI.md). File dài: `Grep "^### T"` để tìm task rồi `Read` đúng đoạn.
 - **Nhật ký tiến độ:** [.claude/progress-log.md](.claude/progress-log.md) (`/start-session` đọc, `/end-session` ghi).
 - **Quy tắc theo chủ đề:** `.claude/rules/`. File có `paths:` chỉ nạp khi chạm file khớp.
 
@@ -19,6 +19,7 @@ Camera USB 1..n ───────┼→ OBS ◄── OBS WebSocket :4455 (b
                        │   ▼
                        │  MediaMTX ── "live" → WebRTC/WHEP :8889 (<1s) → TV/laptop + khung Xem live
                        │           ── runOnAvailable ffmpeg Opus→AAC → "live-aac" → HLS :8888 (~5s) → TV không có WebRTC
+                       │           ── runOnDemand ffmpeg 480p → "live-low" → WHEP: bản nhẹ cho điện thoại / mạng yếu
                        │           ── API :9997 (chỉ localhost)
                        └→ Node server :80 → web React (/ , /dieu-khien , /kiem-tra , /loi-bai-hat , /xem-camera/<đường>) + WebSocket /ws
                                          Node https :8443 → /camera/<mã> (điện thoại làm camera) + chuyển tiếp WHIP
@@ -28,7 +29,7 @@ Laptop FreeShow ◄── Node tự tìm trong LAN, đọc cổng Stage 5511 (so
                                                               trong mọi cảnh OBS → vào hình: TV + FB/YT)
 ```
 
-Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
+Mọi thứ **chỉ chạy khi bấm đúp biểu tượng "Live Nhà Thờ"** (tên cũ "BẬT HỆ THỐNG LIVE", đổi 21/12), không chạy ngầm khi bật máy. Nút "Tắt hệ thống live" dừng hết. Dự phòng khi web lỗi: player có sẵn của MediaMTX `http://<IP>:8889/live`, sau nữa là laptop + dây HDMI.
 
 | Cổng | Ai dùng | Mở firewall |
 |---|---|---|
@@ -40,7 +41,7 @@ Mọi thứ **chỉ chạy khi bấm "BẬT HỆ THỐNG LIVE"**, không chạy 
 | 9997/tcp | MediaMTX API (`127.0.0.1`) | Không |
 | 4455/tcp | OBS WebSocket (chỉ server Node cùng máy dùng) | Không |
 
-**Không đổi cổng.** Script, firewall, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này.
+**Không đổi cổng** (lý do ở mandatory-rules mục 2).
 
 ## Lệnh
 
@@ -55,7 +56,6 @@ npm test             # vitest run (test đặt cạnh file nguồn: foo.ts ↔ f
 npm run test:watch   # vitest (chạy lại khi sửa file)
 npm run lint         # eslint, bỏ qua web/src/components/ui (shadcn sinh)
 npx tsc -b           # chỉ kiểm kiểu (3 project: tsconfig.web / .server / .node)
-
 ```
 
 Chạy 1 file test hoặc lọc theo tên: dùng PowerShell từ ổ `D:` viết HOA (xem Gotchas, Git Bash `/d/...` làm vitest báo lỗi giả):
@@ -65,22 +65,22 @@ Set-Location 'D:\CodeProject\LiveStream'; npx vitest run server/src/ws/hub.test.
 Set-Location 'D:\CodeProject\LiveStream'; npx vitest run -t "presence"
 ```
 
-Vitest chạy môi trường `node` (không jsdom): chỉ có test logic thuần `*.test.ts`, chưa có test component React.
+Vitest chạy môi trường `node` (không jsdom) và chỉ nạp `*.test.ts` trong `web/src`, `server/src`, `shared` (file `.test.tsx` sẽ không chạy): chỉ test logic thuần, chưa có test component React.
 
-- Luồng test khi chưa có OBS/camera: `scripts/test-stream.ps1` (ffmpeg phát test pattern + tiếng 440 Hz vào `rtsp://127.0.0.1:8554/live`).
-- Biểu tượng "BẬT HỆ THỐNG LIVE" (Desktop + bản dự phòng trong thư mục phần mềm) = `Bat-he-thong-live.cmd` → `bat-he-thong-live.ps1` → dọn tiến trình cũ (`lib/don-tien-trinh.ps1`: đóng OBS, tắt node/MediaMTX/ffmpeg sót, hỏi trước khi đóng phần mềm lạ giữ cổng; đang phát thì hỏi Y) → `start-all.ps1` (MediaMTX + server chạy ẩn, log ở `logs/`, đặt `LAN_IP` + `MTX_WEBRTCADDITIONALHOSTS`) → mở OBS → mở `/dieu-khien` bằng Edge chế độ ứng dụng. Dừng: `stop-all.ps1` (taskkill cả cây tiến trình).
+- Luồng test khi chưa có OBS/camera: chạy `scripts/start-all.ps1` trước (cần MediaMTX), rồi `scripts/test-stream.ps1` (ffmpeg phát test pattern + tiếng 440 Hz vào `rtsp://127.0.0.1:8554/live`), xem ở `http://<IP>:8889/live`.
+- Biểu tượng "Live Nhà Thờ" (logo `scripts/live-nha-tho.ico`; Desktop + bản dự phòng trong thư mục phần mềm; cập nhật tự đổi biểu tượng tên cũ "BẬT HỆ THỐNG LIVE" đã có, không tạo thêm) = `Bat-he-thong-live.cmd` → `bat-he-thong-live.ps1` → dọn tiến trình cũ (`lib/don-tien-trinh.ps1`: đóng OBS, tắt node/MediaMTX/ffmpeg sót, hỏi trước khi đóng phần mềm lạ giữ cổng; đang phát thì hỏi Y) → `start-all.ps1` (MediaMTX + server chạy ẩn, log ở `logs/`, đặt `LAN_IP` + `MTX_WEBRTCADDITIONALHOSTS`) → mở OBS → mở `/dieu-khien` bằng Edge chế độ ứng dụng. Dừng: `stop-all.ps1` (taskkill cả cây tiến trình).
 - Cập nhật từ web (menu ☰ → Cài đặt): `updateService` (`GET/POST /api/update`, POST chỉ máy chính) mở `cap-nhat.ps1 -TuWeb` qua `cmd /c start` (không là con của server nên `stop-all` không tắt nhầm) → cập nhật xong tự chạy `bat-he-thong-live.ps1 -KhongMoTrang`. Trang web chờ `/api/status` (có `version`) tắt rồi bật lại thì tự tải lại.
 - Giả lập tình huống khi dùng mock: `/dieu-khien?pin=1&obs=off`, `?mediamtx=down`, `?internet=slow`… (đủ danh sách ở [mock-strategy.md](.claude/rules/mock-strategy.md)). Chạy cả bản thật: `?season=christmas|normal`, `?mode=hls` (ép HLS).
 
 ## Cấu trúc
 
 ```
-shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển), lyrics.ts (trình chiếu), slideKind.ts (phân loại slide), studio.ts (Phòng phát), update.ts (cập nhật từ web) và viewer.ts (máy xem, chất lượng đường truyền). tvList.ts không được xuất lại (web import `@shared/tvList`)
+shared/protocol.ts        zod schema + type mọi message WS và body REST (NGUỒN SỰ THẬT); xuất lại settings.ts (Cài đặt, câu có sẵn, máy điều khiển), lyrics.ts (trình chiếu; xuất lại tiếp hdmi.ts + projectorModes.ts), obsSources.ts (nguồn của cảnh đang phát), slideKind.ts (phân loại slide), studio.ts (Phòng phát), update.ts (cập nhật từ web) và viewer.ts (máy xem, chất lượng đường truyền). tvList.ts không được xuất lại (web import `@shared/tvList`)
 server/src/               index.ts (mở cổng, tắt) liveServices.ts (tạo service) liveServer.ts (nối route + hub) liveCameras.ts (điện thoại làm camera + cổng https 8443) app.ts (Express) env.ts config.ts · routes/ → controllers/ → services/ (freeshow/, projectors/) · https/ · middleware/ · ws/ (hub, studioPush) · lib/
-web/src/                  pages/ (+ CameraPage /camera, CameraViewPage /xem-camera) components/{ui,viewer,control,control/projector,control/studio,overlay,camera,devicecheck} services/ mocks/ lib/ hooks/ config.ts
+web/src/                  pages/ (+ CameraPage /camera, CameraViewPage /xem-camera) components/{ui,viewer,control,control/{projector,studio,sources,settings},overlay,camera,devicecheck} services/ mocks/ lib/ (player/ = WHEP + HLS) hooks/ config.ts
 mediamtx/mediamtx.yml     commit; mediamtx.exe bị gitignore (setup tải về)
 ffmpeg/bin/               gitignore: tai-ffmpeg.ps1 tải FFmpeg (GitHub GyanD, không qua winget); common.ps1 tự thêm vào PATH
-data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json, projectors.json, cameras.json (mã bí mật link camera), tls/ (chứng chỉ tự ký), ban-ghi-tam/ (bản ghi hình khi Cài đặt chưa chọn nơi lưu)
+data/                     gitignore: settings.json (stream key, chữ màn chờ, mật khẩu OBS, câu có sẵn nhập trên web), device-reports.json, projectors.json (+ nhận slide qua mạng/HDMI), cameras.json (mã bí mật link camera), tls/ (chứng chỉ tự ký), chrome-live/ (hồ sơ Chrome cho YouTube), ocr/ (bộ nhớ đệm đọc chữ), standby/ (ảnh nền màn chờ TV)
 scripts/                  .cmd (người dùng bấm đúp) gọi .ps1 cùng tên. Riêng gui-loi-bai-hat.ps1 là MẪU: server (lib/lyricsSender.ts) ghép đầu cmd + IP rồi phát ở /gui-loi-bai-hat.cmd
 docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/OBS cho người không biết code
 ```
@@ -93,10 +93,20 @@ docs/                     kế hoạch + hướng dẫn cài đặt/sử dụng/
 - Cài đặt nhập trên web (`settingsService`, `data/settings.json`) thắng `.env`: stream key FB/YT, chữ màn chờ, mật khẩu OBS (trống thì tự đọc cấu hình OBS), câu chữ chạy có sẵn. Service khác hỏi qua hàm (`getUrl`, `getPassword`, `getStandbyText`) nên đổi trên web là dùng ngay, không phải bật lại server.
 - `mediamtxService` hỏi `GET /v3/paths/list` mỗi 2 giây (`INTERVALS` trong `config.ts`), phát sự kiện `online`/`change`. `liveServer.ts` nghe để `hub.broadcastViewers({ type: 'stream:status' })` và `hub.pushDashboard()`. `index.ts` chỉ đọc `.env`, mở cổng, tắt.
 - Hub cần http server, server cần route, route cần service, mà vài service lại cần báo hub: nên `liveServices` nhận `HubLink` (`link.hub` gán sau khi tạo hub) và gọi `link.hub?.…`.
-- WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. `/ws?role=overlay`: trang `/loi-bai-hat` trong OBS, chỉ nhận `lyrics`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi service báo `onChange` (OBS, chữ chạy, FB/YT, Internet, Cài đặt, máy điều khiển, trình chiếu). Ping 15 giây, không trả lời thì ngắt.
-- **Thiết bị trình chiếu** (18/12): `lyricsService` ghép `projectors/projectorRegistry` (máy + slide/ảnh nhận từ PowerPoint REST và `freeshow/freeshowService`), `projectorStore` (máy lên hình + cách hiện từng máy, `data/projectors.json`) và `projectorDisplay` (hàm thuần → `OverlayDisplay`). Phân loại slide "Lời tự động" ở `shared/slideKind.ts`. FreeShow (`services/freeshow/`): quét cổng 5511 cả dải /24 của mọi card mạng; FreeShow 1.6.8 không tự báo đổi slide nên server **hỏi** slide đang chiếu, ảnh khung hình chỉ nhận theo đợt (`freeshowBurst.ts`) vì ảnh liên tục làm nghẽn wifi. `obsOverlay.ts` tự thêm Browser Source `/loi-bai-hat` vào mọi cảnh OBS và giữ nó trên cùng (Daniel chốt 20/12). Phía web, `components/overlay/*` dùng đơn vị `cqw` nên cùng component vẽ trang `/loi-bai-hat` trong OBS lẫn khung xem trước trên trang điều khiển.
+- WebSocket `/ws?role=viewer`: `presenceService` lưu theo **từng kết nối** (connId), không theo `tvId` (2 máy có thể trùng tên). `/ws?role=control&token=…`: kiểm bằng `controlLock.verify`, sai thì đóng `4001`. `/ws?role=overlay`: trang `/loi-bai-hat` trong OBS, chỉ nhận `lyrics`. Dashboard đẩy cho trang điều khiển mỗi 2 giây và mỗi khi một service báo `onChange` (nối trong `liveServer.ts`, hoặc truyền `pushDashboard` lúc tạo service trong `liveServices.ts`). Ping 15 giây, không trả lời thì ngắt.
+- **OBS vừa nối / đổi danh sách cảnh / mất kết nối:** các service tự dựng thứ trong OBS (lớp Lời bài hát, nguồn điện thoại, lớp HDMI…) được gọi lại trong `s.obs.onChange` của `liveServer.ts`. Vừa nối → lần lượt `overlay.refresh` → `cameras.ensureObs` → `studio.refresh` → `obsSources.refresh` → `hdmi.refreshObs`; đổi cảnh → `overlay.refresh` + `hdmi.refreshObs`; mất OBS → `markDisconnected()` từng service. Thêm service kiểu này thì nối vào đúng chỗ đó.
+- **Quy ước tên trong OBS:** cảnh/nguồn phần mềm tự tạo có tên bắt đầu bằng `_` (vd `_HDMI hình (tự động)`), riêng lớp trình chiếu là "Lời bài hát (tự động)" (`LYRICS_INPUT_NAME`). Chúng bị ẩn khỏi nút chọn cảnh (`obsClient.visibleScenes`), bàn âm thanh (`studioService`) và danh sách nguồn (`obsManaged.isManagedSource`). Nguồn người vận hành cần bấm (vd "Chrome cho live", "Điện thoại N (camera)") thì không đặt `_`.
+- **Nguồn phần mềm tự thêm vào cảnh đang phát** (Daniel chốt 22/12): luôn thêm **đang ẩn** (`sceneItemEnabled: false`), người vận hành bấm nút ở "Nguồn trong cảnh" mới lên sóng; lớp Lời bài hát/HDMI tự nằm trên nhờ sự kiện `SceneItemCreated`. Chrome: `services/liveChrome.ts` (Window Capture kiểu WGC, co vừa khung bằng `OBS_BOUNDS_SCALE_INNER`, chụp danh sách cửa sổ OBS trước khi mở Chrome rồi chờ cửa sổ YouTube mới, đếm theo số cửa sổ cùng tiêu đề; OBS đang thu Desktop Audio thì không bật `capture_audio` để khỏi đôi tiếng). Điện thoại: `services/cameraObs.ts`.
+- **Thiết bị trình chiếu** (18/12): `lyricsService` ghép `projectors/projectorRegistry` (máy + slide/ảnh nhận từ PowerPoint REST và `freeshow/freeshowService`), `projectorStore` (máy lên hình + cách hiện từng máy, `data/projectors.json`) và `projectorDisplay` (hàm thuần → `OverlayDisplay`). Phân loại slide "Lời tự động" ở `shared/slideKind.ts`. FreeShow (`services/freeshow/`): quét cổng 5511 cả dải /24 của mọi card mạng; FreeShow 1.6.8 không tự báo đổi slide nên server **hỏi** slide đang chiếu mỗi giây. Ảnh slide chụp từng tấm (`freeshowSnapshot.ts`, lệnh `OUTPUT_FRAME`, FreeShow không hiện thông báo chụp màn hình); FreeShow không trả lời mới quay về nhận theo đợt (`freeshowBurst.ts`). Không nhận ảnh liên tục vì làm nghẽn wifi. `obsOverlay.ts` tự thêm Browser Source `/loi-bai-hat` vào mọi cảnh OBS và giữ nó trên cùng (Daniel chốt 20/12). Phía web, `components/overlay/*` dùng đơn vị `cqw` nên cùng component vẽ trang `/loi-bai-hat` trong OBS lẫn khung xem trước trên trang điều khiển.
 - **Phòng phát** (18/12): `studioService` gắn sự kiện OBS vào mỗi client lúc tạo (`liveServices` bọc `createObsClient`; client đăng ký thêm `InputVolumeMeters`), không sửa `obsService`. Mức tiếng + ảnh nhỏ cảnh đi qua WebSocket `role=studio` (`ws/studioPush.ts`), chỉ chạy khi có tab mở.
-- **Ghi hình** (20/12): `recordService` gắn sự kiện OBS như studioService (`attach`), OBS ghi vào "Nơi lưu bản ghi" (Cài đặt) hoặc `data/ban-ghi-tam` rồi hỏi nơi lưu. Trang bật ghi đóng > 30 giây (theo `hub.hasControl(token)`, không theo ping) mà không còn trang điều khiển nào mở → dừng + xoá bản ghi (Daniel chọn). Dừng phát/Tắt hệ thống dừng ghi trước.
+- **Điện thoại làm camera** (18/12): `liveCameras.ts` ghép `cameraService` (tối đa 8 máy, mã link 6 ký tự, `data/cameras.json`), `https/cameraRoutes.ts` (cổng 8443: kiểm mã rồi chuyển tiếp WHIP tới MediaMTX path `cam1`…`cam8` từ 127.0.0.1, đổi header `Location` thành `/whip/<mã>/<phiên>`) và `cameraObs` (thêm Browser Source "Điện thoại N (camera)" mở `http://127.0.0.1/xem-camera/camN` vào cảnh đang phát; từ 22/12 không tạo cảnh "Điện thoại N" nữa, cảnh kiểu cũ giữ tới khi xoá điện thoại). OBS nhận hình điện thoại qua trang web đó (WHEP), không có nguồn camera trực tiếp. "Đang gửi hình" lấy theo MediaMTX (path có hình), không theo điện thoại tự báo; "đang lên sóng" (`onAir`) = nguồn đó đang hiện trong cảnh đang phát (`liveCameras` hỏi `obsSources`).
+- **Nguồn trong cảnh** (21/12, thẻ Xem live): `obsSources` đọc `GetSceneItemList` của cảnh đang phát + nghe sự kiện OBS; `show(id)` hiện nguồn đó trước rồi ẩn các nguồn khác (`dashboard.sources`). Bỏ lớp tự động (quy ước tên ở trên) và nguồn chỉ có tiếng (`obsManaged.isAudioOnlyKind`).
+- **Slide qua dây HDMI** (21/12): `hdmiService` (lưu `source` + `hdmi` trong `data/projectors.json`, file cũ thiếu 2 trường vẫn đọc được) điều khiển `obsHdmi` (tự dựng 3 cảnh phụ `_HDMI …`, đặt 2 lớp vào mọi cảnh ngay dưới Lời bài hát; vị trí ở `hdmiLayout`, bộ lọc `chroma_key_filter_v2` / `luma_key_filter_v2`) và `hdmiOcr` (ảnh BMP 64×36 mỗi 0,5 giây để biết đổi slide → `lib/ocrEngine.ts` tesseract.js tiếng Việt, dữ liệu trong node_modules, không cần internet). Lời tự động qua HDMI có 3 cách lấy chữ (Daniel chọn làm cả 3): chữ qua mạng / đọc chữ đi qua `routedDisplay` (`projectorDisplay.ts`) vào lớp Lời bài hát; lọc chữ trắng do OBS vẽ. Chưa từng dùng HDMI thì không đụng vào cảnh OBS.
+- **Chrome cho live** (21/12): Chrome thường ngừng vẽ khi bị che nên OBS chụp YouTube bị đứng/đen; `lib/chrome.ts` mở Chrome hồ sơ riêng `data/chrome-live` với cờ tắt occlusion (`POST /api/obs/youtube`, 22/12 tự thêm nguồn như trên).
+- **Xem trước OBS khi chưa phát** (22/12): `services/obsPreview.ts` (`GET /api/obs/preview`, JPEG rộng 960 của cảnh đang chọn, dùng chung ảnh 0,8 s); web `hooks/useObsPreview.ts` hỏi mỗi giây chỉ khi chưa phát + OBS sẵn sàng (`PreviewVideo` có `obsReady`).
+- **Ảnh nền màn chờ** (22/12): `services/standbyImageService.ts` lưu 1 file trong `data/standby/` (kiểm loại ảnh bằng đầu file, ≤ 5 MB), địa chỉ `/api/standby-image?v=<lúc lưu>` đi trong `dashboard.standbyImage` và tin nhắn `state` cho TV; đổi ảnh thì `liveServer` gửi lại `state`. GET ảnh công khai (TV không có token). Trang điều khiển thu nhỏ ảnh trước khi gửi (`lib/resizeImage.ts`).
+- **Bản nhẹ 480p** (22/12): path `live-low` (`runOnDemand`, chỉ chạy khi có máy xem). Chọn bản ở web `lib/player/qualityPolicy.ts` (điện thoại bản nhẹ, máy yếu mạng tự chuyển, `?quality=low|high`); máy xem báo `variant` trong `viewer:status`. Chi tiết: streaming-pipeline.md.
+- **Đã bỏ Ghi hình** (Daniel quyết 21/12, gỡ toàn bộ code T20 của bc48cd5).
 - **Nhiều máy điều khiển cùng lúc** (Daniel chốt 16/12): `controlLock` giữ nhiều phiên, máy khác máy chính cần PIN, máy chính "Cho thoát" được máy khác. Không còn "giành quyền".
 - Lỗi nghiệp vụ: service ném `ServiceError(code, câu tiếng Việt)`, controller bọc bằng `handle()` → 400/403/409/503 + `{error}`. Web (`lib/api.ts` → `realControlService`) hiện thẳng câu đó bằng toast.
 - Phía web, `lib/wsClient.ts` parse mọi tin nhắn bằng schema zod của `shared/protocol.ts`, mất kết nối thì tự nối lại sau 2 giây (trừ mã đóng 4001).
@@ -121,15 +131,16 @@ Riêng báo cáo (Daniel yêu cầu 16/12): mục **"Anh cần làm gì để te
 - **Cổng 80** trên Windows không cần quyền Admin nhưng có thể bị chiếm (IIS, Skype…). Server in gợi ý đặt `PORT=3000`. Proxy dev của Vite (`/api`, `/ws`) ghi cứng `localhost:80`, nên khi server chạy `PORT=3000` thì `dev:web` với server thật sẽ không nối được: sửa tạm `web/vite.config.ts`, không commit.
 - **`.env`:** `process.loadEnvFile` không ghi đè biến đã đặt sẵn (vd `LAN_IP` do `start-all.ps1` đặt). Giá trị trống (`LAN_IP=`) coi như không đặt.
 - **Clipboard API** chỉ chạy trên `localhost`/https. Điện thoại mở qua `http://<IP>` thì dùng `lib/copyText.ts` (fallback `execCommand('copy')`).
-- **Wake Lock API** cần https nên không dùng được. TV/laptop phải tắt chế độ ngủ (ghi trong runbook).
+- **Wake Lock API** cần https: chỉ trang điện thoại làm camera (cổng 8443) dùng được (`useWakeLock` trong `CameraPage`). Trang xem chạy http nên TV/laptop phải tắt chế độ ngủ (ghi trong runbook).
 - **Tự phát có tiếng cần thao tác người dùng.** Lần bấm **XEM LIVE** ở màn hình vào xem lo việc này (máy xem không cài gì, không kiosk). Vì vậy `player:restart` phải khởi động lại player **trong trang**, không `location.reload()`.
+- **TV đời cũ** (TV LG 65UP7550PTC webOS 6 ≈ Chrome 79 mở link chỉ thấy màn hình trắng, 21/12): `web/vite.config.ts` dựng cho Chrome 64+ (`build.target`, `@vitejs/plugin-legacy` thêm polyfill, plugin `flattenCssLayers` gỡ `@layer` của Tailwind v4 bằng `@csstools/postcss-cascade-layers`). Đừng bỏ các phần này. Sau khi đổi thư viện/cú pháp, kiểm bản dựng không còn `?.` `??` `||=` `??=` `&&=` `static {}` (đọc cây cú pháp bằng `acorn`, có sẵn qua eslint/terser, repo chưa có script; không tìm chữ: `?.5` trong số thập phân không phải lỗi).
 - **MediaMTX/OBS đổi tên field theo phiên bản.** Xác nhận bằng `curl http://127.0.0.1:9997/v3/paths/list` và gọi thử OBS WebSocket trước khi code theo plan.
 
 ## Tài liệu
 
 - [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md): GitHub → bộ cài → OBS (chỉnh trễ thấp) → FreeShow/PowerPoint → đo trễ, cập nhật, 4G dự phòng.
 - [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md): các bước cho người vận hành (máy chính + điện thoại), bảng "Nếu… thì…".
-- [docs/pdf/](docs/pdf/): 2 PDF có ảnh của 2 hướng dẫn trên. Nguồn HTML + ảnh ở `docs/pdf/_nguon/` (`node docs/pdf/_nguon/build.mjs`, biến `PLAYWRIGHT` trỏ module playwright). Sửa .md thì sửa cả HTML tương ứng rồi dựng lại. Ảnh chỉ từ dữ liệu giả/OBS thử, không dùng gì trong `Business/`.
+- [docs/pdf/](docs/pdf/): 2 PDF có ảnh của 2 hướng dẫn trên. Nguồn HTML + ảnh ở `docs/pdf/_nguon/` (`node docs/pdf/_nguon/build.mjs`, cần Microsoft Edge + biến `PLAYWRIGHT` trỏ module playwright vì dự án không cài playwright). Sửa .md thì sửa cả HTML tương ứng rồi dựng lại. Ảnh chỉ từ dữ liệu giả/OBS thử, không dùng gì trong `Business/`.
 - Kiểu viết hướng dẫn (Daniel chốt 19/12): bước đánh số, tên menu tiếng Anh kèm tiếng Việt, **✓** thấy gì là đúng, **⚠** không thấy thì làm gì; không lý thuyết.
 
 ## Rules
@@ -138,9 +149,11 @@ Riêng báo cáo (Daniel yêu cầu 16/12): mục **"Anh cần làm gì để te
 - [coding-conventions.md](.claude/rules/coding-conventions.md): TS/React/Tailwind/shadcn, routes→controllers→services, zod
 - [design-system.md](.claude/rules/design-system.md): trang điều khiển kiểu shadcn + UI cho TV (remote, chữ to)
 - [mock-strategy.md](.claude/rules/mock-strategy.md): dữ liệu giả, serviceFactory
-- [streaming-pipeline.md](.claude/rules/streaming-pipeline.md): OBS → MediaMTX → WHEP/HLS, codec, retry/fallback
+- [streaming-pipeline.md](.claude/rules/streaming-pipeline.md): OBS → MediaMTX → WHEP/HLS, codec, retry/fallback, lệnh OBS WebSocket, restream ffmpeg
 - [ws-protocol.md](.claude/rules/ws-protocol.md): message WebSocket + REST
 - [windows-scripts.md](.claude/rules/windows-scripts.md): quy ước PowerShell/.cmd
+
+Luôn nạp: `mandatory-rules`, `coding-conventions`. Mục OBS của `streaming-pipeline.md` **không** tự nạp khi sửa `server/src/services/obs*.ts` (glob chỉ bắt `*stream*`): khi đó tự Read.
 
 Agents: [code-reviewer](.claude/agents/code-reviewer.md), [qa-tester](.claude/agents/qa-tester.md). Lệnh: `/start-session`, `/end-session`, `/kiem-tra-he-thong`.
 

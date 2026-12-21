@@ -30,13 +30,13 @@
   <h2><span class="so">6</span>Dùng điện thoại</h2>
   <ul class="checklist">
     <li>Điện thoại bắt <b>wifi chính</b> của nhà thờ (không dùng 4G, wifi khách).</li>
-    <li><b>Điều khiển:</b> mở <code>http://&lt;IP máy chính&gt;/dieu-khien</code> → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được.</li>
+    <li><b>Điều khiển:</b> mở <code>http://&lt;IP máy chính&gt;/dieu-khien</code> → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab <b>Phát sóng</b>: nút cảnh + <b>Nguồn trong cảnh</b>.</li>
     <li><b>Đi kiểm tra các tầng:</b> mở link xem live → <span class="nut">XEM LIVE</span> → xem mục <b>Kiểm tra nhanh</b> (Hình · Tiếng · Mạng).</li>
-    <li><b>Làm camera:</b> tab <b>Phòng phát</b> → <b>Điện thoại làm camera</b> → <span class="nut">Thêm điện thoại</span> → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì <b>Nâng cao → Tiếp tục</b> → <span class="nut">BẮT ĐẦU GỬI HÌNH</span>. Xoay ngang, cắm sạc.</li>
+    <li><b>Làm camera:</b> chọn cảnh sẽ dùng điện thoại → tab <b>Phòng phát</b> → <b>Điện thoại làm camera</b> → <span class="nut">Thêm điện thoại</span> → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì <b>Nâng cao → Tiếp tục</b> → <span class="nut">BẮT ĐẦU GỬI HÌNH</span>. Xoay ngang, cắm sạc. ✓ <b>Nguồn trong cảnh</b> có nút <b>Điện thoại N (camera)</b> (đang ẩn): bấm là chiếu hình điện thoại. Không còn cảnh "Điện thoại N" riêng. Đang chiếu thì không xoá được: bấm nguồn khác trước.</li>
   </ul>
   <div class="ba-anh">
     <figure class="anh-dt"><img src="anh/dt-nhap-pin.png" style="max-height:52mm;width:auto"><figcaption>Nhập mã PIN</figcaption></figure>
-    <figure class="anh-dt"><img src="anh/dt-dieu-khien.png" style="max-height:52mm;width:auto"><figcaption>Điều khiển trên điện thoại</figcaption></figure>
+    <figure class="anh-dt"><img src="anh/dt-nguon.png" style="max-height:52mm;width:auto"><figcaption>Điều khiển trên điện thoại (tab Phát sóng)</figcaption></figure>
     <figure class="anh-dt"><img src="anh/dt-xem-vao.png" style="max-height:52mm;width:auto"><figcaption>Vào xem live</figcaption></figure>
   </div>
 </section>
@@ -47,12 +47,13 @@
     <thead><tr><th style="width:36%">Nếu</th><th>Thì</th></tr></thead>
     <tr><td>TV đứng hình</td><td><b>Kết nối lại</b> (thẻ Thiết bị xem live) → <span class="phim">F5</span> trên TV → link dự phòng <code>http://&lt;IP máy chính&gt;:8889/live</code> → laptop + dây HDMI</td></tr>
     <tr><td>Trang báo "OBS chưa mở"</td><td>Bấm <span class="nut">Mở OBS</span>, chờ 10 giây</td></tr>
-    <tr><td>"Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút</td><td>Bấm đúp lại <b>BẬT HỆ THỐNG LIVE</b> (máy tự đóng OBS rồi mở lại)</td></tr>
+    <tr><td>"Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút</td><td>Bấm đúp lại biểu tượng <b>Live Nhà Thờ</b> (máy tự đóng OBS rồi mở lại)</td></tr>
     <tr><td>"Máy chủ chưa nhận được hình"</td><td><b>DỪNG PHÁT</b> → <b>BẮT ĐẦU PHÁT</b>. Vẫn lỗi: gọi người kỹ thuật kiểm OBS → Settings → Stream phải là <b>WHIP</b></td></tr>
-    <tr><td>"Máy chủ hình chưa chạy"</td><td>Bấm đúp lại <b>BẬT HỆ THỐNG LIVE</b></td></tr>
-    <tr><td>BẬT HỆ THỐNG LIVE hỏi "ĐANG PHÁT SÓNG"</td><td>Đang phát mà lỡ bấm: chỉ bấm <span class="phim">Enter</span> (huỷ). Gõ Y chỉ khi hệ thống bị treo</td></tr>
-    <tr><td>TV báo không vào được trang</td><td>Máy chính đã bấm <b>BẬT HỆ THỐNG LIVE</b> chưa → <span class="phim">F5</span> trên TV</td></tr>
+    <tr><td>"Máy chủ hình chưa chạy"</td><td>Bấm đúp lại biểu tượng <b>Live Nhà Thờ</b></td></tr>
+    <tr><td>Bấm đúp Live Nhà Thờ, cửa sổ đen hỏi "ĐANG PHÁT SÓNG"</td><td>Đang phát mà lỡ bấm: chỉ bấm <span class="phim">Enter</span> (huỷ). Gõ Y chỉ khi hệ thống bị treo</td></tr>
+    <tr><td>TV báo không vào được trang</td><td>Máy chính đã bấm đúp biểu tượng <b>Live Nhà Thờ</b> chưa → <span class="phim">F5</span> trên TV</td></tr>
     <tr><td>TV hiện nút <b>Bấm để xem</b></td><td>Bấm <b>OK</b> trên remote</td></tr>
+    <tr><td>TV LG / Samsung đời cũ mở link chỉ thấy màn hình trắng</td><td>Máy chính cập nhật phần mềm bản 21/12 trở lên (menu ☰ → <span class="nut">Cài đặt</span> → <b>Cập nhật phần mềm</b>) rồi mở lại link trên TV</td></tr>
     <tr><td>Facebook/YouTube "Mất kết nối, đang thử lại…"</td><td>Không cần làm gì (tự thử lại). Quá 1 phút: xem dòng <b>Internet</b>, gọi người kỹ thuật</td></tr>
     <tr><td>"Internet: Mất"</td><td>TV trong nhà thờ vẫn xem được. Gọi người kỹ thuật bật 4G dự phòng</td></tr>
     <tr><td>Laptop PowerPoint "Mất liên lạc"</td><td>Trên laptop bấm đúp <b>Gui-loi-bai-hat.cmd</b> (để cửa sổ đen mở)</td></tr>
@@ -61,5 +62,18 @@
     <tr><td>Máy chiếu HDMI đen khi dùng FreeShow</td><td>FreeShow → Settings → Other → bật <b>Disable hardware acceleration</b> → tắt hẳn FreeShow (nút X) rồi mở lại</td></tr>
     <tr><td>Cập nhật quá 15 phút chưa xong</td><td>Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: chữ đỏ thì chụp màn hình gửi anh Daniel</td></tr>
     <tr><td>Điện thoại không mở được link</td><td>Kiểm điện thoại bắt <b>wifi chính</b></td></tr>
+  </table>
+
+  <h3>Nếu… thì… (tiếp): nguồn trong cảnh, YouTube, slide qua dây HDMI</h3>
+  <table class="giu">
+    <thead><tr><th style="width:36%">Nếu</th><th>Thì</th></tr></thead>
+    <tr><td>Hình YouTube đứng/đen khi quay về trang điều khiển</td><td>Dùng nút <span class="nut">Mở Chrome cho live</span> (thẻ Xem live), mở video trong cửa sổ đó, đóng Chrome thường, không thu nhỏ cửa sổ (mục 3.1)</td></tr>
+    <tr><td>"Máy chính chưa cài Google Chrome"</td><td>Nhờ người kỹ thuật cài Chrome (https://www.google.com/chrome) rồi bấm lại</td></tr>
+    <tr><td>Bấm <b>Mở Chrome cho live</b> mà không có nút <b>Chrome cho live</b> trong Nguồn trong cảnh</td><td>Trang báo "OBS chưa sẵn sàng": chờ dòng <b>OBS đã sẵn sàng</b> rồi bấm lại</td></tr>
+    <tr><td>Điện thoại xem live hình hơi mờ</td><td>Đó là <b>bản nhẹ</b> cho đỡ tốn wifi. Cần nét: thêm <code>?quality=high</code> vào cuối link xem live</td></tr>
+    <tr><td>Danh sách <b>Hình HDMI trong OBS</b> trống hoặc mờ</td><td>OBS chưa mở: bấm <span class="nut">Mở OBS</span>. Vẫn trống: người kỹ thuật thêm card thu vào OBS (Hướng dẫn cài đặt mục 3.5)</td></tr>
+    <tr><td>Chữ đỏ "Không thấy nguồn … trong OBS"</td><td>Bấm ô <b>Hình HDMI trong OBS</b> → chọn lại nguồn card thu (thường do nguồn vừa bị đổi tên hoặc xoá trong OBS)</td></tr>
+    <tr><td>Chữ đỏ "Chưa đọc được chữ trên hình HDMI"</td><td>Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn <b>Chữ qua mạng</b> hoặc <b>Lọc chữ trắng</b></td></tr>
+    <tr><td>Dải lời <b>Lọc chữ trắng</b> lẫn vệt hình nền</td><td>Slide có nền ảnh/video: chọn <b>Đọc chữ trên hình</b> hoặc <b>Chữ qua mạng</b></td></tr>
   </table>
 </section>

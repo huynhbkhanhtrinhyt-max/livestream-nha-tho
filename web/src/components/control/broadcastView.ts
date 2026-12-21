@@ -20,7 +20,7 @@ export interface BroadcastView {
   actionDisabled: boolean
 }
 
-const MEDIAMTX_DOWN_HINT = `Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp ${LAUNCHER_NAME} để bật lại.`
+const MEDIAMTX_DOWN_HINT = `Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp biểu tượng "${LAUNCHER_NAME}" để bật lại.`
 
 /** Đổi trạng thái OBS + máy chủ hình thành chữ đời thường và nút cần bấm. Hàm thuần để test được. */
 export function describeBroadcast(obs: ObsState, stream: StreamStats, now: number): BroadcastView {

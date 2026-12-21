@@ -81,8 +81,9 @@ try {
 } finally { Pop-Location }
 Remove-Item -Path $pendingFile -ErrorAction SilentlyContinue
 
-# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng BẬT HỆ THỐNG LIVE
+# 6. Phần phụ: MediaMTX, FFmpeg (đã có thì bỏ qua; lỗi thì script đó đã tự báo), biểu tượng Live Nhà Thờ
 # trong thư mục phần mềm (tạo lại cho khớp bản mới). Không tạo trên Desktop: mỗi lần cập nhật sinh thêm 1 biểu tượng (Daniel báo 20/12).
+# Desktop đã có biểu tượng cũ BẬT HỆ THỐNG LIVE thì đổi tên + hình thành Live Nhà Thờ (Daniel chốt 21/12).
 $global:LASTEXITCODE = 0
 & "$PSScriptRoot\tai-mediamtx.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -101,5 +102,5 @@ if ($TuWeb) {
     Start-Sleep -Seconds 5
     exit 0
 }
-Write-Ok 'Bấm BẬT HỆ THỐNG LIVE khi cần phát.'
+Write-Ok 'Bấm đúp biểu tượng Live Nhà Thờ khi cần phát.'
 Close-Window 0

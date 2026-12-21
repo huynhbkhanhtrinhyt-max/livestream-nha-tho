@@ -66,7 +66,7 @@ function Connect-LiveServer {
                 Write-Status 'Nhập sai nhiều lần. Chờ 1 phút...' Yellow
                 Start-Sleep -Seconds 60
             } else {
-                Write-Status "Chưa nối được máy live $Server. Kiểm tra laptop đã vào wifi nhà thờ và máy live đã BẬT HỆ THỐNG LIVE. Thử lại sau 5 giây..." Yellow
+                Write-Status "Chưa nối được máy live $Server. Kiểm tra laptop đã vào wifi nhà thờ và máy live đã bật hệ thống (bấm đúp biểu tượng Live Nhà Thờ). Thử lại sau 5 giây..." Yellow
                 Start-Sleep -Seconds 5
             }
         }

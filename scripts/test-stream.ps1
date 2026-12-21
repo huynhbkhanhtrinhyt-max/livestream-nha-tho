@@ -4,7 +4,7 @@
 Initialize-Log 'test-stream'
 
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-    Stop-WithError 'Chưa có ffmpeg. Cài bằng lệnh: winget install Gyan.FFmpeg (rồi mở lại cửa sổ PowerShell).'
+    Stop-WithError 'Chưa có ffmpeg. Chạy scripts\tai-ffmpeg.ps1 để tải về rồi chạy lại file này.'
 }
 if (-not (Test-PortListening 8554)) {
     Stop-WithError 'MediaMTX chưa chạy. Chạy scripts\start-all.ps1 trước.'

@@ -1,6 +1,7 @@
 import { CheckCircle2, XCircle } from 'lucide-react'
 import type { DeviceInfo } from '@shared/protocol'
 import { choosePlayback } from '@/lib/detectDevice'
+import { defaultVariant, readForcedVariant } from '@/lib/player/qualityPolicy'
 import { cn } from '@/lib/utils'
 
 const VERDICT = {
@@ -23,10 +24,17 @@ function Mark({ ok }: { ok: boolean }) {
 
 /** Danh sách kiểm tra chữ to cho màn hình TV. */
 export function CheckList({ device }: { device: DeviceInfo }) {
-  const verdict = VERDICT[choosePlayback(device)]
+  const plan = choosePlayback(device)
+  const verdict = VERDICT[plan]
+  // Bản tự chọn khi xem bằng WebRTC: điện thoại bản nhẹ 480p, mạng yếu kéo dài cũng tự xuống bản nhẹ (qualityPolicy.ts).
+  const variant = readForcedVariant(window.location.search) ?? defaultVariant(device.kind)
   const rows = [
     { label: 'Loại thiết bị', value: <span>{device.label}</span> },
     { label: 'Màn hình', value: <span className="tabular-nums">{device.screen}</span> },
+    {
+      label: 'Chất lượng hình khi xem',
+      value: <span>{plan !== 'webrtc' || variant === 'high' ? 'Bản đầy đủ' : 'Bản nhẹ 480p (cho điện thoại)'}</span>,
+    },
     { label: 'Xem nhanh (WebRTC)', value: <Mark ok={device.webrtc} /> },
     { label: 'HLS có sẵn', value: <Mark ok={device.hlsNative} /> },
     { label: 'HLS qua trình duyệt (MSE)', value: <Mark ok={device.mse} /> },

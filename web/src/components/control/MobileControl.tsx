@@ -32,7 +32,7 @@ export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashbo
         <div hidden={tab !== 'ticker'} className="space-y-4">
           <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
           <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-          <StandbyCard standbyText={dashboard.standbyText} />
+          <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
         </div>
         <div hidden={tab !== 'restream'}>
           <RestreamCard

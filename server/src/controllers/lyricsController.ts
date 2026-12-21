@@ -2,9 +2,10 @@
 // máy, ẩn slide máy đoán sai, tìm máy FreeShow, thêm lớp vào OBS; ảnh slide cho lớp trong OBS.
 // Body đã kiểm bằng zod ở route (ảnh: express.raw + kiểm đầu file JPEG ở đây).
 import { z } from 'zod'
-import type { LyricsSlide, ProjectorSettingsPatch } from '../../../shared/protocol'
+import type { HdmiSettingsPatch, LyricsSlide, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import type { ControlLock } from '../services/controlLock'
 import { isPng } from '../services/freeshow/freeshowJpeg'
+import type { HdmiService } from '../services/hdmiService'
 import type { LyricsService } from '../services/lyricsService'
 import type { ObsOverlay } from '../services/obsOverlay'
 import { handle } from './handle'
@@ -12,8 +13,10 @@ import { handle } from './handle'
 export interface LyricsControllerDeps {
   lyrics: Pick<
     LyricsService,
-    'pushSlide' | 'pushImage' | 'imageData' | 'select' | 'updateSettings' | 'setHidden' | 'remove' | 'notifyChange'
+    'pushSlide' | 'pushImage' | 'imageData' | 'select' | 'updateSettings' | 'setHidden' | 'remove' | 'notifyChange' | 'getState'
   >
+  /** Nhận slide qua HDMI (21/12). */
+  hdmi: Pick<HdmiService, 'setSource' | 'update'>
   lock: Pick<ControlLock, 'session'>
   overlay: Pick<ObsOverlay, 'ensure'>
   /** Các cảnh đang hiện trên nút (OBS đã nối). */
@@ -25,7 +28,7 @@ export interface LyricsControllerDeps {
 const isJpeg = (data: unknown): data is Buffer => Buffer.isBuffer(data) && data.length > 3 && data[0] === 0xff && data[1] === 0xd8
 const imageQuery = z.object({ index: z.coerce.number().int().min(1).max(10_000) })
 
-export function createLyricsController({ lyrics, lock, overlay, getScenes, scanFreeshow }: LyricsControllerDeps) {
+export function createLyricsController({ lyrics, hdmi, lock, overlay, getScenes, scanFreeshow }: LyricsControllerDeps) {
   const senderName = (token: unknown) => lock.session(String(token))?.deviceName ?? 'Laptop trình chiếu'
 
   return {
@@ -70,6 +73,16 @@ export function createLyricsController({ lyrics, lock, overlay, getScenes, scanF
       const found = await pending
       lyrics.notifyChange()
       res.json({ found })
+    }),
+    /** PUT /api/lyrics/source {source}: nhận slide qua mạng nội bộ hay dây HDMI. */
+    source: handle(async (req, res) => {
+      await hdmi.setSource((req.body as { source: SlideSource }).source)
+      res.json(lyrics.getState())
+    }),
+    /** PUT /api/lyrics/hdmi {inputName?, mode?, chroma?, corner?, size?, lyricsMethod?} */
+    hdmi: handle(async (req, res) => {
+      await hdmi.update(req.body as HdmiSettingsPatch)
+      res.json(lyrics.getState())
     }),
     /** POST /api/lyrics/obs: thêm lớp lời bài hát vào mọi cảnh OBS. */
     addToObs: handle(async (_req, res) => void res.json({ added: await overlay.ensure(getScenes()) })),

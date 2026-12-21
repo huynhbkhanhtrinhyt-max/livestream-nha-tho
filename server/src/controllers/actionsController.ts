@@ -1,8 +1,9 @@
 // Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
-import type { RestreamTarget } from '../../../shared/protocol'
+import type { LiveChromeResult, ObsPreview, RestreamTarget } from '../../../shared/protocol'
 import type { ObsService } from '../services/obsService'
+import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
 import type { SystemService } from '../services/systemService'
 import type { TickerService } from '../services/tickerService'
@@ -15,17 +16,32 @@ export interface ActionsDeps {
   restream: Pick<RestreamService, 'start' | 'stop'>
   system: Pick<SystemService, 'shutdown'>
   update: Pick<UpdateService, 'check' | 'start'>
+  sources: Pick<ObsSourcesService, 'show'>
   restartTvs: () => void
+  /** Mở Chrome riêng cho YouTube trên máy chính + tự thêm nguồn vào cảnh đang phát (chưa cài Chrome thì ném ServiceError). */
+  openLiveChrome: () => Promise<LiveChromeResult>
+  /** Ảnh cảnh đang chọn trong OBS (xem trước khi chưa phát). */
+  obsPreview: () => Promise<ObsPreview>
 }
 
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
-export function createActionsController({ obs, ticker, restream, system, update, restartTvs }: ActionsDeps) {
+export function createActionsController(deps: ActionsDeps) {
+  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, obsPreview } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     stopStream: handle(async (_req, res) => void res.json(await obs.stopStream())),
     setScene: handle(async (req: Request, res) => void res.json(await obs.setScene((req.body as { sceneName: string }).sceneName))),
     launchObs: handle(async (_req, res) => void res.json(await obs.launch())),
+    /** POST /api/obs/sources/:id/show: chỉ chiếu nguồn này trong cảnh đang phát. */
+    showSource: handle(async (_req, res) => void res.json(await sources.show((res.locals.params as { id: number }).id))),
+    /** POST /api/obs/youtube: mở Chrome riêng cho live + thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
+    openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
+    /** GET /api/obs/preview: ảnh cảnh đang chọn trong OBS (~1 hình/giây khi chưa phát). */
+    preview: handle(async (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store')
+      res.json(await obsPreview())
+    }),
 
     showTicker: handle((req: Request, res) => {
       const { text, repeat } = req.body as { text: string; repeat: number }

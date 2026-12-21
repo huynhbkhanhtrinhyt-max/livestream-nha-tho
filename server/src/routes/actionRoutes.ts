@@ -1,7 +1,7 @@
 // Mọi API điều khiển đều qua requireControl. Tắt hệ thống và bắt đầu cập nhật thêm điều kiện: chỉ máy chính.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { restreamTargetSchema, sceneBodySchema, tickerBodySchema } from '../../../shared/protocol'
+import { restreamTargetSchema, sceneBodySchema, showSourceParamsSchema, tickerBodySchema } from '../../../shared/protocol'
 import type { ActionsController } from '../controllers/actionsController'
 import { requireMainPc } from '../middleware/requireControl'
 import { validateBody, validateParams } from '../middleware/validate'
@@ -16,6 +16,9 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/obs/stream/stop', controller.stopStream)
   router.post('/obs/scene', validateBody(sceneBodySchema), controller.setScene)
   router.post('/obs/launch', controller.launchObs)
+  router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
+  router.post('/obs/youtube', controller.openYoutube)
+  router.get('/obs/preview', controller.preview)
 
   router.post('/ticker', validateBody(tickerBodySchema), controller.showTicker)
   router.delete('/ticker', controller.hideTicker)

@@ -6,27 +6,69 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 ## 1. Trước lễ 60 phút (máy chính)
 1. Cắm sạc, cắm dây mạng, cắm camera và soundcard (cắm thẳng vào máy, không qua bộ chia USB).
 2. **Tạm dừng Windows Update**, tắt chế độ ngủ (Cài đặt → Hệ thống → Nguồn → **Không bao giờ**).
-3. Bấm đúp **BẬT HỆ THỐNG LIVE** trên Desktop (mất biểu tượng: mở thư mục `C:\LiveStream`, bấm đúp biểu tượng cùng tên trong đó).
+3. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ, tên cũ: BẬT HỆ THỐNG LIVE) trên Desktop (mất biểu tượng: mở thư mục `C:\LiveStream`, bấm đúp biểu tượng cùng tên trong đó).
    - Máy tự đóng OBS và các phần mềm cũ còn chạy rồi mở lại cho sạch. Nếu một phần mềm hỏi lưu thì chọn **Lưu**.
    - ✓ Cửa sổ "Live Nhà Thờ" tự mở. Chờ dòng **"Chưa phát sóng · OBS đã sẵn sàng"** (khoảng 10 giây).
-4. Bấm **BẮT ĐẦU PHÁT** → ✓ **ĐANG PHÁT SÓNG** kèm đồng hồ.
+   - ✓ Khung **Xem live** hiện ảnh OBS kèm nhãn **XEM TRƯỚC · CHƯA PHÁT** (1 hình/giây): kiểm camera, cảnh trước khi phát. TV vẫn ở màn chờ.
+4. Bấm **BẮT ĐẦU PHÁT** → ✓ **ĐANG PHÁT SÓNG** kèm đồng hồ, khung Xem live thành video thật.
 
 ## 2. Bật TV các tầng (sau khi máy chính đã phát)
 1. Mở trình duyệt trên TV/laptop → vào **link xem live** (lấy bằng nút **Sao chép** trên trang điều khiển, vd `http://192.168.1.10`).
 2. Nhập tên (vd "TV Tầng 2") → **XEM LIVE** (TV: nút **OK** của remote). Lần sau chỉ cần bấm **XEM LIVE**.
 3. ✓ Trên trang điều khiển, thẻ **Thiết bị xem live** hiện đủ các tầng.
 4. Smart TV: lưu **dấu trang**. Laptop cắm TV bằng HDMI: tắt chế độ ngủ.
+- Điện thoại xem live tự xem **bản nhẹ** (hình nhỏ hơn, ít tốn wifi); TV và laptop xem bản đầy đủ. Máy nào mạng yếu khoảng 8 giây cũng tự chuyển sang bản nhẹ, không cần bấm gì. ✓ Thẻ **Thiết bị xem live** ghi **· Bản nhẹ** cạnh tên máy đó.
+  - Muốn ép 1 bản: thêm `?quality=high` (luôn bản đầy đủ) hoặc `?quality=low` vào cuối link xem live.
+  - ⚠ Điện thoại đầu tiên vào xem có thể chờ thêm 1–4 giây (máy chính mới bắt đầu làm bản nhẹ).
 
 ## 3. Trong lễ
 1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. (Tab **Phòng phát**: bấm 1 ô cảnh là lên sóng ngay; ô đang phát viền đỏ.)
-2. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
+2. **Chọn nguồn trong cảnh** (camera, YouTube, slide…): thẻ **Xem live** → mục **Nguồn trong cảnh** (ngay dưới nút cảnh) → bấm 1 nguồn. Chi tiết và cách chiếu video YouTube: mục 3.1.
+3. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
    - **Màn chờ trên TV** (thẻ ngay dưới): sửa câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00" → **LƯU**. ✓ TV đang ở màn chờ đổi chữ ngay.
-3. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → bấm dòng của laptop đang chiếu (✓ chữ đỏ **LÊN HÌNH**) → chọn cách hiện:
+     - Khung **Xem thử** trong thẻ cho thấy TV hiện y như vầy (chữ đang gõ, chưa lưu cũng thấy trước).
+     - **Đổi ảnh nền** → chọn ảnh trên máy (nên chọn ảnh ngang, không quá sáng). ✓ Khung Xem thử và TV đang ở màn chờ đổi nền ngay. **Dùng nền mặc định** để bỏ ảnh.
+     - ⚠ Ảnh iPhone (HEIC) báo "không đọc được": chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
+4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ chữ đỏ **LÊN HÌNH**) → chọn cách hiện:
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
    - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
    - Hiện sai slide: bấm **Ẩn slide này**.
-4. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
-5. **Âm thanh** (tab **Phòng phát**): hát to nhất thì đỉnh ở vùng **vàng**. Trang báo "Sắp rè" thì kéo nhỏ lại.
+   - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
+5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
+6. **Âm thanh** (tab **Phòng phát**): hát to nhất thì đỉnh ở vùng **vàng**. Trang báo "Sắp rè" thì kéo nhỏ lại.
+
+### 3.1 Nguồn trong cảnh và video YouTube
+Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống khung **Sources** (Nguồn) của OBS: các nguồn của cảnh đang phát.
+1. Bấm 1 nguồn → chỉ nguồn đó lên hình, các nguồn khác trong cảnh tạm ẩn.
+   - ✓ Nguồn đang chiếu viền đỏ + chữ **ĐANG HIỆN**.
+   - Không có trong danh sách (phần mềm tự quản): lớp `Lời bài hát (tự động)`, các cảnh ẩn `_HDMI …`, nguồn chỉ có tiếng.
+   - Điện thoại: tab **Phát sóng**, dưới nút cảnh. Tab **Phòng phát** cũng có mục này, ngay dưới các ô cảnh.
+   - Nguồn điện thoại làm camera (**Điện thoại N (camera)**) ghi thêm **Chưa gửi hình** / **Mạng yếu** / **Ngừng kết nối** khi có chuyện.
+   - Tên nguồn lấy từ OBS. Muốn tên dễ hiểu (vd "Camera bục giảng"): trong OBS chuột phải nguồn → **Rename** (Đổi tên).
+
+**Chiếu video YouTube.** Chrome thường ngừng vẽ khi bị cửa sổ khác che, nên quay về trang điều khiển là hình YouTube trên live đứng/đen. Luôn mở YouTube bằng nút riêng:
+1. Chọn cảnh sẽ chiếu YouTube, rồi thẻ **Xem live** → bấm **Mở Chrome cho live**.
+   - ✓ Trên máy chính mở 1 cửa sổ Chrome riêng, vào sẵn trang YouTube.
+   - ✓ **Nguồn trong cảnh** có thêm nút **Chrome cho live** (máy tự thêm vào cảnh đang phát, **đang ẩn**: chưa lên sóng). Không phải vào OBS.
+2. Mở video YouTube trong **cửa sổ đó** (không dùng Chrome thường).
+3. **Đóng Chrome thường** nếu đang mở, để OBS không chụp nhầm cửa sổ.
+4. **Không thu nhỏ** (Minimize) cửa sổ đó, chỉ chuyển qua lại: bấm cửa sổ **Live Nhà Thờ** trên thanh Taskbar (hoặc Alt + Tab) để về trang điều khiển.
+5. **Nguồn trong cảnh** → bấm **Chrome cho live**. ✓ Khung **Xem live** có video, không đứng hình khi quay về trang điều khiển.
+   - ⚠ Khung Xem live thấy cửa sổ khác hoặc màn đen: đóng Chrome thường rồi bấm lại **Mở Chrome cho live** (máy trỏ nguồn vào cửa sổ Chrome mới). Vẫn sai: trong OBS chuột phải **Chrome cho live** → **Properties** (Thuộc tính) → ô **Window** (Cửa sổ): chọn dòng `[chrome.exe]: … - Google Chrome` → **OK**.
+   - Chiếu YouTube ở cảnh khác: chọn cảnh đó rồi bấm lại **Mở Chrome cho live** (máy thêm nguồn vào cảnh đó).
+- Cửa sổ này dùng hồ sơ Chrome riêng: lần đầu chưa đăng nhập Google, video công khai xem được ngay.
+
+### 3.2 Slide qua dây HDMI
+Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây vào **card thu HDMI** cắm máy chính. Người kỹ thuật nối dây và thêm card thu vào OBS 1 lần (Hướng dẫn cài đặt mục 3.5). Hình slide vào live gần như không trễ.
+1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
+2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**).
+3. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. Cửa sổ nhỏ / Toàn màn hình có thêm **Xoá nền xanh lá** (slide làm nền xanh lá). ✓ Khung **Xem live** đổi gần như ngay.
+4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở **Lời tự động lấy chữ bằng**. Thử cả 3, giữ cách hiện đẹp nhất trên khung Xem live:
+   - **Chữ qua mạng:** chữ vẫn lấy từ FreeShow/PowerPoint qua mạng như trước, nhưng chỉ lấy chữ (rất nhẹ). Laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
+   - **Lọc chữ trắng:** OBS giữ phần chữ sáng ở giữa slide, bỏ nền tối, đặt thành dải dưới màn hình. Chỉ sạch khi slide là chữ trắng trên nền tối trơn: nền ảnh/video (vd tuyết rơi) sẽ lọt vào dải.
+   - **Đọc chữ trên hình:** máy live tự đọc chữ trong hình HDMI, khoảng 1 giây sau khi đổi slide. Chữ nhỏ hoặc nền rối có thể sai dấu. ✓ Thẻ hiện **Chữ đọc được: …**
+- ⚠ Phần mềm tự tạo trong OBS 3 cảnh ẩn `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**.
+- Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
 
 ## 4. Sau lễ
 1. **DỪNG PHÁT** → bấm xác nhận.
@@ -39,21 +81,24 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 
 ## 6. Dùng điện thoại
 - Điện thoại bắt **wifi chính** của nhà thờ (không dùng 4G, wifi khách).
-- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được.
+- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh + **Nguồn trong cảnh**.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
-- **Làm camera:** tab **Phòng phát** → **Điện thoại làm camera** → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
+- **Làm camera:** chọn cảnh sẽ dùng điện thoại → tab **Phòng phát** → **Điện thoại làm camera** → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
+  - ✓ **Nguồn trong cảnh** (thẻ Xem live, tab Phòng phát) có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
+  - Đang chiếu điện thoại thì không xoá được: bấm nguồn khác trước rồi mới **Xoá**.
 
 ## 7. Nếu… thì…
 | Nếu | Thì |
 |---|---|
 | TV đứng hình | **Kết nối lại** (thẻ Thiết bị xem live) → F5 trên TV → link dự phòng `http://<IP máy chính>:8889/live` → laptop + dây HDMI |
 | Trang báo "OBS chưa mở" | Bấm **Mở OBS**, chờ 10 giây |
-| "Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút | Bấm đúp lại **BẬT HỆ THỐNG LIVE** (máy tự đóng OBS rồi mở lại) |
+| "Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút | Bấm đúp lại biểu tượng **Live Nhà Thờ** (máy tự đóng OBS rồi mở lại) |
 | "Máy chủ chưa nhận được hình" | **DỪNG PHÁT** → **BẮT ĐẦU PHÁT**. Vẫn lỗi: gọi người kỹ thuật kiểm OBS → Settings → Stream phải là **WHIP** |
-| "Máy chủ hình chưa chạy" | Bấm đúp lại **BẬT HỆ THỐNG LIVE** |
-| BẬT HỆ THỐNG LIVE hỏi "ĐANG PHÁT SÓNG" | Đang phát mà lỡ bấm: chỉ bấm Enter (huỷ). Gõ Y chỉ khi hệ thống bị treo |
-| TV báo không vào được trang | Máy chính đã bấm **BẬT HỆ THỐNG LIVE** chưa → F5 trên TV |
+| "Máy chủ hình chưa chạy" | Bấm đúp lại biểu tượng **Live Nhà Thờ** |
+| Bấm đúp Live Nhà Thờ, cửa sổ đen hỏi "ĐANG PHÁT SÓNG" | Đang phát mà lỡ bấm: chỉ bấm Enter (huỷ). Gõ Y chỉ khi hệ thống bị treo |
+| TV báo không vào được trang | Máy chính đã bấm đúp biểu tượng **Live Nhà Thờ** chưa → F5 trên TV |
 | TV hiện nút **Bấm để xem** | Bấm **OK** trên remote |
+| TV LG / Samsung đời cũ mở link chỉ thấy màn hình trắng | Máy chính cập nhật phần mềm bản 21/12 trở lên (menu ☰ → **Cài đặt** → **Cập nhật phần mềm**) rồi mở lại link trên TV |
 | Facebook/YouTube "Mất kết nối, đang thử lại…" | Không cần làm gì (tự thử lại). Quá 1 phút: xem dòng **Internet**, gọi người kỹ thuật |
 | "Internet: Mất" | TV trong nhà thờ vẫn xem được. Gọi người kỹ thuật bật 4G dự phòng |
 | Laptop PowerPoint "Mất liên lạc" | Trên laptop bấm đúp **Gui-loi-bai-hat.cmd** (để cửa sổ đen mở) |
@@ -62,3 +107,16 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 | Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → tắt hẳn FreeShow (nút X) rồi mở lại |
 | Cập nhật quá 15 phút chưa xong | Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: chữ đỏ thì chụp màn hình gửi anh Daniel |
 | Điện thoại không mở được link | Kiểm điện thoại bắt **wifi chính** |
+
+**Nguồn trong cảnh, YouTube, slide qua dây HDMI**
+
+| Nếu | Thì |
+|---|---|
+| Hình YouTube đứng/đen khi quay về trang điều khiển | Dùng nút **Mở Chrome cho live** (thẻ Xem live), mở video trong cửa sổ đó, đóng Chrome thường, không thu nhỏ cửa sổ (mục 3.1) |
+| "Máy chính chưa cài Google Chrome" | Nhờ người kỹ thuật cài Chrome (https://www.google.com/chrome) rồi bấm lại |
+| Bấm **Mở Chrome cho live** mà không có nút **Chrome cho live** trong Nguồn trong cảnh | Trang báo "OBS chưa sẵn sàng": chờ dòng **OBS đã sẵn sàng** rồi bấm lại |
+| Điện thoại xem live hình hơi mờ | Đó là **bản nhẹ** cho đỡ tốn wifi. Cần nét: thêm `?quality=high` vào cuối link xem live |
+| Danh sách **Hình HDMI trong OBS** trống hoặc mờ | OBS chưa mở: bấm **Mở OBS**. Vẫn trống: người kỹ thuật thêm card thu vào OBS (Hướng dẫn cài đặt mục 3.5) |
+| Chữ đỏ "Không thấy nguồn … trong OBS" | Bấm ô **Hình HDMI trong OBS** → chọn lại nguồn card thu (thường do nguồn vừa bị đổi tên hoặc xoá trong OBS) |
+| Chữ đỏ "Chưa đọc được chữ trên hình HDMI" | Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn **Chữ qua mạng** hoặc **Lọc chữ trắng** |
+| Dải lời **Lọc chữ trắng** lẫn vệt hình nền | Slide có nền ảnh/video: chọn **Đọc chữ trên hình** hoặc **Chữ qua mạng** |

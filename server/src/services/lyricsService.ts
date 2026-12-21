@@ -1,11 +1,12 @@
-// Thiết bị trình chiếu (Daniel chốt 16/12, nhiều máy + FreeShow 18/12): mỗi máy chiếu slide là 1 dòng trong bảng
-// (projectorRegistry nhận slide/ảnh). Người điều khiển chọn 1 máy lên hình, mỗi máy nhớ cách hiện riêng
-// (projectorStore). Trang /loi-bai-hat (lớp trong OBS) vẽ theo `display` (projectorDisplay).
+// Thiết bị trình chiếu (Daniel chốt 16/12, nhiều máy + FreeShow 18/12, qua HDMI 21/12): mỗi máy chiếu slide là 1 dòng
+// (projectorRegistry nhận slide/ảnh), chọn 1 máy lên hình, mỗi máy nhớ cách hiện riêng (projectorStore). Trang
+// /loi-bai-hat (lớp trong OBS) vẽ theo `display` (projectorDisplay); qua HDMI thì hdmiService quyết định (getRoute).
 import { EventEmitter } from 'node:events'
-import type { LyricsState, OverlayDisplay, ProjectorSettingsPatch } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_PROJECTOR_SETTINGS } from '../../../shared/protocol'
+import type { HdmiState, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
-import { computeDisplay, toView } from './projectors/projectorDisplay'
+import { NETWORK_ROUTE, routedDisplay, toView, type DisplayRoute } from './projectors/projectorDisplay'
 import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './projectors/projectorRegistry'
 import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
 
@@ -25,12 +26,16 @@ export interface LyricsServiceOptions {
   isScanning?: () => boolean
   /** Bật/tắt nhận ảnh khung hình của 1 máy FreeShow (chỉ máy đang lên hình ở chế độ ảnh). */
   setFrames?: (host: string, on: boolean) => void
+  /** Nhận slide qua mạng hay HDMI + chữ đọc được trên hình HDMI (hdmiService). */
+  getRoute?: () => DisplayRoute
+  getHdmi?: () => { source: SlideSource; hdmi: HdmiState }
   now?: () => number
 }
 
 export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { store = createProjectorStore(), getInObs = () => null, isScanning = () => false } = options
-  const { setFrames = () => {}, now = Date.now } = options
+  const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE } = options
+  const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }) } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
   const hidden = new Set<string>()
   let shown: OverlayDisplay | null = null
@@ -63,15 +68,14 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
 
   function refresh(): void {
     const device = active()
-    const next = device ? computeDisplay(device, store.settingsOf(device.id), isHidden(device), now()) : null
+    const settings = device ? store.settingsOf(device.id) : DEFAULT_PROJECTOR_SETTINGS
+    const { display: next, wantsImages } = routedDisplay(getRoute(), device, settings, device ? isHidden(device) : false, now())
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
       shown = next
       events.emit('display', next)
     }
-    // Ảnh khung hình FreeShow chỉ cần khi máy đó đang lên hình ở chế độ Cửa sổ nhỏ / Toàn màn hình.
-    const mode = device ? store.settingsOf(device.id).mode : 'off'
-    const imageMode = mode === 'window' || mode === 'full'
-    const wanted = device?.app === 'freeshow' && device.online && imageMode ? device.id.slice(FREESHOW_PREFIX.length) : null
+    // Ảnh khung hình FreeShow chỉ cần khi máy đó đang lên hình (qua mạng) ở chế độ Cửa sổ nhỏ / Toàn màn hình.
+    const wanted = device?.app === 'freeshow' && device.online && wantsImages ? device.id.slice(FREESHOW_PREFIX.length) : null
     if (wanted !== framesHost) {
       if (framesHost) setFrames(framesHost, false)
       if (wanted) setFrames(wanted, true)
@@ -93,7 +97,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   function getState(): LyricsState {
     const views = [...devices.values()].map((d) => toView(d, store.settingsOf(d.id), isHidden(d)))
     views.sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, 'vi'))
-    return { activeId: store.activeId(), projectors: views, display: shown, inObs: getInObs(), scanning: isScanning() }
+    return { activeId: store.activeId(), projectors: views, display: shown, inObs: getInObs(), scanning: isScanning(), ...getHdmi() }
   }
 
   function known(id: string): Device {
@@ -149,6 +153,8 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     },
 
     getState,
+    /** Tính lại thứ lên hình (hdmiService đổi cách nhận slide / đọc được chữ mới). */
+    refreshDisplay: (): void => refresh(),
     /** Báo trang điều khiển (vd bắt đầu / xong lượt tìm máy FreeShow). */
     notifyChange: (): void => void events.emit('change'),
     /** Cho trang /loi-bai-hat vừa mở (OBS vừa bật). */

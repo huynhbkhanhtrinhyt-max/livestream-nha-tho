@@ -7,6 +7,7 @@ import {
   type ProjectorView,
   type SlideContext,
 } from '@shared/protocol'
+import { initialMockHdmi } from './sourcesMock'
 
 /** ?lyrics=noimage: FreeShow ở "Cửa sổ nhỏ" nhưng chưa gửi ảnh slide · ?lyrics=offline: FreeShow (đang lên hình) mất kết nối. */
 export type MockLyricsIssue = 'noimage' | 'offline'
@@ -88,5 +89,7 @@ export function initialMockLyrics(noLyrics: boolean, obsReady: boolean, issue: M
     display: null,
     inObs: obsReady ? !noLyrics : null,
     scanning: false,
+    source: 'network',
+    hdmi: initialMockHdmi(obsReady),
   }
 }

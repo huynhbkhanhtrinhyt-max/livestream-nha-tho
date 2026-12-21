@@ -1,11 +1,18 @@
 // Trang xem nối server thật qua WebSocket (role=viewer). Cùng interface với mockViewerService.
-import { serverToViewerSchema, type ClientMessage, type PlaybackMode, type PlayerState, type ViewerQuality } from '@shared/protocol'
+import {
+  serverToViewerSchema,
+  type ClientMessage,
+  type PlaybackMode,
+  type PlayerState,
+  type StreamVariant,
+  type ViewerQuality,
+} from '@shared/protocol'
 import { connectWs, type WsClient } from '@/lib/wsClient'
 import type { ViewerService } from './types'
 
 export const realViewerService: ViewerService = {
   connect(hello, onMessage) {
-    let lastStatus: { playback: PlaybackMode; state: PlayerState; quality: ViewerQuality | null } | null = null
+    let lastStatus: { playback: PlaybackMode; state: PlayerState; quality: ViewerQuality | null; variant: StreamVariant } | null = null
     const send = (message: ClientMessage) => client.send(message)
 
     // Mỗi lần nối (kể cả nối lại sau khi mất wifi): chào lại rồi báo trạng thái gần nhất,
@@ -21,8 +28,8 @@ export const realViewerService: ViewerService = {
     })
 
     return {
-      reportStatus(playback, state, quality) {
-        lastStatus = { playback, state, quality }
+      reportStatus(playback, state, quality, variant) {
+        lastStatus = { playback, state, quality, variant }
         send({ type: 'viewer:status', ...lastStatus })
       },
       close() {

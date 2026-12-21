@@ -9,7 +9,8 @@ import { CameraRow } from './CameraRow'
 
 /**
  * Điện thoại làm camera (Daniel chốt 18/12): mỗi điện thoại 1 link https riêng (kèm mã QR). Điện thoại gửi hình về,
- * máy live tự tạo cảnh "Điện thoại N" trong OBS (hiện thành 1 ô trong lưới cảnh).
+ * máy live tự thêm nguồn "Điện thoại N (camera)" (đang ẩn) vào cảnh đang phát (Daniel chốt 22/12, không tạo cảnh riêng):
+ * bấm nút nguồn đó trong "Nguồn trong cảnh" để chiếu.
  */
 export function CameraDialog({ cameras }: { cameras: CameraView[] }) {
   const [open, setOpen] = useState(false)
@@ -27,7 +28,8 @@ export function CameraDialog({ cameras }: { cameras: CameraView[] }) {
             <DialogTitle>Điện thoại làm camera</DialogTitle>
             <DialogDescription>
               Điện thoại cùng wifi nhà thờ quét mã QR (hoặc mở link). Lần đầu báo "Kết nối không riêng tư" thì bấm Nâng cao →
-              Tiếp tục. Rồi bấm BẮT ĐẦU GỬI HÌNH trên điện thoại.
+              Tiếp tục. Rồi bấm BẮT ĐẦU GỬI HÌNH trên điện thoại. Điện thoại mới thêm nằm trong "Nguồn trong cảnh" của cảnh
+              đang phát (đang ẩn): bấm nút "Điện thoại N (camera)" để chiếu.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

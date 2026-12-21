@@ -50,6 +50,7 @@ h2.dau-trang { margin-top: 0; }
 .anh-so .tron { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; margin: 0; }
 .anh-so .khoanh { position: absolute; border: 2.5px solid #e11d48; border-radius: 5px; }
 .bieu-tuong { display: inline-flex; flex-direction: column; align-items: center; width: 30mm; font-size: 8.5pt; text-align: center; gap: 2pt; }
-.bieu-tuong img { width: 12mm; height: 12mm; border: 0; }
+/* Ảnh biểu tượng Live Nhà Thờ (21/12): ảnh đã có cả tên dưới logo, như trên Desktop / trong thư mục */
+.bieu-tuong img { width: 22mm; height: auto; border: 1px solid var(--vien); border-radius: 4px; }
 .hai-bieu-tuong { display: flex; gap: 14mm; justify-content: center; align-items: flex-end; margin: 6pt 0; }
 .hai-bieu-tuong .noi { font-size: 8pt; color: var(--nhat); }

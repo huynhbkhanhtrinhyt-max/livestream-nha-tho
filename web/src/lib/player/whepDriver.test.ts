@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerCallbacks } from './types'
 import { WhepError, WhepNetworkError } from './whepClient'
-import { whepDriver } from './whepDriver'
+import { whepDriver, whepLowDriver } from './whepDriver'
 
 const mocks = vi.hoisted(() => ({
   startWhep: vi.fn(),
@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
   playVideo: vi.fn(async () => {}),
 }))
 
-vi.mock('@/config', () => ({ whepUrl: () => 'http://192.168.1.10:8889/live/whep' }))
+vi.mock('@/config', () => ({
+  whepUrl: (_host?: string, variant = 'high') => `http://192.168.1.10:8889/${variant === 'low' ? 'live-low' : 'live'}/whep`,
+}))
 vi.mock('./whepClient', async (importOriginal) => ({ ...(await importOriginal<object>()), startWhep: mocks.startWhep }))
 vi.mock('./audioMeter', async (importOriginal) => ({ ...(await importOriginal<object>()), createAudioMeter: mocks.createAudioMeter }))
 vi.mock('./whepStats', () => ({ watchWhepStats: mocks.watchWhepStats }))
@@ -88,5 +90,14 @@ describe('whepDriver', () => {
     await expect(whepDriver.start(video, callbacks({ audio: false }))).rejects.toThrow('srcObject')
     expect(session.stop).toHaveBeenCalledOnce()
     expect(mocks.playVideo).not.toHaveBeenCalled()
+  })
+
+  it('bản đầy đủ xem path live, bản nhẹ xem path live-low', async () => {
+    await whepDriver.start({} as HTMLVideoElement, callbacks({ audio: false }))
+    await whepLowDriver.start({} as HTMLVideoElement, callbacks({ audio: false }))
+    expect(mocks.startWhep.mock.calls.map((call) => call[0])).toEqual([
+      'http://192.168.1.10:8889/live/whep',
+      'http://192.168.1.10:8889/live-low/whep',
+    ])
   })
 })

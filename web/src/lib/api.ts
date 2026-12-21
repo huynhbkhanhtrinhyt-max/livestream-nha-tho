@@ -28,13 +28,15 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
+/** `body` là Blob (vd ảnh nền màn chờ) thì gửi nguyên ảnh kèm đúng loại; còn lại gửi JSON. */
 export async function apiRequest(method: string, path: string, { body, token }: RequestOptions = {}): Promise<unknown> {
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const blob = typeof Blob !== 'undefined' && body instanceof Blob ? body : null
+  if (body !== undefined) headers['Content-Type'] = blob ? blob.type || 'application/octet-stream' : 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   let res: Response
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    res = await fetch(`/api${path}`, { method, headers, body: blob ?? (body === undefined ? undefined : JSON.stringify(body)) })
   } catch {
     throw new ApiError(0, 'Không nối được máy chính. Kiểm tra wifi rồi thử lại.', null)
   }

@@ -9,7 +9,7 @@ import { ConfirmAction } from './ConfirmAction'
 const BIG = 'h-14 w-full shrink-0 px-8 text-base font-bold tracking-wide sm:w-auto [&_svg]:size-5'
 
 /** Nút lớn đi cùng dòng trạng thái: Mở OBS / Thử kết nối lại / BẮT ĐẦU PHÁT / DỪNG PHÁT. */
-export function BroadcastActionButton({ view, recording = false, className }: { view: BroadcastViewModel; recording?: boolean; className?: string }) {
+export function BroadcastActionButton({ view, className }: { view: BroadcastViewModel; className?: string }) {
   const { busy, run } = useRunAction()
   const disabled = busy !== null || view.actionDisabled
   const launchObs = (message: string) => void run('obs', () => controlService.launchObs(), message)
@@ -37,7 +37,7 @@ export function BroadcastActionButton({ view, recording = false, className }: { 
       return (
         <ConfirmAction
           title="Dừng phát sóng?"
-          description={`Tất cả TV và Facebook/YouTube sẽ mất hình.${recording ? ' Bản ghi hình cũng dừng và được lưu.' : ''}`}
+          description="Tất cả TV và Facebook/YouTube sẽ mất hình."
           confirmLabel="Dừng phát"
           destructive
           onConfirm={() => void run('stop', () => controlService.stopStream(), 'Đã dừng phát')}

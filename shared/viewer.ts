@@ -28,6 +28,12 @@ export const playerStateSchema = z.enum(['idle', 'connecting', 'playing', 'offli
 
 export const viewerQualitySchema = z.enum(['good', 'weak'])
 
+/**
+ * Bản luồng máy xem đang nhận qua WebRTC (Daniel chọn 22/12): `high` = như OBS phát, `low` = bản nhẹ 480p cho điện
+ * thoại / mạng yếu (path MediaMTX `live-low`, chỉ chạy khi có máy xem). HLS luôn là bản đầy đủ.
+ */
+export const streamVariantSchema = z.enum(['high', 'low'])
+
 export const tvPresenceSchema = z.object({
   tvId: tvIdSchema,
   tvName: z.string().max(40),
@@ -36,6 +42,8 @@ export const tvPresenceSchema = z.object({
   state: playerStateSchema,
   /** Máy xem tự đo: `weak` = mạng yếu / hình giật; null = chưa đo được. */
   quality: viewerQualitySchema.nullable(),
+  /** Bản đang xem; thiếu = bản đầy đủ (máy xem bản cũ không gửi). */
+  variant: streamVariantSchema.optional(),
   connectedAt: z.number(),
 })
 
@@ -49,4 +57,5 @@ export type PlaybackMode = z.infer<typeof playbackModeSchema>
 export type PlayerState = z.infer<typeof playerStateSchema>
 export type TvPresence = z.infer<typeof tvPresenceSchema>
 export type ViewerQuality = z.infer<typeof viewerQualitySchema>
+export type StreamVariant = z.infer<typeof streamVariantSchema>
 export type LostViewer = z.infer<typeof lostViewerSchema>

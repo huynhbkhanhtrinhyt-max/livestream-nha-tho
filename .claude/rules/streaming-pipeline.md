@@ -16,6 +16,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
                  ├─ runOnAvailable ffmpeg: Opus → AAC → path "live-aac"
                  │     ├─ HLS :8888 (mpegts, trễ ~5s)  → TV không có WebRTC [đường phụ]
                  │     └─ RTSP :8554 → ffmpeg restream → Facebook/YouTube
+                 ├─ path "live-low" runOnDemand ffmpeg: 480p H264 + Opus copy → WHEP  [bản nhẹ: điện thoại / mạng yếu]
                  └─ API :9997 (127.0.0.1) → mediamtxService (online?, bitrate)
 ```
 
@@ -23,6 +24,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - **Video H264 profile baseline, B-frames = 0**, keyframe 2s, CBR ~3500 kbps, 1080p30 (máy yếu thì 720p30). WebRTC không chạy được B-frame. Facebook/YouTube cần keyframe ≤ 2s.
 - **Audio Opus** 48 kHz trên path `live` (bắt buộc cho WebRTC). Path `live-aac` là **AAC 160k 48 kHz** cho HLS (TV đọc AAC tốt hơn Opus) và cho FB/YT (RTMP/FLV cần AAC).
 - Restream FB/YT dùng `-c copy` từ `live-aac`, **không mã hoá lại** (máy chính chỉ mã hoá 1 lần ở OBS).
+- **Bản nhẹ `live-low`** (Daniel chọn 22/12): ngoại lệ duy nhất có mã hoá lại trên máy chính, **chỉ chạy khi có máy xem path này** (`runOnDemand`, không ai xem 15 giây thì tự tắt). ffmpeg đọc `live`: `scale=-2:480,fps=30`, libx264 `veryfast` + `zerolatency` baseline, 900 kbps, keyframe 60 khung, không B-frame, giải mã 1 luồng (`-threads 1` trước `-i`, tránh trễ thêm khung) + mã hoá 2 luồng; tiếng **copy Opus** (WebRTC cần Opus). Đo 22/12 trên máy dev (8 luồng, hình thử 1080p30 có nhiễu như camera): ~36% 1 nhân (~4,5% cả máy), ~50 MB RAM, 1 tiến trình dù bao nhiêu máy xem.
 
 ## MediaMTX (`mediamtx/mediamtx.yml`, bản **v1.22.1**)
 - Lấy file mặc định **đúng phiên bản đã tải**, chỉ sửa các dòng đánh dấu `# [LiveStream]`. Tên khoá đổi giữa các phiên bản: đối chiếu trước khi sửa. `scripts/tai-mediamtx.ps1` tải đúng v1.22.1; muốn lên bản mới thì dựng lại yml từ file mặc định của bản đó.
@@ -32,7 +34,8 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - `rtmp: false`, `srt: false`, `moq: false` (v1.22 bật sẵn MoQ ở cổng 8892/8893, không dùng).
   - `hlsVariant: mpegts`. Giữ mặc định: `webrtcAddress: :8889`, `webrtcLocalUDPAddress: :8189`, `hlsAddress: :8888`, `hlsSegmentDuration: 1s`.
 - `authInternalUsers`: publish/api/metrics/pprof chỉ từ `127.0.0.1`/`::1`; read/playback cho mọi IP.
-- `paths`: `live`, `live-aac` và `~^cam[1-8]$` (điện thoại làm camera, 18/12; publisher là server Node chuyển tiếp WHIP từ 127.0.0.1) (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
+- `paths`: `live`, `live-aac`, `live-low` và `~^cam[1-8]$` (điện thoại làm camera, 18/12; publisher là server Node chuyển tiếp WHIP từ 127.0.0.1) (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
+- `live-low`: `runOnDemand` + `runOnDemandRestart: true`, `runOnDemandStartTimeout: 10s`, `runOnDemandCloseAfter: 15s`. Đã thử 22/12 (MediaMTX riêng ở cổng khác + luồng thử, Edge headless xem WHEP): có hình **854×480 ~30 khung/giây + tiếng Opus**, trả lời WHEP sau ~1–4 s (khởi động ffmpeg + chờ keyframe), không còn ai xem thì ~15 s sau ffmpeg tự tắt ("not needed by anyone"). **Chưa phát** (`live` không có hình) mà xin `live-low` thì MediaMTX chờ hết 10 s rồi trả **400** "source of path 'live-low' has timed out" (không phải 404 như `live`) → web chỉ xin bản nhẹ khi luồng chính đang có hình. MediaMTX tự nạp lại yml khi file đổi.
 - IP LAN được bơm qua biến môi trường `MTX_WEBRTCADDITIONALHOSTS` lúc khởi động (`start-all.ps1`), không ghi cứng trong yml. Biến `MTX_<TÊN KHOÁ VIẾT HOA>` ghi đè được mọi khoá.
 - **API `GET /v3/paths/list` (đã curl với v1.22.1):** mỗi item có `name`, `online` (đang có hình), `available`, `inboundBytes`, `outboundBytes`, `readerCount`, `tracks2`. Trường cũ `ready`, `bytesReceived`, `readers`, `tracks` vẫn còn nhưng đã lỗi thời: `mediamtxService` đọc trường mới, thiếu mới dùng trường cũ.
 - **HLS v1.22:** lần đầu gọi `.../index.m3u8` trả **302** sang `?cookieCheck=1` rồi mới 200 (lần đầu ~3s để tạo muxer). hls.js và trình duyệt tự theo redirect; kiểm lại trên TV thật ở T9.
@@ -41,9 +44,15 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 
 ## Trình duyệt (web/src/lib)
 - **URL luôn dựng từ `location.hostname`** (cùng 1 bản build chạy với mọi IP):
-  - WHEP: `http://${location.hostname}:8889/live/whep`
+  - WHEP: `http://${location.hostname}:8889/live/whep` (bản nhẹ: `.../live-low/whep`, `whepUrl(host, 'low')`)
   - HLS: `http://${location.hostname}:8888/live-aac/index.m3u8`
   - Hằng số cổng/path nằm trong `web/src/config.ts`.
+- **Bản nhẹ / bản đầy đủ** (`lib/player/qualityPolicy.ts` + test, 22/12), chỉ cho máy xem live (`usePlayer(..., { adaptive: true })` ở `ViewerScreen`); khung Xem live/Phòng phát của trang điều khiển và HLS luôn bản đầy đủ:
+  - Mặc định: điện thoại (`DeviceKind` `mobile`) bản nhẹ, TV/laptop bản đầy đủ. `?quality=low|high` ép 1 bản, không tự đổi.
+  - Bản đầy đủ mà `quality` = `weak` liên tục 8 s → bản nhẹ (trong trang, không reload). Ở bản nhẹ tốt 5 phút → thử lại bản đầy đủ **1 lần**; yếu lại thì ở bản nhẹ tới khi tải lại trang.
+  - Bản nhẹ **chưa ra hình** mà lỗi (400/404/hết giờ/WebRTC hỏng, trừ mất mạng) → xem ngay bản đầy đủ, chặn bản nhẹ 1 phút (lần 2 trở đi 5 phút). Lỗi bản nhẹ **không** tính vào đếm lỗi chuyển HLS. Bản nhẹ đang xem mà rớt thì thử lại bản nhẹ như thường.
+  - Máy xem gửi `variant` trong `viewer:status`; "Thiết bị xem live" ghi "· Bản nhẹ". `/kiem-tra` có nút "Thử bản nhẹ" + dòng "Chất lượng hình khi xem".
+  - Đổi bản = đóng phiên WHEP cũ rồi mở phiên mới: màn hình "Đang kết nối…" ~1–4 s.
 - File: `web/src/lib/player/` — `whepClient.ts` (phiên WHEP), `whepDriver.ts` / `hlsDriver.ts` (cách phát, cùng interface `PlayerDriver`), `playback.ts` (bấm phát + watchdog), `whepStats.ts` + `audioMeter.ts` (số đo "Kiểm tra nhanh").
 - **`whepClient.ts`** (non-trickle):
   - Tạo `RTCPeerConnection({iceServers: []})` (LAN, không cần STUN), `addTransceiver('video'|'audio', {direction:'recvonly'})`.

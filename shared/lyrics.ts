@@ -4,15 +4,16 @@
 // Trang /loi-bai-hat (Browser Source trong OBS) vẽ theo `display`, nên TV lẫn Facebook/YouTube đều thấy.
 // protocol.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
+import { hdmiStateSchema, slideSourceSchema } from './hdmi'
+import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
+
+export * from './hdmi'
+export * from './projectorModes'
 
 /** Số dòng lời tối đa trên hình (Daniel chọn "dải mờ, 2 dòng"). */
 export const LYRICS_MAX_LINES = 2
 
 export const projectorAppSchema = z.enum(['powerpoint', 'freeshow'])
-/** Tắt · Lời tự động (chỉ tựa đề + lời, dải đáy) · Cửa sổ nhỏ (ảnh slide ở góc) · Toàn màn hình (ảnh slide phủ kín). */
-export const projectionModeSchema = z.enum(['off', 'lyrics', 'window', 'full'])
-export const windowCornerSchema = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right'])
-export const windowSizeSchema = z.enum(['small', 'medium', 'large'])
 
 /** Cách hiện của 1 máy trình chiếu. `chroma`: xoá nền xanh lá của slide (Cửa sổ nhỏ / Toàn màn hình). */
 export const projectorSettingsSchema = z.object({
@@ -97,6 +98,9 @@ export const lyricsStateSchema = z.object({
   inObs: z.boolean().nullable(),
   /** Đang tìm máy FreeShow trong wifi. */
   scanning: z.boolean(),
+  /** Nhận slide qua mạng nội bộ hay dây HDMI (21/12). Qua HDMI: `projectors` chỉ dùng để lấy chữ cho Lời tự động. */
+  source: slideSourceSchema,
+  hdmi: hdmiStateSchema,
 })
 
 /** POST /api/lyrics/obs: số cảnh OBS vừa được thêm lớp "Lời bài hát". */
@@ -108,9 +112,6 @@ export const scanResultSchema = z.object({ found: z.number().int() })
 export const serverToOverlaySchema = z.object({ type: z.literal('lyrics'), display: overlayDisplaySchema.nullable() })
 
 export type ProjectorApp = z.infer<typeof projectorAppSchema>
-export type ProjectionMode = z.infer<typeof projectionModeSchema>
-export type WindowCorner = z.infer<typeof windowCornerSchema>
-export type WindowSize = z.infer<typeof windowSizeSchema>
 export type ProjectorSettings = z.infer<typeof projectorSettingsSchema>
 export type ProjectorSettingsPatch = z.infer<typeof projectorSettingsPatchSchema>
 export type SlideKind = z.infer<typeof slideKindSchema>

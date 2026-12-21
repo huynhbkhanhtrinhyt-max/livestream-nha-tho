@@ -1,10 +1,10 @@
-// Điện thoại làm camera (Daniel chốt 18/12): danh sách điện thoại (data/cameras.json), cảnh OBS riêng cho từng máy,
-// cổng https 8443 cho trang trên điện thoại + chuyển tiếp WHIP. "Đang gửi hình" lấy theo MediaMTX (path camN có
-// hình), nên điện thoại tắt ngang (mất wifi, đóng trang) cũng tự về "chưa gửi" sau tối đa 2 giây.
+// Điện thoại làm camera (Daniel chốt 18/12): danh sách điện thoại (data/cameras.json), nguồn OBS của từng máy (từ 22/12
+// thêm vào cảnh đang phát, đang ẩn), cổng https 8443 cho trang trên điện thoại + chuyển tiếp WHIP. "Đang gửi hình" lấy
+// theo MediaMTX (path camN có hình), nên điện thoại tắt ngang (mất wifi, đóng trang) cũng tự về "chưa gửi" sau tối đa 2 giây.
 import type { Server } from 'node:https'
 import os from 'node:os'
 import path from 'node:path'
-import type { CameraSignal, CameraView } from '../../shared/protocol'
+import { cameraSourceName, type CameraSignal, type CameraView } from '../../shared/protocol'
 import { CAMERAS_FILE, DATA_DIR } from './config'
 import type { Env } from './env'
 import { createCameraApiRouter, createCameraWhipRouter } from './https/cameraRoutes'
@@ -20,7 +20,7 @@ import { createCameraObs } from './services/cameraObs'
 import { createCameraService, storedCamerasSchema } from './services/cameraService'
 import { createMediamtxSessions } from './services/mediamtxSessions'
 
-export const CAMERA_ON_AIR = 'Điện thoại này đang lên sóng. Bấm sang cảnh khác rồi mới xoá.'
+export const CAMERA_ON_AIR = 'Điện thoại này đang lên sóng. Bấm nguồn hoặc cảnh khác để chiếu rồi mới xoá.'
 
 export interface LiveCamerasDeps {
   env: Env
@@ -28,6 +28,8 @@ export interface LiveCamerasDeps {
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   currentScene: () => string | null
   obsReady: () => boolean
+  /** Nguồn tên này đang hiện trong cảnh đang phát (obsSources). */
+  sourceVisible: (sourceName: string) => boolean
   /** Path MediaMTX đang có hình (mediamtxService). */
   onlinePaths: () => string[]
   /** Path đang gửi hình nhưng mạng yếu (mediamtxService). */
@@ -36,7 +38,7 @@ export interface LiveCamerasDeps {
   fetchFn?: typeof fetch
 }
 
-export function createLiveCameras({ env, request, currentScene, obsReady, onlinePaths, weakPaths, fetchFn }: LiveCamerasDeps) {
+export function createLiveCameras({ env, request, currentScene, obsReady, sourceVisible, onlinePaths, weakPaths, fetchFn }: LiveCamerasDeps) {
   const cameras = createCameraService({
     initial: readJsonFile(CAMERAS_FILE, storedCamerasSchema, []),
     save: (list) => writeJsonFile(CAMERAS_FILE, list),
@@ -67,31 +69,32 @@ export function createLiveCameras({ env, request, currentScene, obsReady, online
       name: c.name,
       link: `https://${lanHost()}:${env.HTTPS_PORT}/camera/${c.token}`,
       publishing: publishing(c.id),
-      onAir: c.name === currentScene(),
+      // Cảnh riêng kiểu cũ (bản 18/12) đang phát, hoặc nguồn của nó đang hiện trong cảnh đang phát.
+      onAir: c.name === currentScene() || sourceVisible(cameraSourceName(c.name)),
       signal: signalOf(c.id, c.path),
     }))
 
   return {
     views,
     onChange: cameras.onChange,
-    /** OBS vừa nối: tạo lại cảnh cho mọi điện thoại (phòng khi lỡ xoá trong OBS). */
-    ensureObs: () => cameraObs.ensureAll(cameras.list()),
+    /** OBS vừa nối: điện thoại nào chưa có nguồn trong OBS thì thêm (ẩn) vào cảnh đang phát. */
+    ensureObs: () => cameraObs.ensureAll(cameras.list(), currentScene()),
 
-    /** POST /api/cameras */
+    /** POST /api/cameras: thêm nguồn của điện thoại mới (đang ẩn) vào cảnh đang phát. */
     async add(): Promise<CameraView> {
       const camera = cameras.create()
       log.info(`Thêm điện thoại làm camera: ${camera.name}`)
-      if (obsReady()) await cameraObs.ensureAll([camera])
+      if (obsReady()) await cameraObs.ensureAll([camera], currentScene())
       const view = views().find((v) => v.id === camera.id)
       if (!view) throw new ServiceError('conflict', 'Chưa thêm được điện thoại. Thử lại.')
       return view
     },
-    /** DELETE /api/cameras/:id: link cũ hết dùng được, ngắt hình nó đang gửi, xoá cảnh của nó trong OBS. */
+    /** DELETE /api/cameras/:id: link cũ hết dùng được, ngắt hình nó đang gửi, xoá nguồn (và cảnh kiểu cũ) của nó trong OBS. */
     async remove(id: string): Promise<void> {
       const camera = cameras.list().find((c) => c.id === id)
       if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Tải lại trang rồi thử lại.')
-      // Xoá cảnh đang phát thì OBS mất cảnh đang lên sóng.
-      if (camera.name === currentScene()) throw new ServiceError('conflict', CAMERA_ON_AIR)
+      // Đang lên sóng mà xoá thì người xem thấy hình đen.
+      if (views().some((v) => v.id === id && v.onAir)) throw new ServiceError('conflict', CAMERA_ON_AIR)
       cameras.remove(id)
       everSent.delete(id)
       // Link đã hết dùng được nên điện thoại không gửi lại được; không ngắt thì điện thoại thêm sau (dùng lại camN) hiện hình máy cũ.

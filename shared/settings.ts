@@ -1,7 +1,6 @@
 // Cài đặt nhập trên trang điều khiển (menu ☰ → Cài đặt), câu chữ chạy có sẵn, các máy đang điều khiển.
 // protocol.ts xuất lại mọi thứ ở đây: web/server import từ protocol như cũ.
 import { z } from 'zod'
-import { recordFolderSchema } from './record'
 
 // ---------- Máy đang điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12) ----------
 
@@ -52,8 +51,6 @@ export const settingsViewSchema = z.object({
   youtube: restreamSettingSchema,
   standbyText: z.string(),
   obsPassword: obsPasswordSourceSchema,
-  /** Nơi lưu bản ghi hình; '' = hỏi mỗi lần dừng ghi (trong lúc ghi để tạm trên máy chính). */
-  recordFolder: z.string(),
 })
 
 const restreamPatchSchema = z.object({
@@ -77,9 +74,15 @@ export const settingsPatchSchema = z.object({
   standbyText: z.string().trim().min(1).max(200).optional(),
   /** null = xoá, quay về tự đọc mật khẩu trong cấu hình OBS. */
   obsPassword: z.string().min(1).max(200).nullable().optional(),
-  /** null = để trống (hỏi mỗi lần dừng ghi). */
-  recordFolder: recordFolderSchema.nullable().optional(),
 })
+
+// ---------- Ảnh nền màn chờ trên TV (Daniel yêu cầu 22/12) ----------
+
+/** Server nhận tối đa chừng này; trang điều khiển thu nhỏ ảnh còn ≤ 1920×1080 JPEG trước khi gửi (thường 200–600 KB). */
+export const STANDBY_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+export const STANDBY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+/** PUT /api/standby-image (thân là ảnh): địa chỉ ảnh mới (có ?v=). */
+export const standbyImageResultSchema = z.object({ standbyImage: z.string() })
 
 export type Controller = z.infer<typeof controllerSchema>
 export type TickerPreset = z.infer<typeof tickerPresetSchema>

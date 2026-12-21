@@ -1,6 +1,6 @@
 // Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet,
 // máy đang điều khiển, lời bài hát).
-import type { Controller, Dashboard, InternetState, LyricsState, ObsState, RecordState, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
+import type { Controller, Dashboard, InternetState, LyricsState, ObsSources, ObsState, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
 import { MEDIAMTX_PATHS } from '../config'
@@ -16,11 +16,14 @@ export interface DashboardDeps {
   getRestream: () => Dashboard['restream']
   getTickerPresets: () => TickerPreset[]
   getStandbyText: () => string
+  /** Ảnh nền màn chờ đang dùng (null = mặc định). */
+  getStandbyImage?: () => string | null
   /** Các máy đang điều khiển (không có token). */
   getControllers: () => Controller[]
   getLyrics: () => LyricsState
   getStudio: () => StudioState
-  getRecord: () => RecordState
+  /** Nguồn của cảnh đang phát (thẻ Xem live). */
+  getSources: () => ObsSources
 }
 
 export function createDashboardService(deps: DashboardDeps) {
@@ -44,10 +47,11 @@ export function createDashboardService(deps: DashboardDeps) {
         ticker: deps.getTicker(),
         tickerPresets: deps.getTickerPresets(),
         standbyText: deps.getStandbyText(),
+        standbyImage: deps.getStandbyImage?.() ?? null,
         controllers: deps.getControllers(),
         lyrics: deps.getLyrics(),
         studio: deps.getStudio(),
-        record: deps.getRecord(),
+        sources: deps.getSources(),
       }
     },
   }

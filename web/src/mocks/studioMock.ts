@@ -6,7 +6,7 @@ export type MockCameraScenario = Extract<CameraSignal, 'lost' | 'weak'>
 
 export const MOCK_CAMERA_NAME = 'Điện thoại 1'
 
-/** Điện thoại mẫu của tình huống ?camera=…: có cảnh riêng cùng tên trong lưới cảnh. */
+/** Điện thoại mẫu của tình huống ?camera=…: nguồn "Điện thoại 1 (camera)" (đang ẩn) trong cảnh đang phát (sourcesMock). */
 function scenarioCamera(signal: MockCameraScenario): CameraView {
   return {
     id: 'dt1',

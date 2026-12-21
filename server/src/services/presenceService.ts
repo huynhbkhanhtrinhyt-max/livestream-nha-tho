@@ -1,6 +1,6 @@
 // Danh sách máy đang mở trang xem live. Theo TỪNG KẾT NỐI WebSocket, không theo tvId (2 máy có thể trùng tên).
 import { VIEWER_LOST_KEEP_MS } from '../../../shared/protocol'
-import type { LostViewer, PlaybackMode, PlayerState, TvPresence, ViewerHello, ViewerQuality } from '../../../shared/protocol'
+import type { LostViewer, PlaybackMode, PlayerState, StreamVariant, TvPresence, ViewerHello, ViewerQuality } from '../../../shared/protocol'
 
 export type ViewerIntro = Omit<ViewerHello, 'type'>
 
@@ -24,12 +24,19 @@ export function createPresenceService(now: () => number = Date.now) {
       return presence
     },
 
-    /** Cập nhật trạng thái phát. Trả về true nếu có thay đổi (để đẩy dashboard). */
-    update(connId: string, playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null = null): boolean {
+    /** Cập nhật trạng thái phát. Trả về true nếu có thay đổi (để đẩy dashboard). `variant`: bản đầy đủ / bản nhẹ 480p. */
+    update(
+      connId: string,
+      playback: PlaybackMode,
+      state: PlayerState,
+      quality: ViewerQuality | null = null,
+      variant: StreamVariant = 'high',
+    ): boolean {
       const current = viewers.get(connId)
       const nextQuality = state === 'playing' ? quality : null
-      if (!current || (current.playback === playback && current.state === state && current.quality === nextQuality)) return false
-      viewers.set(connId, { ...current, playback, state, quality: nextQuality })
+      const same = current?.playback === playback && current.state === state && current.quality === nextQuality
+      if (!current || (same && (current.variant ?? 'high') === variant)) return false
+      viewers.set(connId, { ...current, playback, state, quality: nextQuality, variant })
       return true
     },
 

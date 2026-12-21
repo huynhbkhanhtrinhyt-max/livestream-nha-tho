@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createCameraObs } from './cameraObs'
 
-/** OBS giả: có cảnh "Camera 1", lớp trình chiếu; GetSceneItemId của nguồn chưa có trong cảnh → lỗi 600. */
-function setup(existing: { scenes?: string[]; inputs?: string[]; items?: string[] } = {}) {
+/** OBS giả: có cảnh "Camera 1" + lớp trình chiếu; `inputs` = nguồn đã có trong OBS. */
+function setup(existing: { inputs?: string[] } = {}) {
   const calls: Array<[string, unknown]> = []
-  const scenes = existing.scenes ?? ['Camera 1']
   const inputs = existing.inputs ?? ['Lời bài hát (tự động)']
-  const items = new Set(existing.items ?? [])
   const request = async (type: string, data?: Record<string, unknown>) => {
     calls.push([type, data])
-    if (type === 'GetSceneList') return { scenes: scenes.map((sceneName) => ({ sceneName })) }
     if (type === 'GetInputList') return { inputs: inputs.map((inputName) => ({ inputName })) }
     if (type === 'GetVideoSettings') return { baseWidth: 1920, baseHeight: 1080 }
-    if (type === 'GetSceneItemId') {
-      if (!items.has(`${String(data?.sceneName)}|${String(data?.sourceName)}`)) throw Object.assign(new Error('không có'), { code: 600 })
-      return { sceneItemId: 1 }
-    }
     if (type === 'RemoveScene') throw Object.assign(new Error('không có'), { code: 600 })
     return {}
   }
@@ -24,48 +17,51 @@ function setup(existing: { scenes?: string[]; inputs?: string[]; items?: string[
 }
 
 const PHONE = { name: 'Điện thoại 1', path: 'cam1' }
+const SETTINGS = { url: 'http://127.0.0.1/xem-camera/cam1', width: 1920, height: 1080, fps: 30, reroute_audio: true, shutdown: false }
 
 describe('cameraObs', () => {
-  it('điện thoại mới: tạo cảnh riêng, nguồn camera phủ kín (có tiếng), rồi lớp trình chiếu trên cùng', async () => {
-    const { obs, calls } = setup()
-    await obs.ensure(PHONE)
-    expect(calls).toContainEqual(['CreateScene', { sceneName: 'Điện thoại 1' }])
+  it('điện thoại mới: thêm nguồn camera (phủ kín, có tiếng) vào CẢNH ĐANG PHÁT, đang ẩn; không tạo cảnh riêng', async () => {
+    const { obs, calls, types } = setup()
+    expect(await obs.ensure(PHONE, 'Camera 1')).toBe('added')
     expect(calls).toContainEqual([
       'CreateInput',
-      {
-        sceneName: 'Điện thoại 1',
-        inputName: 'Điện thoại 1 (camera)',
-        inputKind: 'browser_source',
-        inputSettings: {
-          url: 'http://127.0.0.1/xem-camera/cam1',
-          width: 1920,
-          height: 1080,
-          fps: 30,
-          reroute_audio: true,
-          shutdown: false,
-        },
-        sceneItemEnabled: true,
-      },
+      { sceneName: 'Camera 1', inputName: 'Điện thoại 1 (camera)', inputKind: 'browser_source', inputSettings: SETTINGS, sceneItemEnabled: false },
     ])
-    expect(calls.at(-1)).toEqual(['CreateSceneItem', { sceneName: 'Điện thoại 1', sourceName: 'Lời bài hát (tự động)', sceneItemEnabled: true }])
+    expect(types()).not.toContain('CreateScene')
+    expect(types()).not.toContain('CreateSceneItem')
   })
 
-  it('đã có đủ: chỉ cập nhật địa chỉ, không tạo trùng', async () => {
-    const { obs, types } = setup({
-      scenes: ['Camera 1', 'Điện thoại 1'],
-      inputs: ['Lời bài hát (tự động)', 'Điện thoại 1 (camera)'],
-      items: ['Điện thoại 1|Điện thoại 1 (camera)', 'Điện thoại 1|Lời bài hát (tự động)'],
-    })
-    await obs.ensure(PHONE)
-    expect(types()).not.toContain('CreateScene')
+  it('đã có nguồn: chỉ cập nhật địa chỉ, không thêm vào cảnh khác', async () => {
+    const { obs, calls, types } = setup({ inputs: ['Lời bài hát (tự động)', 'Điện thoại 1 (camera)'] })
+    expect(await obs.ensure(PHONE, 'Camera 2')).toBe('updated')
+    expect(calls).toContainEqual(['SetInputSettings', { inputName: 'Điện thoại 1 (camera)', inputSettings: SETTINGS }])
     expect(types()).not.toContain('CreateInput')
     expect(types()).not.toContain('CreateSceneItem')
-    expect(types()).toContain('SetInputSettings')
   })
 
-  it('xoá điện thoại: bỏ cảnh + nguồn, OBS báo không có thì thôi', async () => {
+  it('chưa biết cảnh đang phát: không thêm gì', async () => {
+    const { obs, types } = setup()
+    expect(await obs.ensure(PHONE, null)).toBe('skipped')
+    expect(types()).not.toContain('CreateInput')
+  })
+
+  it('OBS vừa nối: điện thoại lỗi không chặn điện thoại sau', async () => {
+    const calls: string[] = []
+    const request = async (type: string, data?: Record<string, unknown>) => {
+      calls.push(`${type}:${String(data?.inputName ?? '')}`)
+      if (type === 'GetInputList') return { inputs: [] }
+      if (type === 'GetVideoSettings') return { baseWidth: 1280, baseHeight: 720 }
+      if (type === 'CreateInput' && data?.inputName === 'Điện thoại 1 (camera)') throw new Error('OBS bận')
+      return {}
+    }
+    const obs = createCameraObs({ request, viewUrl: (path) => `http://127.0.0.1/xem-camera/${path}` })
+    await obs.ensureAll([PHONE, { name: 'Điện thoại 2', path: 'cam2' }], 'Camera 1')
+    expect(calls).toContain('CreateInput:Điện thoại 2 (camera)')
+  })
+
+  it('xoá điện thoại: bỏ nguồn (mọi cảnh) + cảnh riêng kiểu cũ, OBS báo không có thì thôi', async () => {
     const { obs, types } = setup()
     await expect(obs.remove(PHONE)).resolves.toBeUndefined()
-    expect(types()).toEqual(['RemoveScene', 'RemoveInput'])
+    expect(types()).toEqual(['RemoveInput', 'RemoveScene'])
   })
 })

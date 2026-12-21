@@ -1,4 +1,4 @@
-﻿# Dọn tiến trình cũ trước khi BẬT HỆ THỐNG LIVE hoặc CẬP NHẬT (Daniel yêu cầu 19/12):
+﻿# Dọn tiến trình cũ trước khi bật hệ thống live (biểu tượng Live Nhà Thờ) hoặc cập nhật (Daniel yêu cầu 19/12):
 # server/MediaMTX/ffmpeg còn sót, OBS đang mở, phần mềm khác đang giữ cổng của hệ thống live.
 # Dùng sau common.ps1:  . "$PSScriptRoot\lib\don-tien-trinh.ps1"
 

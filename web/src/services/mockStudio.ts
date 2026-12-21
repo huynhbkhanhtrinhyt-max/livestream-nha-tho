@@ -1,9 +1,13 @@
 // Phần mock của Phòng phát (cùng chữ ký với realControlService): bàn âm thanh, kiểu chuyển cảnh, mức tiếng giả
 // (lên xuống như người đang nói, hàm sin, không random). Ảnh nhỏ các cảnh để trống: ô cảnh vẽ khung mẫu.
 // Bàn âm thanh ban đầu: mocks/studioMock.ts.
-import { MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
+import { cameraSourceName, MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
+import { addMockSource, removeMockSource } from './mockObsSources'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
+
+/** ID tĩnh của nguồn điện thoại N trong mock (mock-strategy: không random). */
+const CAMERA_SOURCE_ID_BASE = 30
 
 const LEVELS_MS = 125
 
@@ -27,7 +31,7 @@ function visibleLevels(t: number): AudioLevel[] {
   return mockLevels(t).filter((_, i) => !(scenario.audioLost && i === 0 && t > 8000))
 }
 
-/** Điện thoại giả: thêm xong 3 giây thì "đang gửi hình"; có cảnh riêng trong lưới cảnh. */
+/** Điện thoại giả: thêm xong 3 giây thì "đang gửi hình"; nguồn của nó (đang ẩn) nằm trong "Nguồn trong cảnh". */
 function patchCamera(id: string, patch: Partial<CameraView>) {
   setStudio((s) => ({ ...s, cameras: s.cameras.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
 }
@@ -61,7 +65,9 @@ export const mockStudio: StudioFeatures = {
       signal: 'idle',
     }
     setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
-    update((d) => ({ ...d, obs: { ...d.obs, scenes: [...d.obs.scenes, camera.name] } }))
+    if (getDashboard().sources.scene) {
+      addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false })
+    }
     setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok' }), 3000)
     return camera
   },
@@ -69,8 +75,11 @@ export const mockStudio: StudioFeatures = {
   async removeCamera(id) {
     await delay()
     const camera = getDashboard().studio.cameras.find((c) => c.id === id)
+    if (!camera) return
+    const shown = getDashboard().sources.items.some((item) => item.name === cameraSourceName(camera.name) && item.visible)
+    if (shown) throw new ServiceError('Điện thoại này đang lên sóng. Bấm nguồn hoặc cảnh khác để chiếu rồi mới xoá.')
     setStudio((s) => ({ ...s, cameras: s.cameras.filter((c) => c.id !== id) }))
-    if (camera) update((d) => ({ ...d, obs: { ...d.obs, scenes: d.obs.scenes.filter((s) => s !== camera.name) } }))
+    removeMockSource(cameraSourceName(camera.name))
   },
 
   watchStudio(onMessage) {

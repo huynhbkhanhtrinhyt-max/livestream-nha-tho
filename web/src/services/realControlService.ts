@@ -5,7 +5,9 @@ import {
   addToObsResultSchema,
   cameraCreatedSchema,
   apiErrorSchema,
+  liveChromeResultSchema,
   loginOkSchema,
+  obsPreviewSchema,
   lyricsStateSchema,
   scanResultSchema,
   serverToControlSchema,
@@ -13,6 +15,7 @@ import {
   studioStateSchema,
   sessionInfoSchema,
   settingsViewSchema,
+  standbyImageResultSchema,
   tickerPresetSchema,
   type RestreamTarget,
 } from '@shared/protocol'
@@ -162,4 +165,11 @@ export const realControlService: ControlService = {
     return () => client.close()
   },
   addLyricsToObs: async () => (await fetchAs(addToObsResultSchema, 'POST', '/lyrics/obs')).added,
+  showSource: (id) => act('POST', `/obs/sources/${id}/show`),
+  openLiveChrome: () => fetchAs(liveChromeResultSchema, 'POST', '/obs/youtube'),
+  getObsPreview: () => fetchAs(obsPreviewSchema, 'GET', '/obs/preview'),
+  uploadStandbyImage: async (image) => void (await fetchAs(standbyImageResultSchema, 'PUT', '/standby-image', image)),
+  removeStandbyImage: () => act('DELETE', '/standby-image'),
+  setSlideSource: (source) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/source', { source }),
+  updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
 }

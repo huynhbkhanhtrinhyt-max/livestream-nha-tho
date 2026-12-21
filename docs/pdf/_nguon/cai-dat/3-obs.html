@@ -70,7 +70,7 @@
 <section class="a trang">
   <ol class="buoc" start="4" style="counter-reset: b 3">
     <li>Tiếng mixer: <span class="nut">+</span> → <b>Audio Input Capture</b> (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.</li>
-    <li>Lời bài hát: bấm <b>BẬT HỆ THỐNG LIVE</b>, phần mềm tự thêm nguồn <code>Lời bài hát (tự động)</code> vào mọi cảnh.</li>
+    <li>Lời bài hát: bấm đúp biểu tượng <b>Live Nhà Thờ</b>, phần mềm tự thêm nguồn <code>Lời bài hát (tự động)</code> vào mọi cảnh.</li>
   </ol>
   <div class="anh-ben">
     <div>
@@ -82,4 +82,60 @@
     </div>
     <figure><img src="anh/the-trinh-chieu-trong.png"><figcaption>Chỉ khi OBS không cho tự thêm: thẻ hiện nút Thêm vào OBS.</figcaption></figure>
   </div>
+  <ol class="buoc" start="6" style="counter-reset: b 5">
+    <li>Đặt tên nguồn dễ hiểu: chuột phải nguồn → <span class="menu">Rename</span> (Đổi tên), vd <code>Camera bục giảng</code>, <code>YouTube</code>, <code>Slide HDMI</code>. ✓ Trang điều khiển hiện đúng tên này ở mục <b>Nguồn trong cảnh</b> (thẻ <b>Xem live</b>).</li>
+  </ol>
+  <div class="hop luu-y"><span class="tieu">⚠ Đổi tên nguồn card thu HDMI sau khi đã chọn nó</span> ở thẻ <b>Thiết bị trình chiếu</b>: chọn lại ở ô <b>Hình HDMI trong OBS</b>.</div>
+
+  <h3>3.5 Slide qua dây HDMI (nếu dùng bộ chia HDMI)</h3>
+  <p class="ai-lam">Người kỹ thuật · cần <b>bộ chia HDMI</b> (HDMI splitter, 1 vào 2 ra) + <b>card thu HDMI</b> cắm USB (USB capture card) · hình slide vào live gần như không trễ, không cần wifi</p>
+  <div class="so-do">
+    <div class="may"><b>Laptop trình chiếu</b>FreeShow / PowerPoint</div>
+    <div class="mui">→</div>
+    <div class="may"><b>Bộ chia HDMI</b>HDMI splitter</div>
+    <div class="mui">→</div>
+    <div class="cot">
+      <div class="may"><b>Máy chiếu</b>như trước</div>
+      <div class="may chinh"><b>Card thu HDMI</b>cắm USB máy chính (OBS)</div>
+    </div>
+  </div>
+  <ol class="buoc">
+    <li>Nối dây: laptop trình chiếu → cổng vào của bộ chia HDMI. Bộ chia: 1 dây ra <b>máy chiếu</b>, 1 dây vào <b>card thu HDMI</b>. Card thu cắm thẳng cổng USB của máy chính (không qua bộ chia USB).</li>
+    <li>OBS: chọn cảnh <b>Camera 1</b> (cảnh nào cũng được) → khung <b>Sources</b> (Nguồn) → <span class="nut">+</span> (số <span class="tron">3</span> ở ảnh đầu Bước 3) → <b>Video Capture Device</b> (Thiết bị quay video) → đặt tên <code>Slide HDMI</code> → <span class="nut">OK</span> → ô <b>Device</b> (Thiết bị): chọn card thu → <span class="nut">OK</span>.</li>
+  </ol>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> khung hình OBS thấy màn hình laptop trình chiếu.</div>
+  <div class="hop luu-y"><span class="tieu">⚠ Khung đen:</span> kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô <b>Device</b>.</div>
+  <ol class="buoc" start="3" style="counter-reset: b 2">
+    <li>Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh <code>Slide HDMI</code> để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên trang điều khiển.</li>
+    <li>Trang điều khiển: thẻ <b>Thiết bị trình chiếu</b> → <b>Nhận slide qua:</b> <span class="nut">Dây HDMI (OBS)</span> (số <span class="tron">1</span>) → ô <b>Hình HDMI trong OBS</b>: chọn <code>Slide HDMI</code> (số <span class="tron">2</span>).</li>
+  </ol>
+  <figure><div class="anh-so" style="width:118mm"><img src="anh/hdmi-chon-nguon.png">
+    <span class="tron" style="left:4.1%;top:25.7%">1</span><span class="tron" style="left:65.8%;top:59.4%">2</span></div>
+    <figcaption>Thẻ Thiết bị trình chiếu, kiểu Dây HDMI. Ảnh dùng tên mặc định của OBS (Video Capture Device 2); đặt tên Slide HDMI thì danh sách hiện Slide HDMI.</figcaption></figure>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> OBS có thêm 3 cảnh <code>_HDMI hình (tự động)</code>, <code>_HDMI lọc chữ (tự động)</code>, <code>_HDMI dải lời (tự động)</code>; mọi cảnh có thêm 2 lớp <code>_HDMI …</code> ngay dưới <code>Lời bài hát (tự động)</code>. Phần mềm tự tạo và tự quản: <b>không xoá, không sửa</b>.</div>
+  <div class="hop"><span class="tieu">Cách hiện và 3 cách lấy chữ cho Lời tự động:</span> Hướng dẫn sử dụng mục 3.2.</div>
+
+  <h3>3.6 Chiếu video YouTube (cửa sổ Chrome)</h3>
+  <ol class="buoc">
+    <li>Máy chính cần <b>Google Chrome</b> (tải ở <b>https://www.google.com/chrome</b>).</li>
+    <li>Trang điều khiển: thẻ <b>Xem live</b> → <span class="nut">Mở Chrome cho live</span>. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.</li>
+    <li>Không cần thêm nguồn trong OBS (từ 22/12): nút tự thêm nguồn <code>Chrome cho live</code> vào cảnh đang phát, <b>đang ẩn</b>, co vừa khung hình.</li>
+  </ol>
+  <div class="khung">
+    <div class="obs" style="width:132mm">
+      <div class="thanh">Properties for 'Chrome cho live'</div>
+      <div class="noi">
+        <div class="dong"><span class="ten">Window</span><span class="o cham" data-so="1" style="margin-right:6pt">[chrome.exe]: YouTube - Google Chrome</span></div>
+        <div class="dong"><span class="ten">Capture Method</span><span class="o" style="margin-right:6pt">Modern (WGC)</span></div>
+      </div>
+      <div class="hang-nut"><span class="onut">OK</span><span class="onut">Cancel</span></div>
+    </div>
+    <div class="khung-ghi">Khung vẽ minh hoạ hộp Properties (Thuộc tính) của nguồn do máy tự thêm, chỉ vẽ 2 ô cần xem. Chữ sau "chrome.exe" đổi theo trang/video đang mở.</div>
+  </div>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> cảnh đó trong OBS có nguồn <code>Chrome cho live</code> (đang ẩn). Trên trang điều khiển, <b>Nguồn trong cảnh</b> có nút <b>Chrome cho live</b>.</div>
+  <div class="hop"><span class="tieu">Tiếng YouTube:</span> OBS đang thu <b>Desktop Audio</b> (Âm thanh máy tính) thì tiếng đi qua đó; không có hoặc đang tắt tiếng thì nguồn tự bật <b>Capture Audio</b> (Thu tiếng cửa sổ).</div>
+  <div class="hop luu-y"><span class="tieu">⚠ Khung đen / chụp nhầm cửa sổ:</span> đóng Chrome thường rồi bấm lại <span class="nut">Mở Chrome cho live</span>.</div>
+  <ol class="buoc" start="4" style="counter-reset: b 3">
+    <li>Lúc cần chiếu: trang điều khiển → <b>Nguồn trong cảnh</b> → <b>Chrome cho live</b> (Hướng dẫn sử dụng mục 3.1). Nguồn <code>YouTube</code> / <code>Window Capture</code> thêm tay theo bản cũ vẫn dùng được; muốn gọn thì xoá trong OBS.</li>
+  </ol>
 </section>

@@ -3,7 +3,7 @@ import { STANDBY_TITLE } from '@/config'
 import { useNow } from '@/hooks/useNow'
 import { formatClock } from '@/lib/format'
 import { currentSeason } from '@/lib/season'
-import { STANDBY_BACKGROUND } from './tvStyles'
+import { standbyBackground } from './tvStyles'
 
 // Bông tuyết cố định (không random) để màn hình không nhảy mỗi lần vẽ lại.
 const FLAKES = Array.from({ length: 36 }, (_, i) => ({
@@ -14,12 +14,19 @@ const FLAKES = Array.from({ length: 36 }, (_, i) => ({
   opacity: 0.25 + (i % 5) * 0.12,
 }))
 
+interface Props {
+  text: string
+  tvName: string
+  /** Ảnh nền tải lên ở thẻ "Màn chờ trên TV" (Daniel yêu cầu 22/12); null = nền theo mùa. */
+  image?: string | null
+}
+
 /** Màn hình chờ khi chưa phát sóng: lời chào, giờ bắt đầu, đồng hồ. Mùa Giáng sinh có thêm tuyết rơi. */
-export function StandbyScreen({ text, tvName }: { text: string; tvName: string }) {
+export function StandbyScreen({ text, tvName, image = null }: Props) {
   const now = useNow(10_000)
   const season = currentSeason()
   return (
-    <div className="absolute inset-0 z-10 overflow-hidden text-white" style={{ background: STANDBY_BACKGROUND[season] }}>
+    <div className="absolute inset-0 z-10 overflow-hidden text-white" style={{ background: standbyBackground(image, season) }}>
       {season === 'christmas' &&
         FLAKES.map((f, i) => (
           <span

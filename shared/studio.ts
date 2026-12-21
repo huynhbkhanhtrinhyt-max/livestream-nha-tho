@@ -16,18 +16,23 @@ export const transitionKindSchema = z.enum(['fade', 'cut'])
 /** 1 nguồn tiếng trong OBS (bàn mixer, điện thoại, nhạc/video…). */
 export const studioAudioSchema = z.object({ name: z.string(), volumeDb: z.number(), muted: z.boolean() })
 
-/** Điện thoại làm camera (Daniel chốt 18/12: link https riêng, tự tạo cảnh "Điện thoại N" trong OBS). */
+/**
+ * Điện thoại làm camera (Daniel chốt 18/12: link https riêng). Từ 22/12 (Daniel chốt): thêm điện thoại = thêm nguồn
+ * "Điện thoại N (camera)" (đang ẩn) vào cảnh đang phát, không tạo cảnh "Điện thoại N" riêng nữa.
+ */
 export const MAX_CAMERAS = 8
+/** Tên nguồn của điện thoại trong OBS (Browser Source mở trang /xem-camera/camN). */
+export const cameraSourceName = (cameraName: string): string => `${cameraName} (camera)`
 export const cameraSignalSchema = z.enum(['idle', 'ok', 'weak', 'lost'])
 export const cameraViewSchema = z.object({
   id: z.string(),
-  /** "Điện thoại 1" = tên cảnh trong OBS. */
+  /** "Điện thoại 1"; nguồn trong OBS là `cameraSourceName(name)`. */
   name: z.string(),
   /** Link mở trên điện thoại (có mã bí mật, chỉ trang điều khiển thấy). */
   link: z.string(),
   /** Điện thoại đang gửi hình. */
   publishing: z.boolean(),
-  /** Cảnh của điện thoại này đang lên sóng. */
+  /** Hình điện thoại này đang lên sóng: nguồn của nó đang hiện trong cảnh đang phát (hoặc cảnh riêng kiểu cũ đang phát). */
   onAir: z.boolean(),
   /** Đường truyền: `idle` chưa gửi hình · `ok` tốt · `weak` mạng yếu · `lost` đang gửi thì ngừng kết nối. */
   signal: cameraSignalSchema,

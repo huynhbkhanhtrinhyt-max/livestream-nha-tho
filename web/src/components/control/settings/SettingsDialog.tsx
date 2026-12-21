@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { controlService } from '@/services/serviceFactory'
-import { RecordFolderField } from './RecordFolderField'
 import { buildPatch, draftFrom, type SettingsDraft } from './settingsDraft'
 import { StreamKeyField } from './StreamKeyField'
 import { UpdateSection } from './UpdateSection'
@@ -41,7 +40,7 @@ export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpda
           <DialogDescription>Lưu trên máy chính. Tắt máy, bật lại vẫn còn.</DialogDescription>
         </DialogHeader>
         {/* Nội dung chỉ có khi hộp đang mở: mỗi lần mở là tải lại cài đặt mới nhất. */}
-        <SettingsBody isMainPc={isMainPc} onClose={() => onOpenChange(false)}>
+        <SettingsBody onClose={() => onOpenChange(false)}>
           <UpdateSection
             isMainPc={isMainPc}
             streaming={streaming}
@@ -57,7 +56,7 @@ export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpda
 }
 
 /** `children`: mục Cập nhật phần mềm, nằm trên nút Huỷ / LƯU. */
-function SettingsBody({ isMainPc, onClose, children }: { isMainPc: boolean; onClose: () => void; children: ReactNode }) {
+function SettingsBody({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const [view, setView] = useState<SettingsView | null>(null)
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [saving, setSaving] = useState(false)
@@ -162,7 +161,6 @@ function SettingsBody({ isMainPc, onClose, children }: { isMainPc: boolean; onCl
               trang báo "Sai mật khẩu kết nối OBS".
             </p>
           </section>
-          <RecordFolderField value={draft.recordFolder} onChange={(recordFolder) => setDraft({ ...draft, recordFolder })} isMainPc={isMainPc} />
         </form>
       )}
       {children}

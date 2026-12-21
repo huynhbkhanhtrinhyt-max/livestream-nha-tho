@@ -1,5 +1,5 @@
 ﻿# Bật hệ thống live: MediaMTX + server web chạy ẩn, log nằm trong thư mục logs\.
-# Biểu tượng BẬT HỆ THỐNG LIVE gọi qua bat-he-thong-live.ps1. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
+# Biểu tượng Live Nhà Thờ gọi qua bat-he-thong-live.ps1. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
 # Tắt: trên trang điều khiển (menu > Tắt hệ thống live), hoặc scripts\stop-all.ps1
 . "$PSScriptRoot\lib\common.ps1"
 Initialize-Log 'start-all'

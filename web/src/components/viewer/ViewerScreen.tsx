@@ -33,10 +33,11 @@ interface Props {
 export function ViewerScreen({ tv, onLeave }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const { streamOnline, standbyText, ticker, restartSignal, report } = useViewerConnection(tv)
+  const { streamOnline, standbyText, standbyImage, ticker, restartSignal, report } = useViewerConnection(tv)
   const [forced, setForced] = useState<PlayerState | null>(null)
   const phone = useMediaQuery(PHONE_PORTRAIT_QUERY)
-  const player = usePlayer(videoRef, { enabled: true, streamOnline, restartSignal, withStats: phone })
+  // adaptive: điện thoại / mạng yếu tự xem bản nhẹ 480p (Daniel chọn 22/12).
+  const player = usePlayer(videoRef, { enabled: true, streamOnline, restartSignal, withStats: phone, adaptive: true })
   // Mở trên điện thoại dọc thì mặc định tắt tiếng (đi kiểm tra giữa lễ); TV/laptop luôn có tiếng.
   const [muted, setMuted] = useState(() => window.matchMedia(PHONE_PORTRAIT_QUERY).matches)
   const clean = useMemo(() => new URLSearchParams(window.location.search).get('clean') === '1', [])
@@ -44,8 +45,8 @@ export function ViewerScreen({ tv, onLeave }: Props) {
   useIdleCursor()
 
   useEffect(() => {
-    report(player.mode, player.state, player.quality)
-  }, [player.mode, player.state, player.quality, report])
+    report(player.mode, player.state, player.quality, player.variant)
+  }, [player.mode, player.state, player.quality, player.variant, report])
 
   const view = forced ?? player.state
   const playing = view === 'playing'
@@ -75,7 +76,7 @@ export function ViewerScreen({ tv, onLeave }: Props) {
         ) : (
           <>
             {playing && <LiveBadge tvName={tv.name} />}
-            {view === 'offline' && <StandbyScreen text={standbyText} tvName={tv.name} />}
+            {view === 'offline' && <StandbyScreen text={standbyText} tvName={tv.name} image={standbyImage} />}
             {view === 'connecting' && <ConnectingOverlay />}
             {view === 'error' && <ConnectingOverlay message="Mất tín hiệu, đang thử kết nối lại…" />}
             {view === 'unsupported' && <UnsupportedScreen deviceLabel={deviceLabel} />}

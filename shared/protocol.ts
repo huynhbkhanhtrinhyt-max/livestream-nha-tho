@@ -2,13 +2,13 @@
 // Sửa ở đây trước, rồi mới sửa server/web. Chi tiết: .claude/rules/ws-protocol.md
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
-import { recordStateSchema } from './record'
+import { obsSourcesSchema } from './obsSources'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { studioStateSchema } from './studio'
-import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
+import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, streamVariantSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
 export * from './lyrics'
-export * from './record'
+export * from './obsSources'
 export * from './settings'
 export * from './slideKind'
 export * from './studio'
@@ -75,12 +75,14 @@ export const dashboardSchema = z.object({
   tickerPresets: z.array(tickerPresetSchema),
   /** Dòng chữ trên màn chờ TV (sửa ngay trên trang điều khiển). */
   standbyText: z.string(),
+  /** Ảnh nền màn chờ TV đang dùng (`/api/standby-image?v=…`); null = nền mặc định (22/12). */
+  standbyImage: z.string().nullable(),
   /** Các máy đang điều khiển (nhiều máy cùng lúc). */
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,
   studio: studioStateSchema,
-  /** Ghi hình (OBS ghi file trên máy chính). */
-  record: recordStateSchema,
+  /** Nguồn của cảnh đang phát (thẻ Xem live: bấm 1 nguồn = chỉ chiếu nguồn đó, 21/12). */
+  sources: obsSourcesSchema,
 })
 
 // ---------- WebSocket: trình duyệt → server ----------
@@ -97,6 +99,8 @@ export const viewerStatusSchema = z.object({
   playback: playbackModeSchema,
   state: playerStateSchema,
   quality: viewerQualitySchema.nullable().optional(),
+  /** Bản luồng đang xem (22/12); máy xem bản cũ không gửi. */
+  variant: streamVariantSchema.optional(),
 })
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
@@ -115,6 +119,8 @@ export const serverToViewerSchema = z.discriminatedUnion('type', [
     type: z.literal('state'),
     streamOnline: z.boolean(),
     standbyText: z.string(),
+    /** Ảnh nền màn chờ (null = nền mặc định); server bản cũ không gửi. */
+    standbyImage: z.string().nullable().optional(),
     ticker: tickerSchema.nullable(),
   }),
   z.object({ type: z.literal('stream:status'), online: z.boolean() }),

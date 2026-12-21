@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
-import type { CameraView } from '@shared/protocol'
+import { cameraSourceName, type CameraView } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ConfirmAction } from '../ConfirmAction'
@@ -56,7 +56,7 @@ export function CameraRow({ camera, disabled, onRemove }: { camera: CameraView; 
         />
         <ConfirmAction
           title={`Xoá ${camera.name}?`}
-          description={`Link cũ của điện thoại này không dùng được nữa, cảnh "${camera.name}" trong OBS cũng bị xoá.`}
+          description={`Link cũ của điện thoại này không dùng được nữa, nguồn "${cameraSourceName(camera.name)}" trong OBS cũng bị xoá.`}
           confirmLabel={`Xoá ${camera.name}`}
           destructive
           onConfirm={onRemove}

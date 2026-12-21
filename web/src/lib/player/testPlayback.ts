@@ -1,10 +1,13 @@
-// Trang /kiem-tra: thử phát bằng đúng player thật (WebRTC hoặc HLS) và đo bao lâu thì ra hình.
+// Trang /kiem-tra: thử phát bằng đúng player thật (WebRTC, bản nhẹ 480p qua WebRTC, hoặc HLS) và đo bao lâu thì ra hình.
 import { USE_MOCK } from '@/services/serviceFactory'
 import { hlsDriver } from './hlsDriver'
 import type { PlayerDriver } from './types'
-import { whepDriver } from './whepDriver'
+import { whepDriver, whepLowDriver } from './whepDriver'
 
-export type TestKind = 'webrtc' | 'hls'
+export type TestKind = 'webrtc' | 'webrtc-low' | 'hls'
+
+/** Thời gian ra hình giả (ms) khi dùng dữ liệu giả. */
+const MOCK_MS: Record<TestKind, number> = { webrtc: 800, 'webrtc-low': 2100, hls: 4200 }
 
 /** Quá chừng này chưa ra hình thì coi là không xem được bằng cách đó. */
 export const TEST_TIMEOUT_MS = 20_000
@@ -16,12 +19,12 @@ export interface TestRun {
   stop: () => void
 }
 
-const DRIVERS: Record<TestKind, PlayerDriver> = { webrtc: whepDriver, hls: hlsDriver }
+const DRIVERS: Record<TestKind, PlayerDriver> = { webrtc: whepDriver, 'webrtc-low': whepLowDriver, hls: hlsDriver }
 
 /** Thử phát; ra hình thì vẫn để chạy (người xem thấy hình thật) cho tới khi gọi `stop`. */
 export async function testPlayback(kind: TestKind, video: HTMLVideoElement): Promise<TestRun> {
   if (USE_MOCK) {
-    const ms = kind === 'webrtc' ? 800 : 4200
+    const ms = MOCK_MS[kind]
     await new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1500)))
     return { ms, stop: () => {} }
   }

@@ -52,6 +52,12 @@ export function WatchingDevices({ viewers, lost }: Props) {
                   <p className="truncate">
                     <span className="font-semibold">{v.tvName}</span>
                     <span className="text-sm text-muted-foreground"> · {v.device.label}</span>
+                    {v.variant === 'low' && (
+                      <span className="text-sm text-muted-foreground" title="Hình nhẹ hơn (480p) cho điện thoại / mạng yếu, máy tự chọn">
+                        {' '}
+                        · Bản nhẹ
+                      </span>
+                    )}
                   </p>
                   {v.quality === 'weak' && (
                     <p className="text-xs text-muted-foreground">Mạng yếu, hình có thể giật: đưa máy lại gần bộ phát wifi.</p>

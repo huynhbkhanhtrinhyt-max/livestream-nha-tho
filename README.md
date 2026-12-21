@@ -28,12 +28,13 @@ Từng bước chi tiết (tên menu OBS/FreeShow, chỉnh trễ thấp): [docs/
 1. Mở `https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd` → bấm **⤓ Download raw file**.
 2. Tắt OBS (nếu đang mở) → bấm đúp `Cai-dat.cmd` → **More info → Run anyway** → **Yes**. Chờ dòng xanh **CÀI ĐẶT XONG** (10–20 phút).
    - Người kỹ thuật có Git: `git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream` rồi bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd`.
-3. Có biểu tượng **BẬT HỆ THỐNG LIVE** trên Desktop và trong thư mục `C:\LiveStream` (dự phòng).
+3. Có biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop và trong thư mục `C:\LiveStream` (dự phòng).
 4. Chỉnh OBS 1 lần (OBS 30+, tải ở https://obsproject.com/download): Settings → Stream: **WHIP**, `http://127.0.0.1:8889/live/whip`; Output: CBR 3500 Kbps, keyframe 2 s, baseline, B-frames 0, tuning trễ thấp.
 5. Laptop trình chiếu: FreeShow 1.6.4+ (https://freeshow.app), bật **Settings → Other → Disable hardware acceleration**, tab **Stage** có layout không mật khẩu + mục **Output window** (bấm nút tròn +). Hoặc PowerPoint + `Gui-loi-bai-hat.cmd`.
+6. Tuỳ chọn: slide qua dây HDMI (bộ chia HDMI + card thu HDMI cắm USB, thêm vào OBS bằng **Video Capture Device**); chiếu video YouTube (cài **Google Chrome**, mở bằng nút **Mở Chrome cho live**). Chi tiết: mục 3.5–3.6 của hướng dẫn cài đặt.
 
 ### Mỗi lần live
-1. Bấm đúp **BẬT HỆ THỐNG LIVE** (máy tự đóng OBS và phần mềm cũ còn chạy, rồi mở lại cho sạch).
+1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop (máy tự đóng OBS và phần mềm cũ còn chạy, rồi mở lại cho sạch).
 2. Cửa sổ **Live Nhà Thờ** mở ra → **BẮT ĐẦU PHÁT**.
 3. TV/laptop/điện thoại (không cài gì): mở link xem live (vd `http://192.168.1.10`) → nhập tên → **XEM LIVE**.
 4. Xong lễ: **DỪNG PHÁT** → menu ☰ → **Tắt hệ thống live**.
@@ -44,6 +45,7 @@ Chi tiết và bảng "Nếu… thì…": [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG
 - Trên trang điều khiển (máy chính): menu ☰ → **Cài đặt** → **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE**. Hệ thống tự tắt, lấy bản mới, tự bật lại (2–5 phút).
 - Trang điều khiển lỗi: bấm đúp `C:\LiveStream\scripts\Cap-nhat.cmd`.
 - Không cập nhật được khi đang phát sóng. Phần mềm **không bao giờ tự cập nhật**: chỉ lấy bản trên nhánh `main` (`git pull --ff-only`).
+- Máy cài trước 21/12/2026: cập nhật xong, biểu tượng **BẬT HỆ THỐNG LIVE** trên Desktop tự đổi thành **Live Nhà Thờ** (logo nhà thờ). Cập nhật không tạo thêm biểu tượng mới.
 
 ## Tài liệu
 

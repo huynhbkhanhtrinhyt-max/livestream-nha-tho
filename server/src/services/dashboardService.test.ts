@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dashboardSchema, EMPTY_RECORD_STATE, type ObsState, type RestreamStatus } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, EMPTY_OBS_SOURCES, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
 import { createDashboardService } from './dashboardService'
 import type { MediamtxState } from './mediamtxService'
 import { createPresenceService } from './presenceService'
@@ -25,9 +25,9 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getTickerPresets: () => [{ id: 'a', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
   getStandbyText: () => 'Màn chờ',
   getControllers: () => [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
-  getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false }),
+  getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }),
   getStudio: () => ({ audio: [], transition: null, cameras: [] }),
-  getRecord: () => EMPTY_RECORD_STATE,
+  getSources: () => EMPTY_OBS_SOURCES,
 })
 
 describe('dashboardService', () => {

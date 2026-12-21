@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PlaybackMode, PlayerState, Ticker, ViewerQuality } from '@shared/protocol'
+import type { PlaybackMode, PlayerState, StreamVariant, Ticker, ViewerQuality } from '@shared/protocol'
 import { currentDevice } from '@/lib/detectDevice'
 import { viewerService } from '@/services/serviceFactory'
 import type { ViewerConnection } from '@/services/types'
@@ -9,6 +9,8 @@ import type { TvSelection } from './useTvSelection'
 export function useViewerConnection(tv: TvSelection) {
   const [streamOnline, setStreamOnline] = useState(false)
   const [standbyText, setStandbyText] = useState('')
+  /** Ảnh nền màn chờ (null = nền mặc định theo mùa). */
+  const [standbyImage, setStandbyImage] = useState<string | null>(null)
   const [ticker, setTicker] = useState<Ticker | null>(null)
   const [restartSignal, setRestartSignal] = useState(0)
   const connRef = useRef<ViewerConnection | null>(null)
@@ -19,6 +21,7 @@ export function useViewerConnection(tv: TvSelection) {
         case 'state':
           setStreamOnline(msg.streamOnline)
           setStandbyText(msg.standbyText)
+          setStandbyImage(msg.standbyImage ?? null)
           setTicker(msg.ticker)
           break
         case 'stream:status':
@@ -42,9 +45,9 @@ export function useViewerConnection(tv: TvSelection) {
     }
   }, [tv.id, tv.name])
 
-  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null) => {
-    connRef.current?.reportStatus(playback, state, quality)
+  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant) => {
+    connRef.current?.reportStatus(playback, state, quality, variant)
   }, [])
 
-  return { streamOnline, standbyText, ticker, restartSignal, report }
+  return { streamOnline, standbyText, standbyImage, ticker, restartSignal, report }
 }

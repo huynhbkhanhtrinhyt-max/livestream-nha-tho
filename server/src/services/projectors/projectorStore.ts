@@ -1,19 +1,28 @@
-// Nhớ máy nào đang lên hình và cách hiện của từng máy (Daniel chọn "mỗi máy nhớ cách hiện riêng", 18/12).
-// Lưu ở data/projectors.json (gitignore) để tắt/bật hệ thống live vẫn giữ.
+// Nhớ máy nào đang lên hình và cách hiện của từng máy (Daniel chọn "mỗi máy nhớ cách hiện riêng", 18/12), cùng cách
+// nhận slide (mạng / HDMI) và cài đặt hình HDMI (21/12). Lưu ở data/projectors.json (gitignore) để tắt/bật vẫn giữ.
 import { z } from 'zod'
 import {
+  DEFAULT_HDMI_SETTINGS,
   DEFAULT_PROJECTOR_SETTINGS,
+  hdmiSettingsSchema,
   projectorSettingsSchema,
+  slideSourceSchema,
+  type HdmiSettings,
+  type HdmiSettingsPatch,
   type ProjectorSettings,
   type ProjectorSettingsPatch,
+  type SlideSource,
 } from '../../../../shared/protocol'
 
 export const storedProjectorsSchema = z.object({
   activeId: z.string().nullable(),
   settings: z.record(z.string(), projectorSettingsSchema),
+  // File ghi trước 21/12 không có 2 trường này: dùng mặc định (không coi là file hỏng).
+  source: slideSourceSchema.default('network'),
+  hdmi: hdmiSettingsSchema.partial().default({}),
 })
 export type StoredProjectors = z.infer<typeof storedProjectorsSchema>
-export const EMPTY_PROJECTORS: StoredProjectors = { activeId: null, settings: {} }
+export const EMPTY_PROJECTORS: StoredProjectors = { activeId: null, settings: {}, source: 'network', hdmi: {} }
 
 export interface ProjectorStoreDeps {
   initial?: StoredProjectors
@@ -42,7 +51,18 @@ export function createProjectorStore({ initial = EMPTY_PROJECTORS, save = () => 
     /** Gỡ máy khỏi danh sách: quên luôn cách hiện; đang lên hình thì bỏ chọn. */
     forget(id: string): void {
       const settings = Object.fromEntries(Object.entries(data.settings).filter(([key]) => key !== id))
-      commit({ activeId: data.activeId === id ? null : data.activeId, settings })
+      commit({ ...data, activeId: data.activeId === id ? null : data.activeId, settings })
+    },
+
+    source: (): SlideSource => data.source,
+    setSource(source: SlideSource): void {
+      if (source !== data.source) commit({ ...data, source })
+    },
+    hdmi: (): HdmiSettings => ({ ...DEFAULT_HDMI_SETTINGS, ...data.hdmi }),
+    updateHdmi(patch: HdmiSettingsPatch): HdmiSettings {
+      const next = { ...DEFAULT_HDMI_SETTINGS, ...data.hdmi, ...patch }
+      commit({ ...data, hdmi: next })
+      return next
     },
   }
 }

@@ -1,30 +1,37 @@
-// Route của Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu (đều qua requireControl), ảnh slide cho OBS và
-// kết quả /kiem-tra (công khai).
+// Route của Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu, ảnh nền màn chờ (đều qua requireControl), ảnh slide
+// cho OBS, ảnh nền màn chờ cho TV và kết quả /kiem-tra (công khai).
 import express, { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import {
   deviceReportBodySchema,
+  hdmiSettingsPatchSchema,
   hideSlideBodySchema,
   lyricsSlideBodySchema,
   projectorSettingsPatchSchema,
   selectProjectorBodySchema,
   settingsPatchSchema,
+  slideSourceBodySchema,
+  STANDBY_IMAGE_TYPES,
   tickerPresetBodySchema,
 } from '../../../shared/protocol'
 import type { DeviceController } from '../controllers/deviceController'
 import type { LyricsController } from '../controllers/lyricsController'
 import type { SettingsController } from '../controllers/settingsController'
+import type { StandbyController } from '../controllers/standbyController'
 import { validateBody, validateParams } from '../middleware/validate'
 
 const idParams = z.object({ id: z.string().min(1).max(40) })
 const projectorParams = z.object({ id: z.string().min(1).max(120) })
 /** Ảnh slide 1920×1080 JPEG thường 150–600 KB. */
 const slideImageBody = express.raw({ type: 'image/jpeg', limit: '5mb' })
+/** Ảnh nền màn chờ (trang điều khiển đã thu nhỏ còn ≤ 1920×1080). */
+const standbyImageBody = express.raw({ type: [...STANDBY_IMAGE_TYPES], limit: '5mb' })
 
 export interface FeatureControllers {
   settings: SettingsController
   lyrics: LyricsController
   devices: DeviceController
+  standby: StandbyController
 }
 
 export function createFeatureRoutes(c: FeatureControllers, requireControl: RequestHandler): Router {
@@ -44,7 +51,13 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
   router.put('/lyrics/hidden', validateBody(hideSlideBodySchema), c.lyrics.hide)
   router.post('/lyrics/scan', c.lyrics.scan)
   router.post('/lyrics/obs', c.lyrics.addToObs)
+  router.put('/lyrics/source', validateBody(slideSourceBodySchema), c.lyrics.source)
+  router.put('/lyrics/hdmi', validateBody(hdmiSettingsPatchSchema), c.lyrics.hdmi)
   router.get('/slide-image.jpg', c.lyrics.image)
+
+  router.put('/standby-image', requireControl, standbyImageBody, c.standby.save)
+  router.delete('/standby-image', requireControl, c.standby.remove)
+  router.get('/standby-image', c.standby.image)
 
   router.post('/devices/report', validateBody(deviceReportBodySchema), c.devices.report)
   return router

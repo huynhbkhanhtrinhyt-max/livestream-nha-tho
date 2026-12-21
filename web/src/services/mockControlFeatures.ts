@@ -2,6 +2,7 @@
 // với realControlService).
 import { DEFAULT_RESTREAM_SERVER, MAX_TICKER_PRESETS, type RestreamTarget, type SettingsView } from '@shared/protocol'
 import { MOCK_STANDBY_TEXT } from '@/mocks/dashboardMock'
+import { mockObsSources } from './mockObsSources'
 import { mockProjectors } from './mockProjectors'
 import { mockStudio } from './mockStudio'
 import { delay, getDashboard, isMainPc, scenario, update } from './mockStore'
@@ -12,19 +13,23 @@ let settings: SettingsView = {
   youtube: { server: DEFAULT_RESTREAM_SERVER.youtube, keyHint: 'x9y8', fromEnv: false },
   standbyText: MOCK_STANDBY_TEXT,
   obsPassword: 'obs',
-  recordFolder: '',
 }
 let presetCounter = 0
 
-/** Nơi lưu bản ghi (dùng chung với mockRecordService: "Dùng thư mục này cho các lần sau"). */
-export const mockRecordFolder = {
-  get: (): string => settings.recordFolder,
-  set: (folder: string) => void (settings = { ...settings, recordFolder: folder }),
-}
-
 type Features = typeof mockProjectors &
   typeof mockStudio &
-  Pick<ControlService, 'kickController' | 'getSettings' | 'saveSettings' | 'addTickerPreset' | 'removeTickerPreset'>
+  typeof mockObsSources &
+  Pick<
+    ControlService,
+    'kickController' | 'getSettings' | 'saveSettings' | 'addTickerPreset' | 'removeTickerPreset' | 'uploadStandbyImage' | 'removeStandbyImage'
+  >
+
+/** Ảnh nền màn chờ giả: giữ trong trình duyệt (blob:), bỏ ảnh cũ để không tốn bộ nhớ. */
+function setMockStandbyImage(next: string | null): void {
+  const previous = getDashboard().standbyImage
+  if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous)
+  update((d) => ({ ...d, standbyImage: next }))
+}
 
 export const mockControlFeatures: Features = {
   async kickController(sessionId) {
@@ -52,7 +57,6 @@ export const mockControlFeatures: Features = {
       next.standbyText = patch.standbyText
       update((d) => ({ ...d, standbyText: patch.standbyText ?? d.standbyText }))
     }
-    if (patch.recordFolder !== undefined) next.recordFolder = patch.recordFolder ?? ''
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     settings = next
     return settings
@@ -73,6 +77,17 @@ export const mockControlFeatures: Features = {
     return getDashboard().tickerPresets
   },
 
+  async uploadStandbyImage(image) {
+    await delay()
+    setMockStandbyImage(URL.createObjectURL(image))
+  },
+
+  async removeStandbyImage() {
+    await delay()
+    setMockStandbyImage(null)
+  },
+
   ...mockProjectors,
   ...mockStudio,
+  ...mockObsSources,
 }

@@ -4,7 +4,7 @@
 export const APP_NAME = 'Live Nhà Thờ'
 
 /** Tên biểu tượng trên Desktop máy chính: bật hệ thống live và mở cửa sổ điều khiển. */
-export const LAUNCHER_NAME = 'BẬT HỆ THỐNG LIVE'
+export const LAUNCHER_NAME = 'Live Nhà Thờ'
 
 /** Dòng chào trên màn chờ của TV. Giờ bắt đầu nằm ở dòng dưới (`STANDBY_TEXT` trong `.env`). */
 export const STANDBY_TITLE = 'Chào mừng quý ông bà anh chị em'
@@ -22,11 +22,13 @@ export const MEDIA = {
   hlsPort: 8888,
   streamPath: 'live',
   hlsPath: 'live-aac',
+  /** Bản nhẹ 480p cho điện thoại / mạng yếu (22/12): máy chính chỉ chuyển khi có máy xem path này. */
+  lowPath: 'live-low',
 } as const
 
-/** Địa chỉ WHEP (WebRTC) để xem luồng, theo máy đang mở trang. */
-export function whepUrl(host = window.location.hostname): string {
-  return `http://${host}:${MEDIA.webrtcPort}/${MEDIA.streamPath}/whep`
+/** Địa chỉ WHEP (WebRTC) để xem luồng, theo máy đang mở trang. `low` = bản nhẹ 480p. */
+export function whepUrl(host = window.location.hostname, variant: 'high' | 'low' = 'high'): string {
+  return `http://${host}:${MEDIA.webrtcPort}/${variant === 'low' ? MEDIA.lowPath : MEDIA.streamPath}/whep`
 }
 
 /** Địa chỉ HLS dự phòng (tiếng AAC, trễ ~5 giây). */

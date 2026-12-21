@@ -1,4 +1,4 @@
-﻿# Biểu tượng BẬT HỆ THỐNG LIVE gọi file này (qua Bat-he-thong-live.cmd):
+﻿# Biểu tượng Live Nhà Thờ (logo nhà thờ, trước 21/12 tên BẬT HỆ THỐNG LIVE) gọi file này (qua Bat-he-thong-live.cmd):
 # 0) dọn tiến trình cũ: đóng OBS, tắt server/MediaMTX/ffmpeg còn sót, giải phóng cổng (Daniel yêu cầu 19/12)
 # 1) bật MediaMTX + server web (start-all.ps1)  2) mở OBS
 # 3) mở trang điều khiển thành cửa sổ riêng như phần mềm (Edge chế độ ứng dụng: không thanh địa chỉ, không tab).

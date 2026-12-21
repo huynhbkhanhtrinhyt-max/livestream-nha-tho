@@ -19,6 +19,17 @@
 - [x] Thêm (16/12, ý anh Đăng): trình chiếu PowerPoint lên hình (Tắt · Chỉ lời · Slide góc · Cả slide), thử thật với PowerPoint + OBS của anh
 - [x] Thêm (16/12): nhiều máy cùng điều khiển, Cài đặt trên web (stream key, chữ màn chờ, mật khẩu OBS), câu chữ chạy có sẵn tự thêm/xoá
 - [ ] T11: Kiểm thử tổng + chạy thử thật (20/12 Chúa nhật, 23/12 tổng duyệt, 24/12 đêm Giáng sinh)
+- [ ] T12: Thiết bị trình chiếu: nhiều máy + FreeShow (18/12). Code xong. **Còn:** thử thật FreeShow chiếu bài hát, 2 laptop cùng lúc
+- [ ] T13: Phòng phát, tab trong `/dieu-khien` (18/12). Code xong. **Còn:** thử với OBS thật của nhà thờ
+- [ ] T14: Điện thoại làm camera, link https cổng 8443 (18/12). Code xong. **Còn:** thử điện thoại thật (Android + iPhone); máy nhà thờ chạy lại `open-firewall` sau khi cập nhật
+- [ ] T15: Báo mất kết nối / kết nối kém + link camera 6 ký tự (18/12). Code xong. **Còn:** thử thật (Current output trong FreeShow, điện thoại tắt wifi giữa chừng, rút dây soundcard)
+- [x] T16: Sửa trình chiếu + mã QR link xem live (19/12), đã thử với FreeShow thật
+- [ ] T17: Cập nhật từ trang điều khiển + tự dọn tiến trình + hướng dẫn mới + 2 PDF (19/12). Code xong. **Còn:** trên máy nhà thờ bấm cập nhật trên web, bấm BẬT khi OBS đang mở; cài lại bằng `Cai-dat.cmd` trên máy sạch
+- [ ] T18: Sửa lỗi buổi thử 19/12 tối: FreeShow dây/wifi, chữ chạy, thẻ Màn chờ (20/12). Code xong. **Còn:** thử lại ở nhà thờ
+- [ ] T19: Sửa lỗi buổi thử sáng 20/12 + rà code âm thanh/trình chiếu/camera; lớp trình chiếu OBS tự thêm + giữ trên cùng (20/12). Đã thử trên laptop bản 473d1c0. **Còn:** thử ở nhà thờ
+- [x] T20: ~~Ghi hình khi đang phát (20/12)~~ **Đã bỏ 21/12** (Daniel quyết, gỡ toàn bộ code)
+- [ ] T21: Tối 21/12 trước tổng duyệt: TV đời cũ trắng màn hình (dựng cho Chrome 64+), nguồn trong cảnh, Chrome cho YouTube, slide qua HDMI + 3 cách Lời tự động, biểu tượng Live Nhà Thờ. Code xong, 370 test pass. **Còn:** thử trên TV LG thật, OBS thật (HDMI cần bộ chia + card thu), máy nhà thờ cập nhật bản mới
+- [ ] T22: 22/12 (Daniel chốt qua hộp câu hỏi): Chrome cho live tự thêm nguồn (ẩn) vào cảnh đang phát · điện thoại làm camera = nguồn trong cảnh đang phát (không tạo cảnh riêng) · Nguồn trong cảnh ở tab Phòng phát · xem trước OBS khi chưa phát · màn chờ có khung xem thử + ảnh nền · bản nhẹ 480p cho điện thoại/mạng yếu · test lời tự động HDMI bằng ảnh slide mẫu. Code xong, đã thử với OBS 33 + MediaMTX thật trên máy dev. **Còn:** thử ở nhà thờ (mục T22 bên dưới)
 
 ## Thay đổi so với plan ban đầu
 
@@ -170,7 +181,7 @@ Dự phòng: (1) web của mình → (2) player có sẵn của MediaMTX `http:/
 |---|---|---|
 | OBS Studio (mới nhất) | Trộn camera + tiếng + lời bài hát; phát WHIP; WebSocket server | Có sẵn WHIP và WebSocket |
 | MediaMTX (Windows zip) | Nhận WHIP, phát WebRTC (WHEP) + HLS | 1 .exe + `mediamtx.yml` |
-| FFmpeg (winget `Gyan.FFmpeg`) | Opus→AAC cho HLS; đẩy FB/YT | Trong PATH |
+| FFmpeg (`scripts/tai-ffmpeg.ps1` tải bản GyanD từ GitHub; trước 16/12 là winget `Gyan.FFmpeg`) | Opus→AAC cho HLS; đẩy FB/YT | Nằm ở `ffmpeg\bin`, `common.ps1` thêm vào PATH |
 | Node.js LTS + TypeScript (`tsx`) | Express + `ws` + `zod` + `obs-websocket-js` (v5) | Không cần build server |
 | React + Vite + TS + Tailwind v4 + **shadcn/ui** (+ `lucide-react`, `sonner`) | 3 trang web | Đóng gói hết, không tải gì từ internet lúc chạy |
 | `@fontsource/be-vietnam-pro`, `hls.js` | Font tiếng Việt; HLS fallback | |
@@ -555,17 +566,66 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] Thử trên laptop bản 473d1c0: slide lên OBS 1,5–1,8 giây; lớp tự thêm + giữ trên cùng chạy đúng; live có slide.
 - [ ] Thử ở nhà thờ trưa 20/12.
 
-### T20. Ghi hình khi đang phát (20/12, Daniel chốt qua hộp câu hỏi)
+### T20. Ghi hình khi đang phát (20/12, Daniel chốt qua hộp câu hỏi): **đã bỏ 21/12** (Daniel quyết, gỡ toàn bộ code)
 - [x] Nút GHI HÌNH / DỪNG GHI cạnh DỪNG PHÁT (máy tính + điện thoại), thời gian ghi, chỗ trống ổ đĩa (vàng < 30 phút, đỏ < 15 phút)
 - [x] Cài đặt "Nơi lưu bản ghi hình" + [Chọn thư mục…] (hộp chọn thư mục Windows, chỉ máy chính). Để trống: ghi tạm vào `data/ban-ghi-tam`, dừng ghi thì hỏi lưu ở đâu (nhớ cho lần sau được)
 - [x] Đóng trang lúc đang ghi: hộp "Rời trang web?" của trình duyệt; trang bật ghi đóng > 30 giây mà không còn trang điều khiển nào mở → dừng ghi + xoá bản ghi (Daniel chọn); tải lại trang không mất
 - [x] Dừng phát / Tắt hệ thống thì dừng ghi + lưu; toast "Đã lưu bản ghi" + [Mở thư mục] (máy chính)
 - [ ] Thử trên máy nhà thờ: ghi 1 buổi thật, kiểm tra file mở được
 
+### T21. Tối 21/12 trước buổi tổng duyệt (Daniel chốt qua hộp câu hỏi)
+- [x] Bỏ hẳn Ghi hình (T20): gỡ 17 file + mọi chỗ nối; Cài đặt cũ có `recordFolder` vẫn đọc được.
+- [x] TV LG 65UP7550PTC (webOS 6 ≈ Chrome 79) mở link chỉ trắng màn hình: bản dựng cũ có `?.` `??` `||=` `static {}`. `web/vite.config.ts` dựng cho Chrome 64+ (plugin-legacy + polyfill, gỡ `@layer` của Tailwind v4). Kiểm bằng cây cú pháp: không còn cú pháp mới hơn Chrome 79; Edge mới vẫn chạy đúng.
+- [x] Thẻ Xem live: danh sách nguồn của cảnh đang phát, bấm 1 nguồn = chỉ chiếu nguồn đó (Daniel chọn). Có ở tab Phát sóng trên điện thoại.
+- [x] YouTube đứng/đen khi trang điều khiển che Chrome: nút "Mở Chrome cho live" (hồ sơ riêng, tắt chế độ ngừng vẽ khi bị che).
+- [x] Thẻ Thiết bị trình chiếu: nút chuyển "Nhận slide qua: Dây HDMI (OBS) / Mạng nội bộ". HDMI: chọn nguồn OBS, Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình · Xoá nền xanh làm thẳng trong OBS (3 cảnh phụ `_HDMI …`). Lời tự động có 3 cách (Daniel chọn làm cả 3 để thử): chữ qua mạng · lọc chữ trắng (Luma Key) · đọc chữ trên hình (tesseract.js tiếng Việt, ~0,6 giây/slide trên máy dev).
+- [x] Biểu tượng Desktop "Live Nhà Thờ" + logo nhà thờ (`scripts/live-nha-tho.ico`); cập nhật đổi tên biểu tượng cũ, không tạo thêm. Hướng dẫn + 2 PDF cập nhật.
+- [ ] Thử TV LG thật sau khi máy chính chạy bản mới; thử HDMI với bộ chia + card thu thật; thử 3 cách Lời tự động với slide FreeShow thật; thử nút Mở Chrome cho live với OBS Window Capture.
+- [x] Bộ cài `scripts/cai-dat.ps1` (dòng 4, 131, 192): chữ màn chờ ở thẻ "Màn chờ trên TV", không còn trong Cài đặt (PS 5.1 parse 0 lỗi).
+
+#### Việc còn dở (ghi khuya 21/12 cho phiên sau, làm theo thứ tự)
+
+1. **Đưa bản mới vào chạy trên máy dev (192.168.1.25).** `web/dist` ĐÃ dựng lại khuya 21/12 (Daniel cho phép; kiểm cú pháp Chrome 79: đạt). Còn: Tắt hệ thống live rồi bật lại để chạy server mới (trang điều khiển cần server mới).
+   - `npm run build` (tsc -b + vite build → `web/dist`). Bản dựng thử vào thư mục tạm 21/12 đã đạt; 370 test, tsc, lint pass.
+   - Kiểm bản dựng cho TV cũ: đọc cây cú pháp các file `web/dist/assets/*.js` bằng `acorn` (có sẵn trong node_modules), không được còn `ChainExpression` (`?.`), `??`, `||=` `&&=` `??=`, `StaticBlock`, method `#private` (cách làm: CLAUDE.md, mục Gotchas "TV đời cũ"). Không tìm bằng chữ: `?.5` trong số thập phân không phải lỗi.
+   - Dựng xong thì trang TV (`/`, `/kiem-tra`) chạy được ngay với server cũ (giao thức máy xem không đổi). **Trang điều khiển cần server mới** (dashboard có thêm `sources`, `lyrics.source`, `lyrics.hdmi`): DỪNG PHÁT → menu ☰ → Tắt hệ thống live → bấm đúp biểu tượng. Chưa bật lại mà tải lại trang điều khiển thì trang không hiện dữ liệu.
+2. **Thử thật** (chưa thử với OBS thật vì lúc làm OBS đang phát):
+   - **TV LG 65UP7550PTC:** mở `http://<IP>` → phải thấy màn hình XEM LIVE (hết trắng) → bấm XEM LIVE có hình (WebRTC hoặc tự chuyển HLS). Mở `/kiem-tra` → Gửi kết quả → đọc `data/device-reports.json`. Vẫn trắng thì có thể thiếu hàm (không phải cú pháp): hạ `OLD_BROWSERS` / `modernTargets` trong `web/vite.config.ts` hoặc thêm polyfill.
+   - **Nguồn trong cảnh:** bấm từng nguồn → trong OBS chỉ nguồn đó bật mắt; "Lời bài hát (tự động)" và lớp `_HDMI …` giữ nguyên.
+   - **Mở Chrome cho live:** Chrome mở với hồ sơ `data/chrome-live` (cờ ở `server/src/lib/chrome.ts`). OBS Window Capture chọn cửa sổ đó; để trang điều khiển che Chrome → hình YouTube trong Xem live phải chạy, không đứng. Vẫn đứng: thử thêm cờ, hoặc chuyển sang Browser Source YouTube trong OBS. OBS Window Capture khớp cửa sổ theo tiêu đề (đổi theo tên video) nên có thể bắt nhầm Chrome thường: đóng Chrome thường.
+   - **HDMI** (Daniel chưa có bộ chia + card thu): thử bằng nguồn có sẵn, vd Window Capture cửa sổ Output của FreeShow, làm "Hình HDMI". Kiểm:
+     - OBS có 3 cảnh `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)`.
+     - Mỗi cảnh của người vận hành có 2 lớp `_HDMI …` ngay dưới "Lời bài hát (tự động)".
+     - Cửa sổ nhỏ đúng góc/cỡ, Toàn màn hình phủ kín, Xoá nền xanh chạy (`chroma_key_filter_v2` trên cảnh `_HDMI hình`).
+     - Code: `server/src/services/obsHdmi.ts`, `hdmiLayout.ts`, `hdmiService.ts`.
+   - **3 cách Lời tự động qua HDMI:**
+     - (a) Chữ qua mạng: FreeShow/PowerPoint nối mạng, lời hiện ở dải đáy, không xin ảnh (log không có chụp ảnh FreeShow).
+     - (b) Lọc chữ trắng: chỉnh theo slide thật `LUMA_SETTINGS` (`obsHdmi.ts`, `luma_min` 0.55) và vùng cắt `BAND_SOURCE_CROP` 0.3 / `BAND_HEIGHT` 0.24 (`hdmiLayout.ts`).
+     - (c) Đọc chữ: dòng "Chữ đọc được" đổi khoảng 1 giây sau khi đổi slide. Rủi ro: `GetSourceScreenshot` của card thu HDMI khi nguồn không hiện ở cảnh nào có thể ra hình đen/cũ. Gặp thì giữ 1 lớp nguồn HDMI luôn bật, hoặc tắt "Deactivate when not showing" của Video Capture Device. Ngưỡng đổi slide `CHANGE_LEVEL` 6 / `STABLE_LEVEL` 2.5 (`hdmiOcr.ts`). Engine `server/src/lib/ocrEngine.ts` (tesseract.js + `@tesseract.js-data/vie` 4.0.0_best_int, ~0,6 giây/slide trên máy dev).
+   - **Biểu tượng:** máy nhà thờ sau khi cập nhật thì biểu tượng BẬT HỆ THỐNG LIVE trên Desktop người dùng phải thành "Live Nhà Thờ" + logo. Biểu tượng ở Desktop chung (Public) cần quyền Admin: cập nhật từ web không đổi được, giữ tên cũ (vẫn bấm được) cho tới khi chạy lại `Cai-dat.cmd`.
+3. **Commit + push:** chưa commit (Daniel muốn xem diff trước).
+   - Gợi ý tách commit: (1) `/init` CLAUDE.md + nhật ký + checklist + rules · (2) bỏ Ghi hình · (3) TV cũ (`web/vite.config.ts`, package.json) · (4) nguồn trong cảnh + Chrome cho live · (5) HDMI + 3 cách Lời tự động (+ tesseract.js) · (6) biểu tượng Live Nhà Thờ + script + tài liệu/PDF.
+   - Trước khi push chạy kiểm bí mật mục 4 (đã chạy 21/12: sạch).
+   - Sau đó Daniel duyệt merge `dev` → `main` để máy nhà thờ cập nhật trước tổng duyệt 22/12. Cập nhật chạy `npm ci`, nên tải thêm tesseract.js + `@tesseract.js-data/vie` + `@vitejs/plugin-legacy`, `@csstools/postcss-cascade-layers`, `postcss`, `terser`; cần internet.
+4. **Hướng dẫn sử dụng cho 3 tính năng mới** (Xem live → Nguồn trong cảnh; Chiếu YouTube; Slide qua HDMI + 3 cách lời): khuya 21/12 đã giao agent viết `docs/HUONG-DAN-SU-DUNG.md`, `HUONG-DAN-CAI-DAT.md`, `docs/pdf/_nguon/` và dựng lại 2 PDF. Phiên sau: `git diff docs/` để xem xong chưa; chưa có thì viết theo mục 2 ở trên (kiểu viết: CLAUDE.md, mục Tài liệu).
+5. **Ghi chú khác:**
+   - Máy nhà thờ có thể đã bấm GHI HÌNH (bản 20/12). Khi đó OBS vẫn giữ đường dẫn ghi `…\data\ban-ghi-tam` (Settings (Cài đặt) → Output (Đầu ra) → Recording Path). Bỏ tính năng không đặt lại đường dẫn này; bản ghi cũ vẫn nằm trong `data\ban-ghi-tam`.
+   - App cho TV LG cài bằng USB: không làm được (webOS chỉ cài từ LG Content Store hoặc Developer Mode qua mạng). Nếu Daniel muốn: đầu Android TV + app nhỏ tự mở link, cài APK từ USB. Để sau Giáng sinh.
+   - File thử nằm ngoài repo (thư mục tạm, có thể mất): kiểm cú pháp TV cũ, đo OCR, tạo `.ico`. Cần dùng lại thì viết lại theo mô tả ở trên.
+
+### T22. 22/12 (Daniel chốt qua hộp câu hỏi, push `dev` + `main`)
+- [x] **Chrome cho live tự thêm nguồn:** bấm "Mở Chrome cho live" → thêm Window Capture `Chrome cho live` (WGC, co vừa khung, **đang ẩn**) vào cảnh đang phát, chờ cửa sổ Chrome mới (~1–2 s) rồi trỏ nguồn vào đúng cửa sổ đó; OBS đang thu Desktop Audio thì không thu tiếng cửa sổ (tránh đôi tiếng). `server/src/services/liveChrome.ts`. Đã thử với OBS 33.0.3 trên máy dev (bấm 2 lần, Chrome thường cùng tiêu đề).
+- [x] **Điện thoại làm camera:** thêm điện thoại = thêm nguồn `Điện thoại N (camera)` (**đang ẩn**) vào cảnh đang phát, không tạo cảnh "Điện thoại N" nữa (cảnh kiểu cũ giữ tới khi xoá điện thoại). "Đang lên sóng" = nguồn đó đang hiện. Nút nguồn ghi Chưa gửi hình / Mạng yếu / Ngừng kết nối. "Nguồn trong cảnh" có thêm ở tab Phòng phát.
+- [x] **Xem trước OBS khi chưa phát** (trước nằm ở "Để sau"): khung Xem live / Đang lên sóng hiện ảnh cảnh đang chọn ~1 hình/giây, nhãn "XEM TRƯỚC · CHƯA PHÁT" (`GET /api/obs/preview`).
+- [x] **Màn chờ trên TV:** khung "Xem thử" (đúng component màn chờ của TV) + "Đổi ảnh nền" / "Dùng nền mặc định" (`/api/standby-image`, ảnh thu nhỏ trên trình duyệt, lưu `data/standby/`).
+- [x] **Bản nhẹ 480p** (`live-low`, runOnDemand): điện thoại xem bản nhẹ, máy mạng yếu 8 giây tự chuyển; đã thử MediaMTX thật: 854×480 ~30 hình/giây có tiếng, ~36% 1 nhân CPU, không ai xem thì tự tắt.
+- [x] **Test lời tự động qua HDMI:** ảnh slide mẫu kiểu PowerPoint/FreeShow (chữ Kinh Thánh 1925 + câu tự viết, nền tự vẽ) → đọc chữ, nhận đổi slide, phân loại, ghép 2 dòng.
+- [ ] Thử ở nhà thờ: điện thoại thật làm camera (nguồn hiện trong cảnh, bấm chiếu, xoá), nút Chrome với YouTube thật (tiếng, khung không đen), TV xem màn chờ có ảnh nền, điện thoại xem bản nhẹ (thẻ ghi "· Bản nhẹ"), CPU máy chính khi có bản nhẹ + OBS cùng chạy.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
-- Xem trước OBS khi chưa phát (`GetSourceScreenshot`).
-- Mã QR cho link xem live (điện thoại quét).
+- ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).
+- ~~Mã QR cho link xem live (điện thoại quét).~~ Đã làm 19/12 theo yêu cầu (T16).
 
 ## Rủi ro & dự phòng
 

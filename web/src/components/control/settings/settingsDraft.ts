@@ -1,5 +1,5 @@
 // Biến những gì người dùng sửa trong hộp Cài đặt thành PUT /api/settings (chỉ gửi phần đã đổi).
-import { WINDOWS_FOLDER_PATTERN, type RestreamTarget, type SettingsPatch, type SettingsView } from '@shared/protocol'
+import type { RestreamTarget, SettingsPatch, SettingsView } from '@shared/protocol'
 import { isServerUrl, parsePastedKey, streamKeyProblem } from '@/lib/streamKeyInput'
 import type { KeyDraft } from './StreamKeyField'
 
@@ -9,8 +9,6 @@ export interface SettingsDraft {
   obsPassword: string
   /** Bấm "Tự lấy từ OBS": xoá mật khẩu đã nhập trên web. */
   obsPasswordClear: boolean
-  /** Nơi lưu bản ghi hình; '' = hỏi mỗi lần dừng ghi. */
-  recordFolder: string
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -19,7 +17,6 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     youtube: { key: '', server: view.youtube.server, clear: false },
     obsPassword: '',
     obsPasswordClear: false,
-    recordFolder: view.recordFolder,
   }
 }
 
@@ -47,11 +44,6 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
       change.server = server
     }
     if (Object.keys(change).length > 0) patch[target] = change
-  }
-  const folder = draft.recordFolder.trim()
-  if (folder !== view.recordFolder) {
-    if (folder && !WINDOWS_FOLDER_PATTERN.test(folder)) return { error: 'Nơi lưu bản ghi: ghi đường dẫn thư mục trên máy chính, vd D:\\Video' }
-    patch.recordFolder = folder || null
   }
   if (draft.obsPasswordClear) patch.obsPassword = null
   else if (draft.obsPassword) patch.obsPassword = draft.obsPassword

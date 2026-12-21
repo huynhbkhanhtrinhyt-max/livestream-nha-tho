@@ -12,7 +12,6 @@ import { BroadcastHero } from './BroadcastHero'
 import { LivePreview } from './LivePreview'
 import { LyricsCard } from './LyricsCard'
 import { MobileControl } from './MobileControl'
-import { RecordLayer } from './record/RecordLayer'
 import { RestreamCard } from './RestreamCard'
 import { SceneButtons } from './SceneButtons'
 import { SettingsDialog } from './settings/SettingsDialog'
@@ -76,7 +75,6 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         sessionId={sessionId}
         controllers={dashboard?.controllers ?? []}
         streaming={dashboard?.obs.streaming ?? false}
-        recording={dashboard?.record.recording ?? false}
         onOpenSettings={openSettings}
         onLogout={onLogout}
         onShutdown={() => void shutdown()}
@@ -90,18 +88,24 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
           <ViewTabs view={view} onChange={setView} />
-          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} record={dashboard.record} />
+          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
           {view === 'studio' ? (
             <StudioView dashboard={dashboard} />
           ) : (
             // 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <div className="flex flex-col gap-4">
-                <LivePreview obs={dashboard.obs} stream={dashboard.stream} ticker={dashboard.ticker}>
+                <LivePreview
+                  obs={dashboard.obs}
+                  stream={dashboard.stream}
+                  ticker={dashboard.ticker}
+                  sources={dashboard.sources}
+                  cameras={dashboard.studio.cameras}
+                >
                   <SceneButtons obs={dashboard.obs} />
                 </LivePreview>
                 <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-                <StandbyCard standbyText={dashboard.standbyText} />
+                <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
               </div>
               <div className="flex flex-col gap-4">
                 <ShareLinkCard lanUrl={dashboard.lanUrl} />
@@ -129,7 +133,6 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           setUpdatingFrom(oldVersion)
         }}
       />
-      {dashboard && <RecordLayer record={dashboard.record} isMainPc={isMainPc} />}
       {updatingFrom !== null && <UpdatingScreen oldVersion={updatingFrom} />}
       <Toaster position="top-center" richColors />
     </div>

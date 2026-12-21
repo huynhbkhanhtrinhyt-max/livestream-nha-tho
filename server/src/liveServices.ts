@@ -1,29 +1,38 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
 import os from 'node:os'
-import { DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, RECORD_TEMP_DIR, ROOT_DIR, SETTINGS_FILE } from './config'
+import path from 'node:path'
+import { DATA_DIR, DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
 import type { Env } from './env'
+import { findChrome, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
+import { log } from './lib/log'
+import { createOcrEngine } from './lib/ocrEngine'
 import { createLiveCameras } from './liveCameras'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
-import { recordFiles } from './lib/recordFiles'
 import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
 import { createFreeshowService } from './services/freeshow/freeshowService'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
+import { createHdmiOcr } from './services/hdmiOcr'
+import { createHdmiService } from './services/hdmiService'
 import { createInternetService } from './services/internetService'
+import { createLiveChrome } from './services/liveChrome'
 import { createLyricsService } from './services/lyricsService'
 import { createMediamtxService } from './services/mediamtxService'
 import { createObsClient, spawnObs } from './services/obsClient'
+import { createObsHdmi } from './services/obsHdmi'
 import { createObsOverlay } from './services/obsOverlay'
+import { createObsPreview } from './services/obsPreview'
 import { createObsService } from './services/obsService'
+import { createObsSources } from './services/obsSources'
 import { createPresenceService } from './services/presenceService'
-import { createRecordService } from './services/recordService'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 import { createRestreamService } from './services/restreamService'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
+import { createStandbyImageService } from './services/standbyImageService'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
@@ -56,29 +65,18 @@ export function createLiveServices(env: Env, link: HubLink) {
   const obs = createObsService({
     url: env.OBS_WS_URL,
     getPassword: settings.obsPassword,
-    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng)
-    // và của lớp trình chiếu (nguồn mới trong cảnh → đưa lớp lên trên cùng).
+    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng), của lớp trình chiếu
+    // + lớp HDMI (nguồn mới trong cảnh → xếp lại lớp) và của danh sách nguồn trong thẻ Xem live.
     createClient: () => {
       const client = createObsClient()
       studio.attach(client)
       overlay.attach(client)
-      record.attach(client)
+      obsHdmi.attach(client)
+      obsSources.attach(client)
       return client
     },
     isObsRunning: () => isProcessRunning('obs64.exe'),
     launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
-  })
-  // Ghi hình: trang bật ghi đóng mà không còn máy điều khiển nào mở thì bỏ bản ghi (Daniel chốt 20/12).
-  // Hub chưa tạo (lúc khởi động) thì coi như trang còn mở, không xoá nhầm.
-  const record = createRecordService({
-    request: obs.request,
-    isStreaming: () => obs.getState().streaming,
-    getFolder: settings.recordFolder,
-    setFolder: settings.setRecordFolder,
-    tempFolder: RECORD_TEMP_DIR,
-    files: recordFiles,
-    isControlOpen: (token) => link.hub?.hasControl(token) ?? true,
-    openControlCount: () => link.hub?.controlCount() ?? 1,
   })
   const studio = createStudioService({ request: obs.request, getCameras: () => cameras.views() })
   const cameras = createLiveCameras({
@@ -86,6 +84,8 @@ export function createLiveServices(env: Env, link: HubLink) {
     request: obs.request,
     currentScene: () => obs.getState().currentScene,
     obsReady: () => obs.getState().status === 'ready',
+    // obsSources tạo ở dưới; chỉ được gọi sau khi mọi service đã tạo xong.
+    sourceVisible: (name) => obsSources.getState().items.some((item) => item.name === name && item.visible),
     onlinePaths: () => mediamtx.getState().onlinePaths,
     weakPaths: () => mediamtx.getState().weakPaths,
   })
@@ -112,6 +112,38 @@ export function createLiveServices(env: Env, link: HubLink) {
     getInObs: overlay.inObs,
     isScanning: freeshow.isScanning,
     setFrames: freeshow.setFrames,
+    getRoute: () => hdmi.route(),
+    getHdmi: () => hdmi.getState(),
+  })
+  // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS + đọc chữ trên hình.
+  const obsSources = createObsSources({ request: obs.request, onChange: pushDashboard })
+  const obsHdmi = createObsHdmi({ request: obs.request })
+  const hdmiOcr = createHdmiOcr({
+    request: obs.request,
+    engine: createOcrEngine(path.join(DATA_DIR, 'ocr')),
+    onText: (text) => hdmi.receiveOcrText(text),
+    onProblem: (problem) => hdmi.receiveOcrProblem(problem),
+  })
+  const hdmi = createHdmiService({
+    store: projectorStore,
+    request: obs.request,
+    layers: obsHdmi,
+    ocr: hdmiOcr,
+    getScenes: () => (obs.getState().status === 'ready' ? obs.getState().scenes : null),
+    onRoute: () => lyrics.refreshDisplay(),
+    onChange: () => lyrics.notifyChange(),
+  })
+  const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
+  const obsPreview = createObsPreview({ request: obs.request, currentScene: readyScene })
+  /** Nút "Mở Chrome cho live": Chrome riêng (YouTube không đứng hình khi bị che) + tự thêm nguồn vào cảnh đang phát. */
+  const liveChrome = createLiveChrome({
+    request: obs.request,
+    currentScene: readyScene,
+    findChrome: () => findChrome(),
+    launch: (chrome) =>
+      launchChromeForLive(chrome, path.join(DATA_DIR, 'chrome-live'), 'https://www.youtube.com', (error) =>
+        log.warn(`Không mở được Chrome cho live: ${error.message}`),
+      ),
   })
   const lock = createControlLock({
     pinSha256: env.CONTROL_PIN ? sha256Hex(env.CONTROL_PIN) : DEFAULT_PIN_SHA256,
@@ -120,7 +152,6 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const system = createSystemService({
     isStreaming: () => obs.getState().streaming,
-    stopRecording: async () => void (await record.stop()),
     stopRestreams: restream.stopAll,
     killMediamtx: () => killProcess('mediamtx.exe'),
     revokeControl: lock.revokeAll,
@@ -136,14 +167,19 @@ export function createLiveServices(env: Env, link: HubLink) {
     launchUpdater: () => launchUpdateWindow(ROOT_DIR),
   })
   void update.currentVersion()
+  const standbyImage = createStandbyImageService({ dir: path.join(DATA_DIR, 'standby') })
   const status = createStatusService({
     mediamtx,
     getStandbyText: settings.standbyText,
     getTicker: ticker.forLateViewer,
+    getStandbyImage: standbyImage.url,
     getVersion: update.knownVersion,
   })
 
-  return { settings, mediamtx, presence, ticker, internet, restream, obs, record, overlay, studio, cameras, lyrics, freeshow, lock, system, update, deviceReports, status }
+  return {
+    settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
+    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standbyImage,
+  }
 }
 
 export type LiveServices = ReturnType<typeof createLiveServices>

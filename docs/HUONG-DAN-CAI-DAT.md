@@ -23,7 +23,7 @@ Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì l�
    - Windows hỏi quyền: bấm **Yes** (Có).
 2. Cửa sổ **Cài đặt Live Nhà Thờ** tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
 3. ✓ Thấy: dòng xanh **CÀI ĐẶT XONG** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm Enter.
-4. ✓ Có biểu tượng **BẬT HỆ THỐNG LIVE** ở 2 chỗ: Desktop và thư mục `C:\LiveStream` (dự phòng khi lỡ xoá ngoài Desktop).
+4. ✓ Có biểu tượng **Live Nhà Thờ** (logo nhà thờ) ở 2 chỗ: Desktop và thư mục `C:\LiveStream` (dự phòng khi lỡ xoá ngoài Desktop).
    - ⚠ Không thấy trên Desktop: bấm chuột phải ra Desktop → **Refresh** (Làm mới). Vẫn không có thì dùng biểu tượng trong `C:\LiveStream`.
    - ⚠ Mất cả 2 chỗ: bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` để tạo lại.
 5. ⚠ Có chữ đỏ: chụp màn hình gửi anh Daniel (nhật ký ở `C:\LiveStream\logs\cai-dat.log`).
@@ -63,11 +63,34 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 3. Chuột phải camera → **Properties** (Thuộc tính) → **Buffering** (Bộ đệm): **Disable** (Tắt). ✓ Hình vẫn hiện bình thường.
 4. Tiếng mixer: **+** → **Audio Input Capture** (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.
    - ⚠ Tiếng lệch hình: chuột phải nguồn tiếng → **Advanced Audio Properties** → **Sync Offset**.
-5. Lời bài hát: bấm **BẬT HỆ THỐNG LIVE**, phần mềm tự thêm nguồn `Lời bài hát (tự động)` vào mọi cảnh. ✓ Khung **Sources** (Nguồn) của mọi cảnh có nguồn này ở dòng trên cùng.
+5. Lời bài hát: bấm đúp biểu tượng **Live Nhà Thờ**, phần mềm tự thêm nguồn `Lời bài hát (tự động)` vào mọi cảnh. ✓ Khung **Sources** (Nguồn) của mọi cảnh có nguồn này ở dòng trên cùng.
    - Thêm cảnh mới hoặc nguồn mới sau này: phần mềm tự thêm và tự đưa nguồn này lên trên cùng, không cần làm gì.
    - ⚠ Đầu thẻ **Thiết bị trình chiếu** hiện khung vàng "OBS chưa có lớp trình chiếu…": bấm **Thêm vào OBS**.
    - ⚠ Không bật "Refresh browser when scene becomes active" cho nguồn này.
 6. OBS WebSocket bộ cài đã bật sẵn. ⚠ Trang báo "Không kết nối được OBS": OBS → **Tools** (Công cụ) → **WebSocket Server Settings** → tick **Enable WebSocket server**, **Server Port** 4455, tick **Enable Authentication** → OK.
+7. Đặt tên nguồn dễ hiểu: chuột phải nguồn → **Rename** (Đổi tên), vd `Camera bục giảng`, `YouTube`, `Slide HDMI`. ✓ Trang điều khiển hiện đúng tên này ở mục **Nguồn trong cảnh** (thẻ **Xem live**).
+   - ⚠ Đổi tên nguồn card thu HDMI sau khi đã chọn nó ở thẻ **Thiết bị trình chiếu**: chọn lại ở ô **Hình HDMI trong OBS**.
+
+### 3.5 Slide qua dây HDMI (nếu dùng bộ chia HDMI)
+Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm USB (USB capture card). Hình slide vào live gần như không trễ, không cần wifi.
+1. Nối dây: laptop trình chiếu → cổng vào của bộ chia HDMI. Bộ chia: 1 dây ra **máy chiếu**, 1 dây vào **card thu HDMI**. Card thu cắm thẳng cổng USB của máy chính (không qua bộ chia USB).
+2. OBS: chọn cảnh **Camera 1** (cảnh nào cũng được) → khung **Sources** (Nguồn) → **+** → **Video Capture Device** (Thiết bị quay video) → đặt tên `Slide HDMI` → **OK** → ô **Device** (Thiết bị): chọn card thu → **OK**.
+   - ✓ Khung hình OBS thấy màn hình laptop trình chiếu.
+   - ⚠ Khung đen: kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô **Device**.
+3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên trang điều khiển.
+4. Trang điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
+   - ✓ OBS có thêm 3 cảnh `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)`; mọi cảnh có thêm 2 lớp `_HDMI …` ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**.
+   - Cách hiện và 3 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
+
+### 3.6 Chiếu video YouTube (cửa sổ Chrome)
+1. Máy chính cần **Google Chrome** (tải ở https://www.google.com/chrome).
+2. Trang điều khiển: thẻ **Xem live** → **Mở Chrome cho live**. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.
+3. Không cần thêm nguồn trong OBS (từ 22/12): nút tự thêm nguồn `Chrome cho live` vào cảnh đang phát, **đang ẩn**, co vừa khung hình.
+   - ✓ OBS: cảnh đó có nguồn `Chrome cho live` (Window Capture, **Capture Method** (Cách chụp) **Modern (WGC)**, Window: `[chrome.exe]: YouTube - Google Chrome`). Trang điều khiển: **Nguồn trong cảnh** có nút **Chrome cho live**.
+   - Tiếng YouTube: OBS đang thu **Desktop Audio** (Âm thanh máy tính) thì tiếng đi qua đó; không có hoặc đang tắt tiếng thì nguồn tự bật **Capture Audio** (Thu tiếng cửa sổ).
+   - ⚠ Khung đen / chụp nhầm cửa sổ: đóng Chrome thường rồi bấm lại **Mở Chrome cho live**.
+4. Lúc cần chiếu: trang điều khiển → **Nguồn trong cảnh** → **Chrome cho live** (Hướng dẫn sử dụng mục 3.1).
+- Nguồn `YouTube` / `Window Capture` thêm tay theo bản cũ vẫn dùng được; muốn gọn thì xoá trong OBS.
 
 ## Bước 4. FreeShow (laptop trình chiếu)
 1. Tải ở trang chính thức: **https://freeshow.app** → **Download** (Windows). Cần **1.6.4 trở lên** (đã thử 1.6.8).
@@ -89,7 +112,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên trang điều khiển trong khoảng 1 giây.
 
 ## Bước 6. Thử và đo độ trễ
-1. Bấm đúp **BẬT HỆ THỐNG LIVE** → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
+1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
 2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook → **LƯU**. Chữ màn chờ sửa ở thẻ **Màn chờ trên TV** (dưới thẻ Chữ chạy) → **LƯU**.
 3. Bấm **BẮT ĐẦU PHÁT**. Trên TV/laptop tầng khác mở link xem live → nhập tên → **XEM LIVE**.
 4. Đo trễ: mở đồng hồ bấm giờ (Stopwatch) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.
@@ -97,8 +120,9 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 
 ## Cập nhật phần mềm
 - Cách 1 (trên trang điều khiển, máy chính): menu ☰ → **Cài đặt** → mục **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay**. Mất 2–5 phút, hệ thống và OBS tự tắt rồi tự bật lại, trang tự mở lại.
-- Cách 2 (trang điều khiển lỗi): mở thư mục `C:\LiveStream\scripts`, bấm đúp **Cap-nhat.cmd**. Xong thì bấm **BẬT HỆ THỐNG LIVE**.
+- Cách 2 (trang điều khiển lỗi): mở thư mục `C:\LiveStream\scripts`, bấm đúp **Cap-nhat.cmd**. Xong thì bấm đúp biểu tượng **Live Nhà Thờ**.
 - Đang phát sóng thì không cập nhật được. Phần mềm không bao giờ tự cập nhật.
+- ✓ Máy cài trước 21/12/2026: cập nhật xong, biểu tượng **BẬT HỆ THỐNG LIVE** trên Desktop tự đổi thành **Live Nhà Thờ** (logo nhà thờ).
 
 ## Internet yếu: cho Facebook/YouTube đi qua 4G (người kỹ thuật)
 1. Cắm điện thoại vào máy chính bằng cáp USB, bật **USB tethering** (Chia sẻ Internet qua USB). Máy chính **vẫn cắm dây** mạng nhà thờ.
@@ -109,8 +133,9 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 | Nếu | Thì |
 |---|---|
 | Bộ cài báo "Đã có thư mục C:\LiveStream nhưng không phải bản tải bằng Git" | Đổi tên thư mục đó (vd `LiveStream-cu`) rồi bấm đúp lại `Cai-dat.cmd` |
-| BẬT HỆ THỐNG LIVE báo một phần mềm đang dùng cổng | Bấm Enter để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
-| Không thấy biểu tượng BẬT HỆ THỐNG LIVE trên Desktop | Chuột phải ra Desktop → **Refresh**. Vẫn không có: dùng biểu tượng trong `C:\LiveStream`, hoặc bấm đúp lại `Cai-dat.cmd` |
+| Bấm đúp Live Nhà Thờ, cửa sổ đen báo một phần mềm đang dùng cổng | Bấm Enter để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
+| Không thấy biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop | Chuột phải ra Desktop → **Refresh**. Vẫn không có: dùng biểu tượng trong `C:\LiveStream`, hoặc bấm đúp lại `Cai-dat.cmd` |
+| Cập nhật xong, Desktop vẫn có biểu tượng tên cũ BẬT HỆ THỐNG LIVE | Biểu tượng cũ vẫn bấm được như thường. Muốn đổi: chuột phải ra Desktop → **Refresh**; vẫn còn thì bấm đúp lại `Cai-dat.cmd` |
 | Tầng khác không mở được link | Laptop đó chạy `ping <IP máy chính>`. Không ping được: xem lại Bước 0 mục 4 |
 | Không tìm thấy OBS | Cài OBS ở https://obsproject.com/download vào chỗ mặc định, hoặc báo anh Daniel đặt `OBS_PATH` trong `.env` |
 | Máy chiếu HDMI đen khi dùng FreeShow | Làm lại Bước 4 mục 3 (Disable hardware acceleration), nhớ **tắt hẳn FreeShow rồi mở lại** |

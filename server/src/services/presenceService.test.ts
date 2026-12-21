@@ -66,6 +66,17 @@ describe('presenceService', () => {
     expect(presence.list()[0].quality).toBeNull()
   })
 
+  it('bản đang xem (đầy đủ / nhẹ 480p): đổi bản cũng tính là thay đổi, máy bản cũ không gửi = bản đầy đủ', () => {
+    const presence = createPresenceService(() => 5)
+    presence.join('c', { tvId: 'dt', tvName: 'Điện thoại', device: tv })
+    expect(presence.list()[0].variant).toBeUndefined()
+    expect(presence.update('c', 'webrtc', 'playing', 'good')).toBe(true)
+    expect(presence.update('c', 'webrtc', 'playing', 'good', 'high')).toBe(false)
+    expect(presence.update('c', 'webrtc', 'playing', 'good', 'low')).toBe(true)
+    expect(presence.list()[0].variant).toBe('low')
+    expect(presence.update('c', 'webrtc', 'playing', 'good', 'low')).toBe(false)
+  })
+
   it('máy đang xem rớt kết nối: vào danh sách mất kết nối 1 phút, vào lại thì bỏ', () => {
     let clock = 1000
     const presence = createPresenceService(() => clock)

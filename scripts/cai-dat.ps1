@@ -1,7 +1,7 @@
 ﻿# Cài máy chính "Live Nhà Thờ" (cần quyền Admin, Cai-dat.cmd gọi file này). Chạy lại nhiều lần không sao.
 # 1) Cài Git, Node.js, OBS (winget)  2) Tải code về C:\LiveStream, nhánh main  3) Tạo .env
-# 4) Tải MediaMTX, FFmpeg  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng BẬT HỆ THỐNG LIVE (Desktop + thư mục phần mềm).
-# KHÔNG đăng ký tự chạy khi bật máy. Stream key Facebook/YouTube, chữ màn chờ: nhập trên trang điều khiển (menu > Cài đặt).
+# 4) Tải MediaMTX, FFmpeg  5) npm ci + build  6) Mở tường lửa  7) Bật OBS WebSocket  8) Tạo biểu tượng Live Nhà Thờ (logo nhà thờ; Desktop + thư mục phần mềm).
+# KHÔNG đăng ký tự chạy khi bật máy. Stream key Facebook/YouTube: nhập trên trang điều khiển (menu > Cài đặt); chữ màn chờ: thẻ Màn chờ trên TV.
 # File này chạy được khi đứng một mình (Cai-dat.cmd tải về thư mục tạm), nên phần đầu chưa dùng lib\common.ps1.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -128,7 +128,7 @@ try { $running = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://1
 if ($running -and $running.streamOnline) { Stop-WithError 'Đang phát sóng nên không cài lại được. Dừng phát rồi bấm đúp lại Cai-dat.cmd.' }
 if ($running) { Write-Step 'Hệ thống live đang chạy: tắt để cài tiếp...'; & (Join-Path $LiveRoot 'scripts\stop-all.ps1') }
 
-# 3. Cấu hình: không hỏi gì (PIN mặc định: hỏi anh Daniel; stream key và chữ màn chờ nhập trên trang điều khiển).
+# 3. Cấu hình: không hỏi gì (PIN mặc định: hỏi anh Daniel; stream key nhập ở menu > Cài đặt, chữ màn chờ ở thẻ Màn chờ trên TV của trang điều khiển).
 Write-Step ''
 Write-Step 'Bước 3/8: Chuẩn bị file cấu hình (.env)...'
 $envFile = Join-Path $LiveRoot '.env'
@@ -188,7 +188,7 @@ if ($ip) {
     Write-Warn 'Chưa thấy IP mạng nội bộ: cắm dây mạng cho máy chính. Link xem live sẽ hiện trên trang điều khiển.'
 }
 Write-Step 'Việc tiếp theo:'
-Write-Step "  1. Bấm đúp biểu tượng BẬT HỆ THỐNG LIVE trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
-Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube và chữ màn chờ.'
+Write-Step "  1. Bấm đúp biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
+Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube; chữ màn chờ sửa ở thẻ Màn chờ trên TV.'
 Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
 Read-Host 'Bấm Enter để đóng' | Out-Null

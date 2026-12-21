@@ -14,11 +14,11 @@
 - MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác. Điện thoại làm camera gửi WHIP tới server Node (https 8443), Node kiểm mã bí mật của link rồi chuyển tiếp từ `127.0.0.1`; chỉ hình/tiếng (UDP 8189) đi thẳng điện thoại ↔ MediaMTX.
 - Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, trình chiếu, Cài đặt, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của phiên điều khiển). Không viết API điều khiển nào bỏ qua. Nhiều máy điều khiển cùng lúc được (Daniel chốt 16/12), máy khác máy chính phải có PIN.
 - "Cho thoát" (đẩy máy khác ra) và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
-- Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), file tải `/gui-loi-bai-hat.cmd`. Riêng cổng https 8443: trang `/camera/<mã>`, `GET /api/camera/<mã>`, `/whip/<mã>…` (mã bí mật 6 ký tự trong link, Daniel chốt 18/12; sai → 404, sai 10 lần/phút/IP → 429).
+- Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), ảnh nền màn chờ `GET /api/standby-image` (TV đọc; Daniel yêu cầu 22/12; tải lên/bỏ ảnh vẫn cần token), file tải `/gui-loi-bai-hat.cmd`. Riêng cổng https 8443: trang `/camera/<mã>`, `GET /api/camera/<mã>`, `/whip/<mã>…` (mã bí mật 6 ký tự trong link, Daniel chốt 18/12; sai → 404, sai 10 lần/phút/IP → 429).
 
 ## 4. Repo GitHub CÔNG KHAI: không lộ bí mật
 - **Không bao giờ commit:** `.env`, stream key FB/YT, `OBS_WS_PASSWORD`, `logs/`, `data/` (có `settings.json` chứa stream key nhập trên web), `Business/` (PowerPoint, ảnh của nhà thờ).
-  - Ngoại lệ duy nhất (Daniel đồng ý 20/12): logo nhà thờ đã tách `web/public/logo-nha-tho.png` + `favicon-logo.png` (chỉ hình toà nhà, không có tên chi hội), để máy nhà thờ tự có khi cập nhật.
+  - Ngoại lệ duy nhất (Daniel đồng ý 20/12): logo nhà thờ đã tách `web/public/logo-nha-tho.png` + `favicon-logo.png` (chỉ hình toà nhà, không có tên chi hội), để máy nhà thờ tự có khi cập nhật. Thêm `scripts/live-nha-tho.ico` (Daniel đồng ý 21/12: biểu tượng Desktop dùng logo).
 - Tài liệu (`README.md`, `docs/`) **không ghi PIN**, chỉ ghi "hỏi anh Daniel".
 - PIN mặc định **chỉ** nằm dạng hash SHA-256 trong `server/src/config.ts` (`DEFAULT_PIN_SHA256`). Đây là quyết định của Daniel ngày 15/12/2026, ngoại lệ có chủ đích với rule global "không hardcode secret". `.env` `CONTROL_PIN` ghi đè được.
 - **Không viết PIN thật dạng chữ** ở bất kỳ file nào trong repo: code, test, mock, tài liệu, nhật ký, commit message.
@@ -63,4 +63,4 @@ Gọi `PushNotification` khi **xong một task** hoặc **cần Daniel xác nh�
 - Script đó phải **từ chối khi đang phát sóng**, chỉ `git pull --ff-only origin main`, không tự `reset`.
 
 ## 12. Chưa làm cho tới khi Daniel yêu cầu
-Đổi PIN trên web · xem trước OBS khi chưa phát · mã QR cho link xem live. (Lời bài hát/trình chiếu PowerPoint đã làm 16/12 theo yêu cầu.) Xem mục "Để sau" trong `docs/KE-HOACH-TRIEN-KHAI.md`.
+Đổi PIN trên web. (Lời bài hát/trình chiếu PowerPoint đã làm 16/12, mã QR link xem live đã làm 19/12, xem trước OBS khi chưa phát + ảnh nền màn chờ + bản nhẹ 480p đã làm 22/12, đều theo yêu cầu.) Xem mục "Để sau" trong `docs/KE-HOACH-TRIEN-KHAI.md`.
