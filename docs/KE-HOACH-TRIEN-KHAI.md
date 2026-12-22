@@ -30,7 +30,7 @@
 - [x] T20: ~~Ghi hình khi đang phát (20/12)~~ **Đã bỏ 21/12** (Daniel quyết, gỡ toàn bộ code)
 - [ ] T21: Tối 21/12 trước tổng duyệt: TV đời cũ trắng màn hình (dựng cho Chrome 64+), nguồn trong cảnh, Chrome cho YouTube, slide qua HDMI + 3 cách Lời tự động, biểu tượng Live Nhà Thờ. Code xong, 370 test pass. **Còn:** thử trên TV LG thật, OBS thật (HDMI cần bộ chia + card thu), máy nhà thờ cập nhật bản mới
 - [ ] T22: 22/12 (Daniel chốt qua hộp câu hỏi): Chrome cho live tự thêm nguồn (ẩn) vào cảnh đang phát · điện thoại làm camera = nguồn trong cảnh đang phát (không tạo cảnh riêng) · Nguồn trong cảnh ở tab Phòng phát · xem trước OBS khi chưa phát · màn chờ có khung xem thử + ảnh nền · bản nhẹ 480p cho điện thoại/mạng yếu · test lời tự động HDMI bằng ảnh slide mẫu. Code xong, đã thử với OBS 33 + MediaMTX thật trên máy dev. **Còn:** thử ở nhà thờ (mục T22 bên dưới)
-- [x] T23: 22/12 chiều (Daniel chốt qua hộp câu hỏi): bỏ tab Phòng phát (nút loa = bàn âm thanh, Chuyển cảnh + Điện thoại làm camera về thẻ Xem live / tab Phát sóng) · sửa lỗi OBS không nhận hình điện thoại · tắt hệ thống = xoá hẳn điện thoại + gỡ nguồn điện thoại/Chrome trong OBS · lớp Lời bài hát / lớp HDMI bị xoá thì tự thêm lại · Thiết bị xem live lên ngay dưới Link · câu hướng dẫn HDMI rõ hơn. 487 test pass. **Còn:** thử với OBS thật (mục T23 bên dưới)
+- [x] T23: 22/12 chiều (Daniel chốt qua hộp câu hỏi): bỏ tab Phòng phát (nút loa = bàn âm thanh, Chuyển cảnh + Điện thoại làm camera về thẻ Xem live / tab Phát sóng) · sửa lỗi OBS không nhận hình điện thoại · tắt hệ thống = xoá hẳn điện thoại + gỡ nguồn điện thoại/Chrome trong OBS · lớp Lời bài hát / lớp HDMI bị xoá thì tự thêm lại · câu hướng dẫn HDMI rõ hơn. 487 test pass. **Còn:** thử với OBS thật (mục T23 bên dưới)
 
 ## Thay đổi so với plan ban đầu
 
@@ -630,7 +630,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] **Lớp Lời bài hát bị xoá trong OBS giữa buổi** (bug phát hiện thêm, Daniel chọn Fix luôn): tự thêm lại vào cảnh đó (`obsOverlay` nghe `SceneItemRemoved`/`InputRemoved`).
 - [x] Câu hướng dẫn HDMI: thêm "ô Device chọn card thu, không chọn webcam; Image Slide Show không nhận hình HDMI".
 - [x] **Lớp / cảnh phụ HDMI bị xoá trong OBS giữa buổi** (bug phát hiện thêm, Daniel chọn fix): tự dựng lại (`services/obsHdmiWatch.ts` → `hdmiService.refreshObs`, gom loạt sự kiện 300 ms).
-- [x] **Thẻ Thiết bị xem live lên ngay dưới Link** (QA phát hiện laptop 1366×768 phải cuộn; Daniel chọn mẫu): cột phải Link → Thiết bị xem live → Thiết bị trình chiếu → FB/YT; đo lại 1366×768: thẻ nằm y 421–739, thấy ngay.
+- [x] **Thứ tự cột phải giữ như cũ** (Link → Thiết bị trình chiếu → Thiết bị xem live → FB/YT): QA thấy laptop 1366×768 phải cuộn mới thấy Thiết bị xem live; đã thử đưa thẻ lên dưới Link (b201569) rồi Daniel đổi lại, chấp nhận phải cuộn (ghi trong design-system).
 - [ ] Thử với OBS thật: điện thoại gửi hình → nút "Điện thoại N (camera)" hiện trong Nguồn trong cảnh, bấm chiếu có hình; Tắt hệ thống → OBS không còn nguồn điện thoại / Chrome cho live; xoá lớp Lời bài hát / lớp `_HDMI …` trong OBS → tự có lại.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
