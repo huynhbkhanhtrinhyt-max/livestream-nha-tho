@@ -22,7 +22,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
   - ⚠ Điện thoại đầu tiên vào xem có thể chờ thêm 1–4 giây (máy chính mới bắt đầu làm bản nhẹ).
 
 ## 3. Trong lễ
-1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. Dòng **Chuyển cảnh** ngay dưới: **Mờ dần** (chuyển êm) hoặc **Cắt ngay**.
+1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. Hình cũ tan dần sang hình mới, đổi nguồn cũng vậy. Muốn cắt ngay: menu ☰ → **Cài đặt** → **Chuyển hình** → **Cắt ngay** → **LƯU**.
 2. **Chọn nguồn trong cảnh** (camera, YouTube, slide…): thẻ **Xem live** → mục **Nguồn trong cảnh** (ngay dưới nút cảnh) → bấm 1 nguồn. Chi tiết và cách chiếu video YouTube: mục 3.1.
 3. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
    - **Màn chờ trên TV** (thẻ ngay dưới): sửa câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00" → **LƯU**. ✓ TV đang ở màn chờ đổi chữ ngay.
@@ -64,11 +64,12 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
 2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
 3. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. Cửa sổ nhỏ / Toàn màn hình có thêm **Xoá nền xanh lá** (slide làm nền xanh lá). ✓ Khung **Xem live** đổi gần như ngay.
-4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở **Lời tự động lấy chữ bằng**. Thử cả 3, giữ cách hiện đẹp nhất trên khung Xem live:
+4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở ô **Lấy chữ bằng**. Thử cả 3, giữ cách hiện đẹp nhất trên khung Xem live:
    - **Chữ qua mạng:** chữ vẫn lấy từ FreeShow/PowerPoint qua mạng như trước, nhưng chỉ lấy chữ (rất nhẹ). Laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
    - **Lọc chữ trắng:** OBS giữ phần chữ sáng ở giữa slide, bỏ nền tối, đặt thành dải dưới màn hình. Chỉ sạch khi slide là chữ trắng trên nền tối trơn: nền ảnh/video (vd tuyết rơi) sẽ lọt vào dải.
    - **Đọc chữ trên hình:** máy live tự đọc chữ trong hình HDMI, khoảng 1 giây sau khi đổi slide. Chữ nhỏ hoặc nền rối có thể sai dấu. ✓ Thẻ hiện **Chữ đọc được: …**
-- ⚠ Phần mềm tự tạo trong OBS 3 cảnh ẩn `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**.
+- ⚠ Phần mềm tự tạo trong OBS 3 cảnh ẩn `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Bấm **Mạng nội bộ** thì phần mềm tự gỡ hết.
+- Quên cách làm: rê chuột vào dấu **?** cạnh tên thẻ (điện thoại: chạm vào). ✓ Hiện từng bước của kiểu đang chọn.
 - Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
 
 ## 4. Sau lễ
@@ -83,7 +84,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 
 ## 6. Dùng điện thoại
 - Điện thoại bắt **wifi chính** của nhà thờ (không dùng 4G, wifi khách).
-- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Chuyển cảnh**, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh.
+- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
   - ✓ **Nguồn trong cảnh** có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.

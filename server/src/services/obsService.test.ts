@@ -29,6 +29,9 @@ class FakeObs implements ObsClient {
     if (type === 'GetStreamStatus') return { outputActive: this.streaming, outputDuration: 0 }
     return {}
   }
+  async batch() {
+    return []
+  }
   on(event: string, listener: (data: unknown) => void) {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), listener])
   }

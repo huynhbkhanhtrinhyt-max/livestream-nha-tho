@@ -7,7 +7,6 @@ import { SoundButton } from './SoundButton'
 import { AddSourceButtons } from './sources/AddSourceButtons'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
-import { TransitionButtons } from './TransitionButtons'
 
 interface Props {
   obs: ObsState
@@ -15,15 +14,15 @@ interface Props {
   ticker: Ticker | null
   /** Nguồn của cảnh đang phát (bấm 1 nguồn = chỉ chiếu nguồn đó). */
   sources: ObsSources
-  /** Bàn âm thanh, kiểu chuyển cảnh, điện thoại làm camera. */
+  /** Bàn âm thanh, điện thoại làm camera. */
   studio: StudioState
   /** Nút đổi cảnh, đặt ngay dưới hình. */
   children?: ReactNode
 }
 
 /**
- * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh + kiểu chuyển
- * cảnh, chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
+ * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh,
+ * chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
  * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này).
  */
 export function LivePreview({ obs, stream, ticker, sources, studio, children }: Props) {
@@ -53,7 +52,6 @@ export function LivePreview({ obs, stream, ticker, sources, studio, children }: 
           {!muted && <EchoWarning />}
         </div>
         {children}
-        <TransitionButtons transition={studio.transition} obsReady={obsReady} />
         <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} />
         <AddSourceButtons cameras={studio.cameras} obsReady={obsReady} />
       </CardContent>

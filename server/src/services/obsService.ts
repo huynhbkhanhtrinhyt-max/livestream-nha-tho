@@ -130,6 +130,7 @@ export function createObsService(options: ObsServiceOptions) {
     getState: (): ObsState => state,
     /** Lệnh bất kỳ (lớp trình chiếu dùng): OBS chưa nối → ServiceError 503; lỗi của OBS giữ nguyên mã (vd 600). */
     request: (type: string, data?: Record<string, unknown>): Promise<unknown> => connected().call(type, data),
+    batch: (requests: Parameters<ObsClient['batch']>[0]): Promise<unknown> => connected().batch(requests),
     onChange(listener: (state: ObsState) => void): () => void {
       events.on('change', listener)
       return () => events.off('change', listener)

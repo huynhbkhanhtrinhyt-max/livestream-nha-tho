@@ -23,7 +23,6 @@ import type {
   StreamVariant,
   StudioState,
   TickerPreset,
-  TransitionKind,
   UpdateInfo,
   ViewerHello,
   ViewerQuality,
@@ -86,8 +85,6 @@ export interface ControlService {
   scanFreeshow(): Promise<number>
   /** Phòng phát: kéo âm lượng / tắt tiếng 1 nguồn tiếng trong OBS. */
   setAudio(name: string, patch: AudioPatch): Promise<StudioState>
-  /** Phòng phát: kiểu chuyển cảnh (mờ dần 0,3 giây / cắt ngay). */
-  setTransition(kind: TransitionKind): Promise<StudioState>
   /** Thêm 1 điện thoại làm camera (link https + mã QR, tự thêm nguồn của nó, đang ẩn, vào cảnh đang phát). */
   addCamera(): Promise<CameraView>
   /** Xoá điện thoại: link cũ hết dùng được, nguồn của nó trong OBS bị xoá. Đang lên sóng thì từ chối. */

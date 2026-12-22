@@ -20,7 +20,6 @@ function setup() {
         return { inputMuted: name === 'Điện thoại 1' }
       case 'GetSceneTransitionList':
         return {
-          currentSceneTransitionKind: 'cut_transition',
           transitions: [
             { transitionName: 'Mờ dần', transitionKind: 'fade_transition' },
             { transitionName: 'Cắt', transitionKind: 'cut_transition' },
@@ -36,6 +35,7 @@ function setup() {
     connect: async () => ({}),
     disconnect: async () => {},
     call: async () => ({}),
+    batch: async () => [],
     on: (event, listener) => void listeners.set(event, listener),
   }
   studio.attach(client)
@@ -51,7 +51,6 @@ describe('studioService', () => {
         { name: 'Bàn mixer', volumeDb: -3, muted: false },
         { name: 'Điện thoại 1', volumeDb: -10, muted: true },
       ],
-      transition: 'cut',
       cameras: [],
     })
   })
@@ -68,10 +67,9 @@ describe('studioService', () => {
 
   it('chuyển cảnh mờ dần 0,3 giây theo đúng tên chuyển cảnh trong OBS (kể cả tên tiếng Việt)', async () => {
     const { studio, calls } = setup()
-    await studio.setTransition('fade')
+    await studio.applyTransition('fade')
     expect(calls).toContainEqual(['SetCurrentSceneTransition', { transitionName: 'Mờ dần' }])
     expect(calls).toContainEqual(['SetCurrentSceneTransitionDuration', { transitionDuration: 300 }])
-    expect(studio.getState().transition).toBe('fade')
   })
 
   it('mức tiếng từ InputVolumeMeters, sự kiện OBS cập nhật bàn âm thanh', async () => {
@@ -82,7 +80,7 @@ describe('studioService', () => {
     fire('InputMuteStateChanged', { inputName: 'Điện thoại 1', inputMuted: false })
     expect(studio.getState().audio[1].muted).toBe(false)
     studio.markDisconnected()
-    expect(studio.getState()).toEqual({ audio: [], transition: null, cameras: [] })
+    expect(studio.getState()).toEqual({ audio: [], cameras: [] })
   })
 
   it('nguồn thôi gửi mức tiếng quá 2 giây (rút dây) hoặc không còn kênh nào thì bỏ khỏi danh sách mức tiếng', async () => {

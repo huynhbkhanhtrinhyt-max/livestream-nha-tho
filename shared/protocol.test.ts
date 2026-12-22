@@ -57,7 +57,7 @@ const dashboard: Dashboard = {
     source: 'network',
     hdmi: DEFAULT_HDMI_STATE,
   },
-  studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], transition: 'fade', cameras: [] },
+  studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], cameras: [] },
   sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true }] },
 }
 

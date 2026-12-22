@@ -12,6 +12,7 @@ export const CLIP_DB = -1
 /** Dưới mức này coi như im lặng. */
 export const SILENT_DB = -55
 
+/** Kiểu chuyển hình: mờ dần 0,3 giây / cắt ngay (chọn trong Cài đặt, settings.ts). */
 export const transitionKindSchema = z.enum(['fade', 'cut'])
 
 /** 1 nguồn tiếng trong OBS (bàn mixer, điện thoại, nhạc/video…). */
@@ -41,8 +42,6 @@ export const cameraViewSchema = z.object({
 
 export const studioStateSchema = z.object({
   audio: z.array(studioAudioSchema),
-  /** Kiểu chuyển cảnh đang dùng; null = chưa nối OBS hoặc OBS đang dùng kiểu khác. */
-  transition: transitionKindSchema.nullable(),
   cameras: z.array(cameraViewSchema),
 })
 
@@ -60,8 +59,6 @@ export const audioPatchSchema = z
   .refine((patch) => patch.volumeDb !== undefined || patch.muted !== undefined, { message: 'Không có gì để đổi' })
 /** POST /api/cameras: điện thoại vừa thêm. */
 export const cameraCreatedSchema = z.object({ camera: cameraViewSchema })
-/** PUT /api/studio/transition */
-export const transitionBodySchema = z.object({ kind: transitionKindSchema })
 
 export type TransitionKind = z.infer<typeof transitionKindSchema>
 export type StudioAudio = z.infer<typeof studioAudioSchema>

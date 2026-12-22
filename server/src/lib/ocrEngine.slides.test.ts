@@ -35,7 +35,7 @@ async function displayFor(text: string): Promise<OverlayDisplay | null> {
   const hdmi = createHdmiService({
     store: createProjectorStore(),
     request,
-    layers: { exists: async () => false, apply: async () => {} },
+    layers: { exists: async () => false, remove: async () => {}, apply: async () => {} },
     ocr: { start: () => {}, stop: () => {} },
     getScenes: () => ['Cảnh chính'],
     onRoute: () => {},

@@ -33,6 +33,7 @@ import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from '
 import { createRestreamService } from './services/restreamService'
 import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
+import { createSourceFade } from './services/sourceFade'
 import { createStandbyImageService } from './services/standbyImageService'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
@@ -117,7 +118,12 @@ export function createLiveServices(env: Env, link: HubLink) {
     getHdmi: () => hdmi.getState(),
   })
   // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS + đọc chữ trên hình.
-  const obsSources = createObsSources({ request: obs.request, onChange: pushDashboard })
+  const sourceFade = createSourceFade({ request: obs.request, batch: obs.batch })
+  const obsSources = createObsSources({
+    request: obs.request,
+    onChange: pushDashboard,
+    getFade: () => (settings.transition() === 'fade' ? sourceFade : null),
+  })
   const obsHdmi = createObsHdmi({ request: obs.request, onRemoved: () => void hdmi.refreshObs() })
   const hdmiOcr = createHdmiOcr({
     request: obs.request,

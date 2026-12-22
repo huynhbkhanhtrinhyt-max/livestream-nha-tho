@@ -20,13 +20,12 @@ function scenarioCamera(signal: MockCameraScenario): CameraView {
 
 /** OBS chưa sẵn sàng thì bàn âm thanh trống. */
 export function initialMockStudio(obsReady: boolean, camera: MockCameraScenario | null = null): StudioState {
-  if (!obsReady) return { audio: [], transition: null, cameras: [] }
+  if (!obsReady) return { audio: [], cameras: [] }
   return {
     audio: [
       { name: 'Bàn mixer', volumeDb: -3, muted: false },
       { name: 'Nhạc nền', volumeDb: -12, muted: true },
     ],
-    transition: 'fade',
     cameras: camera ? [scenarioCamera(camera)] : [],
   }
 }

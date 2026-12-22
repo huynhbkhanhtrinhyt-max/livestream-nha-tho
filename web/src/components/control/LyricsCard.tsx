@@ -2,13 +2,13 @@ import { Eye, EyeOff, Layers, LoaderCircle, Monitor, Search } from 'lucide-react
 import { toast } from 'sonner'
 import type { LyricsState, ProjectorSettingsPatch } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
-import { AddProjectorHelp } from './projector/AddProjectorHelp'
 import { HdmiPanel } from './projector/HdmiPanel'
 import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
+import { ProjectorHelp } from './projector/ProjectorHelp'
 import { ProjectorOptions } from './projector/ProjectorOptions'
 import { describeOnAir } from './projector/projectorText'
 import { SlideSourceSwitch } from './projector/SlideSourceSwitch'
@@ -24,19 +24,24 @@ interface Props {
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
  * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
  * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (nút chuyển ở đầu thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
+ * Mọi hướng dẫn nằm trong dấu ? cạnh tên thẻ (Daniel chốt 22/12), trên thẻ chỉ còn nút và tình trạng.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
   const note = describeOnAir(lyrics)
+  /** Đang cần máy gửi slide / chữ qua mạng: mới hiện nút tìm máy và bảng máy. */
+  const usesNetwork = source === 'network' || (lyrics.hdmi.settings.mode === 'lyrics' && lyrics.hdmi.settings.lyricsMethod === 'network')
   const canHide = active?.online && active.slide && (source === 'hdmi' || active.settings.mode !== 'off')
 
   const change = (patch: ProjectorSettingsPatch, done?: string) => {
     if (active) void run('settings', async () => void (await controlService.updateProjector(active.id, patch)), done)
   }
 
-  const projectorList = projectors.length > 0 && (
+  const projectorList = projectors.length === 0 ? (
+    <p className="text-sm text-muted-foreground">Chưa có máy nào nối. Xem cách nối ở dấu ? đầu thẻ.</p>
+  ) : (
     <ProjectorList
       projectors={projectors}
       activeId={activeId}
@@ -58,30 +63,34 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
       {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
     </Button>
   )
-  const help = <AddProjectorHelp lanUrl={lanUrl} defaultOpen={projectors.length === 0} />
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Monitor className="size-5" /> Thiết bị trình chiếu
+        <CardTitle className="flex items-center gap-2 leading-tight">
+          <Monitor className="size-5 shrink-0" /> Thiết bị trình chiếu
+          <ProjectorHelp source={source} lanUrl={lanUrl} />
         </CardTitle>
-        <CardDescription>Chọn máy đưa slide lên hình live (TV và Facebook/YouTube)</CardDescription>
-        <CardAction>
-          <Button
-            variant="outline"
-            className="h-10"
-            disabled={scanning || busy !== null}
-            onClick={() =>
-              void run('scan', async () => {
-                const found = await controlService.scanFreeshow()
-                toast.success(found ? `Đang thấy ${found} máy FreeShow` : 'Chưa thấy máy FreeShow nào trong wifi')
-              })
-            }
-          >
-            {scanning ? <LoaderCircle className="animate-spin" /> : <Search />} Tìm máy FreeShow
-          </Button>
-        </CardAction>
+        {usesNetwork && (
+          <CardAction>
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={scanning || busy !== null}
+              onClick={() =>
+                void run('scan', async () => {
+                  const found = await controlService.scanFreeshow()
+                  toast.success(found ? `Đang thấy ${found} máy FreeShow` : 'Chưa thấy máy FreeShow nào trong wifi')
+                })
+              }
+            >
+              {scanning ? <LoaderCircle className="animate-spin" /> : <Search />}
+              <span>
+                Tìm máy<span className="max-sm:sr-only"> FreeShow</span>
+              </span>
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         <SlideSourceSwitch
@@ -120,7 +129,6 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
                 {projectorList}
                 {active && <ProjectorConnectionNote projector={active} />}
                 {hideButton}
-                {help}
               </div>
             }
           />
@@ -128,14 +136,13 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
           <>
             {projectorList}
             {active && <ProjectorConnectionNote projector={active} />}
-            {active && <ProjectorOptions name={active.name} settings={active.settings} disabled={busy !== null} onChange={change} />}
+            {active && <ProjectorOptions settings={active.settings} disabled={busy !== null} onChange={change} />}
             {active && (
               <div className="flex flex-wrap items-center gap-2">
                 <p className="flex-1 text-sm text-muted-foreground">{note}</p>
                 {hideButton}
               </div>
             )}
-            {help}
           </>
         )}
       </CardContent>

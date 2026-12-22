@@ -115,6 +115,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     // Đổi chữ màn chờ: TV đang ở màn chờ thấy chữ mới ngay. Đổi mật khẩu OBS: nối lại OBS bằng mật khẩu mới.
     if (change === 'standby') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     if (change === 'obsPassword') void s.obs.reconnect()
+    if (change === 'transition' && s.obs.getState().status === 'ready') void s.studio.applyTransition(s.settings.transition())
     hub.pushDashboard()
   })
   // Đổi ảnh nền màn chờ: TV đang ở màn chờ đổi nền ngay.
@@ -137,6 +138,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
         await s.overlay.refresh(s.obs.getState().scenes)
         await s.cameras.ensureObs()
         await s.studio.refresh()
+        await s.studio.applyTransition(s.settings.transition())
         await s.obsSources.refresh(s.obs.getState().currentScene)
         await s.hdmi.refreshObs()
       })()

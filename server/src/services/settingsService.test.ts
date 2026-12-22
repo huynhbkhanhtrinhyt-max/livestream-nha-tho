@@ -72,6 +72,16 @@ describe('settingsService', () => {
     expect(changes).toEqual(['standby'])
   })
 
+  it('chuyển hình: mặc định mờ dần, đổi trên web thì lưu + báo', async () => {
+    const { settings, save } = setup()
+    const changes: string[] = []
+    settings.onChange((c) => changes.push(c))
+    expect((await settings.view()).transition).toBe('fade')
+    expect((await settings.update({ transition: 'cut' })).transition).toBe('cut')
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ transition: 'cut' }))
+    expect(changes).toEqual(['transition'])
+  })
+
   it('câu có sẵn: thêm, chặn trùng, xoá; câu đã bị máy khác xoá thì bỏ qua', () => {
     const { settings } = setup()
     expect(settings.addTickerPreset('Mời các em thiếu nhi về tầng 3')).toHaveLength(4)

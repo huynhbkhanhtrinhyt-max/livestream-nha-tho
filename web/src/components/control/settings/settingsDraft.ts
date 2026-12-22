@@ -1,5 +1,5 @@
 // Biến những gì người dùng sửa trong hộp Cài đặt thành PUT /api/settings (chỉ gửi phần đã đổi).
-import type { RestreamTarget, SettingsPatch, SettingsView } from '@shared/protocol'
+import type { RestreamTarget, SettingsPatch, SettingsView, TransitionKind } from '@shared/protocol'
 import { isServerUrl, parsePastedKey, streamKeyProblem } from '@/lib/streamKeyInput'
 import type { KeyDraft } from './StreamKeyField'
 
@@ -9,6 +9,7 @@ export interface SettingsDraft {
   obsPassword: string
   /** Bấm "Tự lấy từ OBS": xoá mật khẩu đã nhập trên web. */
   obsPasswordClear: boolean
+  transition: TransitionKind
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -17,6 +18,7 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     youtube: { key: '', server: view.youtube.server, clear: false },
     obsPassword: '',
     obsPasswordClear: false,
+    transition: view.transition,
   }
 }
 
@@ -47,5 +49,6 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
   }
   if (draft.obsPasswordClear) patch.obsPassword = null
   else if (draft.obsPassword) patch.obsPassword = draft.obsPassword
+  if (draft.transition !== view.transition) patch.transition = draft.transition
   return { patch }
 }

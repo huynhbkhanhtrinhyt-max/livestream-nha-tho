@@ -79,7 +79,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ⚠ Khung đen: kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô **Device**.
 3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên trang điều khiển.
 4. Trang điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
-   - ✓ OBS có thêm 3 cảnh `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)`; mọi cảnh có thêm 2 lớp `_HDMI …` ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**.
+   - ✓ OBS có thêm 3 cảnh `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)`; mọi cảnh có thêm 2 lớp `_HDMI …` ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**. Chuyển sang **Mạng nội bộ** thì phần mềm tự gỡ hết.
    - Cách hiện và 3 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 
 ### 3.6 Chiếu video YouTube (cửa sổ Chrome)
@@ -107,7 +107,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của layout Stage.
 
 ## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
-1. Trên trang điều khiển, thẻ **Thiết bị trình chiếu** → **Thêm máy trình chiếu** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
+1. Trên trang điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
 2. Bấm đúp **Gui-loi-bai-hat.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
 3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên trang điều khiển trong khoảng 1 giây.
 

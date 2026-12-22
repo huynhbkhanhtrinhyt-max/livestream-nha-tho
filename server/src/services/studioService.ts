@@ -8,15 +8,14 @@ import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
+import { FADE_MS } from './sourceFade'
 
-const FADE_MS = 300
 const TRANSITION_KIND: Record<TransitionKind, string> = { fade: 'fade_transition', cut: 'cut_transition' }
 
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
 const volumeSchema = z.object({ inputVolumeDb: z.number() })
 const muteSchema = z.object({ inputMuted: z.boolean() })
 const transitionListSchema = z.object({
-  currentSceneTransitionKind: z.string().nullish(),
   transitions: z.array(z.object({ transitionName: z.string(), transitionKind: z.string() })),
 })
 const metersSchema = z.object({
@@ -32,7 +31,7 @@ export interface StudioServiceDeps {
   now?: () => number
 }
 
-/** Phần do OBS quyết định (bàn âm thanh + chuyển cảnh). */
+/** Phần do OBS quyết định (bàn âm thanh). */
 type Mixer = Omit<StudioState, 'cameras'>
 
 /** Nguồn tiếng hiện trên bàn: bỏ lớp trình chiếu và nguồn phụ tên bắt đầu bằng "_". */
@@ -50,7 +49,7 @@ export function levelFromMeters(name: string, channels: number[][]): AudioLevel 
 
 export function createStudioService({ request, getCameras = () => [], now = Date.now }: StudioServiceDeps) {
   const events = new EventEmitter<{ change: [] }>()
-  let state: Mixer = { audio: [], transition: null }
+  let state: Mixer = { audio: [] }
   /** Mức tiếng mới nhất + lúc nhận. Nguồn rút dây / mất thiết bị thì OBS thôi gửi: quá LEVEL_STALE_MS thì bỏ. */
   const levels = new Map<string, { level: AudioLevel; at: number }>()
 
@@ -63,7 +62,7 @@ export function createStudioService({ request, getCameras = () => [], now = Date
   const patchAudio = (name: string, patch: Partial<StudioState['audio'][number]>) =>
     set({ ...state, audio: state.audio.map((a) => (a.name === name ? { ...a, ...patch } : a)) })
 
-  /** Đọc lại danh sách nguồn tiếng + kiểu chuyển cảnh (OBS vừa nối, hoặc thêm/bớt nguồn). */
+  /** Đọc lại danh sách nguồn tiếng (OBS vừa nối, hoặc thêm/bớt nguồn). */
   async function refresh(): Promise<void> {
     try {
       const { inputs } = inputListSchema.parse(await request('GetInputList'))
@@ -77,10 +76,7 @@ export function createStudioService({ request, getCameras = () => [], now = Date
           // Nguồn không có tiếng (camera, ảnh, trang web): không lên bàn âm thanh
         }
       }
-      const list = transitionListSchema.parse(await request('GetSceneTransitionList'))
-      const kind = list.currentSceneTransitionKind
-      const transition = kind === 'fade_transition' ? 'fade' : kind === 'cut_transition' ? 'cut' : null
-      set({ audio, transition })
+      set({ audio })
     } catch (error) {
       log.warn(`Chưa đọc được bàn âm thanh OBS: ${error instanceof Error ? error.message : String(error)}`)
     }
@@ -114,7 +110,7 @@ export function createStudioService({ request, getCameras = () => [], now = Date
         const parsed = nameEvent.extend(muteSchema.shape).safeParse(data)
         if (parsed.success) patchAudio(parsed.data.inputName, { muted: parsed.data.inputMuted })
       })
-      for (const event of ['InputCreated', 'InputRemoved', 'InputNameChanged', 'CurrentSceneTransitionChanged']) {
+      for (const event of ['InputCreated', 'InputRemoved', 'InputNameChanged']) {
         client.on(event, () => void refresh())
       }
     },
@@ -122,7 +118,7 @@ export function createStudioService({ request, getCameras = () => [], now = Date
     /** OBS mất nối: bàn âm thanh trống. */
     markDisconnected(): void {
       levels.clear()
-      set({ audio: [], transition: null })
+      set({ audio: [] })
     },
     getState,
     /** Mức tiếng mới nhất của các nguồn đang có trên bàn. */
@@ -139,14 +135,17 @@ export function createStudioService({ request, getCameras = () => [], now = Date
       patchAudio(name, patch)
       return getState()
     },
-    async setTransition(kind: TransitionKind): Promise<StudioState> {
-      const list = transitionListSchema.parse(await request('GetSceneTransitionList'))
-      const found = list.transitions.find((t) => t.transitionKind === TRANSITION_KIND[kind])
-      if (!found) throw new ServiceError('conflict', 'OBS chưa có kiểu chuyển cảnh này (Fade / Cut). Nhờ người kỹ thuật thêm trong OBS.')
-      await obsCall('SetCurrentSceneTransition', { transitionName: found.transitionName })
-      if (kind === 'fade') await obsCall('SetCurrentSceneTransitionDuration', { transitionDuration: FADE_MS })
-      set({ ...state, transition: kind })
-      return getState()
+    /** Kiểu chuyển khi đổi cảnh theo Cài đặt (đổi nguồn: sourceFade). OBS không có kiểu đó thì chỉ ghi log. */
+    async applyTransition(kind: TransitionKind): Promise<void> {
+      try {
+        const list = transitionListSchema.parse(await request('GetSceneTransitionList'))
+        const found = list.transitions.find((t) => t.transitionKind === TRANSITION_KIND[kind])
+        if (!found) throw new Error('OBS chưa có kiểu Fade / Cut')
+        await obsCall('SetCurrentSceneTransition', { transitionName: found.transitionName })
+        if (kind === 'fade') await obsCall('SetCurrentSceneTransitionDuration', { transitionDuration: FADE_MS })
+      } catch (error) {
+        log.warn(`Chưa đặt được kiểu chuyển cảnh: ${error instanceof Error ? error.message : String(error)}`)
+      }
     },
 
     onChange(listener: () => void): () => void {

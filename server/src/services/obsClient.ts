@@ -1,13 +1,20 @@
 // Lớp mỏng quanh obs-websocket-js (v5) để obsService test được bằng client giả.
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import OBSWebSocket, { EventSubscription } from 'obs-websocket-js'
+import OBSWebSocket, { EventSubscription, RequestBatchExecutionType } from 'obs-websocket-js'
 import { z } from 'zod'
+
+export interface ObsBatchRequest {
+  requestType: string
+  requestData?: Record<string, unknown>
+}
 
 export interface ObsClient {
   connect(url: string, password?: string): Promise<unknown>
   disconnect(): Promise<void>
   call(requestType: string, requestData?: Record<string, unknown>): Promise<unknown>
+  /** Cả lô lệnh chạy trong OBS theo nhịp khung hình (`Sleep` với `sleepFrames`). */
+  batch(requests: ObsBatchRequest[]): Promise<unknown>
   on(event: string, listener: (data: unknown) => void): void
 }
 
@@ -19,6 +26,7 @@ export function createObsClient(): ObsClient {
       obs.connect(url, password, { eventSubscriptions: EventSubscription.All | EventSubscription.InputVolumeMeters }),
     disconnect: () => obs.disconnect(),
     call: (requestType, requestData) => obs.call(requestType as never, requestData as never),
+    batch: (requests) => obs.callBatch(requests as never, { executionType: RequestBatchExecutionType.SerialFrame }),
     on: (event, listener) => {
       obs.on(event as never, listener as never)
     },

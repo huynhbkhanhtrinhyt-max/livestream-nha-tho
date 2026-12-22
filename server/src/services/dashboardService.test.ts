@@ -26,7 +26,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getStandbyText: () => 'Màn chờ',
   getControllers: () => [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }),
-  getStudio: () => ({ audio: [], transition: null, cameras: [] }),
+  getStudio: () => ({ audio: [], cameras: [] }),
   getSources: () => EMPTY_OBS_SOURCES,
 })
 

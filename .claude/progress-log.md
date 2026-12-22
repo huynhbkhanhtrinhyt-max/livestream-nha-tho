@@ -4,6 +4,28 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-22 (tối) — T24: mờ dần khi đổi nguồn, hướng dẫn trình chiếu gom vào dấu ?, cảnh _HDMI tự thêm / tự gỡ
+
+**Đã hoàn thành:**
+- `/init`: CLAUDE.md thêm cách thêm API/trường dashboard, bẫy `requireControl` theo tiền tố, lệnh test theo tên kèm file.
+- Mờ dần không thấy khác Cắt ngay vì OBS chỉ chạy chuyển cảnh khi đổi CẢNH, Daniel đổi NGUỒN trong 1 cảnh. `services/sourceFade.ts`: gắn tạm bộ lọc `color_filter_v2`, đổi độ mờ từng khung hình bằng lô lệnh SerialFrame, luôn gỡ bộ lọc; lỗi thì cắt ngay. Thử OBS 33 thật trong cảnh tạm không lên sóng: ~0,3 giây, đều, cả 2 chiều; đã gỡ cảnh tạm.
+- Kiểu chuyển thành cài đặt `transition` (mặc định `fade`, `settings/TransitionField`); bỏ `PUT /api/studio/transition` và `StudioState.transition`.
+- Thẻ Thiết bị trình chiếu: `HoverHelp` + `ProjectorHelp` (rê chuột / chạm), trên thẻ chỉ còn nút và tình trạng; cách lấy chữ thành Select.
+- `obsHdmiRemove.ts`: chọn Mạng nội bộ thì gỡ hết cảnh `_HDMI`; đang chọn Dây HDMI thì OBS vừa nối là tự thêm.
+- Hướng dẫn .md + HTML, chụp lại 8 ảnh, dựng 2 PDF; rules cập nhật. 495 test, tsc, lint pass.
+
+**Trạng thái hiện tại từng phần:**
+- `web/dist` chưa dựng lại (hệ thống live trên máy dev đang phát, bản cũ 58c3643).
+- Chưa thử với OBS thật: gỡ / dựng lại cảnh `_HDMI` khi chuyển nguồn slide; mờ dần với camera, điện thoại thật.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Tắt hệ thống live → cập nhật / `npm run build` → bật lại → thử T24.
+- Còn chú thích cũ nhắc "Phòng phát" trong code và `kiem-tra-he-thong.md` (thiếu cổng 8443, đòi OBS_WS_PASSWORD): chưa sửa, chờ Daniel.
+
+**Quyết định quan trọng & lý do:**
+- Mọi hướng dẫn của thẻ nằm trong 1 dấu ? cạnh tên thẻ, không để trên thẻ (Daniel chốt, cho gọn).
+- Không dùng Studio Mode của OBS để mờ nguồn: sẽ đổi màn hình OBS của người vận hành.
+
 ### 2026-12-22 (chiều) — T23: bỏ tab Phòng phát, sửa lỗi OBS không nhận hình điện thoại, tắt hệ thống xoá hẳn điện thoại
 
 **Đã hoàn thành:**
@@ -57,26 +79,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Nguồn tự thêm luôn **ẩn**: tránh lỡ đưa trang chủ YouTube / điện thoại chưa gửi hình lên sóng.
 - Bản nhẹ dùng `runOnDemand`: không ai xem bản nhẹ thì máy chính không mã hoá thêm.
 - 1 commit gộp T21 + T22 (nhiều file chung, tách ra sẽ có commit không dựng được).
-
-### 2026-12-21 (tối) — Bỏ Ghi hình, TV cũ trắng màn hình, nguồn trong cảnh, Chrome cho YouTube, slide qua HDMI + 3 cách Lời tự động, biểu tượng Live Nhà Thờ
-
-**Đã hoàn thành:**
-- `/init`: CLAUDE.md sửa chỗ lệch code (ảnh FreeShow chụp từng tấm, record.ts…); nhật ký sắp lại; checklist thêm T12–T21; mandatory-rules mục 12 bỏ "mã QR" (đã làm 19/12).
-- Bỏ Ghi hình (T20): gỡ 17 file + mọi chỗ nối. `data/settings.json` cũ có `recordFolder` vẫn đọc được.
-- TV LG 65UP7550PTC (webOS 6 ≈ Chrome 79) mở link chỉ trắng: bản dựng có `?.` `??` `||=` `static {}`. `web/vite.config.ts` dựng cho Chrome 64+ (plugin-legacy + polyfill, gỡ `@layer` bằng csstools). Kiểm cây cú pháp (acorn): không còn cú pháp mới hơn Chrome 79; Edge mới chạy đúng 3 trang.
-- Nguồn trong cảnh (`obsSources` + `SourceButtons`), Chrome cho live (`lib/chrome.ts` + `LiveChromeButton`), slide qua HDMI (`hdmiService`, `obsHdmi`, `hdmiLayout`, `hdmiOcr`, `lib/ocrEngine.ts`, `routedDisplay`; web `SlideSourceSwitch`, `HdmiPanel`, `HdmiLyricsMethod`).
-- Biểu tượng "Live Nhà Thờ" + logo (`scripts/live-nha-tho.ico`; `tao-bieu-tuong.ps1 -ChiThuMuc` đổi tên biểu tượng cũ, không tạo thêm); hướng dẫn + 2 PDF.
-- Test 370, tsc, lint pass. OBS 33 (đọc thử): có `chroma_key_filter_v2`, `luma_key_filter_v2` (tên thông số khớp code), `color_source_v3`, ảnh BMP 24 bit.
-
-**Trạng thái hiện tại từng phần:**
-- `web/dist` chưa dựng lại (máy chặn ghi đè bản đang chạy khi Daniel chưa đồng ý); hệ thống live trên máy dev vẫn chạy bản bc48cd5 (server cũ).
-- Chưa thử với OBS thật: lớp HDMI, 3 cách Lời tự động, chọn nguồn, nút Chrome. Chưa thử TV LG thật với bản mới. Chưa commit/push.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Dựng `web/dist` → Tắt hệ thống live → bấm đúp biểu tượng → thử TV LG + tính năng mới → commit + push dev → Daniel duyệt merge main → máy nhà thờ cập nhật trước tổng duyệt 22/12.
-
-**Quyết định quan trọng & lý do:**
-- Daniel chọn: bấm 1 nguồn = chỉ chiếu nguồn đó; nút chuyển HDMI/Mạng ở đầu thẻ; làm cả 3 cách lấy chữ để người vận hành thử; nút Chrome trong thẻ Xem live; tên biểu tượng "Live Nhà Thờ".
-- Đọc chữ dùng tesseract.js (Windows OCR không có tiếng Việt), dữ liệu tiếng Việt trong node_modules nên chạy không cần internet; đo trên máy dev ~0,6 giây/slide.
-- Cảnh phụ OBS tên bắt đầu "_" (không hiện trên nút cảnh / danh sách nguồn); chưa dùng HDMI thì không đụng cảnh OBS.
-- App cài bằng USB cho TV LG không làm được (webOS chỉ cài từ kho LG); đề xuất đầu Android TV sau Giáng sinh.

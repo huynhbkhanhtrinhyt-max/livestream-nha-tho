@@ -13,6 +13,7 @@ let settings: SettingsView = {
   youtube: { server: DEFAULT_RESTREAM_SERVER.youtube, keyHint: 'x9y8', fromEnv: false },
   standbyText: MOCK_STANDBY_TEXT,
   obsPassword: 'obs',
+  transition: 'fade',
 }
 let presetCounter = 0
 
@@ -58,6 +59,7 @@ export const mockControlFeatures: Features = {
       update((d) => ({ ...d, standbyText: patch.standbyText ?? d.standbyText }))
     }
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
+    if (patch.transition !== undefined) next.transition = patch.transition
     settings = next
     return settings
   },

@@ -12,7 +12,6 @@ import { SoundButton } from './SoundButton'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
 import { CameraDialog } from './studio/CameraDialog'
-import { TransitionButtons } from './TransitionButtons'
 
 /**
  * Tab "Phát sóng" trên điện thoại (Daniel chọn 15/12): trạng thái → hình live → đổi camera (+ kiểu chuyển cảnh) → nguồn
@@ -44,7 +43,6 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
           obs={dashboard.obs}
           action={<SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={dashboard.studio} obsReady={obsReady} />}
         />
-        <TransitionButtons transition={dashboard.studio.transition} obsReady={obsReady} />
         <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
         <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
         <BroadcastActionButton view={view} className="sm:w-full" />

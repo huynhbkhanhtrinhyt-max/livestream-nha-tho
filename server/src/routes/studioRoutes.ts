@@ -1,7 +1,7 @@
-// Route của Phòng phát + điện thoại làm camera (đều qua requireControl).
+// Route của bàn âm thanh + điện thoại làm camera (đều qua requireControl).
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { audioPatchSchema, transitionBodySchema } from '../../../shared/protocol'
+import { audioPatchSchema } from '../../../shared/protocol'
 import type { StudioController } from '../controllers/studioController'
 import { validateBody, validateParams } from '../middleware/validate'
 
@@ -12,7 +12,6 @@ export function createStudioRoutes(c: StudioController, requireControl: RequestH
   const router = Router()
   router.use(['/studio', '/cameras'], requireControl)
   router.put('/studio/audio/:name', validateParams(inputParams), validateBody(audioPatchSchema), c.setAudio)
-  router.put('/studio/transition', validateBody(transitionBodySchema), c.setTransition)
   router.post('/cameras', c.addCamera)
   router.delete('/cameras/:id', validateParams(cameraParams), c.removeCamera)
   return router

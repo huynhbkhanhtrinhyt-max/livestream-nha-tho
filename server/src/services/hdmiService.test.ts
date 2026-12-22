@@ -19,7 +19,7 @@ function setup(scenes: string[] | null = ['Scene']) {
     throw new Error(type)
   })
   const plans: HdmiPlan[] = []
-  const layers = { exists: vi.fn(async () => false), apply: vi.fn(async (plan: HdmiPlan) => void plans.push(plan)) }
+  const layers = { exists: vi.fn(async () => false), apply: vi.fn(async (plan: HdmiPlan) => void plans.push(plan)), remove: vi.fn(async () => {}) }
   const ocr = { start: vi.fn(), stop: vi.fn() }
   const onRoute = vi.fn()
   const hdmi = createHdmiService({ store, request, layers, ocr, getScenes: () => scenes, onRoute, onChange: vi.fn(), now: () => 5 })
@@ -38,6 +38,24 @@ describe('hdmiService', () => {
     await hdmi.refreshObs()
     expect(layers.apply).not.toHaveBeenCalled()
     expect(hdmi.getState().hdmi.inputs).toEqual([{ name: 'Video Capture Device 2', kind: 'dshow_input' }])
+  })
+
+  it('vào chương trình khi đang chọn Dây HDMI: tự thêm cảnh _HDMI vào OBS, kể cả chưa chọn nguồn', async () => {
+    const { store, hdmi, layers } = setup()
+    store.setSource('hdmi')
+    await hdmi.refreshObs()
+    expect(layers.apply).toHaveBeenCalledTimes(1)
+    expect(layers.remove).not.toHaveBeenCalled()
+  })
+
+  it('chuyển về Mạng nội bộ: gỡ cảnh _HDMI khỏi OBS, không dựng lại', async () => {
+    const { hdmi, layers } = setup()
+    await hdmi.setSource('hdmi')
+    layers.exists.mockResolvedValue(true)
+    layers.apply.mockClear()
+    await hdmi.setSource('network')
+    expect(layers.remove).toHaveBeenCalledTimes(1)
+    expect(layers.apply).not.toHaveBeenCalled()
   })
 
   it('chọn HDMI + Toàn màn hình: OBS hiện hình HDMI phủ kín; Lời tự động lọc chữ trắng: chỉ hiện dải lời', async () => {

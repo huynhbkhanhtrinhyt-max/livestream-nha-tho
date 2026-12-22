@@ -47,21 +47,10 @@ export function HdmiPanel({ hdmi, obsReady, networkText }: Props) {
         </Select>
       </div>
       {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để chọn nguồn HDMI.</p>}
-      {obsReady && noInput && (
-        <p className="text-sm text-amber-700">
-          Chọn nguồn là card thu HDMI. Chưa có thì thêm trong OBS: Sources (Nguồn) → + → Video Capture Device → ô Device (Thiết
-          bị) chọn card thu (tên kiểu "USB Video"), không chọn webcam. Image Slide Show chỉ chiếu ảnh có sẵn, không nhận hình HDMI.
-        </p>
-      )}
+      {obsReady && noInput && <p className="text-sm text-amber-700">Chưa chọn hình HDMI. Xem cách làm ở dấu ? đầu thẻ.</p>}
       {problem && <ConnectionNote tone="lost">{problem}</ConnectionNote>}
 
-      <ProjectorOptions
-        name="hình HDMI"
-        note="(chỉnh thẳng trong OBS, gần như không trễ)"
-        settings={settings}
-        disabled={busy !== null || noInput}
-        onChange={change}
-      />
+      <ProjectorOptions settings={settings} disabled={busy !== null || noInput} onChange={change} />
       {settings.mode === 'lyrics' && (
         <HdmiLyricsMethod
           method={settings.lyricsMethod}

@@ -1,6 +1,7 @@
 // Cài đặt nhập trên trang điều khiển (menu ☰ → Cài đặt), câu chữ chạy có sẵn, các máy đang điều khiển.
 // protocol.ts xuất lại mọi thứ ở đây: web/server import từ protocol như cũ.
 import { z } from 'zod'
+import { transitionKindSchema } from './studio'
 
 // ---------- Máy đang điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12) ----------
 
@@ -51,6 +52,8 @@ export const settingsViewSchema = z.object({
   youtube: restreamSettingSchema,
   standbyText: z.string(),
   obsPassword: obsPasswordSourceSchema,
+  /** Kiểu chuyển hình khi đổi cảnh và đổi nguồn (Daniel chốt 22/12: mặc định mờ dần). */
+  transition: transitionKindSchema,
 })
 
 const restreamPatchSchema = z.object({
@@ -74,6 +77,7 @@ export const settingsPatchSchema = z.object({
   standbyText: z.string().trim().min(1).max(200).optional(),
   /** null = xoá, quay về tự đọc mật khẩu trong cấu hình OBS. */
   obsPassword: z.string().min(1).max(200).nullable().optional(),
+  transition: transitionKindSchema.optional(),
 })
 
 // ---------- Ảnh nền màn chờ trên TV (Daniel yêu cầu 22/12) ----------

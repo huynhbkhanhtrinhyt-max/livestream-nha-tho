@@ -6,6 +6,7 @@ import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
 import { isAudioOnlyKind, isManagedSource } from './obsManaged'
+import type { SourceFade } from './sourceFade'
 
 const itemSchema = z.object({
   sceneItemId: z.number(),
@@ -52,11 +53,13 @@ export interface ObsSourcesDeps {
   /** obsService.request; OBS chưa nối thì ném ServiceError. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   onChange?: () => void
+  /** Mờ dần khi đổi nguồn; null = cắt ngay (chọn trong Cài đặt). */
+  getFade?: () => SourceFade | null
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsSources({ request, onChange = () => {} }: ObsSourcesDeps) {
+export function createObsSources({ request, onChange = () => {}, getFade = () => null }: ObsSourcesDeps) {
   let state: ObsSources = EMPTY_OBS_SOURCES
   let queue: Promise<unknown> = Promise.resolve()
 
@@ -122,18 +125,30 @@ export function createObsSources({ request, onChange = () => {} }: ObsSourcesDep
       })
     },
 
-    /** Bấm 1 nguồn: hiện nguồn đó trước (không lúc nào hình đen), rồi ẩn các nguồn khác trong danh sách. */
+    /** Bấm 1 nguồn: hiện nguồn đó trước (không lúc nào hình đen), rồi ẩn các nguồn khác; mờ dần nếu Cài đặt chọn vậy. */
     show(id: number): Promise<ObsSources> {
       return serial(async () => {
         const scene = state.scene
         if (!scene) throw new ServiceError('not-ready', 'OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
-        const items = listedSources(await load(scene))
+        const all = await load(scene)
+        const items = listedSources(all)
         const target = items.find((item) => item.id === id)
         if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Tải lại trang rồi thử lại.')
         const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>
           request('SetSceneItemEnabled', { sceneName: scene, sceneItemId, sceneItemEnabled })
-        if (!target.visible) await enable(id, true)
-        for (const item of items) if (item.id !== id && item.visible) await enable(item.id, false)
+        const showTarget = async () => void (target.visible || (await enable(id, true)))
+        const hideOthers = async () => {
+          for (const item of items) if (item.id !== id && item.visible) await enable(item.id, false)
+        }
+        const fade = getFade()
+        const targetItem = all.find((item) => item.sceneItemId === id)
+        if (fade && targetItem) {
+          const others = all.filter((item) => item.sceneItemId !== id && items.some((listed) => listed.id === item.sceneItemId))
+          await fade.run(targetItem, others, showTarget, hideOthers)
+        } else {
+          await showTarget()
+          await hideOthers()
+        }
         log.info(`Nguồn đang chiếu: ${target.name} (cảnh ${scene})`)
         await reload(scene)
         return state

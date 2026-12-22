@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { log } from '../lib/log'
 import { BAND_COLOR, bandLayout, boxTransform, positionTransform, type Box } from './hdmiLayout'
 import { obsErrorCode, type ObsClient } from './obsClient'
+import { removeHdmiLayers } from './obsHdmiRemove'
 import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 
@@ -16,6 +17,8 @@ export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
 export const HDMI_LUMA_SCENE = '_HDMI lọc chữ (tự động)'
 export const HDMI_BAND_SCENE = '_HDMI dải lời (tự động)'
 export const HDMI_BAND_BACKGROUND = '_HDMI nền dải lời (tự động)'
+/** Thứ tự gỡ: cảnh chứa cảnh khác trước. */
+const HDMI_SCENES = [HDMI_BAND_SCENE, HDMI_LUMA_SCENE, HDMI_PICTURE_SCENE]
 const CHROMA_FILTER = 'Xoá nền xanh (tự động)'
 const LUMA_FILTER = 'Lọc chữ trắng (tự động)'
 /** Giữ phần sáng hơn ~55% (chữ trắng), phần tối thành trong suốt. */
@@ -130,7 +133,7 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     const canvas = { width: video.baseWidth, height: video.baseHeight }
     const full: Box = { x: 0, y: 0, ...canvas }
     const existing = await sceneNames()
-    for (const sceneName of [HDMI_PICTURE_SCENE, HDMI_LUMA_SCENE, HDMI_BAND_SCENE])
+    for (const sceneName of HDMI_SCENES)
       if (!existing.has(sceneName)) await request('CreateScene', { sceneName })
 
     const picture = await only(HDMI_PICTURE_SCENE, plan.inputName)
@@ -158,8 +161,17 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
   }
 
   return {
-    /** OBS đã có cảnh phụ HDMI từ trước chưa (chưa từng dùng HDMI thì không đụng gì vào OBS). */
-    exists: async (): Promise<boolean> => (await sceneNames()).has(HDMI_PICTURE_SCENE),
+    /** OBS đang có cảnh phụ HDMI không (không có thì khỏi gỡ). */
+    exists: async (): Promise<boolean> => {
+      const names = await sceneNames()
+      return HDMI_SCENES.some((name) => names.has(name))
+    },
+    /** Không dùng dây HDMI nữa: gỡ hết cảnh / lớp _HDMI khỏi OBS. */
+    remove: (): Promise<void> =>
+      serial(async () => {
+        placed.clear()
+        await removeHdmiLayers(request, { scenes: HDMI_SCENES, inputs: [HDMI_BAND_BACKGROUND] })
+      }),
     /** Dựng / cập nhật lớp HDMI theo `plan` trong mọi cảnh `scenes` (cảnh hiện trên nút). Lỗi thì ném ra. */
     apply: (plan: HdmiPlan, scenes: string[]): Promise<void> => serial(() => applyNow(plan, scenes)),
     markDisconnected: (): void => {

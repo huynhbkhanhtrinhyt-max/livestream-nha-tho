@@ -1,4 +1,4 @@
-// Mock bàn âm thanh (nút loa), kiểu chuyển cảnh, điện thoại làm camera (cùng chữ ký với realControlService); mức tiếng
+// Mock bàn âm thanh (nút loa), điện thoại làm camera (cùng chữ ký với realControlService); mức tiếng
 // giả lên xuống như người đang nói (hàm sin, không random). Bàn âm thanh ban đầu: mocks/studioMock.ts.
 import { cameraSourceName, MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
 import { addMockSource, removeMockSource } from './mockObsSources'
@@ -35,19 +35,13 @@ function patchCamera(id: string, patch: Partial<CameraView>) {
   setStudio((s) => ({ ...s, cameras: s.cameras.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
 }
 
-type StudioFeatures = Pick<ControlService, 'setAudio' | 'setTransition' | 'watchStudio' | 'addCamera' | 'removeCamera'>
+type StudioFeatures = Pick<ControlService, 'setAudio' | 'watchStudio' | 'addCamera' | 'removeCamera'>
 
 export const mockStudio: StudioFeatures = {
   async setAudio(name, patch) {
     await delay(150)
     if (!getDashboard().studio.audio.some((a) => a.name === name)) throw new ServiceError('Không có nguồn tiếng này trong OBS')
     return setStudio((s) => ({ ...s, audio: s.audio.map((a) => (a.name === name ? { ...a, ...patch } : a)) }))
-  },
-
-  async setTransition(kind) {
-    await delay(150)
-    if (getDashboard().obs.status !== 'ready') throw new ServiceError('OBS chưa sẵn sàng. Bấm "Mở OBS" rồi thử lại.')
-    return setStudio((s) => ({ ...s, transition: kind }))
   },
 
   async addCamera() {

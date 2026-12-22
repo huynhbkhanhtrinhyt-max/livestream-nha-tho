@@ -19,7 +19,7 @@ export interface HdmiServiceDeps {
   store: ProjectorStore
   /** obsService.request; OBS chưa nối thì ném lỗi. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
-  layers: Pick<ObsHdmi, 'apply' | 'exists'>
+  layers: Pick<ObsHdmi, 'apply' | 'exists' | 'remove'>
   ocr: Pick<HdmiOcr, 'start' | 'stop'>
   /** Cảnh hiện trên nút; OBS chưa nối = null. */
   getScenes: () => string[] | null
@@ -61,15 +61,21 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
       .map((input) => ({ name: input.inputName, kind: input.inputKind }))
   }
 
-  /** Đưa OBS về đúng lựa chọn hiện tại. Chưa từng dùng HDMI thì không đụng vào cảnh của người vận hành. */
+  /**
+   * Đưa OBS về đúng lựa chọn hiện tại (Daniel chốt 22/12): đang chọn Dây HDMI thì tự thêm cảnh _HDMI (kể cả lúc vừa vào
+   * chương trình), chọn Mạng nội bộ thì gỡ hết; chưa từng dùng HDMI thì không đụng vào cảnh của người vận hành.
+   */
   async function syncObs(): Promise<void> {
     const scenes = getScenes()
     if (!scenes) return
     try {
       await loadInputs()
-      if (usingHdmi() || (await layers.exists())) {
+      if (usingHdmi()) {
         const video = videoSchema.parse(await request('GetVideoSettings'))
         await layers.apply(plan({ width: video.baseWidth, height: video.baseHeight }), scenes)
+      } else if (await layers.exists()) {
+        await layers.remove()
+        log.info('OBS: gỡ các cảnh _HDMI (không dùng dây HDMI)')
       }
       const name = settings().inputName
       const missing = usingHdmi() && name !== null && !inputs.some((input) => input.name === name)

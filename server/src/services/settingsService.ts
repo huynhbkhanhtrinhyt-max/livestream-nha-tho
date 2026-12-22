@@ -9,12 +9,14 @@ import {
   DEFAULT_TICKER_PRESETS,
   MAX_TICKER_PRESETS,
   tickerPresetSchema,
+  transitionKindSchema,
   type ObsPasswordSource,
   type RestreamSetting,
   type RestreamTarget,
   type SettingsPatch,
   type SettingsView,
   type TickerPreset,
+  type TransitionKind,
 } from '../../../shared/protocol'
 import type { Env } from '../env'
 import { ServiceError } from '../lib/serviceError'
@@ -29,11 +31,12 @@ export const storedSettingsSchema = z.object({
   standbyText: z.string().optional(),
   obsPassword: z.string().optional(),
   tickerPresets: z.array(tickerPresetSchema).optional(),
+  transition: transitionKindSchema.optional(),
 })
 export type StoredSettings = z.infer<typeof storedSettingsSchema>
 type StoredRestream = z.infer<typeof storedRestreamSchema>
 
-export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets'
+export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition'
 
 export interface SettingsDeps {
   initial: StoredSettings
@@ -84,6 +87,8 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
 
   const presets = (): TickerPreset[] =>
     stored.tickerPresets ?? DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text }))
+  /** Kiểu chuyển hình khi đổi cảnh / đổi nguồn: mặc định mờ dần (Daniel chốt 22/12). */
+  const transition = (): TransitionKind => stored.transition ?? 'fade'
   const standbyText = (): string => stored.standbyText ?? env.STANDBY_TEXT
 
   /** Bản cho trang điều khiển: đã che stream key. */
@@ -97,6 +102,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       youtube: setting('youtube'),
       standbyText: standbyText(),
       obsPassword: (await obsPassword()).source,
+      transition: transition(),
     }
   }
 
@@ -107,6 +113,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       return current.key ? joinUrl(current.server, current.key) : undefined
     },
     standbyText,
+    transition,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
     /** GET /api/settings */
@@ -122,6 +129,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
         commit({ ...stored, restream: { ...stored.restream, [target]: next } }, 'restream')
       }
       if (patch.standbyText !== undefined) commit({ ...stored, standbyText: patch.standbyText }, 'standby')
+      if (patch.transition !== undefined) commit({ ...stored, transition: patch.transition }, 'transition')
       if (patch.obsPassword !== undefined) {
         const { obsPassword: _old, ...rest } = stored
         commit(patch.obsPassword === null ? rest : { ...rest, obsPassword: patch.obsPassword }, 'obsPassword')
