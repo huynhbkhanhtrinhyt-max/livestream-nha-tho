@@ -118,7 +118,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS + đọc chữ trên hình.
   const obsSources = createObsSources({ request: obs.request, onChange: pushDashboard })
-  const obsHdmi = createObsHdmi({ request: obs.request })
+  const obsHdmi = createObsHdmi({ request: obs.request, onRemoved: () => void hdmi.refreshObs() })
   const hdmiOcr = createHdmiOcr({
     request: obs.request,
     engine: createOcrEngine(path.join(DATA_DIR, 'ocr')),

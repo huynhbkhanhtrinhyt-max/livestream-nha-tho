@@ -4,10 +4,12 @@
 // - HDMI_BAND_SCENE: Lời tự động kiểu "lọc chữ trắng": nền đen mờ + dải giữa slide lấy từ HDMI_LUMA_SCENE (nguồn HDMI
 //   có bộ lọc Luma Key bỏ phần tối, chỉ giữ chữ sáng).
 // Bật/tắt, vị trí, bộ lọc đều đổi bên trong cảnh phụ, nên cảnh của người vận hành chỉ cần chứa sẵn 2 lớp này.
+// Lớp / cảnh phụ bị xoá trong OBS giữa buổi thì báo `onRemoved` để dựng lại (obsHdmiWatch, 22/12).
 import { z } from 'zod'
 import { log } from '../lib/log'
 import { BAND_COLOR, bandLayout, boxTransform, positionTransform, type Box } from './hdmiLayout'
 import { obsErrorCode, type ObsClient } from './obsClient'
+import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 
 export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
@@ -43,10 +45,11 @@ const sceneEventSchema = z.object({ sceneName: z.string() })
 type Request = (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsHdmi({ request }: { request: Request }) {
+export function createObsHdmi({ request, onRemoved = () => {} }: { request: Request; onRemoved?: () => void }) {
   let queue: Promise<unknown> = Promise.resolve()
   /** Cảnh của người vận hành đã có 2 lớp HDMI (có nguồn mới / đổi thứ tự thì xếp lại). */
   const placed = new Set<string>()
+  const removals = createRemovalWatch(new Set([HDMI_PICTURE_SCENE, HDMI_LUMA_SCENE, HDMI_BAND_SCENE, HDMI_BAND_BACKGROUND]), onRemoved)
 
   function serial<T>(task: () => Promise<T>): Promise<T> {
     const run = queue.then(task, task)
@@ -159,9 +162,13 @@ export function createObsHdmi({ request }: { request: Request }) {
     exists: async (): Promise<boolean> => (await sceneNames()).has(HDMI_PICTURE_SCENE),
     /** Dựng / cập nhật lớp HDMI theo `plan` trong mọi cảnh `scenes` (cảnh hiện trên nút). Lỗi thì ném ra. */
     apply: (plan: HdmiPlan, scenes: string[]): Promise<void> => serial(() => applyNow(plan, scenes)),
-    markDisconnected: (): void => placed.clear(),
-    /** Có nguồn mới / đổi thứ tự nguồn trong cảnh: xếp lại 2 lớp HDMI ngay dưới Lời bài hát. */
+    markDisconnected: (): void => {
+      placed.clear()
+      removals.cancel()
+    },
+    /** Có nguồn mới / đổi thứ tự nguồn trong cảnh: xếp lại 2 lớp HDMI ngay dưới Lời bài hát. Bị xoá: báo dựng lại. */
     attach(client: ObsClient): void {
+      removals.attach(client)
       for (const event of ['SceneItemCreated', 'SceneItemListReindexed']) {
         client.on(event, (data) => {
           const parsed = sceneEventSchema.safeParse(data)

@@ -126,7 +126,7 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
       await sync()
     },
 
-    /** OBS vừa nối hoặc danh sách cảnh đổi. */
+    /** OBS vừa nối, danh sách cảnh đổi, hoặc lớp / cảnh phụ HDMI bị xoá trong OBS (obsHdmiWatch, 22/12). */
     refreshObs: async (): Promise<void> => {
       syncOcr()
       await syncObs()

@@ -100,10 +100,11 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
               <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
               <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
             </div>
+            {/* Thiết bị xem live ngay dưới Link (Daniel chốt 22/12): laptop 1366×768 thấy ngay không cần cuộn. */}
             <div className="flex flex-col gap-4">
               <ShareLinkCard lanUrl={dashboard.lanUrl} />
-              <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
               <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
+              <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
               <RestreamCard
                 restream={dashboard.restream}
                 internet={dashboard.internet}

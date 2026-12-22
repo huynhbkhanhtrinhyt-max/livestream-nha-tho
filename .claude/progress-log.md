@@ -14,7 +14,8 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Bug phát hiện thêm (Daniel chọn Fix luôn): lớp Lời bài hát bị xoá trong OBS giữa buổi thì `obsOverlay` tự thêm lại (`SceneItemRemoved`/`InputRemoved`, gom loạt sự kiện 300 ms).
 - Câu hướng dẫn HDMI rõ hơn: card thu thêm bằng Video Capture Device (ô Device chọn card thu); Image Slide Show chỉ chiếu ảnh có sẵn, không nhận HDMI (Daniel hỏi, điều Daniel nói chưa đúng).
 - QA (agent qa-tester, Playwright, dữ liệu giả, 1366/1440/390): đạt 5/6, không lỗi console. Lỗi do lần sửa này: bảng âm thanh tràn đáy màn hình điện thoại (390×844; 360×640 lật lên mất tiêu đề) → sửa: cao tối đa = chỗ trống Radix tính (`--radix-popover-content-available-height`, chừa 8px), cuộn trong bảng; kiểm lại 4 cỡ đều nằm trọn.
-- Hướng dẫn sử dụng .md + HTML, chụp lại 6 ảnh (dữ liệu giả; `am-thanh.png` thay `phong-phat.png`), sửa vị trí số tròn (cả hướng dẫn cài đặt), dựng lại 2 PDF; rules (design-system, ws-protocol, mock-strategy, streaming-pipeline), CLAUDE.md. 483 test, tsc, lint, build pass; bản dựng không có cú pháp mới hơn Chrome 79.
+- Hướng dẫn sử dụng .md + HTML, chụp lại 6 ảnh (dữ liệu giả; `am-thanh.png` thay `phong-phat.png`), sửa vị trí số tròn (cả hướng dẫn cài đặt), dựng lại 2 PDF; rules (design-system, ws-protocol, mock-strategy, streaming-pipeline), CLAUDE.md. Đã push `dev` + `main` (15d3ace).
+- Sau đó, 2 bug phát hiện thêm (Daniel chọn fix cả 2): lớp / cảnh phụ `_HDMI …` bị xoá trong OBS thì tự dựng lại (`services/obsHdmiWatch.ts` → `hdmiService.refreshObs`); thẻ Thiết bị xem live lên ngay dưới Link (Daniel chọn mẫu; 1366×768 thẻ nằm y 421–739). Chụp lại 3 ảnh toàn trang + số tròn, dựng lại PDF. 487 test, tsc, lint, build pass; bản dựng không có cú pháp mới hơn Chrome 79.
 
 **Trạng thái hiện tại từng phần:**
 - Chưa thử bản mới với OBS thật: hệ thống live trên máy dev đang chạy bản cũ từ 12:29, không tự tắt/bật lại.
@@ -26,7 +27,8 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Quyết định quan trọng & lý do:**
 - Tắt hệ thống = xoá hẳn điện thoại, link cũ hết dùng (Daniel chọn, thay vì giữ link và chỉ gỡ nguồn).
 - Giữ Chuyển cảnh dù bỏ tab Phòng phát (Daniel chọn).
-- Lớp tự động bị xoá thì tự thêm lại: muốn ẩn lời thì bấm Tắt ở thẻ Thiết bị trình chiếu, không xoá trong OBS.
+- Lớp tự động (Lời bài hát, `_HDMI …`) bị xoá thì tự thêm lại: muốn ẩn lời thì bấm Tắt ở thẻ Thiết bị trình chiếu, không xoá trong OBS.
+- Cột phải: Link → Thiết bị xem live → Thiết bị trình chiếu → FB/YT (Daniel chọn; đánh đổi: thẻ trình chiếu ở laptop thấp phải cuộn một chút).
 
 ### 2026-12-22 (rạng sáng) — T22: Chrome tự thêm nguồn, điện thoại thành nguồn trong cảnh, xem trước OBS, màn chờ có ảnh nền, bản nhẹ 480p, test lời tự động HDMI
 
