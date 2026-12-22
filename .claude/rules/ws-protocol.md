@@ -11,7 +11,7 @@ paths:
 **Nguồn sự thật là `shared/protocol.ts`** (zod schema + type, dùng chung cho server và web). Bảng dưới là bản tóm tắt; có khác biệt thì sửa code theo `protocol.ts` rồi cập nhật bảng này.
 
 ## WebSocket `ws://<host>/ws`
-- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển), `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem) hoặc `?role=studio&token=<token>` (tab Phòng phát đang mở: chỉ nhận `studio:levels` + `studio:thumbs`, không nhận dashboard; token sai → 4001).
+- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển), `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem) hoặc `?role=studio&token=<token>` (bảng âm thanh của nút loa đang mở, 22/12; trước đó là tab Phòng phát: chỉ nhận `studio:levels`, không nhận dashboard; token sai → 4001).
 - Mọi message là JSON `{type, ...}`. Bên nhận **parse bằng zod**; message sai thì bỏ qua (log 1 dòng), không làm sập kết nối.
 - Client tự nối lại sau 2s khi mất kết nối (`web/src/lib/wsClient.ts`). Mỗi lần nối (kể cả nối lại), viewer gửi `viewer:hello` rồi `viewer:status` gần nhất (`realViewerService`).
 - Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): server gửi `control:revoked` rồi `close(4001)` (`hub.revokeControl`).
@@ -32,8 +32,7 @@ paths:
 | Server → Control | `dashboard` | `{dashboard: Dashboard}` (xem dưới); gửi khi có thay đổi + mỗi 2s |
 | Server → Control | `control:revoked` | `{reason: 'kicked'\|'expired'\|'shutdown'}` |
 | Server → Overlay | `lyrics` | `{display: OverlayDisplay\|null}`, gửi ngay khi kết nối và mỗi khi đổi |
-| Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có tab Phòng phát mở + OBS đã nối) |
-| Server → Studio | `studio:thumbs` | `{thumbs: {[tên cảnh]: data URL JPEG 320px}}`, 1 lần/giây |
+| Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có bảng âm thanh mở + OBS đã nối). `studio:thumbs` (ảnh nhỏ cảnh) đã bỏ cùng tab Phòng phát 22/12 |
 
 `Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standbyText, standbyImage: string|null, controllers: Controller[], lyrics: LyricsState, studio: StudioState, sources: ObsSources}`
 
@@ -41,7 +40,7 @@ paths:
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean, source: 'network'|'hdmi', hdmi: HdmiState}` (thiết bị trình chiếu, 18/12; nhận slide qua HDMI 21/12). `HdmiState = {settings: {inputName: string|null, mode, chroma, corner, size, lyricsMethod: 'network'|'luma'|'ocr'}, inputs: {name, kind}[], problem: string|null, ocrText: string|null}` (`shared/hdmi.ts`; `inputs` = nguồn OBS có hình, bỏ lớp tự động).
 - `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage, hidden}|null}`. Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
 - `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, chroma, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
-- `StudioState = {audio: {name, volumeDb, muted}[], transition: 'fade'|'cut'|null}` (Phòng phát, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
+- `StudioState = {audio: {name, volumeDb, muted}[], transition: 'fade'|'cut'|null, cameras: CameraView[]}` (bàn âm thanh + Chuyển cảnh + điện thoại làm camera, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
 - `ObsSources = {scene: string|null, items: {id (sceneItemId), name, kind: 'camera'|'window'|'screen'|'browser'|'image'|'media'|'scene'|'other', visible}[]}` (`shared/obsSources.ts`, 21/12): nguồn của cảnh đang phát, trên → dưới như OBS, bỏ lớp tự động ("Lời bài hát (tự động)", tên bắt đầu `_`) và nguồn chỉ có tiếng. Ghi hình (`RecordState`) đã bỏ 21/12.
 - Cài đặt, câu có sẵn, phiên điều khiển: `shared/settings.ts`; trình chiếu: `shared/lyrics.ts` + `shared/slideKind.ts` (protocol.ts xuất lại cả ba).
 
@@ -75,7 +74,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `DELETE /api/ticker` | Bearer | 204 |
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
 | `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` tới mọi viewer |
-| `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → MediaMTX → server) · 409 nếu đang phát |
+| `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → xoá hẳn điện thoại làm camera + gỡ nguồn "Điện thoại N (camera)" / cảnh kiểu cũ / "Chrome cho live" trong OBS (`services/sessionCleanup.ts`, Daniel chốt 22/12; OBS treo thì thôi chờ sau 5 s) → MediaMTX → server) · 409 nếu đang phát |
 | `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
 | `POST /api/update` | Bearer + chỉ máy chính | 202 (mở cửa sổ `cap-nhat.ps1 -TuWeb`) · 409 đang phát / đã mới nhất / đang cập nhật · 503 không hỏi được GitHub |
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
@@ -105,12 +104,12 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /gui-loi-bai-hat.cmd` (ngoài `/api`) | công khai | file cho laptop trình chiếu, đã điền địa chỉ máy live |
 
 ## Cổng https 8443: điện thoại làm camera (Daniel chốt 18/12)
-`server/src/liveCameras.ts` mở `https://<IP>:8443` (chứng chỉ tự ký trong `data/tls/`, tự tạo lại khi đổi IP LAN). Mã bí mật = 6 ký tự (chữ thường + số, bỏ 0/o/1/l/i; Daniel chốt 18/12) trong link (`data/cameras.json`; mã 24 ký tự kiểu cũ tự đổi khi bật server). 1 địa chỉ mở sai mã 10 lần/phút → 429 cả với mã đúng (`CAMERA_WRONG_PER_MINUTE`).
+`server/src/liveCameras.ts` mở `https://<IP>:8443` (chứng chỉ tự ký trong `data/tls/`, tự tạo lại khi đổi IP LAN). Mã bí mật = 6 ký tự (chữ thường + số, bỏ 0/o/1/l/i; Daniel chốt 18/12) trong link (`data/cameras.json`). Mỗi buổi live bắt đầu sạch (Daniel chốt 22/12 "xoá hẳn điện thoại"): **Tắt hệ thống live** xoá hết điện thoại (`sessionCleanup.endSession` → `liveCameras.forgetAll`), lần bật sau còn sót thì `createLiveCameras` xoá luôn, link cũ hết dùng. 1 địa chỉ mở sai mã 10 lần/phút → 429 cả với mã đúng (`CAMERA_WRONG_PER_MINUTE`).
 - `GET /camera/<mã>`: trang `CameraPage` trên điện thoại (getUserMedia, Wake Lock, WHIP).
 - `GET /api/camera/<mã>` → `{id, name, onAir, publishing}` (điện thoại hỏi mỗi giây; `onAir` = viền đỏ) · 404 + câu "Link camera không đúng hoặc đã bị xoá…".
 - `POST /whip/<mã>` (SDP) → chuyển tiếp từ `127.0.0.1` tới `http://127.0.0.1:8889/cam<N>/whip`; `Location` `/cam1/whip/<uuid>` viết lại thành `/whip/<mã>/<uuid>`. `PATCH`/`DELETE /whip/<mã>/<uuid>` tương tự.
 - `CameraView = {id, name, link, publishing, onAir, signal}` nằm trong `StudioState.cameras`. `publishing` lấy theo MediaMTX (path `camN` có hình, `mediamtxService.onlinePaths`). `signal`: `idle` chưa gửi · `ok` · `weak` (mất > 2% gói hoặc hình đứng, đọc `GET /v3/webrtcsessions/list` → `publishQuality.ts`) · `lost` (đã gửi từ lúc bật server rồi thôi).
-- OBS (Daniel chốt 22/12, thay cảnh riêng ngày 18/12): Browser Source "Điện thoại N (camera)" mở `http://127.0.0.1[:PORT]/xem-camera/camN` (`CameraViewPage`, WHEP, `reroute_audio`, phủ kín khung) được thêm **đang ẩn** vào cảnh đang phát lúc bấm Thêm (OBS chưa nối thì thêm lúc OBS vừa nối); lớp trình chiếu/HDMI tự nằm trên (`services/cameraObs.ts`). `CameraView.onAir` = nguồn đó đang hiện trong cảnh đang phát (hoặc cảnh "Điện thoại N" kiểu cũ đang phát). Cảnh kiểu cũ giữ nguyên tới khi xoá điện thoại.
+- OBS (Daniel chốt 22/12, thay cảnh riêng ngày 18/12): Browser Source "Điện thoại N (camera)" mở `http://127.0.0.1[:PORT]/xem-camera/camN` (`CameraViewPage`, WHEP, `reroute_audio`, phủ kín khung) được thêm **đang ẩn** vào cảnh đang phát lúc bấm Thêm (OBS chưa nối thì thêm lúc OBS vừa nối), và mỗi khi điện thoại **vừa bắt đầu gửi hình** mà cảnh đang phát chưa có nguồn của nó (`liveCameras.syncObs` gọi từ sự kiện MediaMTX đổi; sửa lỗi 22/12: nguồn bị xoá trong OBS / chỉ nằm trong cảnh kiểu cũ thì OBS không nhận hình); tắt hệ thống và lần nối OBS đầu tiên sau khi bật thì gỡ mọi nguồn này (`services/sessionCleanup.ts`); lớp trình chiếu/HDMI tự nằm trên (`services/cameraObs.ts`). `CameraView.onAir` = nguồn đó đang hiện trong cảnh đang phát (hoặc cảnh "Điện thoại N" kiểu cũ đang phát). Cảnh kiểu cũ giữ nguyên tới khi xoá điện thoại.
 
 ## Phiên điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12)
 - Mỗi phiên = `{id, token, deviceName, isMainPc, since, lastSeen}`. Còn hiệu lực khi `now - lastSeen ≤ 30s`. Không giới hạn số máy. Code: `server/src/services/controlLock.ts` (+ test).

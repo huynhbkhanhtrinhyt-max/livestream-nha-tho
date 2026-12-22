@@ -103,6 +103,8 @@ export function createLiveServer(env: Env, lanUrl: string) {
       if (next.mediamtxUp) log.info('Đã nối được MediaMTX')
       else log.warn('Không nối được MediaMTX (đã bật chưa?). TV sẽ không xem được.')
     }
+    // Điện thoại vừa bắt đầu gửi hình: bảo đảm cảnh đang phát có nguồn của nó (sửa lỗi 22/12).
+    void s.cameras.syncObs()
     hub.pushDashboard()
   })
   s.ticker.onChange((current) => {
@@ -122,11 +124,16 @@ export function createLiveServer(env: Env, lanUrl: string) {
   })
   let obsStatus: ObsStatus = s.obs.getState().status
   let sceneKey = ''
+  let obsSeen = false
   s.obs.onChange((state) => {
     // OBS vừa nối: tự thêm lớp lời bài hát vào cảnh còn thiếu, đưa lên trên cùng; mất OBS thì "chưa biết".
     const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
     if (state.status === 'ready' && obsStatus !== 'ready') {
+      const firstTime = !obsSeen
+      obsSeen = true
       void (async () => {
+        // Lần nối đầu sau khi bật hệ thống: gỡ nguồn điện thoại / Chrome cho live còn sót của buổi trước (Daniel chốt 22/12).
+        if (firstTime) await s.sessionCleanup.cleanObs()
         await s.overlay.refresh(s.obs.getState().scenes)
         await s.cameras.ensureObs()
         await s.studio.refresh()

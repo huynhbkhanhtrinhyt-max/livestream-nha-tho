@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { createCameraObs } from './cameraObs'
 
-/** OBS giả: có cảnh "Camera 1" + lớp trình chiếu; `inputs` = nguồn đã có trong OBS. */
-function setup(existing: { inputs?: string[] } = {}) {
+/** OBS giả: có cảnh "Camera 1" + lớp trình chiếu; `inputs` = nguồn đã có trong OBS; `inScene` = cảnh đã có nguồn điện thoại. */
+function setup(existing: { inputs?: string[]; inScene?: string[] } = {}) {
   const calls: Array<[string, unknown]> = []
   const inputs = existing.inputs ?? ['Lời bài hát (tự động)']
   const request = async (type: string, data?: Record<string, unknown>) => {
     calls.push([type, data])
     if (type === 'GetInputList') return { inputs: inputs.map((inputName) => ({ inputName })) }
     if (type === 'GetVideoSettings') return { baseWidth: 1920, baseHeight: 1080 }
+    if (type === 'GetSceneItemId' && !existing.inScene?.includes(String(data?.sceneName))) {
+      throw Object.assign(new Error('No source was found'), { code: 600 })
+    }
     if (type === 'RemoveScene') throw Object.assign(new Error('không có'), { code: 600 })
     return {}
   }
@@ -37,6 +40,24 @@ describe('cameraObs', () => {
     expect(calls).toContainEqual(['SetInputSettings', { inputName: 'Điện thoại 1 (camera)', inputSettings: SETTINGS }])
     expect(types()).not.toContain('CreateInput')
     expect(types()).not.toContain('CreateSceneItem')
+  })
+
+  it('điện thoại vừa gửi hình (toScene): nguồn chỉ nằm ở cảnh khác (vd cảnh riêng kiểu cũ) thì thêm vào cảnh đang phát, ẩn', async () => {
+    const { obs, calls } = setup({ inputs: ['Điện thoại 1 (camera)'], inScene: ['Điện thoại 1'] })
+    expect(await obs.ensure(PHONE, 'Camera 2', true)).toBe('added')
+    expect(calls).toContainEqual(['CreateSceneItem', { sceneName: 'Camera 2', sourceName: 'Điện thoại 1 (camera)', sceneItemEnabled: false }])
+  })
+
+  it('điện thoại vừa gửi hình (toScene): cảnh đang phát đã có nguồn thì không thêm nữa', async () => {
+    const { obs, types } = setup({ inputs: ['Điện thoại 1 (camera)'], inScene: ['Camera 2'] })
+    expect(await obs.ensure(PHONE, 'Camera 2', true)).toBe('updated')
+    expect(types()).not.toContain('CreateSceneItem')
+  })
+
+  it('điện thoại vừa gửi hình (toScene): OBS không còn nguồn (bị xoá tay) thì tạo lại trong cảnh đang phát', async () => {
+    const { obs, types } = setup({ inputs: [] })
+    expect(await obs.ensure(PHONE, 'Camera 2', true)).toBe('added')
+    expect(types()).toContain('CreateInput')
   })
 
   it('chưa biết cảnh đang phát: không thêm gì', async () => {

@@ -34,7 +34,7 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
   - `login`/`resume` trả `LoginResult` (không throw): `{ok:true, isMainPc, deviceName, sessionId}` hoặc `{ok:false, reason:'pin-required'|'wrong-pin'|'too-many'|'error', message}`.
   - Các hàm còn lại lỗi thì `throw new ServiceError('<câu tiếng Việt cho người vận hành>')`; UI hiện thẳng câu đó bằng toast.
 - `OverlayService.subscribeDisplay(onDisplay)` (trang `/loi-bai-hat`). Mock: tựa đề → lời 2 dòng → cửa sổ nhỏ → toàn màn hình → trống, 4 giây/lần; `?che-do=tua-de|loi|goc|full|xanh` đứng yên 1 chế độ (`xanh` = cửa sổ nhỏ có xoá nền xanh).
-- Mock trang điều khiển tách 4 file: `mockStore.ts` (dashboard trong bộ nhớ) · `mockControlService.ts` · `mockControlFeatures.ts` (Cài đặt, câu có sẵn, cho thoát) · `mockProjectors.ts` (thiết bị trình chiếu) · `mockStudio.ts` (Phòng phát) · `mockObsSources.ts` (nguồn trong cảnh + nút Mở Chrome cho live).
+- Mock trang điều khiển tách 4 file: `mockStore.ts` (dashboard trong bộ nhớ) · `mockControlService.ts` · `mockControlFeatures.ts` (Cài đặt, câu có sẵn, cho thoát) · `mockProjectors.ts` (thiết bị trình chiếu) · `mockStudio.ts` (bàn âm thanh, chuyển cảnh, điện thoại làm camera) · `mockObsSources.ts` (nguồn trong cảnh + nút Mở Chrome cho live).
 - `DeviceService.report(report)`.
 
 ## Tình huống giả lập qua URL (chỉ khi mock)
@@ -42,9 +42,9 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 
 Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nối, vàng = Kết nối kém, kèm việc cần làm; mọi thứ ổn thì không hiện gì). Gộp được với các tham số khác:
 - `?camera=lost|weak`: thêm điện thoại "Điện thoại 1" (nguồn "Điện thoại 1 (camera)" đang ẩn trong "Nguồn trong cảnh", từ 22/12 không còn ô cảnh riêng): `lost` → nút nguồn + hộp camera hiện đỏ "Ngừng kết nối"; `weak` → vàng "Mạng yếu".
-- `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, thẻ Đang lên sóng của Phòng phát, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
+- `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
 - `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
-- `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (vào tab Phòng phát).
+- `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (bấm nút loa của thẻ Xem live để xem).
 - `?update=latest` (Cài đặt báo đã là bản mới nhất) · `?update=offline` (không hỏi được GitHub). Mặc định có 3 thay đổi mới; bấm cập nhật thì "server" tắt 4 giây rồi bật lại bản mới (`mockUpdateService.ts`).
 - `?restream=retrying`: Facebook đang thử lại (đỏ), YouTube đang phát. Thêm `&internet=slow` hoặc `&internet=down` để thấy dòng vàng/đỏ của YouTube.
 - `?viewer=weak`: Tầng 3 và Ngoài trời "Kết nối kém". `?viewer=lost`: thêm "Tầng 5" vừa mất kết nối (mock bỏ sau 60 giây như server).
@@ -75,7 +75,7 @@ Kết nối OBS và máy chủ hình:
 - **Chữ chạy:** ban đầu `null`. Câu có sẵn = 3 câu mặc định `DEFAULT_TICKER_PRESETS` (`shared/settings.ts`, giống server). `tickerPresets.ts` (5 câu) chỉ còn dùng cho chữ chạy mẫu trên trang TV.
 - **Máy điều khiển:** máy này + "Điện thoại Android" (để thử "Cho thoát" trên máy chính).
 - **Thiết bị trình chiếu** (`lyricsMock.ts`, slide tự viết): máy FreeShow "LAPTOP-LOI" chiếu bài hát (slide 1 là tựa đề), đang lên hình, chế độ Tắt · laptop PowerPoint "MAY-CHIEU" chiếu chương trình (home, "Cầu Nguyện"…), nhớ chế độ Cửa sổ nhỏ · 1 máy PowerPoint đã mất liên lạc (để thử nút gỡ). Cả 2 máy đổi slide mỗi 5 giây.
-- **Phòng phát** (`studioMock.ts` + `mockStudio.ts`): bàn âm thanh "Bàn mixer" (-3 dB, có tiếng) + "Nhạc nền" (-12 dB, đang tắt), chuyển cảnh Mờ dần; mức tiếng giả 8 lần/giây theo hàm sin (có lúc gần đỏ); không có ảnh nhỏ (ô cảnh vẽ biểu tượng camera). OBS chưa sẵn sàng thì bàn trống, bấm [Mở OBS] xong thì có. [Thêm điện thoại] → "Điện thoại N" (link `https://192.168.1.10:8443/camera/mock-dtN`), thêm nguồn "Điện thoại N (camera)" (đang ẩn, ID tĩnh 30+N) lên đầu "Nguồn trong cảnh", 3 giây sau "Đang gửi hình". Xoá khi nguồn đó đang hiện → lỗi "đang lên sóng".
+- **Bàn âm thanh + chuyển cảnh + điện thoại làm camera** (`studioMock.ts` + `mockStudio.ts`; tab Phòng phát đã bỏ 22/12): bàn âm thanh "Bàn mixer" (-3 dB, có tiếng) + "Nhạc nền" (-12 dB, đang tắt) trong nút loa, chuyển cảnh Mờ dần; mức tiếng giả 8 lần/giây theo hàm sin (có lúc gần đỏ). OBS chưa sẵn sàng thì bàn trống, bấm [Mở OBS] xong thì có. [Thêm điện thoại] → "Điện thoại N" (link `https://192.168.1.10:8443/camera/mock-dtN`), thêm nguồn "Điện thoại N (camera)" (đang ẩn, ID tĩnh 30+N) lên đầu "Nguồn trong cảnh", 3 giây sau "Đang gửi hình". Xoá khi nguồn đó đang hiện → lỗi "đang lên sóng".
 - **Nguồn trong cảnh** (`sourcesMock.ts`, 21/12): cảnh nào cũng có 3 nguồn giống OBS máy Daniel: Image Slide Show (ảnh) · Window Capture (cửa sổ) · Video Capture Device (camera, đang hiện). Bấm 1 nguồn → chỉ nguồn đó hiện. [Mở Chrome cho live] chờ ~300 ms rồi thêm nguồn "Chrome cho live" (đang ẩn, ID 20) lên đầu danh sách (bấm lần 2 → `existing`; OBS chưa sẵn sàng → `no-obs`).
 - **Xem trước OBS** (22/12, `mockObsSources.getObsPreview`): chưa phát + OBS sẵn sàng thì khung Xem live hiện ảnh SVG giả (tên cảnh + giờ, đổi mỗi giây) với nhãn "XEM TRƯỚC · CHƯA PHÁT".
 - **Ảnh nền màn chờ** (22/12, `mockControlFeatures`): [Đổi ảnh nền] giữ ảnh trong trình duyệt (`blob:`), khung Xem thử đổi nền ngay; [Dùng nền mặc định] bỏ ảnh. Dashboard giả bắt đầu `standbyImage: null`.

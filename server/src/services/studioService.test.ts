@@ -26,8 +26,6 @@ function setup() {
             { transitionName: 'Cắt', transitionKind: 'cut_transition' },
           ],
         }
-      case 'GetSourceScreenshot':
-        return { imageData: `data:image/jpg;base64,${String(data?.sourceName)}` }
       default:
         return {}
     }
@@ -97,15 +95,6 @@ describe('studioService', () => {
     expect(studio.levels()).toEqual([])
     fire('InputVolumeMeters', { inputs: [{ inputName: 'Bàn mixer', inputLevelsMul: [] }] })
     expect(studio.levels()).toEqual([])
-  })
-
-  it('ảnh nhỏ: dùng lại ảnh vừa lấy trong 0,9 giây', async () => {
-    const { studio, calls, tick } = setup()
-    expect(await studio.thumbnails(['Camera 1'])).toEqual({ 'Camera 1': 'data:image/jpg;base64,Camera 1' })
-    await studio.thumbnails(['Camera 1'])
-    tick(1000)
-    await studio.thumbnails(['Camera 1'])
-    expect(calls.filter(([type]) => type === 'GetSourceScreenshot')).toHaveLength(2)
   })
 
   it('levelFromMeters: im lặng hẳn = -100 dB', () => {

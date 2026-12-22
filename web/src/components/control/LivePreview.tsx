@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import type { CameraView, ObsSources, ObsState, StreamStats, Ticker } from '@shared/protocol'
+import type { ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { EchoWarning, MuteToggle } from './MuteToggle'
+import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
-import { LiveChromeButton } from './sources/LiveChromeButton'
+import { SoundButton } from './SoundButton'
+import { AddSourceButtons } from './sources/AddSourceButtons'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
+import { TransitionButtons } from './TransitionButtons'
 
 interface Props {
   obs: ObsState
@@ -13,18 +15,20 @@ interface Props {
   ticker: Ticker | null
   /** Nguồn của cảnh đang phát (bấm 1 nguồn = chỉ chiếu nguồn đó). */
   sources: ObsSources
-  /** Điện thoại làm camera (tình trạng hiện trên nút nguồn của nó). */
-  cameras: CameraView[]
+  /** Bàn âm thanh, kiểu chuyển cảnh, điện thoại làm camera. */
+  studio: StudioState
   /** Nút đổi cảnh, đặt ngay dưới hình. */
   children?: ReactNode
 }
 
 /**
- * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh, chọn nguồn
- * trong cảnh, mở Chrome cho YouTube.
+ * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh + kiểu chuyển
+ * cảnh, chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
+ * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này).
  */
-export function LivePreview({ obs, stream, ticker, sources, cameras, children }: Props) {
+export function LivePreview({ obs, stream, ticker, sources, studio, children }: Props) {
   const [muted, setMuted] = useState(true)
+  const obsReady = obs.status === 'ready'
 
   return (
     <Card>
@@ -32,7 +36,7 @@ export function LivePreview({ obs, stream, ticker, sources, cameras, children }:
         <CardTitle>Xem live</CardTitle>
         <CardDescription>Giống hệt những gì TV các tầng đang chiếu</CardDescription>
         <CardAction>
-          <MuteToggle muted={muted} onToggle={() => setMuted((m) => !m)} />
+          <SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={studio} obsReady={obsReady} />
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -42,15 +46,16 @@ export function LivePreview({ obs, stream, ticker, sources, cameras, children }:
             online={stream.online}
             ticker={ticker}
             muted={muted}
-            obsReady={obs.status === 'ready'}
+            obsReady={obsReady}
             className="mx-auto lg:max-w-[calc(36svh*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />
           {!muted && <EchoWarning />}
         </div>
         {children}
-        <SourceButtons status={obs.status} sources={sources} cameras={cameras} />
-        {obs.status === 'ready' && <LiveChromeButton />}
+        <TransitionButtons transition={studio.transition} obsReady={obsReady} />
+        <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} />
+        <AddSourceButtons cameras={studio.cameras} obsReady={obsReady} />
       </CardContent>
     </Card>
   )

@@ -22,7 +22,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
   - ⚠ Điện thoại đầu tiên vào xem có thể chờ thêm 1–4 giây (máy chính mới bắt đầu làm bản nhẹ).
 
 ## 3. Trong lễ
-1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. (Tab **Phòng phát**: bấm 1 ô cảnh là lên sóng ngay; ô đang phát viền đỏ.)
+1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. Dòng **Chuyển cảnh** ngay dưới: **Mờ dần** (chuyển êm) hoặc **Cắt ngay**.
 2. **Chọn nguồn trong cảnh** (camera, YouTube, slide…): thẻ **Xem live** → mục **Nguồn trong cảnh** (ngay dưới nút cảnh) → bấm 1 nguồn. Chi tiết và cách chiếu video YouTube: mục 3.1.
 3. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
    - **Màn chờ trên TV** (thẻ ngay dưới): sửa câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00" → **LƯU**. ✓ TV đang ở màn chờ đổi chữ ngay.
@@ -35,19 +35,20 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
    - Hiện sai slide: bấm **Ẩn slide này**.
    - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
 5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
-6. **Âm thanh** (tab **Phòng phát**): hát to nhất thì đỉnh ở vùng **vàng**. Trang báo "Sắp rè" thì kéo nhỏ lại.
+6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Trang báo "Sắp rè" thì kéo nhỏ lại.
+   - Muốn nghe trên máy đang cầm: bấm **Bật tiếng** trong bảng, đeo tai nghe để tránh tiếng vọng.
 
 ### 3.1 Nguồn trong cảnh và video YouTube
 Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống khung **Sources** (Nguồn) của OBS: các nguồn của cảnh đang phát.
 1. Bấm 1 nguồn → chỉ nguồn đó lên hình, các nguồn khác trong cảnh tạm ẩn.
    - ✓ Nguồn đang chiếu viền đỏ + chữ **ĐANG HIỆN**.
    - Không có trong danh sách (phần mềm tự quản): lớp `Lời bài hát (tự động)`, các cảnh ẩn `_HDMI …`, nguồn chỉ có tiếng.
-   - Điện thoại: tab **Phát sóng**, dưới nút cảnh. Tab **Phòng phát** cũng có mục này, ngay dưới các ô cảnh.
+   - Điện thoại: tab **Phát sóng**, dưới nút cảnh.
    - Nguồn điện thoại làm camera (**Điện thoại N (camera)**) ghi thêm **Chưa gửi hình** / **Mạng yếu** / **Ngừng kết nối** khi có chuyện.
    - Tên nguồn lấy từ OBS. Muốn tên dễ hiểu (vd "Camera bục giảng"): trong OBS chuột phải nguồn → **Rename** (Đổi tên).
 
 **Chiếu video YouTube.** Chrome thường ngừng vẽ khi bị cửa sổ khác che, nên quay về trang điều khiển là hình YouTube trên live đứng/đen. Luôn mở YouTube bằng nút riêng:
-1. Chọn cảnh sẽ chiếu YouTube, rồi thẻ **Xem live** → bấm **Mở Chrome cho live**.
+1. Chọn cảnh sẽ chiếu YouTube, rồi thẻ **Xem live** → bấm **Mở Chrome cho live** (khung xám dưới **Nguồn trong cảnh**).
    - ✓ Trên máy chính mở 1 cửa sổ Chrome riêng, vào sẵn trang YouTube.
    - ✓ **Nguồn trong cảnh** có thêm nút **Chrome cho live** (máy tự thêm vào cảnh đang phát, **đang ẩn**: chưa lên sóng). Không phải vào OBS.
 2. Mở video YouTube trong **cửa sổ đó** (không dùng Chrome thường).
@@ -61,7 +62,7 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
 ### 3.2 Slide qua dây HDMI
 Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây vào **card thu HDMI** cắm máy chính. Người kỹ thuật nối dây và thêm card thu vào OBS 1 lần (Hướng dẫn cài đặt mục 3.5). Hình slide vào live gần như không trễ.
 1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
-2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**).
+2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
 3. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. Cửa sổ nhỏ / Toàn màn hình có thêm **Xoá nền xanh lá** (slide làm nền xanh lá). ✓ Khung **Xem live** đổi gần như ngay.
 4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở **Lời tự động lấy chữ bằng**. Thử cả 3, giữ cách hiện đẹp nhất trên khung Xem live:
    - **Chữ qua mạng:** chữ vẫn lấy từ FreeShow/PowerPoint qua mạng như trước, nhưng chỉ lấy chữ (rất nhẹ). Laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
@@ -73,6 +74,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 ## 4. Sau lễ
 1. **DỪNG PHÁT** → bấm xác nhận.
 2. Menu ☰ → **Tắt hệ thống live** → xác nhận.
+   - ✓ Máy tự gỡ khỏi OBS các nguồn **Điện thoại N (camera)** + **Chrome cho live** và xoá danh sách điện thoại làm camera (buổi sau thêm lại, quét mã QR mới). Lỡ tắt máy ngang thì lần bật sau máy tự gỡ.
 
 ## 5. Cài đặt (menu ☰ → Cài đặt)
 - **YouTube / Facebook:** dán stream key → **LƯU**. Lấy key: YouTube Studio → Phát trực tiếp → Khoá sự kiện; Facebook → Video trực tiếp → bật "Dùng khoá sự kiện cố định".
@@ -81,11 +83,13 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 
 ## 6. Dùng điện thoại
 - Điện thoại bắt **wifi chính** của nhà thờ (không dùng 4G, wifi khách).
-- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh + **Nguồn trong cảnh**.
+- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Chuyển cảnh**, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
-- **Làm camera:** chọn cảnh sẽ dùng điện thoại → tab **Phòng phát** → **Điện thoại làm camera** → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
-  - ✓ **Nguồn trong cảnh** (thẻ Xem live, tab Phòng phát) có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
+- **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
+  - ✓ **Nguồn trong cảnh** có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
+  - ⚠ Không thấy nút đó (lỡ xoá nguồn trong OBS, hoặc đã đổi sang cảnh khác): trên điện thoại bấm **DỪNG GỬI HÌNH** rồi **BẮT ĐẦU GỬI HÌNH**, máy tự thêm lại nguồn vào cảnh đang phát.
   - Đang chiếu điện thoại thì không xoá được: bấm nguồn khác trước rồi mới **Xoá**.
+  - **Tắt hệ thống live** là xoá hết điện thoại: buổi sau thêm lại, quét mã QR mới.
 
 ## 7. Nếu… thì…
 | Nếu | Thì |
@@ -107,6 +111,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → tắt hẳn FreeShow (nút X) rồi mở lại |
 | Cập nhật quá 15 phút chưa xong | Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: chữ đỏ thì chụp màn hình gửi anh Daniel |
 | Điện thoại không mở được link | Kiểm điện thoại bắt **wifi chính** |
+| Điện thoại báo đang gửi hình mà **Nguồn trong cảnh** không có nút **Điện thoại N (camera)** | Trên điện thoại bấm **DỪNG GỬI HÌNH** rồi **BẮT ĐẦU GỬI HÌNH**: máy tự thêm lại nguồn (đang ẩn) vào cảnh đang phát |
 
 **Nguồn trong cảnh, YouTube, slide qua dây HDMI**
 

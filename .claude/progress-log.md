@@ -4,6 +4,30 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-22 (chiều) — T23: bỏ tab Phòng phát, sửa lỗi OBS không nhận hình điện thoại, tắt hệ thống xoá hẳn điện thoại
+
+**Đã hoàn thành:**
+- `/init`: CLAUDE.md sửa 7 chỗ lệch code (đã thử: đọc `services/obsPreview.ts` thì `streaming-pipeline.md` tự nạp; `scripts/lib/common.ps1`; ping ngắt sau 2 lần; validate + mã `ServiceError`; bộ cài; MediaMTX v1.22.1), commit riêng 38f76fb.
+- Lỗi OBS không nhận hình điện thoại (đọc log MediaMTX + hỏi OBS đang chạy, chỉ đọc): "Điện thoại 1" thêm bằng bản 21/12 nên nguồn nằm trong cảnh riêng kiểu cũ; cảnh đó bị xoá trong OBS ~12:30 → mất nguồn; 12:34 điện thoại gửi hình nhưng OBS không còn nguồn nào đọc `cam1`, server chỉ thêm lại khi OBS nối lại. Sửa: `liveCameras.syncObs` (gọi từ `mediamtx.onChange`) thêm nguồn (ẩn) vào cảnh đang phát khi điện thoại vừa bắt đầu gửi hình (`cameraObs.ensure(…, toScene)`).
+- Bỏ tab Phòng phát (Daniel chốt qua hộp câu hỏi, giữ Chuyển cảnh): `SoundButton` (Popover shadcn) = nghe trên máy này + `AudioMixer`; `TransitionButtons` dưới nút cảnh; `sources/AddSourceButtons` ([Mở Chrome cho live] cạnh [Điện thoại làm camera]); điện thoại còn 4 tab. Xoá `StudioView`, `MobileStudioTab`, `SceneGrid` và `studio:thumbs` (OBS khỏi chụp ảnh mọi cảnh mỗi giây).
+- Mỗi buổi live bắt đầu sạch (Daniel chọn "xoá hẳn điện thoại"): `services/sessionCleanup.ts` gỡ nguồn `Điện thoại N (camera)`, cảnh kiểu cũ chỉ còn lớp tự động, `Chrome cho live`; Tắt hệ thống gọi `endSession` trước khi tắt MediaMTX; bật lại thì `createLiveCameras` xoá điện thoại sót, lần nối OBS đầu chạy `cleanObs`.
+- Bug phát hiện thêm (Daniel chọn Fix luôn): lớp Lời bài hát bị xoá trong OBS giữa buổi thì `obsOverlay` tự thêm lại (`SceneItemRemoved`/`InputRemoved`, gom loạt sự kiện 300 ms).
+- Câu hướng dẫn HDMI rõ hơn: card thu thêm bằng Video Capture Device (ô Device chọn card thu); Image Slide Show chỉ chiếu ảnh có sẵn, không nhận HDMI (Daniel hỏi, điều Daniel nói chưa đúng).
+- QA (agent qa-tester, Playwright, dữ liệu giả, 1366/1440/390): đạt 5/6, không lỗi console. Lỗi do lần sửa này: bảng âm thanh tràn đáy màn hình điện thoại (390×844; 360×640 lật lên mất tiêu đề) → sửa: cao tối đa = chỗ trống Radix tính (`--radix-popover-content-available-height`, chừa 8px), cuộn trong bảng; kiểm lại 4 cỡ đều nằm trọn.
+- Hướng dẫn sử dụng .md + HTML, chụp lại 6 ảnh (dữ liệu giả; `am-thanh.png` thay `phong-phat.png`), sửa vị trí số tròn (cả hướng dẫn cài đặt), dựng lại 2 PDF; rules (design-system, ws-protocol, mock-strategy, streaming-pipeline), CLAUDE.md. 483 test, tsc, lint, build pass; bản dựng không có cú pháp mới hơn Chrome 79.
+
+**Trạng thái hiện tại từng phần:**
+- Chưa thử bản mới với OBS thật: hệ thống live trên máy dev đang chạy bản cũ từ 12:29, không tự tắt/bật lại.
+- Máy dev: cảnh "Scene" đang thiếu lớp Lời bài hát (bị xoá trong OBS); bản mới bật lên tự thêm lại.
+
+**Bước tiếp theo (session sau nên làm gì):**
+- Bật lại hệ thống live (máy dev rồi máy nhà thờ: Cài đặt → Cập nhật), thử theo mục T23 trong kế hoạch.
+
+**Quyết định quan trọng & lý do:**
+- Tắt hệ thống = xoá hẳn điện thoại, link cũ hết dùng (Daniel chọn, thay vì giữ link và chỉ gỡ nguồn).
+- Giữ Chuyển cảnh dù bỏ tab Phòng phát (Daniel chọn).
+- Lớp tự động bị xoá thì tự thêm lại: muốn ẩn lời thì bấm Tắt ở thẻ Thiết bị trình chiếu, không xoá trong OBS.
+
 ### 2026-12-22 (rạng sáng) — T22: Chrome tự thêm nguồn, điện thoại thành nguồn trong cảnh, xem trước OBS, màn chờ có ảnh nền, bản nhẹ 480p, test lời tự động HDMI
 
 **Đã hoàn thành:**
@@ -54,31 +78,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Đọc chữ dùng tesseract.js (Windows OCR không có tiếng Việt), dữ liệu tiếng Việt trong node_modules nên chạy không cần internet; đo trên máy dev ~0,6 giây/slide.
 - Cảnh phụ OBS tên bắt đầu "_" (không hiện trên nút cảnh / danh sách nguồn); chưa dùng HDMI thì không đụng cảnh OBS.
 - App cài bằng USB cho TV LG không làm được (webOS chỉ cài từ kho LG); đề xuất đầu Android TV sau Giáng sinh.
-
-### 2026-12-20 — Sửa lỗi buổi thử sáng 20/12 (FreeShow, lớp trình chiếu OBS) + Ghi hình khi đang phát (T19, T20)
-
-**Đã hoàn thành:**
-- FreeShow chụp từng tấm bằng `OUTPUT_FRAME` (`freeshowSnapshot.ts` + `freeshowImages.ts`): hết thông báo "Output screen capture" trên FreeShow; `freeshowBurst` chỉ còn dự phòng khi 2 lần không trả lời. Đổi slide thì chụp tới khi 2 tấm liền nhau giống nhau (`SNAPSHOT_FOLLOW_MAX`).
-- FreeShow 1.6.8 không gửi `OUT` khi đổi slide (chỉ `SHOW_DATA` + `OUT_SLIDE_CACHE`): `freeshowConnection` hỏi `OUT` khi có `OUT_SLIDE_CACHE` và mỗi giây (`OUT_POLL_MS`). `OUTPUT_FRAME` giới hạn 0,7 giây chung cho mọi máy: nhận ảnh do máy khác xin thì chờ 1 nhịp rồi mới xin.
-- Lớp trình chiếu OBS: `obsOverlay.refresh` tự thêm "Lời bài hát (tự động)" vào cảnh thiếu + giữ trên cùng (`attach(client)` nghe `SceneItemCreated`/`SceneItemListReindexed`, lệnh chạy lần lượt); khung vàng "Thêm vào OBS" chỉ khi OBS từ chối, ở đầu thẻ. HUONG-DAN-CAI-DAT + PDF sửa bước 3.4.5.
-- `lyricsService`: máy lên hình chưa chọn hoặc đã mất nối mà máy vừa nối là máy duy nhất đang nối thì tự lên hình (trước đó FreeShow máy chính không lên live); 2 máy cùng nối vẫn để người điều khiển chọn.
-- 3 agent rà code âm thanh/trình chiếu/camera → Daniel chọn sửa 12 bug (danh sách ở T19 trong kế hoạch). Trang điều khiển 2 cột; logo nhà thờ `web/public/logo-nha-tho.png` + `favicon-logo.png`; `web/index.html` tắt hộp "Translate page".
-- Script: `Stop-Obs` gửi WM_CLOSE vào cửa sổ ẩn của OBS ở khay (đóng ~1,2 giây, OBS tự lưu); `cap-nhat.ps1` gọi `tao-bieu-tuong.ps1 -ChiThuMuc` (cập nhật không tạo biểu tượng Desktop).
-- T20 Ghi hình: `recordService` (+ `recordObs`, `lib/recordFiles`: chuyển file khác ổ, `statfs`, hộp chọn thư mục PowerShell `-STA`), `hub.hasControl(token)`, route `/api/record/*`; Dừng phát (web hay OBS) và Tắt hệ thống dừng ghi trước. Web: `components/control/record/*`, Cài đặt `RecordFolderField`, mock `?disk=low`.
-- Test 362, tsc, lint, build pass.
-
-**Trạng thái hiện tại từng phần:**
-- Laptop bản 473d1c0 (đang phát): đổi slide lên OBS 1,5–1,8 giây, lớp trình chiếu nằm trên cùng ở cả 2 cảnh, cảnh thử mới được tự thêm lớp, khung live có slide. Máy dev: Lời tự động < 0,1 giây, Toàn màn hình ~2,6 giây (cửa sổ Output của FreeShow ẩn nên vẽ chậm).
-- Ghi hình mới gọi thử OBS 33 trên máy dev (`SetRecordDirectory`, `GetRecordStatus`, `StopRecord` → `outputPath`), OBS máy dev ghi `.mp4`; giao diện chụp Playwright với dữ liệu giả, không lỗi console. Chưa ghi buổi thật.
-- Nhật ký chưa có kết quả buổi thử ở nhà thờ trưa 20/12.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Thử ở nhà thờ: FreeShow với máy chiếu thật; ghi 1 buổi thật, kiểm file mở được.
-- Cân nhắc đổi định dạng ghi của OBS sang MKV/Hybrid MP4 (MP4 thường hỏng file nếu OBS tắt đột ngột).
-
-**Quyết định quan trọng & lý do:**
-- Lớp trình chiếu "Tự thêm + giữ trên cùng" (Daniel chọn): laptop sáng 20/12 không có lớp ở cảnh nào, khung vàng "Thêm vào OBS" nằm khuất cuối thẻ.
-- Ghi hình: trang bật ghi đóng > 30 giây mà không còn trang điều khiển nào mở → dừng + XOÁ bản ghi (Daniel chọn). Đo theo WebSocket (`hub.hasControl`), không theo ping JS, vì tab nền bị trình duyệt hãm giờ sẽ làm xoá nhầm.
-- OBS ở khay: Daniel chọn sửa luôn (trước đó chờ 15 giây rồi buộc tắt).
-- Logo nhà thờ (chỉ hình toà nhà) lên repo công khai: Daniel đồng ý, ngoại lệ ghi trong mandatory-rules mục 4.
-- CLAUDE.md bỏ phần lặp với mandatory-rules, thêm lệnh chạy 1 test bằng PowerShell ổ D: viết hoa; thêm skill cá nhân `bao-bug-phat-hien-them` (hỏi trước khi fix bug phát hiện thêm).

@@ -8,21 +8,16 @@ export interface LiveLevel extends AudioLevel {
 }
 
 /**
- * Dữ liệu "sống" của Phòng phát: mức tiếng từng nguồn (~8 lần/giây) và ảnh nhỏ từng cảnh (1 lần/giây).
- * Chỉ nối khi `active` (tab đang mở), để không tốn OBS khi không ai xem.
+ * Mức tiếng từng nguồn (~8 lần/giây) cho bàn âm thanh trong nút loa. Chỉ nối khi `active` (bảng âm thanh đang mở),
+ * để không tốn OBS khi không ai xem.
  */
 export function useStudioFeed(active: boolean) {
   const [levels, setLevels] = useState<Record<string, LiveLevel>>({})
-  const [thumbs, setThumbs] = useState<Record<string, string>>({})
   const silentSince = useRef<Record<string, number>>({})
 
   useEffect(() => {
     if (!active) return
     const stop = controlService.watchStudio((message) => {
-      if (message.type === 'studio:thumbs') {
-        setThumbs(message.thumbs)
-        return
-      }
       const now = Date.now()
       const next: Record<string, LiveLevel> = {}
       for (const level of message.levels) {
@@ -39,5 +34,5 @@ export function useStudioFeed(active: boolean) {
     }
   }, [active])
 
-  return { levels, thumbs }
+  return { levels }
 }

@@ -2,6 +2,7 @@
 // Lời nằm trong hình nên TV lẫn Facebook/YouTube đều thấy. Daniel chốt 20/12 "Tự thêm + giữ trên cùng" (laptop thiếu lớp
 // mà khung "Thêm vào OBS" nằm khuất nên slide không lên live): OBS vừa nối hoặc có cảnh mới thì tự thêm; có nguồn mới
 // hoặc đổi thứ tự nguồn trong cảnh thì tự đưa lớp lên trên cùng. Nút "Thêm vào OBS" chỉ hiện khi OBS từ chối.
+// Lớp bị xoá trong OBS giữa buổi (Daniel chốt 22/12 "Fix luôn"; trước đó phải chờ OBS nối lại) thì tự thêm lại.
 import { z } from 'zod'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
@@ -17,6 +18,10 @@ const sceneItemsSchema = z.object({
   sceneItems: z.array(z.object({ sceneItemId: z.number(), sceneItemIndex: z.number(), sourceName: z.string() })),
 })
 const sceneEventSchema = z.object({ sceneName: z.string() })
+const itemRemovedSchema = z.object({ sourceName: z.string() })
+const inputRemovedSchema = z.object({ inputName: z.string() })
+/** Xoá 1 nguồn khỏi mọi cảnh = 1 loạt sự kiện liền nhau: chờ hết loạt rồi mới thêm lại 1 lần. */
+const READD_DELAY_MS = 300
 
 export interface ObsOverlayDeps {
   /** Gửi lệnh tới OBS (obsService.request); OBS chưa nối thì ném ServiceError. */
@@ -24,13 +29,17 @@ export interface ObsOverlayDeps {
   /** Địa chỉ trang lời bài hát, OBS mở trên chính máy chính: http://127.0.0.1/loi-bai-hat */
   url: string
   onChange?: () => void
+  readdDelayMs?: number
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsOverlay({ request, url, onChange = () => {} }: ObsOverlayDeps) {
+export function createObsOverlay({ request, url, onChange = () => {}, readdDelayMs = READD_DELAY_MS }: ObsOverlayDeps) {
   let inObs: boolean | null = null
   let queue: Promise<unknown> = Promise.resolve()
+  /** Danh sách cảnh của lần refresh gần nhất (cảnh phụ "_" đã bỏ): để thêm lại lớp khi bị xoá. */
+  let lastScenes: string[] = []
+  let readdTimer: ReturnType<typeof setTimeout> | null = null
 
   function set(next: boolean | null): void {
     if (next === inObs) return
@@ -118,13 +127,29 @@ export function createObsOverlay({ request, url, onChange = () => {} }: ObsOverl
     }
   }
 
+  /** Lớp vừa bị xoá khỏi 1 cảnh / xoá hẳn: chờ hết loạt sự kiện rồi thêm lại vào các cảnh còn thiếu. */
+  function readdSoon(): void {
+    if (readdTimer) clearTimeout(readdTimer)
+    readdTimer = setTimeout(() => {
+      readdTimer = null
+      void serial(() => check(lastScenes))
+    }, readdDelayMs)
+  }
+
   return {
     /** null = chưa nối OBS. */
     inObs: (): boolean | null => inObs,
 
     /** OBS vừa nối, hoặc danh sách cảnh vừa đổi: tự thêm lớp vào cảnh còn thiếu và đưa lên trên cùng. */
-    refresh: (scenes: string[]): Promise<void> => serial(() => check(scenes)),
-    markDisconnected: (): void => set(null),
+    refresh: (scenes: string[]): Promise<void> => {
+      lastScenes = scenes
+      return serial(() => check(scenes))
+    },
+    markDisconnected: (): void => {
+      if (readdTimer) clearTimeout(readdTimer)
+      readdTimer = null
+      set(null)
+    },
 
     /** Gắn sự kiện vào client OBS vừa tạo: có nguồn mới / đổi thứ tự nguồn trong cảnh thì đưa lớp lên trên cùng. */
     attach(client: ObsClient): void {
@@ -137,6 +162,13 @@ export function createObsOverlay({ request, url, onChange = () => {} }: ObsOverl
           )
         })
       }
+      // Muốn ẩn lời thì bấm Tắt ở thẻ Thiết bị trình chiếu; xoá lớp trong OBS thì slide không lên live nên thêm lại.
+      client.on('SceneItemRemoved', (data) => {
+        if (itemRemovedSchema.safeParse(data).data?.sourceName === LYRICS_INPUT_NAME) readdSoon()
+      })
+      client.on('InputRemoved', (data) => {
+        if (inputRemovedSchema.safeParse(data).data?.inputName === LYRICS_INPUT_NAME) readdSoon()
+      })
     },
 
     /** Nút "Thêm vào OBS" (chỉ hiện khi tự thêm bị từ chối). Bấm lại nhiều lần không sao. Trả số cảnh vừa thêm. */

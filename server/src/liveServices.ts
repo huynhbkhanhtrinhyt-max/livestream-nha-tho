@@ -31,6 +31,7 @@ import { createObsSources } from './services/obsSources'
 import { createPresenceService } from './services/presenceService'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 import { createRestreamService } from './services/restreamService'
+import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createStandbyImageService } from './services/standbyImageService'
 import { createStatusService } from './services/statusService'
@@ -65,7 +66,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   const obs = createObsService({
     url: env.OBS_WS_URL,
     getPassword: settings.obsPassword,
-    // Mỗi client OBS mới đều được gắn sự kiện của Phòng phát (mức tiếng, âm lượng, tắt tiếng), của lớp trình chiếu
+    // Mỗi client OBS mới đều được gắn sự kiện của bàn âm thanh (mức tiếng, âm lượng, tắt tiếng), của lớp trình chiếu
     // + lớp HDMI (nguồn mới trong cảnh → xếp lại lớp) và của danh sách nguồn trong thẻ Xem live.
     createClient: () => {
       const client = createObsClient()
@@ -150,9 +151,16 @@ export function createLiveServices(env: Env, link: HubLink) {
     onRevoked: (token, reason) => link.hub?.revokeControl(token, reason),
     onListChange: pushDashboard,
   })
+  // Mỗi buổi live bắt đầu sạch (Daniel chốt 22/12): tắt hệ thống (và lần bật sau) xoá hẳn điện thoại + gỡ nguồn trong OBS.
+  const sessionCleanup = createSessionCleanup({
+    request: obs.request,
+    obsReady: () => obs.getState().status === 'ready',
+    forgetCameras: () => cameras.forgetAll(),
+  })
   const system = createSystemService({
     isStreaming: () => obs.getState().streaming,
     stopRestreams: restream.stopAll,
+    endSession: sessionCleanup.endSession,
     killMediamtx: () => killProcess('mediamtx.exe'),
     revokeControl: lock.revokeAll,
     exit: () => process.exit(0),
@@ -178,7 +186,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standbyImage,
+    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standbyImage, sessionCleanup,
   }
 }
 

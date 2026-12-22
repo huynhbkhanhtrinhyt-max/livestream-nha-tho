@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { STORAGE_KEYS } from '@/config'
 import { useDashboard } from '@/hooks/useDashboard'
-import { cn } from '@/lib/utils'
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { RevokeReason } from '@/services/types'
 import { controlService } from '@/services/serviceFactory'
@@ -17,7 +16,6 @@ import { SceneButtons } from './SceneButtons'
 import { SettingsDialog } from './settings/SettingsDialog'
 import { ShareLinkCard } from './ShareLinkCard'
 import { SiteHeader } from './SiteHeader'
-import { StudioView } from './studio/StudioView'
 import { TechDetails } from './TechDetails'
 import { StandbyCard } from './StandbyCard'
 import { TickerCard } from './TickerCard'
@@ -52,8 +50,6 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
     sessionStorage.removeItem(STORAGE_KEYS.updated)
     toast.success(`Đã cập nhật xong (bản ${updated})`)
   }, [])
-  /** Máy tính: tab Điều khiển (như cũ) / Phòng phát (Daniel chốt 18/12). */
-  const [view, setView] = useState<'control' | 'studio'>('control')
   const openSettings = useCallback(() => setSettingsOpen(true), [])
   // Điện thoại: 4 tab dưới cùng (Daniel chọn 15/12); máy tính/máy tính bảng: bố cục 2 cột như cũ.
   const isPhone = useMediaQuery(PHONE_QUERY)
@@ -87,40 +83,36 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         <MobileControl dashboard={dashboard} onOpenSettings={openSettings} />
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
-          <ViewTabs view={view} onChange={setView} />
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
-          {view === 'studio' ? (
-            <StudioView dashboard={dashboard} />
-          ) : (
-            // 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              <div className="flex flex-col gap-4">
-                <LivePreview
-                  obs={dashboard.obs}
-                  stream={dashboard.stream}
-                  ticker={dashboard.ticker}
-                  sources={dashboard.sources}
-                  cameras={dashboard.studio.cameras}
-                >
-                  <SceneButtons obs={dashboard.obs} />
-                </LivePreview>
-                <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-                <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
-              </div>
-              <div className="flex flex-col gap-4">
-                <ShareLinkCard lanUrl={dashboard.lanUrl} />
-                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
-                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
-                <RestreamCard
-                  restream={dashboard.restream}
-                  internet={dashboard.internet}
-                  streaming={dashboard.obs.streaming}
-                  onOpenSettings={openSettings}
-                />
-              </div>
+          {/* 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
+              Tab Phòng phát đã bỏ (Daniel chốt 22/12): bàn âm thanh ở nút loa, chuyển cảnh + điện thoại ở thẻ Xem live. */}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <LivePreview
+                obs={dashboard.obs}
+                stream={dashboard.stream}
+                ticker={dashboard.ticker}
+                sources={dashboard.sources}
+                studio={dashboard.studio}
+              >
+                <SceneButtons obs={dashboard.obs} />
+              </LivePreview>
+              <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+              <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
             </div>
-          )}
-          {view === 'control' && <TechDetails dashboard={dashboard} />}
+            <div className="flex flex-col gap-4">
+              <ShareLinkCard lanUrl={dashboard.lanUrl} />
+              <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+              <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
+              <RestreamCard
+                restream={dashboard.restream}
+                internet={dashboard.internet}
+                streaming={dashboard.obs.streaming}
+                onOpenSettings={openSettings}
+              />
+            </div>
+          </div>
+          <TechDetails dashboard={dashboard} />
         </main>
       )}
       <SettingsDialog
@@ -135,34 +127,6 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
       />
       {updatingFrom !== null && <UpdatingScreen oldVersion={updatingFrom} />}
       <Toaster position="top-center" richColors />
-    </div>
-  )
-}
-
-const VIEWS = [
-  { id: 'control', label: 'Điều khiển' },
-  { id: 'studio', label: 'Phòng phát' },
-] as const
-
-/** 2 tab trên máy tính: Điều khiển · Phòng phát. */
-function ViewTabs({ view, onChange }: { view: 'control' | 'studio'; onChange: (view: 'control' | 'studio') => void }) {
-  return (
-    <div role="tablist" className="inline-flex rounded-lg border bg-background p-1">
-      {VIEWS.map((v) => (
-        <button
-          key={v.id}
-          type="button"
-          role="tab"
-          aria-selected={view === v.id}
-          onClick={() => onChange(v.id)}
-          className={cn(
-            'h-10 rounded-md px-5 text-sm font-semibold transition-colors',
-            view === v.id ? 'bg-zinc-900 text-white' : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {v.label}
-        </button>
-      ))}
     </div>
   )
 }

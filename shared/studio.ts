@@ -1,6 +1,7 @@
-// Phòng phát (Daniel chốt 18/12): tab trong trang điều khiển, OBS vẫn là máy ghép hình + mã hoá, web điều khiển OBS.
-// Lưới cảnh có ảnh nhỏ (bấm là lên sóng), chuyển mờ/cắt, bàn âm thanh (đo mức, kéo âm lượng, tắt tiếng từng nguồn).
-// Mức tiếng + ảnh nhỏ đi qua WebSocket riêng `/ws?role=studio&token=…` (chỉ khi đang mở tab). protocol.ts xuất lại.
+// Bàn âm thanh (đo mức, kéo âm lượng, tắt tiếng từng nguồn), chuyển cảnh mờ/cắt, điện thoại làm camera. OBS vẫn là máy
+// ghép hình + mã hoá, web điều khiển OBS. Tab Phòng phát (18/12) đã bỏ 22/12 (Daniel chốt): bàn âm thanh nằm trong nút loa
+// của khung Xem live. Mức tiếng đi qua WebSocket riêng `/ws?role=studio&token=…` (chỉ khi bảng âm thanh đang mở).
+// protocol.ts xuất lại.
 import { z } from 'zod'
 
 /** Thanh kéo âm lượng: thấp nhất / cao nhất (giới hạn +6 dB để khỏi rè). */
@@ -51,8 +52,6 @@ export const audioLevelSchema = z.object({ name: z.string(), peakDb: z.number(),
 export const serverToStudioSchema = z.discriminatedUnion('type', [
   /** ~8 lần/giây. */
   z.object({ type: z.literal('studio:levels'), levels: z.array(audioLevelSchema) }),
-  /** 1 lần/giây: ảnh nhỏ JPEG (data URL) của từng cảnh. */
-  z.object({ type: z.literal('studio:thumbs'), thumbs: z.record(z.string(), z.string()) }),
 ])
 
 /** PUT /api/studio/audio/:name */

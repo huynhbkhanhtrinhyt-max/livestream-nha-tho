@@ -3,15 +3,16 @@ import { parseEnv } from './env'
 import { CAMERA_ON_AIR, createLiveCameras } from './liveCameras'
 import { ServiceError } from './lib/serviceError'
 
-// Không đọc/ghi data/cameras.json thật.
+// Không đọc/ghi data/cameras.json thật: `files.stored` = nội dung file lúc bật, `files.written` = các lần ghi.
+const files = vi.hoisted(() => ({ stored: [] as unknown[], written: [] as unknown[] }))
 vi.mock('./lib/jsonFile', () => ({
-  readJsonFile: <T>(_file: string, _schema: unknown, fallback: T): T => fallback,
-  writeJsonFile: () => undefined,
+  readJsonFile: <T>(_file: string, _schema: unknown, fallback: T): T => (files.stored.length > 0 ? (files.stored as T) : fallback),
+  writeJsonFile: (_file: string, data: unknown) => void files.written.push(data),
 }))
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-function setup({ scene = null as string | null, mediamtxDown = false, visible = [] as string[], obsReady = false } = {}) {
+function setup({ scene = null as string | null, mediamtxDown = false, visible = [] as string[], obsReady = false, online = [] as string[] } = {}) {
   const obsCalls: string[] = []
   const fetchCalls: string[] = []
   const request = async (type: string, data?: Record<string, unknown>) => {
@@ -34,7 +35,7 @@ function setup({ scene = null as string | null, mediamtxDown = false, visible = 
     currentScene: () => scene,
     obsReady: () => obsReady,
     sourceVisible: (name) => visible.includes(name),
-    onlinePaths: () => [],
+    onlinePaths: () => online,
     weakPaths: () => [],
     fetchFn,
   })
@@ -89,5 +90,49 @@ describe('liveCameras.remove', () => {
     await live.remove(camera.id)
     expect(live.views()).toEqual([])
     expect(obsCalls).toEqual(['RemoveInput', 'RemoveScene'])
+  })
+})
+
+describe('liveCameras.syncObs (sửa lỗi 22/12: OBS không nhận hình điện thoại)', () => {
+  it('điện thoại vừa bắt đầu gửi hình: thêm nguồn của nó (ẩn) vào cảnh đang phát; đang gửi tiếp thì không làm lại', async () => {
+    const online: string[] = []
+    const { live, obsCalls } = setup({ scene: 'Cảnh chính', obsReady: true, online })
+    await live.add()
+    obsCalls.length = 0
+    online.push('cam1')
+    await live.syncObs()
+    expect(obsCalls).toContain('→ Cảnh chính ẩn=true')
+    obsCalls.length = 0
+    await live.syncObs()
+    expect(obsCalls).toEqual([])
+  })
+
+  it('OBS chưa sẵn sàng: không gọi OBS (OBS nối lại thì ensureObs thêm)', async () => {
+    const { live, obsCalls } = setup({ scene: 'Cảnh chính', online: ['cam1'] })
+    await live.add()
+    await live.syncObs()
+    expect(obsCalls).toEqual([])
+  })
+})
+
+describe('liveCameras: mỗi buổi live bắt đầu sạch (Daniel chốt 22/12)', () => {
+  it('tắt hệ thống: xoá hẳn mọi điện thoại', async () => {
+    const { live } = setup({ scene: 'Cảnh chính' })
+    await live.add()
+    await live.add()
+    expect(live.forgetAll()).toBe(2)
+    expect(live.views()).toEqual([])
+  })
+
+  it('bật hệ thống: điện thoại của buổi trước bị xoá, file ghi lại rỗng', () => {
+    files.stored = [{ id: 'dt1', name: 'Điện thoại 1', path: 'cam1', token: 'abcdef', createdAt: 1 }]
+    files.written = []
+    try {
+      const { live } = setup()
+      expect(live.views()).toEqual([])
+      expect(files.written).toEqual([[]])
+    } finally {
+      files.stored = []
+    }
   })
 })

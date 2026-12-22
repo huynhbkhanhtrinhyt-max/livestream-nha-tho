@@ -30,6 +30,7 @@
 - [x] T20: ~~Ghi hình khi đang phát (20/12)~~ **Đã bỏ 21/12** (Daniel quyết, gỡ toàn bộ code)
 - [ ] T21: Tối 21/12 trước tổng duyệt: TV đời cũ trắng màn hình (dựng cho Chrome 64+), nguồn trong cảnh, Chrome cho YouTube, slide qua HDMI + 3 cách Lời tự động, biểu tượng Live Nhà Thờ. Code xong, 370 test pass. **Còn:** thử trên TV LG thật, OBS thật (HDMI cần bộ chia + card thu), máy nhà thờ cập nhật bản mới
 - [ ] T22: 22/12 (Daniel chốt qua hộp câu hỏi): Chrome cho live tự thêm nguồn (ẩn) vào cảnh đang phát · điện thoại làm camera = nguồn trong cảnh đang phát (không tạo cảnh riêng) · Nguồn trong cảnh ở tab Phòng phát · xem trước OBS khi chưa phát · màn chờ có khung xem thử + ảnh nền · bản nhẹ 480p cho điện thoại/mạng yếu · test lời tự động HDMI bằng ảnh slide mẫu. Code xong, đã thử với OBS 33 + MediaMTX thật trên máy dev. **Còn:** thử ở nhà thờ (mục T22 bên dưới)
+- [x] T23: 22/12 chiều (Daniel chốt qua hộp câu hỏi): bỏ tab Phòng phát (nút loa = bàn âm thanh, Chuyển cảnh + Điện thoại làm camera về thẻ Xem live / tab Phát sóng) · sửa lỗi OBS không nhận hình điện thoại · tắt hệ thống = xoá hẳn điện thoại + gỡ nguồn điện thoại/Chrome trong OBS · lớp Lời bài hát bị xoá thì tự thêm lại · câu hướng dẫn HDMI rõ hơn. 483 test pass. **Còn:** thử với OBS thật (mục T23 bên dưới)
 
 ## Thay đổi so với plan ban đầu
 
@@ -621,6 +622,14 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] **Bản nhẹ 480p** (`live-low`, runOnDemand): điện thoại xem bản nhẹ, máy mạng yếu 8 giây tự chuyển; đã thử MediaMTX thật: 854×480 ~30 hình/giây có tiếng, ~36% 1 nhân CPU, không ai xem thì tự tắt.
 - [x] **Test lời tự động qua HDMI:** ảnh slide mẫu kiểu PowerPoint/FreeShow (chữ Kinh Thánh 1925 + câu tự viết, nền tự vẽ) → đọc chữ, nhận đổi slide, phân loại, ghép 2 dòng.
 - [ ] Thử ở nhà thờ: điện thoại thật làm camera (nguồn hiện trong cảnh, bấm chiếu, xoá), nút Chrome với YouTube thật (tiếng, khung không đen), TV xem màn chờ có ảnh nền, điện thoại xem bản nhẹ (thẻ ghi "· Bản nhẹ"), CPU máy chính khi có bản nhẹ + OBS cùng chạy.
+
+### T23. 22/12 chiều (Daniel chốt qua hộp câu hỏi, push `dev` + `main`)
+- [x] **Bỏ tab Phòng phát** (máy tính + điện thoại, điện thoại còn 4 tab): nút loa ở góc thẻ Xem live (điện thoại: cạnh "Đang chiếu") mở bảng "Âm thanh" (nghe trên máy này + bàn âm thanh); dòng "Chuyển cảnh [Mờ dần] [Cắt ngay]" dưới nút cảnh; [Điện thoại làm camera] cạnh [Mở Chrome cho live]. Xoá `StudioView`, `MobileStudioTab`, `SceneGrid` và phần chụp ảnh nhỏ các cảnh (`studio:thumbs`).
+- [x] **Sửa lỗi OBS không nhận hình điện thoại** (máy dev 22/12: nguồn của "Điện thoại 1" thêm bằng bản 21/12 nằm trong cảnh riêng, cảnh đó bị xoá trong OBS nên mất nguồn; server chỉ thêm lại khi OBS nối lại): điện thoại vừa bắt đầu gửi hình → máy tự thêm nguồn (ẩn) vào cảnh đang phát nếu chưa có (`liveCameras.syncObs`).
+- [x] **Mỗi buổi live bắt đầu sạch** ("xoá hẳn điện thoại"): Tắt hệ thống live xoá danh sách điện thoại + gỡ nguồn `Điện thoại N (camera)`, cảnh kiểu cũ, `Chrome cho live` trong OBS; lúc tắt mà OBS đã đóng / máy tắt ngang thì lần bật sau gỡ (`services/sessionCleanup.ts`).
+- [x] **Lớp Lời bài hát bị xoá trong OBS giữa buổi** (bug phát hiện thêm, Daniel chọn Fix luôn): tự thêm lại vào cảnh đó (`obsOverlay` nghe `SceneItemRemoved`/`InputRemoved`).
+- [x] Câu hướng dẫn HDMI: thêm "ô Device chọn card thu, không chọn webcam; Image Slide Show không nhận hình HDMI".
+- [ ] Thử với OBS thật: điện thoại gửi hình → nút "Điện thoại N (camera)" hiện trong Nguồn trong cảnh, bấm chiếu có hình; Tắt hệ thống → OBS không còn nguồn điện thoại / Chrome cho live; xoá lớp Lời bài hát trong OBS → tự có lại.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

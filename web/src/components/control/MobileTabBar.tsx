@@ -1,11 +1,10 @@
-import { Globe, MessageSquareText, MonitorSmartphone, Radio, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { Globe, MessageSquareText, MonitorSmartphone, Radio, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type MobileTab = 'broadcast' | 'studio' | 'ticker' | 'restream' | 'devices'
+export type MobileTab = 'broadcast' | 'ticker' | 'restream' | 'devices'
 
 const TABS: Array<{ id: MobileTab; label: string; icon: LucideIcon }> = [
   { id: 'broadcast', label: 'Phát sóng', icon: Radio },
-  { id: 'studio', label: 'Phòng phát', icon: SlidersHorizontal },
   { id: 'ticker', label: 'Chữ', icon: MessageSquareText },
   { id: 'restream', label: 'FB/YT', icon: Globe },
   { id: 'devices', label: 'Thiết bị', icon: MonitorSmartphone },
@@ -24,7 +23,7 @@ interface Props {
 export function MobileTabBar({ tab, onChange, live, watching }: Props) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-4">
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id
           return (

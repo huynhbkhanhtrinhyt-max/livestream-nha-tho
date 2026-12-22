@@ -1,6 +1,6 @@
-// Phòng phát (Daniel chốt 18/12): bàn âm thanh (mức tiếng, kéo âm lượng, tắt tiếng từng nguồn), kiểu chuyển cảnh
-// mờ / cắt, ảnh nhỏ từng cảnh. Mọi thứ đi qua OBS WebSocket: OBS vẫn là máy ghép hình + mã hoá.
-// Gắn sự kiện vào mỗi client OBS lúc tạo (`attach`), nên không phải sửa obsService.
+// Bàn âm thanh (mức tiếng, kéo âm lượng, tắt tiếng từng nguồn) và kiểu chuyển cảnh mờ / cắt (Daniel chốt 18/12; từ 22/12
+// nằm trong nút loa + dòng Chuyển cảnh của khung Xem live, tab Phòng phát đã bỏ). Mọi thứ đi qua OBS WebSocket: OBS vẫn là
+// máy ghép hình + mã hoá. Gắn sự kiện vào mỗi client OBS lúc tạo (`attach`), nên không phải sửa obsService.
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
 import { mulToDb, type AudioLevel, type AudioPatch, type CameraView, type StudioState, type TransitionKind } from '../../../shared/protocol'
@@ -10,9 +10,6 @@ import type { ObsClient } from './obsClient'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 
 const FADE_MS = 300
-/** Ảnh nhỏ: rộng 320 điểm ảnh, lấy lại tối đa 1 lần/0,9 giây dù nhiều trang cùng xem. */
-const THUMB_WIDTH = 320
-const THUMB_CACHE_MS = 900
 const TRANSITION_KIND: Record<TransitionKind, string> = { fade: 'fade_transition', cut: 'cut_transition' }
 
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
@@ -25,7 +22,6 @@ const transitionListSchema = z.object({
 const metersSchema = z.object({
   inputs: z.array(z.object({ inputName: z.string(), inputLevelsMul: z.array(z.array(z.number())) })),
 })
-const screenshotSchema = z.object({ imageData: z.string() })
 const nameEvent = z.object({ inputName: z.string() })
 
 export interface StudioServiceDeps {
@@ -57,7 +53,6 @@ export function createStudioService({ request, getCameras = () => [], now = Date
   let state: Mixer = { audio: [], transition: null }
   /** Mức tiếng mới nhất + lúc nhận. Nguồn rút dây / mất thiết bị thì OBS thôi gửi: quá LEVEL_STALE_MS thì bỏ. */
   const levels = new Map<string, { level: AudioLevel; at: number }>()
-  let thumbs: { at: number; data: Record<string, string> } = { at: -Infinity, data: {} }
 
   function set(next: Mixer): void {
     if (JSON.stringify(next) === JSON.stringify(state)) return
@@ -152,24 +147,6 @@ export function createStudioService({ request, getCameras = () => [], now = Date
       if (kind === 'fade') await obsCall('SetCurrentSceneTransitionDuration', { transitionDuration: FADE_MS })
       set({ ...state, transition: kind })
       return getState()
-    },
-
-    /** Ảnh nhỏ JPEG (data URL) của từng cảnh; cảnh nào OBS lỗi thì bỏ qua. */
-    async thumbnails(scenes: string[]): Promise<Record<string, string>> {
-      if (now() - thumbs.at < THUMB_CACHE_MS) return thumbs.data
-      const data: Record<string, string> = {}
-      for (const sourceName of scenes) {
-        try {
-          const shot = screenshotSchema.parse(
-            await request('GetSourceScreenshot', { sourceName, imageFormat: 'jpg', imageWidth: THUMB_WIDTH, imageCompressionQuality: 60 }),
-          )
-          data[sourceName] = shot.imageData
-        } catch {
-          // Cảnh vừa bị xoá / OBS bận: lần sau lấy lại
-        }
-      }
-      thumbs = { at: now(), data }
-      return data
     },
 
     onChange(listener: () => void): () => void {

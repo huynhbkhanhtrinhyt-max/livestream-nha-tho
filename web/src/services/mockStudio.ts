@@ -1,6 +1,5 @@
-// Phần mock của Phòng phát (cùng chữ ký với realControlService): bàn âm thanh, kiểu chuyển cảnh, mức tiếng giả
-// (lên xuống như người đang nói, hàm sin, không random). Ảnh nhỏ các cảnh để trống: ô cảnh vẽ khung mẫu.
-// Bàn âm thanh ban đầu: mocks/studioMock.ts.
+// Mock bàn âm thanh (nút loa), kiểu chuyển cảnh, điện thoại làm camera (cùng chữ ký với realControlService); mức tiếng
+// giả lên xuống như người đang nói (hàm sin, không random). Bàn âm thanh ban đầu: mocks/studioMock.ts.
 import { cameraSourceName, MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
 import { addMockSource, removeMockSource } from './mockObsSources'
 import { delay, getDashboard, scenario, update } from './mockStore'

@@ -49,8 +49,8 @@ export function HdmiPanel({ hdmi, obsReady, networkText }: Props) {
       {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để chọn nguồn HDMI.</p>}
       {obsReady && noInput && (
         <p className="text-sm text-amber-700">
-          Chọn nguồn là card thu HDMI (trong OBS thường tên "Video Capture Device…"). Chưa có thì thêm trong OBS: Sources (Nguồn) → + →
-          Video Capture Device.
+          Chọn nguồn là card thu HDMI. Chưa có thì thêm trong OBS: Sources (Nguồn) → + → Video Capture Device → ô Device (Thiết
+          bị) chọn card thu (tên kiểu "USB Video"), không chọn webcam. Image Slide Show chỉ chiếu ảnh có sẵn, không nhận hình HDMI.
         </p>
       )}
       {problem && <ConnectionNote tone="lost">{problem}</ConnectionNote>}

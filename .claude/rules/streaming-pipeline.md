@@ -47,7 +47,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - WHEP: `http://${location.hostname}:8889/live/whep` (bản nhẹ: `.../live-low/whep`, `whepUrl(host, 'low')`)
   - HLS: `http://${location.hostname}:8888/live-aac/index.m3u8`
   - Hằng số cổng/path nằm trong `web/src/config.ts`.
-- **Bản nhẹ / bản đầy đủ** (`lib/player/qualityPolicy.ts` + test, 22/12), chỉ cho máy xem live (`usePlayer(..., { adaptive: true })` ở `ViewerScreen`); khung Xem live/Phòng phát của trang điều khiển và HLS luôn bản đầy đủ:
+- **Bản nhẹ / bản đầy đủ** (`lib/player/qualityPolicy.ts` + test, 22/12), chỉ cho máy xem live (`usePlayer(..., { adaptive: true })` ở `ViewerScreen`); khung Xem live của trang điều khiển và HLS luôn bản đầy đủ:
   - Mặc định: điện thoại (`DeviceKind` `mobile`) bản nhẹ, TV/laptop bản đầy đủ. `?quality=low|high` ép 1 bản, không tự đổi.
   - Bản đầy đủ mà `quality` = `weak` liên tục 8 s → bản nhẹ (trong trang, không reload). Ở bản nhẹ tốt 5 phút → thử lại bản đầy đủ **1 lần**; yếu lại thì ở bản nhẹ tới khi tải lại trang.
   - Bản nhẹ **chưa ra hình** mà lỗi (400/404/hết giờ/WebRTC hỏng, trừ mất mạng) → xem ngay bản đầy đủ, chặn bản nhẹ 1 phút (lần 2 trở đi 5 phút). Lỗi bản nhẹ **không** tính vào đếm lỗi chuyển HLS. Bản nhẹ đang xem mà rớt thì thử lại bản nhẹ như thường.

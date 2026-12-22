@@ -39,10 +39,14 @@ export interface LiveCamerasDeps {
 }
 
 export function createLiveCameras({ env, request, currentScene, obsReady, sourceVisible, onlinePaths, weakPaths, fetchFn }: LiveCamerasDeps) {
-  const cameras = createCameraService({
-    initial: readJsonFile(CAMERAS_FILE, storedCamerasSchema, []),
-    save: (list) => writeJsonFile(CAMERAS_FILE, list),
-  })
+  // Daniel chốt 22/12 "xoá hẳn điện thoại": bật hệ thống là bắt đầu sạch, điện thoại của buổi trước bị xoá (link cũ hết dùng).
+  // Tắt hệ thống bằng nút thì đã xoá rồi (sessionCleanup); đây là khi máy tắt ngang / bật lại bằng biểu tượng.
+  const leftover = readJsonFile(CAMERAS_FILE, storedCamerasSchema, [])
+  if (leftover.length > 0) {
+    writeJsonFile(CAMERAS_FILE, [])
+    log.info(`Bật hệ thống: xoá ${leftover.length} điện thoại làm camera của buổi trước (link cũ hết dùng)`)
+  }
+  const cameras = createCameraService({ initial: [], save: (list) => writeJsonFile(CAMERAS_FILE, list) })
   const webPort = env.PORT === 80 ? '' : `:${env.PORT}`
   const cameraObs = createCameraObs({ request, viewUrl: (p) => `http://127.0.0.1${webPort}/xem-camera/${p}` })
   const sessions = createMediamtxSessions({ apiUrl: env.MEDIAMTX_API, fetchFn })
@@ -54,6 +58,8 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
   let server: Server | null = null
   /** Điện thoại đã từng gửi hình (từ lúc bật server): thôi gửi thì báo "Ngừng kết nối" thay vì "Chưa gửi hình". */
   const everSent = new Set<string>()
+  /** Path có hình ở lần MediaMTX báo trước: để biết điện thoại nào VỪA bắt đầu gửi hình. */
+  let wasOnline = new Set<string>()
 
   function signalOf(id: string, path: string): CameraSignal {
     if (publishing(id)) {
@@ -79,6 +85,25 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
     onChange: cameras.onChange,
     /** OBS vừa nối: điện thoại nào chưa có nguồn trong OBS thì thêm (ẩn) vào cảnh đang phát. */
     ensureObs: () => cameraObs.ensureAll(cameras.list(), currentScene()),
+
+    /**
+     * MediaMTX báo đổi: điện thoại VỪA bắt đầu gửi hình thì bảo đảm cảnh đang phát có nguồn của nó (đang ẩn). Sửa lỗi 22/12:
+     * nguồn bị xoá trong OBS (vd xoá cảnh riêng kiểu cũ) thì trước đây phải chờ OBS nối lại mới có lại. Không ném lỗi.
+     */
+    async syncObs(): Promise<void> {
+      const online = new Set(onlinePaths())
+      const started = cameras.list().filter((camera) => online.has(camera.path) && !wasOnline.has(camera.path))
+      wasOnline = online
+      if (started.length > 0 && obsReady()) await cameraObs.ensureAll(started, currentScene(), true)
+    },
+
+    /** Tắt hệ thống (Daniel chốt 22/12): xoá hẳn mọi điện thoại, link cũ hết dùng. Nguồn trong OBS: sessionCleanup gỡ. */
+    forgetAll(): number {
+      const list = cameras.list()
+      for (const camera of list) cameras.remove(camera.id)
+      everSent.clear()
+      return list.length
+    },
 
     /** POST /api/cameras: thêm nguồn của điện thoại mới (đang ẩn) vào cảnh đang phát. */
     async add(): Promise<CameraView> {

@@ -44,7 +44,7 @@ function fakeObs(initial: Record<string, string[]> = {}, refuse = false) {
         return {}
     }
   })
-  return { request, scenes, calls }
+  return { request, scenes, inputs, calls }
 }
 
 /** Client OBS giả: giữ listener để bắn sự kiện. */
@@ -108,6 +108,37 @@ describe('obsOverlay', () => {
     await flush()
     expect(obs.scenes.get('Camera 1')).toEqual(['Camera mới', L])
     fire('SceneItemCreated', { lạ: 1 }) // dữ liệu lạ: bỏ qua
+  })
+
+  it('lớp bị xoá khỏi 1 cảnh giữa buổi (Daniel chốt 22/12): tự thêm lại vào cảnh đó, nằm trên cùng', async () => {
+    const obs = fakeObs({ 'Camera 1': ['Camera', L], 'Camera 2': ['Máy chiếu', L] })
+    const overlay = createObsOverlay({ request: obs.request, url: URL, readdDelayMs: 0 })
+    const { client, fire } = fakeClient()
+    overlay.attach(client)
+    await overlay.refresh(['Camera 1', 'Camera 2'])
+    obs.scenes.set('Camera 1', ['Camera']) // người vận hành xoá lớp khỏi cảnh trong OBS
+    fire('SceneItemRemoved', { sceneName: 'Camera 1', sourceName: L, sceneItemId: 1 })
+    await vi.waitFor(() => expect(obs.scenes.get('Camera 1')).toEqual(['Camera', L]))
+    expect(obs.scenes.get('Camera 2')).toEqual(['Máy chiếu', L])
+  })
+
+  it('xoá hẳn nguồn lớp trong OBS: tạo lại + thêm vào mọi cảnh; xoá nguồn khác thì không làm gì', async () => {
+    const obs = fakeObs({ 'Camera 1': ['Camera', L], 'Camera 2': ['Máy chiếu', L] })
+    const overlay = createObsOverlay({ request: obs.request, url: URL, readdDelayMs: 0 })
+    const { client, fire } = fakeClient()
+    overlay.attach(client)
+    await overlay.refresh(['Camera 1', 'Camera 2'])
+    obs.calls.length = 0
+    fire('InputRemoved', { inputName: 'Camera' })
+    await new Promise((r) => setTimeout(r, 5))
+    expect(obs.calls).toEqual([])
+    obs.inputs.delete(L)
+    obs.scenes.set('Camera 1', ['Camera'])
+    obs.scenes.set('Camera 2', ['Máy chiếu'])
+    fire('InputRemoved', { inputName: L })
+    await vi.waitFor(() => expect(obs.scenes.get('Camera 2')).toEqual(['Máy chiếu', L]))
+    expect(obs.scenes.get('Camera 1')).toEqual(['Camera', L])
+    expect(overlay.inObs()).toBe(true)
   })
 
   it('refresh gọi dồn: chạy lần lượt, không tạo nguồn trùng', async () => {
