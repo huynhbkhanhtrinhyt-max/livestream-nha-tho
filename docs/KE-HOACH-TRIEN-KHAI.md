@@ -33,6 +33,7 @@
 - [x] T23: 22/12 chiều (Daniel chốt qua hộp câu hỏi): bỏ tab Phòng phát (nút loa = bàn âm thanh, Chuyển cảnh + Điện thoại làm camera về thẻ Xem live / tab Phát sóng) · sửa lỗi OBS không nhận hình điện thoại · tắt hệ thống = xoá hẳn điện thoại + gỡ nguồn điện thoại/Chrome trong OBS · lớp Lời bài hát / lớp HDMI bị xoá thì tự thêm lại · câu hướng dẫn HDMI rõ hơn. 487 test pass. **Còn:** thử với OBS thật (mục T23 bên dưới)
 - [x] T24: 22/12 tối (Daniel chốt qua hộp câu hỏi): mờ dần cho cả đổi nguồn, mặc định, chuyển vào Cài đặt · hướng dẫn thẻ Thiết bị trình chiếu gom vào dấu ? (HDMI 4 bước, mạng 3 bước) · cảnh `_HDMI` tự thêm khi chọn Dây HDMI, tự gỡ khi chọn Mạng nội bộ. 495 test pass, mờ dần đã thử với OBS 33 thật (cảnh tạm). **Còn:** thử trên hệ thống live sau khi bật lại: đổi nguồn thật, chuyển Dây HDMI ↔ Mạng nội bộ
 - [x] T25: 22/12 tối (Daniel chốt qua hộp câu hỏi): hộp **Sửa màn chờ**: nền ảnh/video (máy chính tự chuyển cho TV cũ, có nút tiếng), đổi logo, sửa/ẩn từng dòng chữ, cỡ chữ, đếm ngược, tuyết · điện thoại cầm dọc theo nền và chữ mới. 519 test pass, đã thử chuyển video với FFmpeg thật. **Còn:** thử trên TV thật (video có tiếng, video iPhone thật)
+- [ ] T26: 22/12 tối (Daniel chốt qua hộp câu hỏi): đóng Chrome cho live thì tự gỡ nguồn khỏi OBS, đang chiếu thì chiếu lại nguồn trước. Code xong. **Còn:** thử với OBS thật, dựng lại PDF hướng dẫn sử dụng
 
 ## Thay đổi so với plan ban đầu
 

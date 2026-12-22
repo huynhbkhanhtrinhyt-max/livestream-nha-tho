@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { DATA_DIR, DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
 import type { Env } from './env'
-import { findChrome, launchChromeForLive } from './lib/chrome'
+import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { log } from './lib/log'
@@ -20,6 +20,7 @@ import { createHdmiOcr } from './services/hdmiOcr'
 import { createHdmiService } from './services/hdmiService'
 import { createInternetService } from './services/internetService'
 import { createLiveChrome } from './services/liveChrome'
+import { createLiveChromeWatch } from './services/liveChromeWatch'
 import { createLyricsService } from './services/lyricsService'
 import { createMediamtxService } from './services/mediamtxService'
 import { createObsClient, spawnObs } from './services/obsClient'
@@ -142,15 +143,22 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
   const obsPreview = createObsPreview({ request: obs.request, currentScene: readyScene })
+  // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
+  const chromeProfile = path.join(DATA_DIR, 'chrome-live')
+  const chromeWatch = createLiveChromeWatch({
+    isRunning: () => isProfileInUse(chromeProfile),
+    request: obs.request,
+    restoreBefore: obsSources.restoreBefore,
+  })
   /** Nút "Mở Chrome cho live": Chrome riêng (YouTube không đứng hình khi bị che) + tự thêm nguồn vào cảnh đang phát. */
   const liveChrome = createLiveChrome({
     request: obs.request,
     currentScene: readyScene,
     findChrome: () => findChrome(),
-    launch: (chrome) =>
-      launchChromeForLive(chrome, path.join(DATA_DIR, 'chrome-live'), 'https://www.youtube.com', (error) =>
-        log.warn(`Không mở được Chrome cho live: ${error.message}`),
-      ),
+    launch: (chrome) => {
+      launchChromeForLive(chrome, chromeProfile, 'https://www.youtube.com', (error) => log.warn(`Không mở được Chrome cho live: ${error.message}`))
+      chromeWatch.start()
+    },
   })
   const lock = createControlLock({
     pinSha256: env.CONTROL_PIN ? sha256Hex(env.CONTROL_PIN) : DEFAULT_PIN_SHA256,

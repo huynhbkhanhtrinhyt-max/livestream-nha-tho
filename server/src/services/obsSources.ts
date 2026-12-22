@@ -62,6 +62,8 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export function createObsSources({ request, onChange = () => {}, getFade = () => null }: ObsSourcesDeps) {
   let state: ObsSources = EMPTY_OBS_SOURCES
   let queue: Promise<unknown> = Promise.resolve()
+  /** Mỗi cảnh: nguồn vừa bấm chiếu + các nguồn đang hiện ngay trước đó (để chiếu lại khi nguồn đó bị gỡ). */
+  const shownBefore = new Map<string, { name: string; previous: string[] }>()
 
   /** Chạy lần lượt: sự kiện OBS tới dồn dập không đọc chồng nhau. */
   function serial<T>(task: () => Promise<T>): Promise<T> {
@@ -134,6 +136,8 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
         const items = listedSources(all)
         const target = items.find((item) => item.id === id)
         if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Tải lại trang rồi thử lại.')
+        const previous = items.filter((item) => item.visible && item.id !== id).map((item) => item.name)
+        if (previous.length > 0 || shownBefore.get(scene)?.name !== target.name) shownBefore.set(scene, { name: target.name, previous })
         const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>
           request('SetSceneItemEnabled', { sceneName: scene, sceneItemId, sceneItemEnabled })
         const showTarget = async () => void (target.visible || (await enable(id, true)))
@@ -152,6 +156,21 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
         log.info(`Nguồn đang chiếu: ${target.name} (cảnh ${scene})`)
         await reload(scene)
         return state
+      })
+    },
+
+    /** Sắp gỡ nguồn `sourceName`: cảnh nào đang chỉ chiếu nó thì hiện lại (các) nguồn đã chiếu ngay trước, TV không bị đen. */
+    restoreBefore(sourceName: string): Promise<void> {
+      return serial(async () => {
+        for (const [scene, shown] of shownBefore) {
+          if (shown.name !== sourceName) continue
+          shownBefore.delete(scene)
+          const visible = listedSources(await load(scene))
+          if (visible.some((item) => item.visible && item.name !== sourceName) || !visible.some((item) => item.visible)) continue
+          const back = visible.filter((item) => item.name !== sourceName && shown.previous.includes(item.name))
+          for (const item of back) await request('SetSceneItemEnabled', { sceneName: scene, sceneItemId: item.id, sceneItemEnabled: true })
+          if (back.length > 0) log.info(`Chiếu lại nguồn trước: ${back.map((item) => item.name).join(', ')} (cảnh ${scene})`)
+        }
       })
     },
   }

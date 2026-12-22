@@ -61,6 +61,7 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
 5. **Nguồn trong cảnh** → bấm **Chrome cho live**. ✓ Khung **Xem live** có video, không đứng hình khi quay về trang điều khiển.
    - ⚠ Khung Xem live thấy cửa sổ khác hoặc màn đen: đóng Chrome thường rồi bấm lại **Mở Chrome cho live** (máy trỏ nguồn vào cửa sổ Chrome mới). Vẫn sai: trong OBS chuột phải **Chrome cho live** → **Properties** (Thuộc tính) → ô **Window** (Cửa sổ): chọn dòng `[chrome.exe]: … - Google Chrome` → **OK**.
    - Chiếu YouTube ở cảnh khác: chọn cảnh đó rồi bấm lại **Mở Chrome cho live** (máy thêm nguồn vào cảnh đó).
+6. Chiếu xong: đóng cửa sổ Chrome đó. ✓ Sau 2–3 giây nút **Chrome cho live** tự mất (máy gỡ khỏi OBS). Đang chiếu mà đóng thì máy tự chiếu lại nguồn trước đó.
 - Cửa sổ này dùng hồ sơ Chrome riêng: lần đầu chưa đăng nhập Google, video công khai xem được ngay.
 
 ### 3.2 Slide qua dây HDMI

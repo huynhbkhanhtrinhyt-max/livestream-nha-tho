@@ -48,6 +48,29 @@ describe('obsSources', () => {
     expect(state.items.filter((item) => item.visible).map((item) => item.name)).toEqual(['Window Capture'])
   })
 
+  it('gỡ nguồn đang chiếu → hiện lại đúng nguồn đã chiếu ngay trước nó', async () => {
+    const obs = fakeObs()
+    const sources = createObsSources({ request: obs.request })
+    await sources.refresh('Scene')
+    await sources.show(5)
+    await sources.show(9)
+    await sources.show(9) // bấm lại lần nữa không làm quên nguồn trước
+    await sources.restoreBefore('Window Capture')
+    expect(obs.enabledIds()).toContain(5)
+    expect(obs.enabledIds()).not.toContain(10)
+  })
+
+  it('nguồn sắp gỡ không lên sóng → không đổi hình đang chiếu', async () => {
+    const obs = fakeObs()
+    const sources = createObsSources({ request: obs.request })
+    await sources.refresh('Scene')
+    await sources.show(9)
+    await sources.show(5)
+    const before = obs.enabledIds()
+    await sources.restoreBefore('Window Capture')
+    expect(obs.enabledIds()).toEqual(before)
+  })
+
   it('OBS chưa nối / nguồn không có thì báo câu dễ hiểu', async () => {
     const obs = fakeObs()
     const sources = createObsSources({ request: obs.request })

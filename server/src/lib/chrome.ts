@@ -12,6 +12,8 @@ export const CHROME_LIVE_FLAGS = [
   '--disable-background-timer-throttling',
   '--no-first-run',
   '--no-default-browser-check',
+  // Đóng cửa sổ là Chrome tắt hẳn (không chạy nền), để biết lúc nào gỡ nguồn khỏi OBS.
+  '--disable-background-mode',
 ]
 
 /** Các chỗ Chrome hay được cài trên Windows (cài cho cả máy hoặc riêng 1 tài khoản). */
@@ -22,6 +24,11 @@ export function chromeCandidates(env: NodeJS.ProcessEnv): string[] {
 
 export function findChrome(env: NodeJS.ProcessEnv = process.env, exists: (file: string) => boolean = existsSync): string | null {
   return chromeCandidates(env).find(exists) ?? null
+}
+
+/** Chrome đang dùng hồ sơ này không: Chrome giữ file `lockfile` suốt lúc chạy, tắt (kể cả tắt ngang) là Windows tự xoá. */
+export function isProfileInUse(profileDir: string, exists: (file: string) => boolean = existsSync): boolean {
+  return exists(path.join(profileDir, 'lockfile'))
 }
 
 /** Mở 1 cửa sổ Chrome cho live ở `url`; tiến trình chạy riêng (đóng server không đóng Chrome). */
