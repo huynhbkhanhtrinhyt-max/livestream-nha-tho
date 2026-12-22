@@ -33,7 +33,7 @@ interface Props {
 export function ViewerScreen({ tv, onLeave }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const { streamOnline, standbyText, standbyImage, ticker, restartSignal, report } = useViewerConnection(tv)
+  const { streamOnline, standby, ticker, restartSignal, report } = useViewerConnection(tv)
   const [forced, setForced] = useState<PlayerState | null>(null)
   const phone = useMediaQuery(PHONE_PORTRAIT_QUERY)
   // adaptive: điện thoại / mạng yếu tự xem bản nhẹ 480p (Daniel chọn 22/12).
@@ -41,7 +41,9 @@ export function ViewerScreen({ tv, onLeave }: Props) {
   // Mở trên điện thoại dọc thì mặc định tắt tiếng (đi kiểm tra giữa lễ); TV/laptop luôn có tiếng.
   const [muted, setMuted] = useState(() => window.matchMedia(PHONE_PORTRAIT_QUERY).matches)
   const clean = useMemo(() => new URLSearchParams(window.location.search).get('clean') === '1', [])
-  const deviceLabel = useMemo(() => detectKind(navigator.userAgent).label, [])
+  const { label: deviceLabel, kind: deviceKind } = useMemo(() => detectKind(navigator.userAgent), [])
+  // Điện thoại chỉ hiện ảnh chụp từ video nền: nhẹ wifi khi nhiều người cùng mở.
+  const standbyContent = deviceKind === 'mobile' && standby.content.image ? { ...standby.content, video: null } : standby.content
   useIdleCursor()
 
   useEffect(() => {
@@ -71,12 +73,20 @@ export function ViewerScreen({ tv, onLeave }: Props) {
         )}
       >
         <VideoStage videoRef={videoRef} mock={USE_MOCK} playing={playing} muted={muted} />
+        {view === 'offline' && (
+          <StandbyScreen
+            content={standbyContent}
+            tvName={tv.name}
+            countdownTo={standby.countdownTo}
+            clockOffset={standby.clockOffset}
+            muted={muted}
+          />
+        )}
         {phone ? (
-          <PhoneStageOverlay view={view} standbyText={standbyText} />
+          <PhoneStageOverlay view={view} />
         ) : (
           <>
             {playing && <LiveBadge tvName={tv.name} />}
-            {view === 'offline' && <StandbyScreen text={standbyText} tvName={tv.name} image={standbyImage} />}
             {view === 'connecting' && <ConnectingOverlay />}
             {view === 'error' && <ConnectingOverlay message="Mất tín hiệu, đang thử kết nối lại…" />}
             {view === 'unsupported' && <UnsupportedScreen deviceLabel={deviceLabel} />}

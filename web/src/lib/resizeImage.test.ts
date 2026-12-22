@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { coverSize, STANDBY_TARGET } from './resizeImage'
+import { containSize, coverSize, STANDBY_TARGET } from './resizeImage'
+
+describe('containSize', () => {
+  it('logo to → vừa trong khung, giữ tỉ lệ; logo nhỏ giữ nguyên', () => {
+    expect(containSize(2400, 2400)).toEqual({ width: 600, height: 600 })
+    expect(containSize(300, 100)).toEqual({ width: 300, height: 100 })
+  })
+})
 
 describe('coverSize', () => {
   it('ảnh điện thoại ngang 4000×3000 → vừa phủ kín khung 1920×1080', () => {

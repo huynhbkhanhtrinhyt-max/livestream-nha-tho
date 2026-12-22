@@ -24,7 +24,7 @@ paths:
 | Viewer → Server | `viewer:hello` | `{tvId, tvName, device: DeviceInfo}` |
 | Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported', quality?: 'good'\|'weak'\|null, variant?: 'high'\|'low'}` (`quality` máy tự chấm, `lib/player/viewerQuality.ts`; `variant` = bản đầy đủ / bản nhẹ 480p `live-low`, 22/12, thiếu = `high`) |
 | Control → Server | `control:ping` | `{}`, mỗi 10s (giữ khoá điều khiển) |
-| Server → Viewer | `state` | `{streamOnline, standbyText, standbyImage?: string\|null, ticker: Ticker\|null}`, gửi **ngay khi kết nối** và khi đổi chữ/ảnh nền màn chờ (`standbyImage` = `/api/standby-image?v=…`, null = nền mặc định, 22/12) |
+| Server → Viewer | `state` | `{streamOnline, standbyText, standbyImage?, standby?: StandbyView, ticker: Ticker\|null}`, gửi **ngay khi kết nối** và khi sửa màn chờ. `StandbyView = {look, image, video, logo, countdownTo, serverNow}` (`shared/standby.ts`; địa chỉ file có `?v=`, null = mặc định; đếm ngược theo giờ máy chính). `standbyText`/`standbyImage` chỉ để TV còn mở trang bản cũ đọc được |
 | Server → Viewer | `stream:status` | `{online}` |
 | Server → Viewer | `ticker:show` | `{ticker: Ticker}` |
 | Server → Viewer | `ticker:hide` | `{}` |
@@ -34,7 +34,7 @@ paths:
 | Server → Overlay | `lyrics` | `{display: OverlayDisplay\|null}`, gửi ngay khi kết nối và mỗi khi đổi |
 | Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có bảng âm thanh mở + OBS đã nối). `studio:thumbs` (ảnh nhỏ cảnh) đã bỏ cùng tab Phòng phát 22/12 |
 
-`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standbyText, standbyImage: string|null, controllers: Controller[], lyrics: LyricsState, studio: StudioState, sources: ObsSources}`
+`Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standby: {look, image, video, logo, job: {state: 'idle'|'converting'|'error', percent, error}}, controllers: Controller[], lyrics: LyricsState, studio: StudioState, sources: ObsSources}`
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean, source: 'network'|'hdmi', hdmi: HdmiState}` (thiết bị trình chiếu, 18/12; nhận slide qua HDMI 21/12). `HdmiState = {settings: {inputName: string|null, mode, chroma, corner, size, lyricsMethod: 'network'|'luma'|'ocr'}, inputs: {name, kind}[], problem: string|null, ocrText: string|null}` (`shared/hdmi.ts`; `inputs` = nguồn OBS có hình, bỏ lớp tự động).
@@ -95,8 +95,11 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/obs/youtube` | Bearer | 200 `{source: 'added'\|'existing'\|'no-obs', scene}`: mở Chrome hồ sơ riêng `data/chrome-live` trên máy chính (tắt chế độ ngừng vẽ khi bị che) + thêm nguồn "Chrome cho live" (Window Capture WGC, **đang ẩn**, co vừa khung) vào cảnh đang phát, chờ tối đa 12 s cửa sổ Chrome mới rồi trỏ nguồn vào (`services/liveChrome.ts`, 22/12) · 409 máy chưa cài Chrome |
 | `GET /api/obs/preview` | Bearer | 200 `{scene, image}` (JPEG data URL rộng 960 của cảnh đang chọn; nhiều trang dùng chung ảnh 0,8 s) · 503 OBS chưa sẵn sàng. Khung Xem live / Đang lên sóng hỏi ~1 lần/giây **khi chưa phát** (22/12) |
 | `PUT /api/standby-image` (thân là ảnh `image/jpeg\|png\|webp`, ≤ 5 MB) | Bearer | 200 `{standbyImage}`: đổi ảnh nền màn chờ TV (`data/standby/`), TV đang ở màn chờ nhận `state` mới · 400 không phải ảnh / quá lớn |
-| `DELETE /api/standby-image` | Bearer | 204, về nền mặc định theo mùa |
+| `DELETE /api/standby-image` | Bearer | 204, về nền mặc định theo mùa (bỏ cả video, dừng video đang chuyển) |
 | `GET /api/standby-image` | công khai (TV đọc) | ảnh nền màn chờ (cache 7 ngày, địa chỉ có `?v=`) · 404 |
+| `PUT` / `DELETE` / `GET /api/standby-logo` | như `standby-image` | logo màn chờ; bỏ thì về logo nhà thờ |
+| `POST /api/standby-video` (thân là file video, ≤ 500 MB, ≤ 5 phút) | Bearer | 202, chuyển sang H264 chạy ngầm, tiến độ ở `dashboard.standby.job` · 409 đang phát sóng / đang chuyển video khác · 400 quá lớn |
+| `GET /api/standby-video` | công khai (TV đọc) | MP4, có Range · 404 |
 | `PUT /api/lyrics/source` `{source: 'network'\|'hdmi'}` | Bearer | 200 `LyricsState` (nhận slide qua mạng nội bộ / dây HDMI) |
 | `PUT /api/lyrics/hdmi` `{inputName?, mode?, chroma?, corner?, size?, lyricsMethod?}` | Bearer | 200 `LyricsState` · 400 nguồn không có trong OBS |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |

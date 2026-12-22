@@ -8,10 +8,9 @@ export const STANDBY_BACKGROUND: Record<Season, string> = {
     'radial-gradient(ellipse at top, #1e3a5f 0%, transparent 60%), radial-gradient(ellipse at bottom, #4a3410 0%, transparent 55%), #0b0f14',
 }
 
-/** Nền màn chờ: ảnh người vận hành tải lên (phủ kín + lớp tối cho chữ trắng dễ đọc, Daniel yêu cầu 22/12) hoặc nền theo mùa. */
-export function standbyBackground(image: string | null | undefined, season: Season): string {
-  if (!image) return STANDBY_BACKGROUND[season]
-  return `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.6)), url("${image}") center / cover no-repeat, #0b0f14`
+/** Nền màn chờ: ảnh người vận hành tải lên (hoặc ảnh chụp từ video nền), không có thì nền theo mùa. */
+export function standbyBackground(image: string | null, season: Season): string {
+  return image ? `url("${image}") center / cover no-repeat, #0b0f14` : STANDBY_BACKGROUND[season]
 }
 
 // Kiểu nút cho màn hình TV: to, focus rất rõ (viền vàng) để dùng bằng remote.

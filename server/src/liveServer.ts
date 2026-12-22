@@ -39,8 +39,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getInternet: s.internet.getState,
     getRestream: s.restream.getAll,
     getTickerPresets: s.settings.tickerPresets,
-    getStandbyText: s.settings.standbyText,
-    getStandbyImage: s.standbyImage.url,
+    getStandby: s.standby.getState,
     getControllers: s.lock.list,
     getLyrics: s.lyrics.getState,
     getStudio: s.studio.getState,
@@ -71,7 +70,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       scanFreeshow: s.freeshow.scan,
     }),
     devices: createDeviceController(s.deviceReports, createFailureLimiter({ max: 20 })),
-    standby: createStandbyController(s.standbyImage),
+    standby: createStandbyController(s.standby),
   }
   const app = createApp({
     apiRoutes: [
@@ -112,15 +111,15 @@ export function createLiveServer(env: Env, lanUrl: string) {
     hub.pushDashboard()
   })
   s.settings.onChange((change) => {
-    // Đổi chữ màn chờ: TV đang ở màn chờ thấy chữ mới ngay. Đổi mật khẩu OBS: nối lại OBS bằng mật khẩu mới.
+    // Sửa màn chờ: TV đang ở màn chờ thấy ngay. Đổi mật khẩu OBS: nối lại OBS bằng mật khẩu mới.
     if (change === 'standby') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     if (change === 'obsPassword') void s.obs.reconnect()
     if (change === 'transition' && s.obs.getState().status === 'ready') void s.studio.applyTransition(s.settings.transition())
     hub.pushDashboard()
   })
-  // Đổi ảnh nền màn chờ: TV đang ở màn chờ đổi nền ngay.
-  s.standbyImage.onChange(() => {
-    hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
+  // Đổi nền / logo màn chờ: TV đang ở màn chờ đổi ngay. Tiến độ chuyển video chỉ trang điều khiển cần.
+  s.standby.onChange((change) => {
+    if (change === 'view') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     hub.pushDashboard()
   })
   let obsStatus: ObsStatus = s.obs.getState().status

@@ -4,6 +4,21 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-22 (tối, lần 2) — T25: hộp Sửa màn chờ (video, logo, từng dòng chữ, đếm ngược)
+
+**Đã hoàn thành:**
+- `shared/standby.ts` (`StandbyLook`), `standbyService` + `standbyVideoService` (ffmpeg → H264, ưu tiên thấp, chụp ảnh nền), `/api/standby-video`, `/api/standby-logo`; kiểu chữ qua `PUT /api/settings {standby}`. Dòng phụ nhập bằng bản cũ vẫn giữ.
+- Web: `StandbyDialog` + thẻ gọn; `StandbyScreen` dùng chung cho mọi máy, cỡ chữ theo khung (`lib/standbyLayout.ts`): TV 1920×1080 chữ to hơn trước, đúng như khung xem thử.
+- Sửa lỗi điện thoại cầm dọc không hiện nền đã tải lên.
+- Thử FFmpeg thật: HEVC 4K60 10-bit 8 giây chuyển hết 13 giây; video dọc không tiếng; file hỏng báo lỗi và giữ video cũ. Playwright dữ liệu giả: không lỗi console.
+
+**Trạng thái hiện tại từng phần:**
+- `web/dist` chưa dựng lại vì hệ thống live trên máy dev đang chạy. Chưa thử trên TV thật, chưa thử video iPhone HDR thật (màu có thể nhạt).
+
+**Bước tiếp theo:** tắt hệ thống live → cập nhật → thử T24 + T25 trên TV.
+
+**Quyết định quan trọng & lý do:** đang phát sóng thì từ chối đổi video (chuyển video làm máy nặng); giới hạn 5 phút vì mỗi TV tải cả file qua wifi.
+
 ### 2026-12-22 (tối) — T24: mờ dần khi đổi nguồn, hướng dẫn trình chiếu gom vào dấu ?, cảnh _HDMI tự thêm / tự gỡ
 
 **Đã hoàn thành:**
@@ -51,31 +66,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Giữ Chuyển cảnh dù bỏ tab Phòng phát (Daniel chọn).
 - Lớp tự động (Lời bài hát, `_HDMI …`) bị xoá thì tự thêm lại: muốn ẩn lời thì bấm Tắt ở thẻ Thiết bị trình chiếu, không xoá trong OBS.
 - Cột phải giữ Link → Thiết bị trình chiếu → Thiết bị xem live → FB/YT (Daniel đổi lại sau khi thử): laptop 1366×768 phải cuộn mới thấy Thiết bị xem live, có chủ đích (ghi trong design-system để QA khỏi báo lại).
-
-### 2026-12-22 (rạng sáng) — T22: Chrome tự thêm nguồn, điện thoại thành nguồn trong cảnh, xem trước OBS, màn chờ có ảnh nền, bản nhẹ 480p, test lời tự động HDMI
-
-**Đã hoàn thành:**
-- `/init`: CLAUDE.md sửa chỗ sai (Wake Lock có dùng ở trang điện thoại làm camera), thêm: chuỗi gọi lại khi OBS vừa nối, quy ước tên `_` trong OBS, luồng điện thoại làm camera, phạm vi nạp của rules.
-- Daniel chốt qua hộp câu hỏi (nguồn mới thêm ở dạng **ẩn**; test HDMI dùng lời hết bản quyền + ảnh tự dựng, lỗi thì sửa luôn; làm ngay bản nhẹ 480p; làm "Xem trước OBS" + màn chờ có xem thử và ảnh nền; xong push `dev` + `main` rồi tắt máy).
-- Chrome cho live: `services/liveChrome.ts` tự thêm Window Capture `Chrome cho live` (WGC, co vừa khung, ẩn) vào cảnh đang phát, chờ cửa sổ YouTube mới rồi trỏ nguồn vào (đếm theo số cửa sổ cùng tiêu đề), Desktop Audio đang thu thì không bật `capture_audio`. API trả `{source, scene}`.
-- Điện thoại làm camera: `cameraObs` thêm nguồn `Điện thoại N (camera)` (ẩn) vào cảnh đang phát, không tạo cảnh riêng; `onAir` = nguồn đang hiện; `SourceButtons` hiện tình trạng điện thoại; thêm "Nguồn trong cảnh" vào tab Phòng phát.
-- Xem trước OBS khi chưa phát (`services/obsPreview.ts`, `hooks/useObsPreview.ts`, `PreviewVideo` có `obsReady`).
-- Màn chờ: `standby/StandbyPreview` (đúng `StandbyScreen` thu nhỏ) + `standby/StandbyImagePicker`; server `standbyImageService` (`data/standby/`, kiểm đầu file, ≤ 5 MB), `GET /api/standby-image` công khai (mandatory-rules mục 3 đã ghi).
-- Bản nhẹ 480p (trợ lý làm): path `live-low` runOnDemand + `lib/player/qualityPolicy.ts`; thử MediaMTX thật: 854×480 ~30 hình/giây có tiếng, ~36% 1 nhân, ~15 s không ai xem thì tắt; chưa phát mà xin `live-low` thì MediaMTX trả 400 sau 10 s nên web chỉ xin khi đã có hình.
-- Test HDMI (trợ lý làm): 17 ảnh slide mẫu + 20 BMP nhỏ (`server/src/lib/__fixtures__/hdmi-slides/`, 1,4 MB, dựng lại bằng `npx tsx server/src/lib/__fixtures__/hdmi-slides/buildSlides.ts`). Sửa 4 lỗi: nhận đổi slide theo nét chữ (`detailChange`, trước đó slide lời kế tiếp cùng kiểu hoặc nền video có thể đứng ở lời cũ); đọc 2 lượt khi độ tin cậy < 90 (chữ trắng trên nền ảnh 40% → 100%); ảnh lớn xin BMP rồi đưa tesseract PGM (nhanh hơn PNG/BMP); `cleanOcrText` bỏ ký tự lẻ, dòng ©/CCLI; `slideKind` nhận chữ mất dấu.
-- Thử với OBS 33.0.3 thật trên máy dev (hệ thống live bản cũ đang chạy từ 1:52): Chrome thêm nguồn ẩn + trỏ đúng cửa sổ ~1 s, bấm lần 2 nhận cửa sổ mới; điện thoại thêm nguồn ẩn, xoá thì mất; ảnh xem trước 11 KB; BMP lớn 1600×900 OBS trả được, đọc chữ 0,7 s. Đã gỡ hết nguồn/cảnh thử.
-- Hướng dẫn `.md` + HTML nguồn + dựng lại 2 PDF (bản 22/12); rules (ws-protocol, design-system, mock-strategy, mandatory-rules, streaming-pipeline) cập nhật. 470 test, tsc, lint pass; bản dựng thử: không còn cú pháp mới hơn Chrome 79.
-
-**Trạng thái hiện tại từng phần:**
-- Chưa thử ở nhà thờ: điện thoại thật làm camera, YouTube thật (tiếng), TV với ảnh nền, điện thoại xem bản nhẹ, CPU máy chính khi bản nhẹ + OBS cùng chạy.
-- Cảnh "Điện thoại N" do bản cũ tạo vẫn còn trong OBS (máy dev có "Điện thoại 1"): giữ tới khi xoá điện thoại đó.
-- Lọc dòng bản quyền mới áp dụng cho chữ đọc từ hình HDMI, chưa cho chữ FreeShow/PowerPoint gửi qua mạng.
-
-**Bước tiếp theo (session sau nên làm gì):**
-- Máy nhà thờ: menu ☰ → Cài đặt → cập nhật (cần internet: `npm ci` tải thêm tesseract.js, plugin-legacy…), rồi thử theo checklist T22 + T21.
-- Máy nhà thờ yếu mà OBS giật khi có điện thoại xem bản nhẹ: đổi `-preset veryfast` → `superfast` trong `mediamtx/mediamtx.yml` (path `live-low`).
-
-**Quyết định quan trọng & lý do:**
-- Nguồn tự thêm luôn **ẩn**: tránh lỡ đưa trang chủ YouTube / điện thoại chưa gửi hình lên sóng.
-- Bản nhẹ dùng `runOnDemand`: không ai xem bản nhẹ thì máy chính không mã hoá thêm.
-- 1 commit gộp T21 + T22 (nhiều file chung, tách ra sẽ có commit không dựng được).

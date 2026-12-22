@@ -1,11 +1,26 @@
 // Dữ liệu giả cho trang điều khiển (ID tĩnh để dễ debug). Xem .claude/rules/mock-strategy.md
-import { DEFAULT_TICKER_PRESETS, type Dashboard, type DeviceInfo, type InternetState, type ObsState, type TvPresence } from '@shared/protocol'
+import {
+  DEFAULT_STANDBY_LOOK,
+  DEFAULT_TICKER_PRESETS,
+  type Dashboard,
+  type DeviceInfo,
+  type InternetState,
+  type ObsState,
+  type StandbyState,
+  type TvPresence,
+} from '@shared/protocol'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
 import { initialMockSources } from './sourcesMock'
 import { initialMockStudio, type MockCameraScenario } from './studioMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
-export const MOCK_STANDBY_TEXT = 'Chương trình sẽ bắt đầu lúc 19:00'
+export const MOCK_STANDBY: StandbyState = {
+  look: { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: 'Chương trình sẽ bắt đầu lúc 19:00' } },
+  image: null,
+  video: null,
+  logo: null,
+  job: { state: 'idle', percent: 0, error: null },
+}
 export const MOCK_SCENES = ['Màn chờ', 'Camera 1', 'Camera 2']
 
 /** Cảnh của OBS giả. ?camera=… không thêm cảnh (từ 22/12 điện thoại là 1 nguồn trong cảnh đang phát, xem sourcesMock). */
@@ -146,8 +161,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     restream: initialRestream(s),
     ticker: null,
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
-    standbyText: MOCK_STANDBY_TEXT,
-    standbyImage: null,
+    standby: MOCK_STANDBY,
     controllers: initialControllers(me),
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
     studio: initialMockStudio(s.obs === 'ready', s.camera),

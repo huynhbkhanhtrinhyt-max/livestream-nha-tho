@@ -25,10 +25,14 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 1. **Đổi camera:** bấm **Màn chờ / Camera 1 / Camera 2** dưới khung hình. Hình cũ tan dần sang hình mới, đổi nguồn cũng vậy. Muốn cắt ngay: menu ☰ → **Cài đặt** → **Chuyển hình** → **Cắt ngay** → **LƯU**.
 2. **Chọn nguồn trong cảnh** (camera, YouTube, slide…): thẻ **Xem live** → mục **Nguồn trong cảnh** (ngay dưới nút cảnh) → bấm 1 nguồn. Chi tiết và cách chiếu video YouTube: mục 3.1.
 3. **Chữ chạy trên TV:** chọn câu có sẵn hoặc gõ câu mới → **HIỆN CHỮ**.
-   - **Màn chờ trên TV** (thẻ ngay dưới): sửa câu dưới lời chào, vd "Chương trình sẽ bắt đầu lúc 19:00" → **LƯU**. ✓ TV đang ở màn chờ đổi chữ ngay.
-     - Khung **Xem thử** trong thẻ cho thấy TV hiện y như vầy (chữ đang gõ, chưa lưu cũng thấy trước).
-     - **Đổi ảnh nền** → chọn ảnh trên máy (nên chọn ảnh ngang, không quá sáng). ✓ Khung Xem thử và TV đang ở màn chờ đổi nền ngay. **Dùng nền mặc định** để bỏ ảnh.
+   - **Màn chờ trên TV** (thẻ ngay dưới): bấm **Sửa màn chờ**.
+     1. **Nền:** bấm **Chọn ảnh** hoặc **Chọn video** (video tối đa 5 phút, 500 MB). Chữ khó đọc thì kéo **Làm tối nền**. Muốn video có tiếng: tick **Phát tiếng của video trên TV**.
+     2. **Logo và chữ:** bỏ tick là ẩn dòng đó; gõ vào ô để đổi chữ. **Đổi logo** để dùng logo khác.
+     3. **Đồng hồ:** **Giờ hiện tại**, **Đếm ngược** (nhập giờ bắt đầu) hoặc **Ẩn**. **Tuyết rơi**: Theo mùa, Luôn bật, Tắt.
+     4. Xem khung ở đầu hộp, vừa ý thì bấm **LƯU**. ✓ TV đang ở màn chờ đổi ngay. Video thì thẻ hiện **Đang chuyển video cho TV: …%**, xong TV mới đổi.
+     - ⚠ Đổi video trước giờ phát: đang phát sóng thì phần mềm không nhận video.
      - ⚠ Ảnh iPhone (HEIC) báo "không đọc được": chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
+     - Muốn làm lại từ đầu: **Về mặc định** → **LƯU**.
 4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ chữ đỏ **LÊN HÌNH**) → chọn cách hiện:
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
    - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.

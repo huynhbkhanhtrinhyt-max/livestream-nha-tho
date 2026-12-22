@@ -11,15 +11,29 @@ export function coverSize(width: number, height: number, max: { width: number; h
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
 }
 
-/** Đọc ảnh người dùng chọn → JPEG đã thu nhỏ. Ảnh không đọc được (vd HEIC của iPhone) thì báo câu dễ hiểu. */
-export async function resizeForStandby(file: Blob): Promise<Blob> {
+/** Logo: vừa trong khung 1200×600, không phóng to. */
+const LOGO_BOX = { width: 1200, height: 600 } as const
+export function containSize(width: number, height: number, max: { width: number; height: number } = LOGO_BOX) {
+  const scale = Math.min(1, max.width / width, max.height / height)
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
+type Size = { width: number; height: number }
+
+/** Ảnh nền: JPEG cho nhẹ. */
+export const resizeForStandby = (file: Blob) => resize(file, coverSize, 'image/jpeg')
+/** Logo: PNG để giữ nền trong suốt. */
+export const resizeLogo = (file: Blob) => resize(file, containSize, 'image/png')
+
+/** Đọc ảnh người dùng chọn → ảnh đã thu nhỏ. Ảnh không đọc được (vd HEIC của iPhone) thì báo câu dễ hiểu. */
+async function resize(file: Blob, sizeOf: (width: number, height: number) => Size, type: 'image/jpeg' | 'image/png'): Promise<Blob> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
   } catch {
     throw new Error('Ảnh này không đọc được. Chọn ảnh JPG hoặc PNG (ảnh iPhone: chụp màn hình rồi chọn ảnh đó).')
   }
-  const size = coverSize(bitmap.width, bitmap.height)
+  const size = sizeOf(bitmap.width, bitmap.height)
   const canvas = document.createElement('canvas')
   canvas.width = size.width
   canvas.height = size.height
@@ -28,6 +42,6 @@ export async function resizeForStandby(file: Blob): Promise<Blob> {
   context.drawImage(bitmap, 0, 0, size.width, size.height)
   bitmap.close()
   return await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Chưa thu nhỏ được ảnh. Thử ảnh khác.'))), 'image/jpeg', JPEG_QUALITY)
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Chưa thu nhỏ được ảnh. Thử ảnh khác.'))), type, JPEG_QUALITY)
   })
 }

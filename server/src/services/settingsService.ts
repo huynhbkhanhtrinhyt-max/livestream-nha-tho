@@ -6,8 +6,10 @@ import { EventEmitter } from 'node:events'
 import { z } from 'zod'
 import {
   DEFAULT_RESTREAM_SERVER,
+  DEFAULT_STANDBY_LOOK,
   DEFAULT_TICKER_PRESETS,
   MAX_TICKER_PRESETS,
+  standbyLookSchema,
   tickerPresetSchema,
   transitionKindSchema,
   type ObsPasswordSource,
@@ -15,6 +17,7 @@ import {
   type RestreamTarget,
   type SettingsPatch,
   type SettingsView,
+  type StandbyLook,
   type TickerPreset,
   type TransitionKind,
 } from '../../../shared/protocol'
@@ -28,7 +31,10 @@ export const storedSettingsSchema = z.object({
   restream: z
     .object({ facebook: storedRestreamSchema.optional(), youtube: storedRestreamSchema.optional() })
     .default({}),
+  /** Dòng phụ màn chờ nhập bằng bản cũ (trước hộp "Sửa màn chờ"). */
   standbyText: z.string().optional(),
+  /** Hỏng thì về mặc định, không được kéo theo mất stream key. */
+  standby: standbyLookSchema.optional().catch(undefined),
   obsPassword: z.string().optional(),
   tickerPresets: z.array(tickerPresetSchema).optional(),
   transition: transitionKindSchema.optional(),
@@ -89,7 +95,9 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     stored.tickerPresets ?? DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text }))
   /** Kiểu chuyển hình khi đổi cảnh / đổi nguồn: mặc định mờ dần (Daniel chốt 22/12). */
   const transition = (): TransitionKind => stored.transition ?? 'fade'
-  const standbyText = (): string => stored.standbyText ?? env.STANDBY_TEXT
+  /** Màn chờ TV: hộp "Sửa màn chờ" → dòng phụ nhập bản cũ / .env → mặc định. */
+  const standby = (): StandbyLook =>
+    stored.standby ?? { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: stored.standbyText ?? env.STANDBY_TEXT } }
 
   /** Bản cho trang điều khiển: đã che stream key. */
   async function view(): Promise<SettingsView> {
@@ -100,7 +108,6 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     return {
       facebook: setting('facebook'),
       youtube: setting('youtube'),
-      standbyText: standbyText(),
       obsPassword: (await obsPassword()).source,
       transition: transition(),
     }
@@ -112,7 +119,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       const current = restream(target)
       return current.key ? joinUrl(current.server, current.key) : undefined
     },
-    standbyText,
+    standby,
     transition,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
@@ -128,7 +135,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
         const next = { server: change.server ?? current.server, key: change.key === undefined ? current.key : change.key }
         commit({ ...stored, restream: { ...stored.restream, [target]: next } }, 'restream')
       }
-      if (patch.standbyText !== undefined) commit({ ...stored, standbyText: patch.standbyText }, 'standby')
+      if (patch.standby !== undefined) commit({ ...stored, standby: patch.standby }, 'standby')
       if (patch.transition !== undefined) commit({ ...stored, transition: patch.transition }, 'transition')
       if (patch.obsPassword !== undefined) {
         const { obsPassword: _old, ...rest } = stored

@@ -113,7 +113,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 
 ## Bước 6. Thử và đo độ trễ
 1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
-2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook → **LƯU**. Chữ màn chờ sửa ở thẻ **Màn chờ trên TV** (dưới thẻ Chữ chạy) → **LƯU**.
+2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook → **LƯU**. Chữ màn chờ sửa ở thẻ **Màn chờ trên TV** (dưới thẻ Chữ chạy) → **Sửa màn chờ** → **LƯU**.
 3. Bấm **BẮT ĐẦU PHÁT**. Trên TV/laptop tầng khác mở link xem live → nhập tên → **XEM LIVE**.
 4. Đo trễ: mở đồng hồ bấm giờ (Stopwatch) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.
    - ✓ Dưới 0,5 giây là tốt. ⚠ Trên 1 giây: xem lại bước 3.2–3.4 (Buffering, Stream Delay), TV nên cắm dây mạng.

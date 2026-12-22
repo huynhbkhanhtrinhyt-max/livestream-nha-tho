@@ -1,5 +1,5 @@
-// Ảnh nền màn chờ trên TV (Daniel yêu cầu 22/12): người vận hành tải ảnh lên ở thẻ "Màn chờ trên TV", TV đang ở màn chờ
-// đổi nền ngay. Lưu đúng 1 file trong data/standby/ (JPG/PNG/WebP, ≤ 5 MB; trang điều khiển đã thu nhỏ còn ≤ 1920×1080).
+// Ảnh của màn chờ trên TV (Daniel yêu cầu 22/12): ảnh nền và logo, mỗi loại 1 service. Tải lên ở thẻ "Màn chờ trên TV", TV
+// đang ở màn chờ đổi ngay. Lưu đúng 1 file mỗi loại trong data/standby/ (JPG/PNG/WebP, ≤ 5 MB; trang điều khiển đã thu nhỏ còn ≤ 1920×1080).
 // Địa chỉ ảnh có ?v=<lúc lưu> nên TV không dùng lại ảnh cũ trong bộ nhớ đệm.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -8,8 +8,10 @@ import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 
 /** GET công khai (TV không có token). */
-export const STANDBY_IMAGE_PATH = '/api/standby-image'
-const BASENAME = 'nen-man-cho'
+const KINDS = {
+  background: { urlPath: '/api/standby-image', basename: 'nen-man-cho', label: 'ảnh nền màn chờ' },
+  logo: { urlPath: '/api/standby-logo', basename: 'logo-man-cho', label: 'logo màn chờ' },
+} as const
 
 const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const
 export type StandbyImageExt = keyof typeof TYPES
@@ -25,12 +27,14 @@ export function imageExtOf(data: Buffer): StandbyImageExt | null {
 export interface StandbyImageDeps {
   /** Thư mục lưu ảnh (data/standby). */
   dir: string
+  kind?: keyof typeof KINDS
   now?: () => number
 }
 
-export function createStandbyImageService({ dir, now = Date.now }: StandbyImageDeps) {
+export function createStandbyImageService({ dir, kind = 'background', now = Date.now }: StandbyImageDeps) {
+  const { urlPath, basename, label } = KINDS[kind]
   const listeners = new Set<() => void>()
-  const fileOf = (ext: StandbyImageExt) => path.join(dir, `${BASENAME}.${ext}`)
+  const fileOf = (ext: StandbyImageExt) => path.join(dir, `${basename}.${ext}`)
   const existing = (): StandbyImageExt | null =>
     (Object.keys(TYPES) as StandbyImageExt[]).find((ext) => existsSync(fileOf(ext))) ?? null
 
@@ -39,14 +43,14 @@ export function createStandbyImageService({ dir, now = Date.now }: StandbyImageD
 
   function removeFiles(): void {
     if (!existsSync(dir)) return
-    for (const name of readdirSync(dir)) if (name.startsWith(`${BASENAME}.`)) rmSync(path.join(dir, name), { force: true })
+    for (const name of readdirSync(dir)) if (name.startsWith(`${basename}.`)) rmSync(path.join(dir, name), { force: true })
   }
 
   const notify = () => listeners.forEach((listener) => listener())
 
   return {
     /** Địa chỉ ảnh nền đang dùng; null = nền mặc định. */
-    url: (): string | null => (ext ? `${STANDBY_IMAGE_PATH}?v=${version}` : null),
+    url: (): string | null => (ext ? `${urlPath}?v=${version}` : null),
     onChange(listener: () => void): () => void {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -62,16 +66,16 @@ export function createStandbyImageService({ dir, now = Date.now }: StandbyImageD
       writeFileSync(fileOf(nextExt), data)
       ext = nextExt
       version = now()
-      log.info(`Đổi ảnh nền màn chờ (${Math.round(data.length / 1024)} KB)`)
+      log.info(`Đổi ${label} (${Math.round(data.length / 1024)} KB)`)
       notify()
-      return `${STANDBY_IMAGE_PATH}?v=${version}`
+      return `${urlPath}?v=${version}`
     },
     /** DELETE /api/standby-image: quay về nền mặc định. */
     remove(): void {
       removeFiles()
       if (!ext) return
       ext = null
-      log.info('Màn chờ quay về nền mặc định')
+      log.info(`Bỏ ${label}, về mặc định`)
       notify()
     },
     /** GET /api/standby-image */

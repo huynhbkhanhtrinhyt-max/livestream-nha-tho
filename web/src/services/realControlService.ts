@@ -169,6 +169,9 @@ export const realControlService: ControlService = {
   getObsPreview: () => fetchAs(obsPreviewSchema, 'GET', '/obs/preview'),
   uploadStandbyImage: async (image) => void (await fetchAs(standbyImageResultSchema, 'PUT', '/standby-image', image)),
   removeStandbyImage: () => act('DELETE', '/standby-image'),
+  uploadStandbyVideo: (video) => act('POST', '/standby-video', video),
+  uploadStandbyLogo: (image) => act('PUT', '/standby-logo', image),
+  removeStandbyLogo: () => act('DELETE', '/standby-logo'),
   setSlideSource: (source) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/source', { source }),
   updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
 }

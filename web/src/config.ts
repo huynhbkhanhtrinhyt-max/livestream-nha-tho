@@ -6,9 +6,6 @@ export const APP_NAME = 'Live Nhà Thờ'
 /** Tên biểu tượng trên Desktop máy chính: bật hệ thống live và mở cửa sổ điều khiển. */
 export const LAUNCHER_NAME = 'Live Nhà Thờ'
 
-/** Dòng chào trên màn chờ của TV. Giờ bắt đầu nằm ở dòng dưới (`STANDBY_TEXT` trong `.env`). */
-export const STANDBY_TITLE = 'Chào mừng quý ông bà anh chị em'
-
 /** Logo nhà thờ (tách từ logo chi hội, bỏ chữ + chim bồ câu + nền; Daniel duyệt 20/12) dùng quanh năm, nền trong suốt. */
 export const BRAND_LOGO = '/logo-nha-tho.png'
 /** Biểu tượng tab trình duyệt / cửa sổ "Live Nhà Thờ" (logo vuông 64px). */

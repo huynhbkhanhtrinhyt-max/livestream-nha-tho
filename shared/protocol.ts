@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { obsSourcesSchema } from './obsSources'
 import { controllerSchema, tickerPresetSchema } from './settings'
+import { standbyStateSchema, standbyViewSchema } from './standby'
 import { studioStateSchema } from './studio'
 import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, streamVariantSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
@@ -11,6 +12,7 @@ export * from './lyrics'
 export * from './obsSources'
 export * from './settings'
 export * from './slideKind'
+export * from './standby'
 export * from './studio'
 export * from './update'
 export * from './viewer'
@@ -73,10 +75,8 @@ export const dashboardSchema = z.object({
   restream: z.object({ facebook: restreamStatusSchema, youtube: restreamStatusSchema }),
   ticker: tickerSchema.nullable(),
   tickerPresets: z.array(tickerPresetSchema),
-  /** Dòng chữ trên màn chờ TV (sửa ngay trên trang điều khiển). */
-  standbyText: z.string(),
-  /** Ảnh nền màn chờ TV đang dùng (`/api/standby-image?v=…`); null = nền mặc định (22/12). */
-  standbyImage: z.string().nullable(),
+  /** Màn chờ TV: kiểu chữ, nền, logo + tình trạng chuyển video (22/12). */
+  standby: standbyStateSchema,
   /** Các máy đang điều khiển (nhiều máy cùng lúc). */
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,
@@ -118,9 +118,10 @@ export const serverToViewerSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('state'),
     streamOnline: z.boolean(),
+    /** 2 trường này giữ cho TV còn mở trang bản cũ sau khi máy chính cập nhật; trang mới dùng `standby`. */
     standbyText: z.string(),
-    /** Ảnh nền màn chờ (null = nền mặc định); server bản cũ không gửi. */
     standbyImage: z.string().nullable().optional(),
+    standby: standbyViewSchema.optional(),
     ticker: tickerSchema.nullable(),
   }),
   z.object({ type: z.literal('stream:status'), online: z.boolean() }),

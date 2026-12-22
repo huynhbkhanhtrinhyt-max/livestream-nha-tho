@@ -34,7 +34,7 @@ import { createRestreamService } from './services/restreamService'
 import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createSourceFade } from './services/sourceFade'
-import { createStandbyImageService } from './services/standbyImageService'
+import { createStandbyService } from './services/standbyService'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
@@ -181,18 +181,23 @@ export function createLiveServices(env: Env, link: HubLink) {
     launchUpdater: () => launchUpdateWindow(ROOT_DIR),
   })
   void update.currentVersion()
-  const standbyImage = createStandbyImageService({ dir: path.join(DATA_DIR, 'standby') })
+  const standby = createStandbyService({
+    dir: path.join(DATA_DIR, 'standby'),
+    getLook: settings.standby,
+    isStreaming: () => obs.getState().streaming || mediamtx.getState().online,
+  })
+  // Tắt hệ thống giữa lúc chuyển video: không để ffmpeg chạy sót.
+  process.once('exit', () => standby.video.stop())
   const status = createStatusService({
     mediamtx,
-    getStandbyText: settings.standbyText,
+    getStandby: standby.getView,
     getTicker: ticker.forLateViewer,
-    getStandbyImage: standbyImage.url,
     getVersion: update.knownVersion,
   })
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standbyImage, sessionCleanup,
+    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standby, sessionCleanup,
   }
 }
 

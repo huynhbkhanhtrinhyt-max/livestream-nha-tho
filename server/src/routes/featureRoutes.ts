@@ -1,5 +1,5 @@
-// Route của Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu, ảnh nền màn chờ (đều qua requireControl), ảnh slide
-// cho OBS, ảnh nền màn chờ cho TV và kết quả /kiem-tra (công khai).
+// Route của Cài đặt, câu chữ chạy có sẵn, thiết bị trình chiếu, ảnh/logo/video màn chờ (đều qua requireControl), ảnh slide
+// cho OBS, file màn chờ cho TV và kết quả /kiem-tra (công khai).
 import express, { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import {
@@ -55,9 +55,14 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
   router.put('/lyrics/hdmi', validateBody(hdmiSettingsPatchSchema), c.lyrics.hdmi)
   router.get('/slide-image.jpg', c.lyrics.image)
 
-  router.put('/standby-image', requireControl, standbyImageBody, c.standby.save)
-  router.delete('/standby-image', requireControl, c.standby.remove)
-  router.get('/standby-image', c.standby.image)
+  router.put('/standby-image', requireControl, standbyImageBody, c.standby.background.save)
+  router.delete('/standby-image', requireControl, c.standby.background.remove)
+  router.get('/standby-image', c.standby.background.get)
+  router.put('/standby-logo', requireControl, standbyImageBody, c.standby.logo.save)
+  router.delete('/standby-logo', requireControl, c.standby.logo.remove)
+  router.get('/standby-logo', c.standby.logo.get)
+  router.post('/standby-video', requireControl, c.standby.uploadVideo)
+  router.get('/standby-video', c.standby.video)
 
   router.post('/devices/report', validateBody(deviceReportBodySchema), c.devices.report)
   return router

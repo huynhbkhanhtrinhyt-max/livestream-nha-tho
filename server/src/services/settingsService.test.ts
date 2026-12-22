@@ -67,9 +67,18 @@ describe('settingsService', () => {
     const { settings } = setup()
     const changes: string[] = []
     settings.onChange((c) => changes.push(c))
-    await settings.update({ standbyText: 'Bắt đầu lúc 19:30' })
-    expect(settings.standbyText()).toBe('Bắt đầu lúc 19:30')
+    const look = { ...settings.standby(), title: { show: true, text: 'Mừng Chúa Giáng Sinh' }, size: 'large' as const }
+    await settings.update({ standby: look })
+    expect(settings.standby()).toEqual(look)
     expect(changes).toEqual(['standby'])
+  })
+
+  it('màn chờ: dòng phụ nhập bằng bản cũ vẫn dùng; phần màn chờ hỏng thì không mất stream key', () => {
+    const { settings } = setup({ restream: {}, standbyText: 'Bắt đầu lúc 19:30' })
+    expect(settings.standby()).toMatchObject({ title: { show: true }, text: { show: true, text: 'Bắt đầu lúc 19:30' } })
+    const parsed = storedSettingsSchema.parse({ restream: { youtube: { server: 'rtmp://x/live2', key: 'khoa' } }, standby: { size: 'sai' } })
+    expect(parsed.standby).toBeUndefined()
+    expect(parsed.restream.youtube?.key).toBe('khoa')
   })
 
   it('chuyển hình: mặc định mờ dần, đổi trên web thì lưu + báo', async () => {

@@ -1,33 +1,33 @@
 // Trạng thái công khai cho máy xem: có hình chưa + chữ màn hình chờ.
-import type { ServerToViewerMessage, StatusResponse, Ticker } from '../../../shared/protocol'
+import type { ServerToViewerMessage, StandbyView, StatusResponse, Ticker } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 
 export type ViewerState = Omit<Extract<ServerToViewerMessage, { type: 'state' }>, 'type'>
 
 interface StatusDeps {
   mediamtx: Pick<MediamtxService, 'getState'>
-  /** Chữ dòng dưới màn chờ (đổi được trên web: Cài đặt). */
-  getStandbyText: () => string
+  /** Màn chờ TV (sửa ở thẻ "Màn chờ trên TV"). */
+  getStandby: () => StandbyView
   /** Chữ chạy đang hiện (bản cho máy vừa vào: chạy 1 lượt). */
   getTicker: () => Ticker | null
-  /** Ảnh nền màn chờ (null = nền mặc định). */
-  getStandbyImage?: () => string | null
   /** Bản phần mềm đang chạy (trang điều khiển chờ server bật lại sau khi cập nhật). */
   getVersion?: () => string | undefined
 }
 
-export function createStatusService({ mediamtx, getStandbyText, getTicker, getStandbyImage, getVersion }: StatusDeps) {
+export function createStatusService({ mediamtx, getStandby, getTicker, getVersion }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
-      return { streamOnline: mediamtx.getState().online, standbyText: getStandbyText(), version: getVersion?.() }
+      return { streamOnline: mediamtx.getState().online, standbyText: getStandby().look.text.text, version: getVersion?.() }
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {
+      const standby = getStandby()
       return {
         streamOnline: mediamtx.getState().online,
-        standbyText: getStandbyText(),
-        standbyImage: getStandbyImage?.() ?? null,
+        standbyText: standby.look.text.text,
+        standbyImage: standby.image,
+        standby,
         ticker: getTicker(),
       }
     },

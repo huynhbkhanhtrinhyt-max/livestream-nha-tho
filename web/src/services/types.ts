@@ -101,7 +101,12 @@ export interface ControlService {
   getObsPreview(): Promise<ObsPreview>
   /** Đổi ảnh nền màn chờ trên TV (ảnh đã thu nhỏ, JPEG/PNG/WebP ≤ 5 MB); TV đang ở màn chờ đổi ngay. */
   uploadStandbyImage(image: Blob): Promise<void>
-  /** Màn chờ quay về nền mặc định. */
+  /** Đổi video nền màn chờ: nhận xong là trả về, máy chính chuyển đổi ngầm (tiến độ ở `dashboard.standby.job`). */
+  uploadStandbyVideo(video: Blob): Promise<void>
+  /** Đổi logo màn chờ (PNG đã thu nhỏ) / về logo nhà thờ. */
+  uploadStandbyLogo(image: Blob): Promise<void>
+  removeStandbyLogo(): Promise<void>
+  /** Màn chờ quay về nền mặc định (bỏ cả ảnh lẫn video). */
   removeStandbyImage(): Promise<void>
   /** Nhận slide qua mạng nội bộ hay dây HDMI. */
   setSlideSource(source: SlideSource): Promise<LyricsState>

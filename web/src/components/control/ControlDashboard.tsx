@@ -98,7 +98,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 <SceneButtons obs={dashboard.obs} />
               </LivePreview>
               <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-              <StandbyCard standbyText={dashboard.standbyText} standbyImage={dashboard.standbyImage} />
+              <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
             </div>
             <div className="flex flex-col gap-4">
               <ShareLinkCard lanUrl={dashboard.lanUrl} />

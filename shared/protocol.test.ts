@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clientMessageSchema,
   DEFAULT_HDMI_STATE,
+  DEFAULT_STANDBY_LOOK,
   dashboardSchema,
   loginBodySchema,
   obsStateSchema,
@@ -35,8 +36,7 @@ const dashboard: Dashboard = {
   },
   ticker: { id: 't1', text: 'Thánh lễ bắt đầu sau 15 phút', repeat: 2, startedAt: 4 },
   tickerPresets: [{ id: 'mac-dinh-1', text: 'Chương trình sẽ bắt đầu sau 15 phút nữa' }],
-  standbyText: 'Chương trình sẽ bắt đầu lúc 19:00',
-  standbyImage: null,
+  standby: { look: DEFAULT_STANDBY_LOOK, image: null, video: null, logo: null, job: { state: 'idle', percent: 0, error: null } },
   controllers: [{ id: 'id-1', deviceName: 'Máy chính', isMainPc: true, since: 1 }],
   lyrics: {
     activeId: 'freeshow:192.168.1.23',

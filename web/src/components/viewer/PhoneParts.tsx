@@ -1,9 +1,6 @@
 import { Loader2, MonitorX, VolumeX } from 'lucide-react'
 import type { PlayerState } from '@shared/protocol'
-import { BrandIcon } from '@/components/BrandIcon'
-import { currentSeason } from '@/lib/season'
 import { cn } from '@/lib/utils'
-import { STANDBY_BACKGROUND } from './tvStyles'
 
 const STATUS_TEXT: Partial<Record<PlayerState, string>> = {
   offline: 'Chưa phát sóng',
@@ -26,21 +23,8 @@ export function PhoneTopBar({ view, tvName }: { view: PlayerState; tvName: strin
   )
 }
 
-/** Lớp phủ trong khung hình 16:9 (điện thoại dọc): bản thu nhỏ của màn chờ / đang kết nối / không xem được. */
-export function PhoneStageOverlay({ view, standbyText }: { view: PlayerState; standbyText: string }) {
-  if (view === 'offline') {
-    return (
-      <div
-        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 px-6 text-center text-white"
-        style={{ background: STANDBY_BACKGROUND[currentSeason()] }}
-      >
-        <BrandIcon className="mb-1 size-10" />
-        <p className="text-base font-bold">Chưa phát sóng</p>
-        <p className="text-sm text-balance text-zinc-300">{standbyText || 'Chương trình sắp bắt đầu'}</p>
-        <p className="text-xs text-zinc-400">Hình sẽ tự hiện khi bắt đầu phát</p>
-      </div>
-    )
-  }
+/** Lớp phủ trong khung hình 16:9 (điện thoại dọc): bản thu nhỏ của đang kết nối / không xem được. Màn chờ dùng chung `StandbyScreen`. */
+export function PhoneStageOverlay({ view }: { view: PlayerState }) {
   if (view === 'connecting' || view === 'error') {
     return (
       <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-zinc-950/80 text-white">
