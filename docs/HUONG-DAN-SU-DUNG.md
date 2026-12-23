@@ -39,12 +39,13 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
      - ⚠ Đổi video trước giờ phát: đang phát sóng thì phần mềm không nhận video.
      - ⚠ Ảnh iPhone (HEIC) báo "không đọc được": chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
      - Muốn làm lại từ đầu: **Về mặc định** → **LƯU**.
-4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ chữ đỏ **LÊN HÌNH**) → chọn cách hiện:
+4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ dòng đó ghi **Đang chọn**) → chọn cách hiện (✓ chọn khác **Tắt** thì đổi thành chữ đỏ **LÊN HÌNH**):
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
    - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
    - Hiện sai slide: bấm **Ẩn slide này**.
    - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
 5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
+   - Bấm **DỪNG PHÁT** là Facebook/YouTube tắt luôn. Phát lại thì bấm lại 2 nút này (phát thử không bị lên mạng).
 6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Màn hình báo "Sắp rè" thì kéo nhỏ lại.
    - Muốn nghe trên máy đang cầm: bấm **Bật tiếng** trong bảng, đeo tai nghe để tránh tiếng vọng.
 
@@ -94,7 +95,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 
 ## 6. Dùng điện thoại
 - Điện thoại bắt **wifi chính** của nhà thờ (không dùng 4G, wifi khách).
-- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh.
+- **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh. Nút **BẮT ĐẦU PHÁT / DỪNG PHÁT** luôn nằm ngay trên 4 tab ở đáy màn hình.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
   - **Zoom** trên trang của điện thoại: kéo thanh, hoặc bấm **Xa nhất** / **Gần nhất**. Muốn lấy cảnh rộng hơn nữa: ô **Camera** chọn **Sau: góc siêu rộng** (máy nào có mới hiện).
@@ -114,6 +115,9 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | "Máy chủ chưa nhận được hình" | **DỪNG PHÁT** → **BẮT ĐẦU PHÁT**. Vẫn lỗi: gọi người kỹ thuật kiểm OBS → Settings → Stream phải là **WHIP** |
 | "Máy chủ hình chưa chạy" | Bấm đúp lại biểu tượng **Live Nhà Thờ** |
 | Bấm đúp Live Nhà Thờ, cửa sổ hỏi "Đang phát sóng" | Hệ thống đang phát nhưng có phần bị hỏng. TV vẫn có hình: bấm **Không, giữ nguyên**. TV mất hình: bấm **Mở lại** |
+| Dòng đỏ **Phần mềm live không trả lời** ở đầu màn hình | Chờ 10 giây. Không hết: TV vẫn có hình và chưa cần đổi gì thì để yên tới lúc nghỉ. Cần điều khiển ngay: bấm đúp **Live Nhà Thờ** → **Mở lại** (TV mất hình khoảng nửa phút) |
+| Dòng đỏ **Mất kết nối với máy chính** (điện thoại) | Kiểm điện thoại bắt **wifi chính**, có mạng lại là tự hết |
+| **Chưa nối được máy chính** | Trên máy chính bấm đúp **Live Nhà Thờ**, chờ mở xong. Màn hình tự vào |
 | Lỡ bấm X đóng cửa sổ lúc đang phát | Bấm đúp **Live Nhà Thờ** trong vòng 10 giây. Trễ hơn thì máy đã tắt: bấm đúp biểu tượng, chờ mở xong → **BẮT ĐẦU PHÁT** |
 | Muốn khởi động lại cho sạch mà bấm biểu tượng chỉ hiện cửa sổ lên | Menu ☰ → **Tắt hệ thống live** → bấm đúp biểu tượng |
 | TV báo không vào được trang | Máy chính đã bấm đúp biểu tượng **Live Nhà Thờ** chưa → F5 trên TV |
@@ -141,4 +145,4 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | Chữ đỏ "Không thấy nguồn … trong OBS" | Bấm ô **Hình HDMI trong OBS** → chọn lại nguồn card thu (thường do nguồn vừa bị đổi tên hoặc xoá trong OBS) |
 | Chữ đỏ "Chưa đọc được chữ trên hình HDMI" | Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn **Chữ qua mạng** |
 | Dòng vàng "Hình đang giật: máy chính xử lý không kịp" | Có nút **Giảm camera xuống 30** thì bấm (hình camera chớp 1–2 giây). Không có nút: làm theo dòng chữ đó |
-| TV có tiếng mà màn hình đen | Chờ khoảng 5 giây: TV tự đổi cách phát rồi có hình, lần sau vào là có ngay. Hình trên TV đó chậm khoảng 5 giây. Vẫn đen: thêm `?mode=hls` vào cuối link xem live |
+| TV có tiếng mà màn hình đen | Máy chính cập nhật bản 24/12 trở lên rồi mở lại link trên TV. Vẫn đen thì chờ khoảng 5 giây: TV tự đổi cách phát rồi có hình, lần sau vào là có ngay. Hình trên TV đó chậm khoảng 5 giây. Vẫn đen: thêm `?mode=hls` vào cuối link xem live |

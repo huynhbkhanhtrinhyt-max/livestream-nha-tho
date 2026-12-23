@@ -79,7 +79,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Lớp trình chiếu **tự thêm + giữ trên cùng** (Daniel chốt 20/12): OBS vừa nối hoặc danh sách cảnh đổi → thêm vào cảnh còn thiếu; event `SceneItemCreated` / `SceneItemListReindexed` → đưa lớp lên trên cùng cảnh đó. Các lệnh chạy lần lượt (`serial`) để không tạo nguồn trùng. OBS từ chối thì `inObs=false` → khung vàng "Thêm vào OBS" ở đầu thẻ Thiết bị trình chiếu.
 - Mật khẩu OBS: Cài đặt trên web → `.env` `OBS_WS_PASSWORD` → tự đọc `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`lib/obsConfig.ts`). Đổi trên web thì `obsService.reconnect()`.
 - Thứ tự nút cảnh: `GetSceneList` trả cảnh **ngược** với danh sách trong OBS (index 0 = dưới cùng), nên `visibleScenes` sắp `sceneIndex` giảm dần (đã xác nhận với OBS thật 16/12).
-- Event: `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged`.
+- Event: `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged`. OBS đang tự nối lại luồng thì báo `OBS_WEBSOCKET_OUTPUT_RECONNECTING` kèm `outputActive: false`: vẫn là đang phát (sửa 24/12).
 - `GetStats` (OBS 33): `outputSkippedFrames` = nén không kịp (OBS nhìn vẫn mượt, TV giật), `renderSkippedFrames` = vẽ không kịp. Camera USB `dshow_input`: `res_type` 1 = tự chọn cỡ, `frame_interval` tính bằng 100 ns (-1 = theo OBS, mặc định; 0 = cao nhất; 333333 = 30 hình/giây).
 - **Gọi thử với bản OBS đã cài để xác nhận tên.**
 - Cảnh có tên bắt đầu bằng `_` là cảnh phụ, **ẩn khỏi** nút chọn cảnh.

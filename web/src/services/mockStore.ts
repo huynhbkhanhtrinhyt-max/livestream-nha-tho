@@ -18,5 +18,7 @@ export const getDashboard = (): Dashboard => dashboard
 
 export function update(change: (d: Dashboard) => Dashboard): void {
   dashboard = change(dashboard)
+  // ?server=lost: máy chính im từ giây thứ 5 (thử dòng "không trả lời" ở đầu trang).
+  if (scenario.serverLost && performance.now() > 5000) return
   listeners.forEach((listener) => listener(dashboard))
 }

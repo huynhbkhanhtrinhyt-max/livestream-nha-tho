@@ -7,9 +7,11 @@ import { useDashboard } from '@/hooks/useDashboard'
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useWindowClosing } from '@/hooks/useWindowClosing'
 import type { RevokeReason } from '@/services/types'
+import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { BroadcastHero } from './BroadcastHero'
 import { FirstVisitGuide } from './guide/FirstVisitGuide'
+import { LinkLostBanner } from './LinkLostBanner'
 import { LivePreview } from './LivePreview'
 import { LyricsCard } from './LyricsCard'
 import { MobileControl } from './MobileControl'
@@ -45,7 +47,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
     },
     [onRevoked],
   )
-  const dashboard = useDashboard(handleRevoked)
+  const { dashboard, lost } = useDashboard(handleRevoked)
   useWindowClosing(isMainPc)
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
@@ -83,14 +85,17 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         onLogout={onLogout}
         onShutdown={() => void shutdown()}
       />
+      {lost && updatingFrom === null && <LinkLostBanner isMainPc={isMainPc} />}
       {!dashboard ? (
         <div className="flex items-center justify-center gap-2 p-16 text-muted-foreground">
           <Loader2 className="size-5 animate-spin" /> Đang tải…
         </div>
       ) : isPhone ? (
-        <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
+        <div inert={lost} className={cn(lost && 'opacity-40')}>
+          <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
+        </div>
       ) : (
-        <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
+        <main inert={lost} className={cn('mx-auto max-w-7xl space-y-4 p-4 md:p-6', lost && 'opacity-40')}>
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
           {/* 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
               Tab Phòng phát đã bỏ (Daniel chốt 22/12): bàn âm thanh ở nút loa, chuyển cảnh + điện thoại ở thẻ Xem live. */}

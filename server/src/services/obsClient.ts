@@ -4,6 +4,7 @@ import path from 'node:path'
 import OBSWebSocket, { EventSubscription, RequestBatchExecutionType } from 'obs-websocket-js'
 import { z } from 'zod'
 import { clearObsCrashMarks } from '../lib/obsCrashMark'
+import { ServiceError } from '../lib/serviceError'
 
 export interface ObsBatchRequest {
   requestType: string
@@ -46,6 +47,21 @@ export async function safeDisconnect(client: ObsClient): Promise<void> {
     await client.disconnect()
   } catch {
     // đã đóng
+  }
+}
+
+const OBS_HUNG = 'OBS không trả lời (có thể bị treo). Bấm lại; vẫn vậy thì bấm đúp biểu tượng "Live Nhà Thờ" trên máy chính để mở lại.'
+
+/** OBS treo thì lệnh không bao giờ có trả lời: quá `timeoutMs` là báo lỗi, không thì nút trên màn hình bị khoá mãi (sửa 24/12). */
+export async function callInTime(client: ObsClient, timeoutMs: number, requestType: string, requestData?: Record<string, unknown>): Promise<unknown> {
+  let timer: NodeJS.Timeout | undefined
+  const tooLong = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new ServiceError('not-ready', OBS_HUNG)), timeoutMs)
+  })
+  try {
+    return await Promise.race([client.call(requestType, requestData), tooLong])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -101,6 +117,8 @@ export const streamStatusSchema = z.object({ outputActive: z.boolean(), outputDu
 const streamStateEventSchema = z.object({ outputActive: z.boolean(), outputState: z.string().optional() })
 
 export const OUTPUT_STOPPED = 'OBS_WEBSOCKET_OUTPUT_STOPPED'
+/** OBS mất nối tới máy chủ hình và đang tự nối lại. OBS báo `outputActive: false` nhưng luồng phát chưa dừng (sửa 24/12). */
+const OUTPUT_RECONNECTING = 'OBS_WEBSOCKET_OUTPUT_RECONNECTING'
 
 /** Cảnh hiện trên nút: thứ tự giống danh sách trong OBS (trên → dưới), bỏ cảnh phụ tên bắt đầu bằng "_". */
 export function visibleScenes(scenes: Array<z.infer<typeof sceneSchema>>): string[] {
@@ -123,7 +141,9 @@ export function wireObsEvents(client: ObsClient, handlers: ObsEventHandlers): vo
   client.on('ConnectionClosed', () => handlers.closed())
   client.on('StreamStateChanged', (data) => {
     const parsed = streamStateEventSchema.safeParse(data)
-    if (parsed.success) handlers.streamState(parsed.data.outputActive, parsed.data.outputState ?? '')
+    if (!parsed.success) return
+    const { outputActive, outputState = '' } = parsed.data
+    handlers.streamState(outputActive || outputState === OUTPUT_RECONNECTING, outputState)
   })
   client.on('CurrentProgramSceneChanged', (data) => {
     const parsed = sceneChangedSchema.safeParse(data)

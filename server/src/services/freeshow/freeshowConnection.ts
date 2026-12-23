@@ -19,6 +19,7 @@ export interface FreeshowSocket { // phần tối thiểu của socket.io Socket
 }
 
 export const STAGE_PORT = 5511
+export const REJOIN_MS = 3_000 // FreeShow chủ động ngắt: socket.io không tự nối lại, mình tự nối (sửa 24/12)
 const SHOW_RETRY_MS = 3_000 // chưa có dữ liệu show: hỏi lại
 /** Đã có dữ liệu show: FreeShow gửi lại kèm mỗi OUT (thấy lời vừa sửa); quá chừng này không thấy mới tự hỏi. */
 const SHOW_REFRESH_MS = 60_000
@@ -49,6 +50,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let outKey = '' // OUT lần trước: chỉ chụp ảnh lại khi slide/nền thật sự đổi
   let lastSlideJson = ''
   let layoutChosen = false // đã chọn layout: LAYOUTS về sau chỉ là trả lời hỏi thăm
+  let rejoin: NodeJS.Timeout | undefined
+  /** Giữ qua lần nối lại: wifi chớp thì có lời ngay, không phải tắt lời chờ SHOW_DATA (sửa 24/12). */
   const shows = new Map<string, FreeshowShow>()
   const askedAt = new Map<string, number>() // lần cuối xin (hoặc nhận) SHOW_DATA của từng show
 
@@ -157,14 +160,14 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     lastSlideJson = ''
     layoutChosen = false
     askedAt.clear()
-    shows.clear()
     send('LAYOUTS', {})
   })
   for (const event of ['disconnect', 'connect_error'])
-    socket.on(event, () => {
+    socket.on(event, (reason) => {
       heartbeat.stop()
       poll.stop()
       setStatus('offline')
+      if (reason === 'io server disconnect') rejoin = setTimeout(() => socket.connect?.(), REJOIN_MS)
     })
   socket.on('STAGE', (raw: unknown) => {
     const msg = messageSchema.safeParse(raw)
@@ -185,6 +188,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     getImageMode: images.getMode,
     setFrames: images.setOn,
     close(): void {
+      clearTimeout(rejoin)
       heartbeat.stop()
       poll.stop()
       images.close()

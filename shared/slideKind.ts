@@ -85,7 +85,8 @@ export function classifySlide(text: string, ctx: SlideContext): SlideKind {
   if (ctx.temp) return 'other'
   // Trước luật bìa: "Cầu Nguyện Khai Lễ: Mục Sư Chủ Lễ", "Diễn Văn I: …" có chữ "Mục Sư" mà không phải bìa.
   if (isSection(lines, ctx) || (lines.length <= 3 && isTitleMark(lines[0]))) return 'title'
-  if (HOME_WORDS.test(fold(text))) return 'home'
+  // Giữa bài hát mà có chữ "chương trình", "mục sư" thì vẫn là lời (sửa 24/12); bìa chỉ nằm ở slide đầu hoặc ngoài bài hát.
+  if (!(ctx.category === 'song' && !ctx.isFirst) && HOME_WORDS.test(fold(text))) return 'home'
   if (lines.some((line) => QUIZ_LINE.test(fold(line))) || lines.filter((line) => CHOICE_LINE.test(line)).length >= 2) {
     return 'other'
   }

@@ -15,8 +15,8 @@ import { CameraDialog } from './studio/CameraDialog'
 
 /**
  * Tab "Phát sóng" trên điện thoại (Daniel chọn 15/12): trạng thái → hình live → đổi camera (+ kiểu chuyển cảnh) → nguồn
- * trong cảnh → điện thoại làm camera → nút BẮT ĐẦU/DỪNG PHÁT. Nút loa = nghe thử + bàn âm thanh (Daniel chốt 22/12, bỏ
- * tab Phòng phát).
+ * trong cảnh → điện thoại làm camera. Nút BẮT ĐẦU/DỪNG PHÁT ghim ngay trên thanh tab, không phải cuộn (Daniel chốt 24/12). Nút
+ * loa = nghe thử + bàn âm thanh (Daniel chốt 22/12, bỏ tab Phòng phát).
  */
 export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard; active: boolean }) {
   const view = useBroadcastView(dashboard.obs, dashboard.stream)
@@ -25,30 +25,34 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
   const obsReady = dashboard.obs.status === 'ready'
 
   return (
-    <Card className={cn('gap-4 py-4', view.live && 'border-red-200', problem && 'border-red-300')}>
-      <CardContent className="space-y-4 px-4">
-        <BroadcastStatus view={view} />
-        <div className="space-y-1">
-          <PreviewVideo
-            online={dashboard.stream.online}
-            ticker={dashboard.ticker}
-            muted={muted}
-            obsReady={obsReady}
-            active={active}
+    <div className="pb-[4.5rem]">
+      <Card className={cn('gap-4 py-4', view.live && 'border-red-200', problem && 'border-red-300')}>
+        <CardContent className="space-y-4 px-4">
+          <BroadcastStatus view={view} />
+          <div className="space-y-1">
+            <PreviewVideo
+              online={dashboard.stream.online}
+              ticker={dashboard.ticker}
+              muted={muted}
+              obsReady={obsReady}
+              active={active}
+            />
+            <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
+            {!muted && <EchoWarning />}
+          </div>
+          <SceneButtons
+            obs={dashboard.obs}
+            action={<SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={dashboard.studio} obsReady={obsReady} />}
           />
-          <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
-          {!muted && <EchoWarning />}
-        </div>
-        <SceneButtons
-          obs={dashboard.obs}
-          action={<SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={dashboard.studio} obsReady={obsReady} />}
-        />
-        <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
-        <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
+          <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
+          <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
+        </CardContent>
+      </Card>
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t bg-background/95 px-3 py-2 backdrop-blur">
         <div data-guide="start">
           <BroadcastActionButton view={view} className="sm:w-full" />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

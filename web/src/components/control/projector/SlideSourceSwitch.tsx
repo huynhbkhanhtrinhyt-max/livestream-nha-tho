@@ -18,7 +18,7 @@ export function SlideSourceSwitch({ source, disabled, onChange }: { source: Slid
             key={value}
             variant={source === value ? 'default' : 'outline'}
             aria-pressed={source === value}
-            className="h-11 text-base font-semibold"
+            className="h-auto min-h-11 px-2 py-1.5 text-sm leading-tight font-semibold whitespace-normal sm:text-base"
             disabled={disabled}
             onClick={() => value !== source && onChange(value)}
           >

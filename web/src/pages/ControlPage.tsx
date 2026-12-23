@@ -26,6 +26,8 @@ export default function ControlPage() {
       )
     case 'need-pin':
       return <PinLogin error={session.error} busy={session.busy} onSubmit={(pin) => void loginWithPin(pin)} />
+    case 'offline':
+      return <SessionMessage kind="offline" onAction={() => void retry()} />
     case 'revoked':
       return <SessionMessage kind={session.reason === 'kicked' ? 'kicked' : 'expired'} onAction={() => void retry()} />
     case 'logged-out':

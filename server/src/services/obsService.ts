@@ -4,21 +4,12 @@ import type { ObsState } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { disconnectedStatus, NO_DATA } from './obsStatus'
-import {
-  OBS_AUTH_FAILED,
-  obsErrorCode,
-  safeDisconnect,
-  sceneListSchema,
-  streamStatusSchema,
-  visibleScenes,
-  waitForOutput,
-  wireObsEvents,
-  type ObsClient,
-} from './obsClient'
+import { callInTime, OBS_AUTH_FAILED, obsErrorCode, safeDisconnect, sceneListSchema, streamStatusSchema, visibleScenes, waitForOutput, wireObsEvents, type ObsClient } from './obsClient'
 
 const RECONNECT_MS = 3000
 const STREAM_WAIT_MS = 10_000
 const NOT_STREAMING = 'OBS không phát được. Trong OBS kiểm tra Settings (Cài đặt) → Stream (Luồng): Service phải là WHIP.'
+const NOT_STOPPED = 'OBS chưa dừng phát được. Bấm DỪNG PHÁT lại; vẫn không được thì bấm Stop Streaming (Dừng luồng) trong OBS.'
 
 export interface ObsServiceOptions {
   url: string
@@ -31,7 +22,6 @@ export interface ObsServiceOptions {
   reconnectMs?: number
   streamWaitMs?: number
 }
-
 
 export function createObsService(options: ObsServiceOptions) {
   const { url, getPassword, createClient, isObsRunning, launchObs, now = Date.now } = options
@@ -118,7 +108,7 @@ export function createObsService(options: ObsServiceOptions) {
   }
   async function call(requestType: string, requestData?: Record<string, unknown>): Promise<void> {
     try {
-      await connected().call(requestType, requestData)
+      await callInTime(connected(), waitMs, requestType, requestData)
     } catch (error) {
       if (error instanceof ServiceError) throw error
       log.warn(`OBS từ chối lệnh ${requestType}: ${error instanceof Error ? error.message : String(error)}`)
@@ -146,7 +136,7 @@ export function createObsService(options: ObsServiceOptions) {
       if (connected() && !state.streaming) return state
       const stopped = waitForOutput(onOutput, false, waitMs, () => state.streaming)
       await call('StopStream')
-      await stopped
+      if (!(await stopped)) throw new ServiceError('conflict', NOT_STOPPED)
       return state
     },
     async setScene(sceneName: string): Promise<ObsState> {

@@ -73,6 +73,16 @@ describe('classifySlide: trang home và slide khác (ẩn)', () => {
   })
 })
 
+describe('lời bài hát có chữ giống bìa chương trình (sửa 24/12)', () => {
+  it('giữa bài hát thì vẫn là lời; slide đầu bài và slide ngoài bài hát thì vẫn là bìa', () => {
+    const text = 'Chương trình cứu rỗi Cha đã định\nBan Con Một xuống thế gian.'
+    expect(classifySlide(text, song(false))).toBe('lyrics')
+    expect(classifySlide('Xin Mục sư dắt dìu bầy chiên,\nđi trong ơn Chúa.', song(false))).toBe('lyrics')
+    expect(classifySlide(text, song(true))).toBe('home')
+    expect(classifySlide(text, presentation)).toBe('home')
+  })
+})
+
 describe('mục chương trình: hiện dải tên mục (Daniel chốt 23/12)', () => {
   const show = (text: string, ctx: SlideContext = presentation) => (classifySlide(text, ctx) === 'title' ? parseTitle(text) : classifySlide(text, ctx))
 

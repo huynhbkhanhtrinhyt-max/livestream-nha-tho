@@ -13,7 +13,7 @@ import { handle } from './handle'
 export interface ActionsDeps {
   obs: Pick<ObsService, 'startStream' | 'stopStream' | 'setScene' | 'launch'>
   ticker: Pick<TickerService, 'show' | 'hide'>
-  restream: Pick<RestreamService, 'start' | 'stop'>
+  restream: Pick<RestreamService, 'start' | 'stop' | 'stopAll'>
   system: Pick<SystemService, 'shutdown'>
   update: Pick<UpdateService, 'check' | 'start'>
   sources: Pick<ObsSourcesService, 'show'>
@@ -32,7 +32,12 @@ export function createActionsController(deps: ActionsDeps) {
   const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
-    stopStream: handle(async (_req, res) => void res.json(await obs.stopStream())),
+    /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
+    stopStream: handle(async (_req, res) => {
+      const [stream] = await Promise.allSettled([obs.stopStream(), restream.stopAll()])
+      if (stream.status === 'rejected') throw stream.reason
+      res.json(stream.value)
+    }),
     setScene: handle(async (req: Request, res) => void res.json(await obs.setScene((req.body as { sceneName: string }).sceneName))),
     launchObs: handle(async (_req, res) => void res.json(await obs.launch())),
     /** POST /api/obs/sources/:id/show: chỉ chiếu nguồn này trong cảnh đang phát. */

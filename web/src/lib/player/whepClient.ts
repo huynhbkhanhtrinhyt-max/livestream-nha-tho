@@ -1,4 +1,5 @@
 // WHEP (WebRTC) tới MediaMTX: nhận hình + tiếng trễ < 1 giây. Không STUN/TURN vì chỉ chạy trong mạng nội bộ.
+import { OFFER_MAX_MS, withTimeout } from '@/lib/withTimeout'
 import type { FailReason } from './types'
 
 /** MediaMTX trả mã lỗi HTTP. 404 nghĩa là chưa có ai phát (không phải lỗi). */
@@ -51,24 +52,18 @@ function waitIceGathering(pc: RTCPeerConnection): Promise<void> {
   })
 }
 
-/** Gửi offer, nhận answer. fetch ném lỗi (không có trả lời HTTP) → `WhepNetworkError`. */
+/** Gửi offer, nhận answer. fetch ném lỗi hoặc quá lâu không có trả lời HTTP → `WhepNetworkError`. */
 async function postOffer(url: string, sdp: string): Promise<{ answer: string; location: string | null }> {
-  let res: Response
   try {
-    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: sdp })
-  } catch {
-    throw new WhepNetworkError()
+    return await withTimeout(OFFER_MAX_MS, async (signal) => {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: sdp, signal })
+      if (!res.ok) throw new WhepError(res.status)
+      const header = res.headers.get('Location')
+      return { answer: await res.text(), location: header ? new URL(header, url).toString() : null }
+    })
+  } catch (error) {
+    throw error instanceof WhepError ? error : new WhepNetworkError()
   }
-  if (!res.ok) throw new WhepError(res.status)
-  const header = res.headers.get('Location')
-  const location = header ? new URL(header, url).toString() : null
-  let answer: string
-  try {
-    answer = await res.text()
-  } catch {
-    throw new WhepNetworkError()
-  }
-  return { answer, location }
 }
 
 async function deleteSession(location: string) {

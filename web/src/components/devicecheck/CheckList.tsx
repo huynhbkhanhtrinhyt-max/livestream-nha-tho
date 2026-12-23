@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import type { DeviceInfo } from '@shared/protocol'
+import { tvFocus } from '@/components/viewer/tvStyles'
 import { choosePlayback } from '@/lib/detectDevice'
 import { defaultVariant, readForcedVariant } from '@/lib/player/qualityPolicy'
 import { cn } from '@/lib/utils'
@@ -24,6 +26,9 @@ function Mark({ ok }: { ok: boolean }) {
 
 /** Danh sách kiểm tra chữ to cho màn hình TV. */
 export function CheckList({ device }: { device: DeviceInfo }) {
+  // Mở trang là đứng ở dòng kết quả, và phím mũi tên của remote quay lên lại được: TV không có chuột để cuộn (sửa 24/12).
+  const verdictRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => verdictRef.current?.focus({ preventScroll: true }), [])
   const plan = choosePlayback(device)
   const verdict = VERDICT[plan]
   // Bản tự chọn khi xem bằng WebRTC: điện thoại bản nhẹ 480p, mạng yếu kéo dài cũng tự xuống bản nhẹ (qualityPolicy.ts).
@@ -41,7 +46,9 @@ export function CheckList({ device }: { device: DeviceInfo }) {
   ]
   return (
     <section className="space-y-4">
-      <p className={cn('rounded-2xl px-6 py-4 text-2xl font-semibold', verdict.className)}>{verdict.text}</p>
+      <p ref={verdictRef} data-nav tabIndex={0} className={cn('scroll-my-40 rounded-2xl px-6 py-4 text-2xl font-semibold', tvFocus, verdict.className)}>
+        {verdict.text}
+      </p>
       <dl className="divide-y divide-white/10 rounded-2xl bg-white/5 text-2xl">
         {rows.map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-6 px-6 py-4">

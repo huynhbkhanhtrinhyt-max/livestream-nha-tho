@@ -134,6 +134,40 @@ describe('obsService', () => {
     await obs.stop()
   })
 
+  it('OBS đang tự nối lại luồng phát (OBS báo outputActive=false) → vẫn là đang phát, đồng hồ không về 0', async () => {
+    const service = makeService()
+    service.start()
+    await vi.waitFor(() => expect(service.getState().status).toBe('ready'))
+    fake.emit('StreamStateChanged', { outputActive: true, outputState: 'OBS_WEBSOCKET_OUTPUT_STARTED' })
+    const { startedAt } = service.getState()
+    clock += 60_000
+    fake.emit('StreamStateChanged', { outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_RECONNECTING' })
+    expect(service.getState()).toMatchObject({ streaming: true, startedAt })
+    fake.emit('StreamStateChanged', { outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPED' })
+    expect(service.getState()).toMatchObject({ streaming: false, startedAt: null })
+    await service.stop()
+  })
+
+  it('OBS nhận lệnh dừng mà không dừng → báo lỗi, không báo "đã dừng"', async () => {
+    fake.streaming = true
+    const service = makeService()
+    service.start()
+    await vi.waitFor(() => expect(service.getState().streaming).toBe(true))
+    await expect(service.stopStream()).rejects.toMatchObject({ code: 'conflict' })
+    expect(service.getState().streaming).toBe(true)
+    await service.stop()
+  })
+
+  it('OBS treo, không trả lời lệnh → báo lỗi sau thời gian chờ (nút không bị khoá mãi)', async () => {
+    fake.streaming = true
+    const service = makeService()
+    service.start()
+    await vi.waitFor(() => expect(service.getState().streaming).toBe(true))
+    fake.call = () => new Promise(() => {})
+    await expect(service.stopStream()).rejects.toMatchObject({ code: 'not-ready' })
+    await service.stop()
+  })
+
   it('chưa nối OBS → lệnh báo "OBS chưa sẵn sàng" (503)', async () => {
     const obs = makeService()
     const error = await obs.startStream().catch((e: unknown) => e)

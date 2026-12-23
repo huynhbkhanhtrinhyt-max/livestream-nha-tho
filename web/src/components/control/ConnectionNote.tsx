@@ -12,7 +12,7 @@ const TEXT = { lost: TONE_TEXT.live, weak: TONE_TEXT.warn } as const
 interface Props {
   tone: ConnectionTone
   children: ReactNode
-  /** Chữ nhỏ 75% (dùng trong ô cảnh, nơi chữ chính đã nhỏ). */
+  /** Chữ nhỏ 12px (dùng trong nút nguồn, nơi chữ chính đã nhỏ). */
   compact?: boolean
   className?: string
 }
@@ -27,7 +27,7 @@ export function ConnectionNote({ tone, children, compact = false, className }: P
       role={tone === 'lost' ? 'alert' : 'status'}
       className={cn(
         'flex items-start gap-1.5 font-medium text-pretty',
-        compact ? 'text-[0.75em] leading-tight' : 'text-sm',
+        compact ? 'text-xs leading-tight' : 'text-sm',
         TEXT[tone],
         className,
       )}

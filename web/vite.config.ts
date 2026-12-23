@@ -2,7 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import cascadeLayers from '@csstools/postcss-cascade-layers'
 import legacy from '@vitejs/plugin-legacy'
-import postcss from 'postcss'
+import postcss, { list, type Plugin as PostcssPlugin } from 'postcss'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -28,10 +28,41 @@ function flattenCssLayers(): Plugin {
     async generateBundle(_options, bundle) {
       for (const file of Object.values(bundle)) {
         if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue
-        file.source = (await postcss([cascadeLayers()]).process(String(file.source), { from: undefined })).css
+        file.source = (await postcss([cascadeLayers(), oldTvFallbacks]).process(String(file.source), { from: undefined })).css
       }
     },
   }
+}
+
+/** Lề / vị trí viết kiểu "logic" (Chrome 87+) → viết kiểu cũ. Chữ Việt chạy trái sang phải nên kết quả y hệt. */
+const LOGICAL_SIDES: Record<string, string[]> = {
+  'padding-inline': ['padding-left', 'padding-right'],
+  'padding-block': ['padding-top', 'padding-bottom'],
+  'margin-inline': ['margin-left', 'margin-right'],
+  'margin-block': ['margin-top', 'margin-bottom'],
+  'inset-inline': ['left', 'right'],
+  'inset-block': ['top', 'bottom'],
+}
+
+/**
+ * TV đời cũ bỏ qua lệnh CSS nó không hiểu. `100svh` (Chrome 108+) mất thì khung xem live cao 0: màn hình đen mà vẫn có tiếng (tái
+ * hiện 24/12 bằng Chrome 79 và 86, cùng đời TV LG 65UP7550PTC); `padding-inline` mất thì chữ dính viền nút.
+ */
+const oldTvFallbacks: PostcssPlugin = {
+  postcssPlugin: 'livestream:old-tv-fallbacks',
+  Declaration(decl) {
+    const sides = LOGICAL_SIDES[decl.prop]
+    if (sides) {
+      const [start, end = start] = list.space(decl.value)
+      decl.replaceWith(decl.clone({ prop: sides[0], value: start }), decl.clone({ prop: sides[1], value: end }))
+      return
+    }
+    if (!/\d(svh|dvh|lvh)\b/.test(decl.value)) return
+    const value = decl.value.replace(/(\d)(svh|dvh|lvh)\b/g, '$1vh')
+    const before = decl.prev()
+    if (before?.type === 'decl' && before.prop === decl.prop && before.value === value) return
+    decl.cloneBefore({ value })
+  },
 }
 
 // Vite chạy với root = web/. Khi dev, /api và /ws được chuyển sang server Node (cổng 80).

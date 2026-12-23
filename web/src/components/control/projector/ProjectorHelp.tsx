@@ -90,11 +90,11 @@ function NetworkSteps({ lanUrl }: { lanUrl: string }) {
         )}
       </Step>
       <Step n={2} title="Chọn máy lên hình">
-        <p>Bấm vào dòng của máy đó trong bảng. Đúng là thấy chữ đỏ LÊN HÌNH.</p>
+        <p>Bấm vào dòng của máy đó trong bảng. Đúng là dòng đó có chữ "Đang chọn".</p>
       </Step>
       <Step n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />
-        <p>Mỗi máy nhớ cách hiện riêng.</p>
+        <p>Chọn khác Tắt thì dòng của máy đó đổi thành chữ đỏ LÊN HÌNH. Mỗi máy nhớ cách hiện riêng.</p>
       </Step>
     </ol>
   )

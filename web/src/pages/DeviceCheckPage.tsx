@@ -45,7 +45,6 @@ export default function DeviceCheckPage() {
         <section className="space-y-3">
           <button
             data-nav
-            autoFocus
             className={cn(tvButton, tvPrimary, 'h-20 w-full text-3xl')}
             disabled={sendState === 'sending'}
             onClick={() => void send()}

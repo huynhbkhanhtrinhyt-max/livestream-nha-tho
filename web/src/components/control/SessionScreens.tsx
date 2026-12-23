@@ -66,9 +66,14 @@ export function PinLogin({ error, busy, onSubmit }: { error: string | null; busy
   )
 }
 
-/** Thông báo một bước: bị máy chính cho thoát, hết hạn, đã thoát, hệ thống đã tắt. */
-export function SessionMessage({ kind, onAction }: { kind: 'kicked' | 'expired' | 'logged-out' | 'shutdown'; onAction: () => void }) {
+/** Thông báo một bước: chưa nối được máy chính, bị máy chính cho thoát, hết hạn, đã thoát, hệ thống đã tắt. */
+export function SessionMessage({ kind, onAction }: { kind: 'kicked' | 'expired' | 'logged-out' | 'shutdown' | 'offline'; onAction: () => void }) {
   const content = {
+    offline: {
+      title: 'Chưa nối được máy chính',
+      description: `Trên máy chính bấm đúp biểu tượng "${LAUNCHER_NAME}", chờ mở xong. Máy khác thì kiểm tra wifi. Nối được là tự vào.`,
+      action: 'Thử lại',
+    },
     kicked: { title: 'Máy chính đã cho máy này thoát', description: 'Nếu vẫn cần điều khiển, bấm Vào lại.', action: 'Vào lại' },
     expired: { title: 'Phiên điều khiển đã hết hạn', description: 'Máy này mất kết nối quá lâu nên đã bị thoát.', action: 'Vào lại' },
     'logged-out': { title: 'Đã thoát', description: 'Máy này không còn điều khiển nữa.', action: 'Vào lại' },

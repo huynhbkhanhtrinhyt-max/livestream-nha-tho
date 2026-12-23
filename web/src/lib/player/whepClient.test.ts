@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OFFER_MAX_MS } from '@/lib/withTimeout'
 import { startWhep, WhepError, whepFailReason, WhepNetworkError } from './whepClient'
 
 const URL_WHEP = 'http://192.168.1.10:8889/live/whep'
@@ -57,6 +58,24 @@ describe('startWhep', () => {
     expect(error).toBeInstanceOf(WhepNetworkError)
     expect(whepFailReason(error)).toBe('network')
     expect(FakePc.last.close).toHaveBeenCalledOnce()
+  })
+
+  it('wifi rớt lúc máy chủ chưa trả lời (fetch treo) → "network" sau thời gian chờ, không kẹt "Đang kết nối" (sửa 24/12)', async () => {
+    vi.useFakeTimers()
+    try {
+      let signal: AbortSignal | undefined
+      fetchMock.mockImplementation((_url: string, init: RequestInit) => {
+        signal = init.signal ?? undefined
+        return new Promise(() => {})
+      })
+      const pending = failure(startWhep(URL_WHEP, vi.fn()))
+      await vi.advanceTimersByTimeAsync(OFFER_MAX_MS)
+      expect(whepFailReason(await pending)).toBe('network')
+      expect(signal?.aborted).toBe(true)
+      expect(FakePc.last.close).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('404 = chưa phát ("offline"); mã lỗi khác = WebRTC hỏng ("error")', async () => {

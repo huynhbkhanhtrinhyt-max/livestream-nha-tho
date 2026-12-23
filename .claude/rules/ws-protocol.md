@@ -69,7 +69,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /api/control/session` | Bearer | 200 `{id, deviceName, isMainPc}` (vào lại phiên khi tải lại trang) · 403 |
 | `POST /api/control/sessions/:id/kick` | Bearer + chỉ máy chính | 204 (máy kia nhận `control:revoked` `kicked`) · 400 nếu tự cho thoát chính mình |
 | `POST /api/control/logout` | Bearer | 204 |
-| `POST /api/obs/stream/start` · `POST /api/obs/stream/stop` | Bearer | 200 `ObsState` · 503 OBS chưa kết nối |
+| `POST /api/obs/stream/start` · `POST /api/obs/stream/stop` | Bearer | 200 `ObsState` · 409 OBS không phát / không dừng được · 503 OBS chưa kết nối hoặc không trả lời quá 10 giây. `stop` tắt luôn Facebook/YouTube (Daniel chốt 24/12) |
 | `POST /api/obs/scene` `{sceneName}` | Bearer | 200 `ObsState` · 503 |
 | `POST /api/obs/launch` | Bearer | 200 `ObsState` |
 | `POST /api/ticker` `{text, repeat}` | Bearer | 200 `Ticker` (text trim 1..200, repeat 1..5, mặc định 2) |

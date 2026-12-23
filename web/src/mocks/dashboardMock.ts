@@ -84,6 +84,7 @@ export interface MockScenario {
   audioLost: boolean
   /** ?restream=retrying: Facebook mất kết nối đang thử lại, YouTube đang phát. */
   restreamRetrying: boolean
+  serverLost: boolean
 }
 
 /** ?stream=lag */
@@ -97,7 +98,7 @@ export const MOCK_LAG: StreamLag = {
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
  * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak|lag
- * ?viewer=weak|lost ?audio=lost ?restream=retrying (xem .claude/rules/mock-strategy.md).
+ * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
@@ -120,6 +121,7 @@ export function readScenario(search: string): MockScenario {
     viewer: viewer === 'weak' || viewer === 'lost' ? viewer : null,
     audioLost: p.get('audio') === 'lost',
     restreamRetrying: p.get('restream') === 'retrying',
+    serverLost: p.get('server') === 'lost',
   }
 }
 

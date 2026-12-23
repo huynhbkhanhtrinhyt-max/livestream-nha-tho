@@ -62,8 +62,9 @@ export function ViewerScreen({ tv, onLeave }: Props) {
     else setForced(action)
   }
 
+  // TV: bám 4 mép màn hình, không dùng chiều cao `svh`: Chrome < 108 không hiểu nên khung cao 0, màn hình đen mà vẫn có tiếng (sửa 24/12).
   return (
-    <div className={phone ? 'flex min-h-svh flex-col bg-zinc-950 text-white' : 'relative h-svh w-full overflow-hidden bg-black'}>
+    <div className={phone ? 'flex min-h-svh flex-col bg-zinc-950 text-white' : 'fixed inset-0 overflow-hidden bg-black'}>
       {phone && <PhoneTopBar view={view} tvName={tv.name} />}
       <div
         ref={stageRef}

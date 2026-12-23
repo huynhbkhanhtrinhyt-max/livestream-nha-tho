@@ -45,6 +45,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
     <ProjectorList
       projectors={projectors}
       activeId={activeId}
+      onAir={source === 'hdmi' || (active !== null && active.settings.mode !== 'off')}
       disabled={busy !== null}
       onSelect={(id) => id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')}
       onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}

@@ -1,5 +1,6 @@
 // WHIP (WebRTC) gửi hình + tiếng từ điện thoại tới server qua https. Server kiểm link rồi chuyển tiếp tới MediaMTX.
 // Không STUN/TURN vì chỉ chạy trong mạng nội bộ. Non-trickle: chờ ICE tối đa 2 giây rồi gửi offer 1 lần.
+import { OFFER_MAX_MS, withTimeout } from './withTimeout'
 
 export class WhipError extends Error {
   constructor(
@@ -107,15 +108,18 @@ export async function startWhip(url: string, stream: MediaStream, onFail: () => 
   try {
     await pc.setLocalDescription(await pc.createOffer())
     await waitIceGathering(pc)
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/sdp' },
-      body: pc.localDescription?.sdp ?? '',
+    const { header, answer } = await withTimeout(OFFER_MAX_MS, async (signal) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/sdp' },
+        body: pc.localDescription?.sdp ?? '',
+        signal,
+      })
+      if (!res.ok) throw new WhipError(res.status, await readError(res))
+      return { header: res.headers.get('Location'), answer: await res.text() }
     })
-    if (!res.ok) throw new WhipError(res.status, await readError(res))
-    const header = res.headers.get('Location')
     if (header) location = new URL(header, new URL(url, window.location.href)).toString()
-    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
+    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
   } catch (error) {
     stop()
     throw error

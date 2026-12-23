@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SNAPSHOT_MIN_GAP_MS, SNAPSHOT_SETTLE_MS } from './freeshowSnapshot'
-import { createFreeshowConnection } from './freeshowConnection'
+import { createFreeshowConnection, REJOIN_MS } from './freeshowConnection'
 import { CONFIRM_MS, PROGRESS_POLL_MS } from './freeshowPoll'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
@@ -131,6 +131,39 @@ describe('freeshowConnection', () => {
     fake.fire('connect')
     expect(statuses).toEqual(['online', 'offline'])
     expect(fake.channels().filter((c) => c === 'LAYOUTS')).toHaveLength(2)
+  })
+
+  it('wifi chớp rồi nối lại: lời đang chiếu không tắt trong lúc chờ dữ liệu bài (sửa 24/12)', () => {
+    const { fake, slides } = setup()
+    const out = { id: 'default', out: { slide: { id: 'show1', layout: 'L', index: 0 } } }
+    fake.fire('connect')
+    fake.stage('SHOW_DATA', { id: 'show1', show: SHOW })
+    fake.stage('OUT', out)
+    expect(slides.at(-1)).toMatchObject({ text: 'Lời 1' })
+    const before = slides.length
+    fake.fire('disconnect', 'transport close')
+    fake.fire('connect')
+    fake.stage('OUT', out) // chưa có SHOW_DATA mới
+    expect(slides.slice(before).some((slide) => slide.index === null)).toBe(false)
+    expect(slides.at(-1)).toMatchObject({ text: 'Lời 1' })
+    expect(fake.channels().filter((c) => c === 'SHOW_DATA')).toHaveLength(1) // vẫn xin lại, phòng khi bài vừa được sửa
+  })
+
+  it('FreeShow chủ động ngắt máy này: tự nối lại (socket.io không tự làm việc này), đóng rồi thì thôi', () => {
+    const { fake, conn } = setup()
+    const connect = vi.fn()
+    fake.socket.connect = connect
+    fake.fire('connect')
+    fake.fire('disconnect', 'transport close')
+    vi.advanceTimersByTime(10_000)
+    expect(connect).not.toHaveBeenCalled() // mất mạng thì socket.io tự lo
+    fake.fire('disconnect', 'io server disconnect')
+    vi.advanceTimersByTime(REJOIN_MS)
+    expect(connect).toHaveBeenCalledOnce()
+    fake.fire('disconnect', 'io server disconnect')
+    conn.close()
+    vi.advanceTimersByTime(REJOIN_MS)
+    expect(connect).toHaveBeenCalledOnce()
   })
 
   it('đổi slide trong cùng bài: câu hỏi nhẹ báo là đổi lời ngay, không chờ OUT (lỗi trễ dồn 23/12)', () => {

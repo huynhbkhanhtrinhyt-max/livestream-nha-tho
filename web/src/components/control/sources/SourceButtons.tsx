@@ -28,7 +28,7 @@ interface Props {
 function CameraNote({ camera }: { camera: CameraView }) {
   if (camera.signal === 'lost') return <ConnectionNote tone="lost" compact>Ngừng kết nối: mở lại link trên điện thoại</ConnectionNote>
   if (camera.signal === 'weak') return <ConnectionNote tone="weak" compact>Mạng yếu: đưa điện thoại gần wifi</ConnectionNote>
-  if (!camera.publishing) return <span className="text-[0.75em] font-normal text-muted-foreground">Chưa gửi hình</span>
+  if (!camera.publishing) return <span className="text-xs font-normal text-muted-foreground">Chưa gửi hình</span>
   return null
 }
 
