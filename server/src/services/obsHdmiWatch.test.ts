@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ObsClient } from './obsClient'
-import { HDMI_BAND_SCENE, HDMI_PICTURE_SCENE } from './obsHdmi'
+import { HDMI_PICTURE_SCENE } from './obsHdmi'
 import { createRemovalWatch, REBUILD_DELAY_MS } from './obsHdmiWatch'
 
 beforeEach(() => vi.useFakeTimers())
@@ -11,7 +11,7 @@ function setup() {
   const listeners = new Map<string, (data: unknown) => void>()
   const client = { on: (event: string, l: (data: unknown) => void) => void listeners.set(event, l) } as unknown as ObsClient
   const onRemoved = vi.fn()
-  const watch = createRemovalWatch(new Set([HDMI_PICTURE_SCENE, HDMI_BAND_SCENE]), onRemoved)
+  const watch = createRemovalWatch(new Set([HDMI_PICTURE_SCENE]), onRemoved)
   watch.attach(client)
   return { watch, onRemoved, fire: (event: string, data: unknown) => listeners.get(event)?.(data) }
 }
@@ -20,7 +20,7 @@ describe('obsHdmiWatch (lớp HDMI bị xoá trong OBS, 22/12)', () => {
   it('lớp HDMI bị xoá khỏi cảnh: hết loạt sự kiện thì báo dựng lại đúng 1 lần', () => {
     const { onRemoved, fire } = setup()
     fire('SceneItemRemoved', { sceneName: 'Camera 1', sourceName: HDMI_PICTURE_SCENE, sceneItemId: 3 })
-    fire('SceneItemRemoved', { sceneName: 'Camera 1', sourceName: HDMI_BAND_SCENE, sceneItemId: 4 })
+    fire('SceneItemRemoved', { sceneName: 'Camera 2', sourceName: HDMI_PICTURE_SCENE, sceneItemId: 4 })
     vi.advanceTimersByTime(REBUILD_DELAY_MS - 1)
     expect(onRemoved).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)

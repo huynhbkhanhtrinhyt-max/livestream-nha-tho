@@ -5,6 +5,7 @@ import {
   decodeBmpGray,
   decodeBmpPlanes,
   detailChange,
+  detailDiff,
   otsuThreshold,
   planesFromRgb,
   separateText,
@@ -118,6 +119,15 @@ describe('bmpFrame.detailChange (ảnh nhỏ 64×36 của slide mẫu, lấy m�
     expect(detailChange(thumbFrame('fs-nen-video-f1'), thumbFrame('fs-nen-video-f2'))).toBeLessThan(0.002)
     const frame = thumbFrame('hdmi-tuong-phan-thap')
     expect(detailChange(noisy(frame, 8, 1), noisy(frame, 8, 2))).toBeLessThan(0.002)
+  })
+
+  it('tỉ lệ trên số nét: đang mờ dần ~0,3, đổi chữ trên 0,5, nền trôi ~0', () => {
+    const a = thumbFrame('ppt-loi-2-dong')
+    const b = thumbFrame('ppt-loi-2-dong-tiep')
+    expect(detailDiff(a, b).ratio).toBeGreaterThan(0.5)
+    expect(detailDiff(blend(a, b, 0.25), blend(a, b, 0.5)).ratio).toBeGreaterThan(0.2)
+    expect(detailDiff(thumbFrame('fs-nen-video'), thumbFrame('fs-nen-video-f1')).ratio).toBeLessThan(0.05)
+    expect(detailDiff(a, a)).toEqual({ share: 0, ratio: 0 })
   })
 
   it('đang chuyển slide mờ dần: 2 khung liền nhau vẫn khác (chưa coi là đứng yên)', () => {

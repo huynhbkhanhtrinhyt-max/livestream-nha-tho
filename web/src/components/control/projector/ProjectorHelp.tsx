@@ -53,8 +53,7 @@ function HdmiSteps() {
         <p>Lời tự động lấy chữ bằng:</p>
         <ul className="list-disc space-y-0.5 pl-4">
           <li>Chữ qua mạng: lấy từ FreeShow / PowerPoint, laptop slide phải cùng wifi (bấm Mạng nội bộ rồi xem lại dấu ? để biết cách nối).</li>
-          <li>Lọc chữ trắng: hợp với slide chữ trắng trên nền tối trơn.</li>
-          <li>Đọc chữ trên hình: chậm khoảng 1 giây, chữ nhỏ có thể sai dấu.</li>
+          <li>Đọc chữ trên hình: dùng khi không nối mạng được; chậm khoảng 1 giây, có thể sai dấu vài chữ.</li>
         </ul>
       </Step>
     </ol>

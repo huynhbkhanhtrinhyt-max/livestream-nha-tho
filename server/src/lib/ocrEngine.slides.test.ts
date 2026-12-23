@@ -8,6 +8,7 @@ import { createHdmiService } from '../services/hdmiService'
 import { routedDisplay } from '../services/projectors/projectorDisplay'
 import { createProjectorStore } from '../services/projectors/projectorStore'
 import { SLIDES, similarity, slidePlanes, slideText } from './__fixtures__/hdmi-slides/hdmiSlides'
+import type { OcrPlanes } from './bmpFrame'
 import { createOcrEngine, readSlideText, type OcrEngine } from './ocrEngine'
 
 const OCR_SLIDES = SLIDES.filter((slide) => slide.ocr !== false)
@@ -24,6 +25,22 @@ afterAll(async () => {
 })
 
 const textOf = (id: string) => read.get(id) ?? ''
+
+/** Thêm ngôi sao toả sáng + hạt lấp lánh lên slide mẫu, như video nền Giáng sinh (chữ của slide giữ nguyên). */
+function withStars(planes: OcrPlanes): OcrPlanes {
+  const { width, height } = planes
+  const luma = Uint8Array.from(planes.luma)
+  const light = (cx: number, cy: number, radius: number) => {
+    for (let y = Math.max(0, cy - radius); y < Math.min(height, cy + radius); y++) {
+      for (let x = Math.max(0, cx - radius); x < Math.min(width, cx + radius); x++) {
+        luma[y * width + x] = Math.max(luma[y * width + x], Math.min(255, 320 * (1 - Math.hypot(x - cx, y - cy) / radius)))
+      }
+    }
+  }
+  light(800, 130, 120)
+  for (let i = 0; i < 90; i++) light((i * 397) % width, i % 2 ? (i * 53) % 300 : 620 + ((i * 53) % 280), 4 + (i % 5))
+  return { width, height, luma, white: luma }
+}
 
 /** Lớp "Lời bài hát" vẽ gì khi hdmiOcr báo chữ này (HDMI + Lời tự động + cách đọc chữ). */
 async function displayFor(text: string): Promise<OverlayDisplay | null> {
@@ -59,6 +76,15 @@ describe('đọc chữ slide mẫu: đúng ≥ 90% ký tự, giữ đúng số d
   }
 })
 
+describe('nền có ngôi sao, hạt lấp lánh (lỗi 23/12: ra chữ rác trên live)', () => {
+  it('lời vẫn đúng ≥ 95%, slide không có lời không ra chữ nào', async () => {
+    const slide = OCR_SLIDES.find((s) => s.id === 'fs-nen-video')!
+    const text = await readSlideText(engine, withStars(slidePlanes(slide.id)))
+    expect(similarity(text, slideText(slide)), text).toBeGreaterThanOrEqual(0.95)
+    expect(await readSlideText(engine, withStars(slidePlanes('fs-trong')))).toBe('')
+  }, 60_000)
+})
+
 describe('chữ đọc được → loại slide (như máy trình chiếu PowerPoint, vì qua HDMI không biết phần mềm nào)', () => {
   for (const slide of OCR_SLIDES) {
     it(`${slide.id}: ${slide.kind}`, () => {
@@ -78,9 +104,10 @@ describe('chữ đọc được → lớp Lời bài hát trên live', () => {
     }
   })
 
-  it('slide tựa đề: hiện tên bài; bìa chương trình, "Cầu Nguyện", câu hỏi, slide trống: không hiện gì', async () => {
+  it('slide tựa đề, mục chương trình: hiện tên; bìa chương trình, câu hỏi, slide trống: không hiện gì', async () => {
     expect(await displayFor(textOf('ppt-tua-de'))).toEqual({ kind: 'title', title: 'Ánh Sao Soi Lối', subtitle: 'Trình bày: Ban Hát Thanh Niên' })
     expect(await displayFor(textOf('fs-tua-de-in-hoa'))).toMatchObject({ kind: 'title', title: 'TÔN VINH CHÚA' })
-    for (const id of ['ppt-bia', 'ppt-cau-nguyen', 'ppt-cau-hoi', 'fs-trong']) expect(await displayFor(textOf(id)), id).toBeNull()
+    expect(await displayFor(textOf('ppt-cau-nguyen'))).toEqual({ kind: 'title', title: 'Cầu Nguyện', subtitle: null })
+    for (const id of ['ppt-bia', 'ppt-cau-hoi', 'fs-trong']) expect(await displayFor(textOf(id)), id).toBeNull()
   })
 })

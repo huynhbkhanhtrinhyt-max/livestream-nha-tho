@@ -6,7 +6,7 @@
   { "id": "ppt-nen-anh", "style": "ppt-anh", "kind": "lyrics", "lines": ["Đức Giê-hô-va là Đấng chăn giữ tôi;", "Tôi sẽ chẳng thiếu thốn gì."] },
   { "id": "ppt-tua-de", "style": "ppt-xanh", "kind": "title", "title": "Ánh Sao Soi Lối", "lines": ["Ánh Sao Soi Lối", "Trình bày: Ban Hát Thanh Niên"] },
   { "id": "ppt-bia", "style": "ppt-bia", "kind": "home", "lines": ["CHƯƠNG TRÌNH MỪNG CHÚA GIÁNG SINH", "Chủ đề: Ánh Sáng Cho Muôn Dân", "Diễn giả: Mục sư Nguyễn Văn A"] },
-  { "id": "ppt-cau-nguyen", "style": "ppt-xanh", "kind": "other", "lines": ["Cầu Nguyện"] },
+  { "id": "ppt-cau-nguyen", "style": "ppt-xanh", "kind": "title", "title": "Cầu Nguyện", "lines": ["Cầu Nguyện"] },
   { "id": "ppt-cau-hoi", "style": "ppt-trang", "kind": "other", "lines": ["Câu 1. Ai được báo tin Chúa ra đời trước?", "A. Các nhà thông thái", "B. Những người chăn chiên"] },
   { "id": "fs-loi-vien", "style": "fs-den", "kind": "lyrics", "lines": ["Ha-lê-lu-gia! Ha-lê-lu-gia!", "Muôn dân cùng hát mừng Vua Thánh"] },
   { "id": "fs-loi-3-dong", "style": "fs-tim", "kind": "lyrics", "lines": ["Từ nơi máng cỏ nghèo hèn,", "Con Trời giáng thế vì yêu thương,", "Đem ơn cứu rỗi cho muôn người."] },

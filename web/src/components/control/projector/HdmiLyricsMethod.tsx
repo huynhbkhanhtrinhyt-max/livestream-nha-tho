@@ -4,7 +4,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const METHODS: Array<{ method: Method; label: string }> = [
   { method: 'network', label: 'Chữ qua mạng' },
-  { method: 'luma', label: 'Lọc chữ trắng' },
   { method: 'ocr', label: 'Đọc chữ trên hình' },
 ]
 
@@ -18,7 +17,7 @@ interface Props {
   children?: ReactNode
 }
 
-/** Lời tự động khi chiếu qua HDMI: 3 cách lấy chữ (Daniel chọn 21/12). Giải thích từng cách nằm trong dấu ? của thẻ. */
+/** Lời tự động khi chiếu qua HDMI: 2 cách lấy chữ ("Lọc chữ trắng" bỏ 23/12 vì lộ nền). Giải thích từng cách nằm trong dấu ? của thẻ. */
 export function HdmiLyricsMethod({ method, disabled, onChange, ocrText, children }: Props) {
   return (
     <div className="space-y-2">

@@ -35,7 +35,6 @@ describe('routedDisplay', () => {
     const ocr = { ...device(LYRIC), id: 'hdmi:ocr', app: 'powerpoint' as const, slide: { text: LYRIC, index: 1, total: null, ctx: { app: 'powerpoint' as const } } }
     expect(routedDisplay(hdmi({ method: 'ocr', ocr }), null, DEFAULT_PROJECTOR_SETTINGS, false, 10).display?.kind).toBe('lyrics')
     expect(routedDisplay(hdmi({ method: 'ocr', ocr: null }), null, DEFAULT_PROJECTOR_SETTINGS, false, 10).display).toBeNull()
-    expect(routedDisplay(hdmi({ method: 'luma' }), device(LYRIC), DEFAULT_PROJECTOR_SETTINGS, false, 10).display).toBeNull()
     expect(routedDisplay(hdmi({ hdmiMode: 'full' }), device(LYRIC), DEFAULT_PROJECTOR_SETTINGS, false, 10).display).toBeNull()
   })
 

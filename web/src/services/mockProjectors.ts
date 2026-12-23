@@ -21,10 +21,10 @@ function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide
   return null
 }
 
-/** Qua HDMI: hình + dải "lọc chữ trắng" do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng hoặc chữ đọc được). */
+/** Qua HDMI: hình do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng hoặc chữ đọc được). */
 function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
   const { mode, lyricsMethod } = lyrics.hdmi.settings
-  if (mode !== 'lyrics' || lyricsMethod === 'luma') return null
+  if (mode !== 'lyrics') return null
   if (lyricsMethod === 'ocr') return lyrics.hdmi.ocrText ? { kind: 'lyrics', lines: layoutLyrics(lyrics.hdmi.ocrText) } : null
   const slide = lyrics.projectors.find((p) => p.id === lyrics.activeId && p.online)?.slide
   return slide && !slide.hidden ? textDisplay(slide) : null

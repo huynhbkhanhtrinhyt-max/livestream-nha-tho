@@ -158,18 +158,31 @@ function detail(frame: GrayFrame): Float32Array {
   return out
 }
 
+export interface DetailDiff {
+  /** Số điểm có nét đổi / mọi điểm của ảnh. */
+  share: number
+  /** Số điểm có nét đổi / số điểm đang có nét: sao lấp lánh quanh chữ đứng yên thì nhỏ, đổi chữ thì lớn. */
+  ratio: number
+}
+
 /**
- * Tỉ lệ điểm (0..1) có nét đổi quá `level` giữa 2 ảnh cùng cỡ (khác cỡ = 1). Chữ trên slide đổi thì tỉ lệ này lớn; nền
- * video trôi chậm, đổi độ sáng chung, nhiễu nhẹ của card thu thì gần 0 (đo trên ảnh mẫu `__fixtures__/hdmi-slides`).
+ * Nét đổi quá `level` giữa 2 ảnh cùng cỡ (khác cỡ = 1). Chữ trên slide đổi thì lớn; nền video trôi chậm, đổi độ sáng
+ * chung, nhiễu nhẹ của card thu thì gần 0 (đo trên ảnh mẫu `__fixtures__/hdmi-slides`).
  */
-export function detailChange(a: GrayFrame, b: GrayFrame, level = DETAIL_LEVEL): number {
-  if (a.width !== b.width || a.height !== b.height) return 1
+export function detailDiff(a: GrayFrame, b: GrayFrame, level = DETAIL_LEVEL): DetailDiff {
+  if (a.width !== b.width || a.height !== b.height) return { share: 1, ratio: 1 }
   const da = detail(a)
   const db = detail(b)
   let changed = 0
-  for (let i = 0; i < da.length; i++) if (Math.abs(da[i] - db[i]) > level) changed++
-  return changed / da.length
+  let sharp = 0
+  for (let i = 0; i < da.length; i++) {
+    if (Math.abs(da[i] - db[i]) > level) changed++
+    if (Math.abs(da[i]) > level || Math.abs(db[i]) > level) sharp++
+  }
+  return { share: changed / da.length, ratio: changed === 0 ? 0 : changed / Math.max(changed, sharp) }
 }
+
+export const detailChange = (a: GrayFrame, b: GrayFrame): number => detailDiff(a, b).share
 
 /** Ảnh OBS trả dạng data URL ("data:image/bmp;base64,...") → Buffer. */
 export function dataUrlToBuffer(dataUrl: string): Buffer {

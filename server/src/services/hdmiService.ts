@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import type { HdmiInput, HdmiSettingsPatch, HdmiState, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
+import { joinWrappedLines } from '../lib/ocrEngine'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
 import type { HdmiOcr } from './hdmiOcr'
@@ -50,7 +51,6 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
       inputName: s.inputName,
       picture: on ? pictureBox(s.mode, s.corner, s.size, canvas) : null,
       chroma: on && s.chroma,
-      band: on && s.mode === 'lyrics' && s.lyricsMethod === 'luma',
     }
   }
 
@@ -145,7 +145,8 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
     },
 
     /** hdmiOcr đọc được chữ của slide mới: coi như 1 máy trình chiếu ảo vừa đổi slide. */
-    receiveOcrText(text: string): void {
+    receiveOcrText(raw: string): void {
+      const text = joinWrappedLines(raw)
       ocrText = text
       const slide = { text, index: ++ocrCount, total: null, ctx: { app: 'powerpoint' as const } }
       ocrDevice = { id: 'hdmi:ocr', name: 'Hình HDMI', app: 'powerpoint', online: true, problem: null, slide, slideChangedAt: now(), image: null }

@@ -58,14 +58,22 @@ describe('hdmiService', () => {
     expect(layers.apply).not.toHaveBeenCalled()
   })
 
-  it('chọn HDMI + Toàn màn hình: OBS hiện hình HDMI phủ kín; Lời tự động lọc chữ trắng: chỉ hiện dải lời', async () => {
+  it('file cũ đang chọn "lọc chữ trắng" (đã bỏ 23/12): đổi sang đọc chữ, giữ các lựa chọn khác', () => {
+    const hdmi = { inputName: 'USB Video', mode: 'lyrics', lyricsMethod: 'luma', chroma: false, corner: 'top-left', size: 'large' }
+    const parsed = storedProjectorsSchema.parse({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi })
+    expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi: { ...hdmi, lyricsMethod: 'ocr' } })
+  })
+
+  it('chọn HDMI + Toàn màn hình: OBS hiện hình HDMI phủ kín; Lời tự động: hình HDMI ẩn hẳn (không lộ nền)', async () => {
     const { hdmi, plans } = setup()
     await hdmi.refreshObs()
     await hdmi.setSource('hdmi')
     await hdmi.update({ inputName: 'Video Capture Device 2', mode: 'full' })
-    expect(plans.at(-1)).toMatchObject({ inputName: 'Video Capture Device 2', picture: { x: 0, y: 0, width: 1920, height: 1080 }, band: false })
-    await hdmi.update({ mode: 'lyrics', lyricsMethod: 'luma' })
-    expect(plans.at(-1)).toMatchObject({ picture: null, band: true })
+    expect(plans.at(-1)).toMatchObject({ inputName: 'Video Capture Device 2', picture: { x: 0, y: 0, width: 1920, height: 1080 } })
+    for (const lyricsMethod of ['network', 'ocr'] as const) {
+      await hdmi.update({ mode: 'lyrics', lyricsMethod })
+      expect(plans.at(-1)).toMatchObject({ picture: null })
+    }
   })
 
   it('đọc chữ: bật OCR đúng nguồn; chữ đọc được thành 1 slide cho lớp Lời bài hát', async () => {

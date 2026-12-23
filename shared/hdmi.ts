@@ -1,15 +1,15 @@
 // Nhận slide qua dây HDMI (Daniel chốt 21/12): máy trình chiếu → bộ chia HDMI → card thu HDMI cắm máy live, OBS thấy
 // như 1 nguồn (vd "Video Capture Device 2"). Cửa sổ nhỏ / Toàn màn hình / Xoá nền xanh làm thẳng trong OBS nên gần như
-// không trễ. Lời tự động có 3 cách lấy chữ để người vận hành thử (Daniel chọn làm cả 3):
-// qua mạng (chỉ lấy chữ từ FreeShow/PowerPoint) · lọc chữ trắng từ hình HDMI trong OBS · đọc chữ trong hình (OCR).
+// không trễ. Lời tự động có 2 cách lấy chữ: qua mạng (chỉ lấy chữ từ FreeShow/PowerPoint) · đọc chữ trong hình (OCR).
+// Cách thứ 3 "lọc chữ trắng" đã bỏ 23/12 (Daniel chốt): nền trình chiếu lộ lên live dù slide có chữ hay không.
 // lyrics.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
 /** Nhận slide qua: mạng nội bộ (như trước 21/12) hoặc dây HDMI vào OBS. */
 export const slideSourceSchema = z.enum(['network', 'hdmi'])
-/** Lời tự động khi dùng HDMI lấy chữ bằng: mạng (chỉ chữ) · lọc chữ trắng trong OBS · đọc chữ trong hình (OCR). */
-export const hdmiLyricsMethodSchema = z.enum(['network', 'luma', 'ocr'])
+/** Lời tự động khi dùng HDMI lấy chữ bằng: mạng (chỉ chữ) · đọc chữ trong hình (OCR). */
+export const hdmiLyricsMethodSchema = z.enum(['network', 'ocr'])
 
 export const hdmiSettingsSchema = z.object({
   /** Nguồn OBS là hình HDMI; null = chưa chọn. */

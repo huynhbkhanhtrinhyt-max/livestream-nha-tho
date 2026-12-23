@@ -62,14 +62,47 @@ describe('classifySlide: trang home và slide khác (ẩn)', () => {
     expect(classifySlide('Đáp án: B. Người chăn chiên', song())).toBe('other')
   })
 
-  it('tiêu đề mục chương trình 1 dòng ngắn ngoài bài hát', () => {
-    expect(classifySlide('Chào Mừng', presentation)).toBe('other')
-    expect(classifySlide('Cầu Nguyện', ppt)).toBe('other')
+  it('1 dòng rất ngắn không phải tên mục thì ẩn', () => {
+    expect(classifySlide('Welcome!', presentation)).toBe('other')
+    expect(classifySlide('hết', ppt)).toBe('other')
   })
 
   it('chữ tạm FreeShow, slide trống', () => {
     expect(classifySlide('Giăng 3:16 Vì Đức Chúa Trời yêu thương thế gian', { app: 'freeshow', temp: true })).toBe('other')
     expect(classifySlide(' \n ', song())).toBe('empty')
+  })
+})
+
+describe('mục chương trình: hiện dải tên mục (Daniel chốt 23/12)', () => {
+  const show = (text: string, ctx: SlideContext = presentation) => (classifySlide(text, ctx) === 'title' ? parseTitle(text) : classifySlide(text, ctx))
+
+  it('mục không phải bài hát: tên mục + phần còn lại ở dòng phụ', () => {
+    expect(show('Cầu Nguyện')).toEqual({ title: 'Cầu Nguyện', subtitle: null })
+    expect(show('Chào Mừng', ppt)).toEqual({ title: 'Chào Mừng', subtitle: null })
+    expect(show('Cầu Nguyện Khai Lễ:\nMục Sư Chủ Lễ')).toEqual({ title: 'Cầu Nguyện Khai Lễ', subtitle: 'Mục Sư Chủ Lễ' })
+    expect(show('6. Đọc Kinh Thánh: Giăng 1: 1-14\nCS Nguyễn Văn A')).toEqual({ title: 'Đọc Kinh Thánh', subtitle: 'Giăng 1: 1-14 · CS Nguyễn Văn A' })
+    expect(show('Lời Cảm Ơn & Thông Báo:')).toEqual({ title: 'Lời Cảm Ơn & Thông Báo', subtitle: null })
+    expect(show('Giới Thiệu & Đọc Thư Chúc Mừng')).toEqual({ title: 'Giới Thiệu & Đọc Thư Chúc Mừng', subtitle: null })
+    expect(show('Cầu Nguyện Chung - Hát Điệp Khúc Thánh Ca 71:\nHội chúng')).toEqual({ title: 'Cầu Nguyện Chung - Hát Điệp Khúc Thánh Ca 71', subtitle: 'Hội chúng' })
+    expect(show('Cầu Nguyện chung, hát “Tôn Vinh Chân Thần”:')).toEqual({ title: 'Cầu Nguyện chung, hát “Tôn Vinh Chân Thần”', subtitle: null })
+    expect(show('“BÀI CA CẢM TẠ”:\nMục Sư Chủ Lễ')).toEqual({ title: 'BÀI CA CẢM TẠ', subtitle: 'Mục Sư Chủ Lễ' })
+    expect(show('CHÚC PHƯỚC\nMục Sư Chủ Lễ', song(true))).toEqual({ title: 'CHÚC PHƯỚC', subtitle: 'Mục Sư Chủ Lễ' })
+  })
+
+  it('bài hát, diễn văn ghi như tờ chương trình: tên bài + thể loại, người phụ trách', () => {
+    expect(show('Thánh Ca 569: HA-LÊ-LU-GIA GIÊ-XU ĐẾN\nToàn Ban Hát Lễ')).toEqual({ title: 'HA-LÊ-LU-GIA GIÊ-XU ĐẾN', subtitle: 'Thánh Ca 569 · Toàn Ban Hát Lễ' })
+    expect(show('Thánh Ca 53 & 54: PHƯỚC CHO NHÂN LOẠI')).toEqual({ title: 'PHƯỚC CHO NHÂN LOẠI', subtitle: 'Thánh Ca 53 & 54' })
+    expect(show('Biệt Thánh Ca:\nĐêm Huy Hoàng\nNam Ban')).toEqual({ title: 'Đêm Huy Hoàng', subtitle: 'Biệt Thánh Ca · Nam Ban' })
+    expect(show('Diễn Văn II: NGÔI LỜI Ở GIỮA CHÚNG TA\nCô Nguyễn Thị B')).toEqual({ title: 'NGÔI LỜI Ở GIỮA CHÚNG TA', subtitle: 'Diễn Văn II · Cô Nguyễn Thị B' })
+    expect(show('Sứ Điệp Giáng Sinh: NGÔI LỜI\nMục Sư Chủ Lễ')).toEqual({ title: 'NGÔI LỜI', subtitle: 'Sứ Điệp Giáng Sinh · Mục Sư Chủ Lễ' })
+    expect(show('Thi Ca\nLớp Sa-mu-ên', ppt)).toEqual({ title: 'Thi Ca', subtitle: 'Lớp Sa-mu-ên' })
+    expect(show('Đêm Huy Hoàng', ppt)).toEqual({ title: 'Đêm Huy Hoàng', subtitle: null })
+  })
+
+  it('lời hát có chữ giống tên mục vẫn là lời', () => {
+    expect(classifySlide('Cầu nguyện cùng Cha trong đêm vắng,\nlòng con bình an.', ppt)).toBe('lyrics')
+    expect(classifySlide('Chúc Phước Cho Con', song())).toBe('lyrics')
+    expect(classifySlide('Dâng hiến đời con cho Ngài', ppt)).toBe('lyrics')
   })
 })
 

@@ -14,12 +14,16 @@ import {
   type SlideSource,
 } from '../../../../shared/protocol'
 
+/** File ghi trước 23/12 có thể chọn "lọc chữ trắng" (đã bỏ): đổi sang đọc chữ trong hình, giữ nguyên các lựa chọn khác. */
+const upgradeHdmi = (raw: unknown): unknown =>
+  typeof raw === 'object' && raw !== null && 'lyricsMethod' in raw && raw.lyricsMethod === 'luma' ? { ...raw, lyricsMethod: 'ocr' } : raw
+
 export const storedProjectorsSchema = z.object({
   activeId: z.string().nullable(),
   settings: z.record(z.string(), projectorSettingsSchema),
   // File ghi trước 21/12 không có 2 trường này: dùng mặc định (không coi là file hỏng).
   source: slideSourceSchema.default('network'),
-  hdmi: hdmiSettingsSchema.partial().default({}),
+  hdmi: z.preprocess(upgradeHdmi, hdmiSettingsSchema.partial().default({})),
 })
 export type StoredProjectors = z.infer<typeof storedProjectorsSchema>
 export const EMPTY_PROJECTORS: StoredProjectors = { activeId: null, settings: {}, source: 'network', hdmi: {} }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bandLayout, boxTransform, pictureBox } from './hdmiLayout'
+import { boxTransform, pictureBox } from './hdmiLayout'
 
 const HD = { width: 1920, height: 1080 }
 
@@ -18,12 +18,15 @@ describe('hdmiLayout', () => {
     expect(bottomLeft!.y + bottomLeft!.height).toBe(1080 - 48)
   })
 
-  it('dải lời: nền hết bề ngang ở đáy, lấy dải giữa slide (bỏ 30% trên + dưới)', () => {
-    const band = bandLayout(HD)
-    expect(band.background).toMatchObject({ x: 0, width: 1920, height: 259 })
-    expect(band.background.y + band.background.height).toBe(1080 - 58)
-    expect(band.cropTop).toBe(324)
-    expect(band.cropBottom).toBe(324)
-    expect(boxTransform(band.text, { top: band.cropTop })).toMatchObject({ boundsType: 'OBS_BOUNDS_SCALE_INNER', cropTop: 324, cropBottom: 0 })
+  it('đặt vào khung: giữ tỉ lệ, không cắt', () => {
+    expect(boxTransform({ x: 10, y: 20, width: 640, height: 360 })).toMatchObject({
+      positionX: 10,
+      positionY: 20,
+      boundsType: 'OBS_BOUNDS_SCALE_INNER',
+      boundsWidth: 640,
+      boundsHeight: 360,
+      cropTop: 0,
+      cropBottom: 0,
+    })
   })
 })
