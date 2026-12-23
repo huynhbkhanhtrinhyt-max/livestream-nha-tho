@@ -99,7 +99,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
   - **Zoom** trên trang của điện thoại: kéo thanh, hoặc bấm **Xa nhất** / **Gần nhất**. Muốn lấy cảnh rộng hơn nữa: ô **Camera** chọn **Sau: góc siêu rộng** (máy nào có mới hiện).
   - **Độ nét:** để **720p** hoặc **1080p** là đủ, vì TV nhận hình 1080p. **2K / 4K** chỉ hiện khi điện thoại quay được, cần wifi rất mạnh. ⚠ Hình giật: hạ về 720p.
-  - **Số hình/giây:** để **30**. **60** chỉ hiện khi điện thoại quay được, và chỉ mượt hơn khi OBS cũng đặt 60 (OBS đang đặt 30).
+  - **Số hình/giây:** để **30**. **60** chỉ hiện khi điện thoại cho phép (nhiều máy Samsung chỉ cho phần mềm khác quay 30, mức 60 giữ riêng cho ứng dụng Camera), và chỉ mượt hơn khi OBS cũng đặt 60 (OBS đang đặt 30).
   - ✓ **Nguồn trong cảnh** có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
   - ⚠ Không thấy nút đó (lỡ xoá nguồn trong OBS, hoặc đã đổi sang cảnh khác): trên điện thoại bấm **DỪNG GỬI HÌNH** rồi **BẮT ĐẦU GỬI HÌNH**, máy tự thêm lại nguồn vào cảnh đang phát.
   - Đang chiếu điện thoại thì không xoá được: bấm nguồn khác trước rồi mới **Xoá**.

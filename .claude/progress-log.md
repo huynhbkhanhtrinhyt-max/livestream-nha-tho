@@ -10,7 +10,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Xem live: chưa phát trước chỉ ~8 hình/giây; đang phát trễ 0,41 giây vì đi vòng qua nén + MediaMTX (chỉnh bộ đệm WebRTC cũng chỉ còn 0,27). Nay lấy thẳng từ OBS: 30 hình/giây đều 31–35 ms, trễ ~0,12 giây, bấm phát / dừng phát không khựng. OBS không bỏ khung nào khi vừa phát vừa chụp (240/240), thêm ~9% CPU của OBS. OBS hụt khung thì tự về cách cũ.
 - Biểu tượng: 1,5 giây là cửa sổ đang mở lên trước; lỡ đóng 2,8 giây; máy chủ hình chết / đổi mạng thì khởi động lại 17 giây, vẫn 1 cửa sổ.
 - Tắt phần mềm = dừng phát: bấm X lúc đang phát thì 10 giây sau dừng + tắt; F5 hoặc mở lại kịp thì vẫn phát.
-- Điện thoại làm camera: 30/60 hình/giây tuỳ máy.
+- Điện thoại làm camera: 30/60 hình/giây tuỳ máy. Galaxy Z Fold4 của Daniel chỉ báo 30 cho trình duyệt: trang nay dò từng ống kính, mục "Chi tiết kỹ thuật" hiện số liệu máy báo (chờ Daniel gửi ảnh để biết ống kính nào được 60).
 - Chữ người dùng nhìn thấy: bỏ "web", "trang điều khiển", "Tải lại trang", gọi là "màn hình điều khiển" / "phần mềm" (mandatory-rules mục 8).
 - Agent code-reviewer nêu 4 lỗi, đã sửa hết (OBS treo làm kẹt việc tắt; tab trình duyệt thường bị tính là cửa sổ phần mềm; đóng cửa sổ lúc chưa phát vẫn hẹn giờ; OBS treo thì biểu tượng không chữa được).
 

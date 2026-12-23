@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 import { Video } from 'lucide-react'
+import { CameraLimits } from '@/components/camera/CameraLimits'
 import { CameraOptions } from '@/components/camera/CameraOptions'
 import { CameraPreview } from '@/components/camera/CameraPreview'
 import { ZoomControl } from '@/components/camera/ZoomControl'
@@ -8,8 +9,8 @@ import { useCameraList } from '@/hooks/useCameraList'
 import { useCameraSender, type SendState } from '@/hooks/useCameraSender'
 import { useCameraZoom } from '@/hooks/useCameraZoom'
 import { useWakeLock } from '@/hooks/useWakeLock'
-import type { CameraChoice } from '@/lib/cameraLenses'
-import { clampQuality, formatFrameSize, type FrameRate, type Quality } from '@/lib/cameraQuality'
+import { findFastLens, type CameraChoice } from '@/lib/cameraLenses'
+import { clampQuality, FAST_RATE, formatFrameSize, type FrameRate, type Quality } from '@/lib/cameraQuality'
 import type { NetworkQuality } from '@/lib/whipPublisher'
 
 const STATE_TEXT: Record<SendState, string> = {
@@ -30,7 +31,14 @@ export default function CameraPage({ token }: { token: string }) {
   const [withAudio, setWithAudio] = useState(false)
   // Link đã bị xoá trên máy chính: thôi gửi (máy chính đã ngắt hình của điện thoại này).
   const sender = useCameraSender(token, { camera, quality, rate, withAudio, linkGone: link === 'gone' })
-  const cameras = useCameraList(sender.stream)
+  const { options: cameras, lenses } = useCameraList(sender.stream)
+  // Ống kính đang mở chỉ quay được 30 mà ống kính khác cùng phía quay được 60: vẫn cho chọn 60, chọn thì chuyển sang ống kính đó.
+  const fastLens = findFastLens(lenses, camera, FAST_RATE)
+  const canFast = sender.rates.includes(60) || fastLens !== null
+  const chooseRate = (next: FrameRate) => {
+    if (next === 60 && !sender.rates.includes(60) && fastLens) setCamera(fastLens.value)
+    setRate(next)
+  }
   const zoom = useCameraZoom(sender.stream, camera)
   useWakeLock(sender.wantSend)
 
@@ -53,13 +61,13 @@ export default function CameraPage({ token }: { token: string }) {
         cameras={cameras}
         quality={clampQuality(quality, sender.qualities)}
         qualities={sender.qualities}
-        rate={sender.rates.includes(rate) ? rate : 30}
-        rates={sender.rates}
+        rate={canFast ? rate : 30}
+        rates={canFast ? [30, 60] : [30]}
         size={sender.size}
         withAudio={withAudio}
         onCamera={setCamera}
         onQuality={setQuality}
-        onRate={setRate}
+        onRate={chooseRate}
         onAudio={setWithAudio}
       />
       {sender.stream && <ZoomControl range={zoom.range} value={zoom.value} onChange={zoom.setZoom} />}
@@ -81,6 +89,7 @@ export default function CameraPage({ token }: { token: string }) {
           {problem}
         </p>
       )}
+      {sender.stream && <CameraLimits lenses={lenses} />}
       <p className="text-center text-sm text-zinc-500">Xoay ngang điện thoại, cắm sạc. Màn hình tự giữ sáng khi đang gửi.</p>
     </main>
   )

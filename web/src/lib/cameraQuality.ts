@@ -23,7 +23,7 @@ const ORDER: Quality[] = ['720', '1080', '1440', '2160']
 export type FrameRate = 30 | 60
 export const RATE_LABELS: Record<FrameRate, string> = { 30: '30 (nên dùng)', 60: '60 (mượt hơn)' }
 /** Quay từ chừng này hình/giây trở lên thì tính là mức 60 (có máy chỉ cho 50 hoặc 59,94). */
-const FAST_RATE = 45
+export const FAST_RATE = 45
 /** 60 hình/giây cần thêm chừng này đường truyền để nét như 30. */
 const FAST_BITRATE = 1.5
 

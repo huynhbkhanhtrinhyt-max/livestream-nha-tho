@@ -67,6 +67,11 @@ export function CameraOptions(props: Props) {
         </select>
       </Field>
       {size && <p className="text-sm text-zinc-400">Đang quay: {formatFrameSize(size)}</p>}
+      {size && rates.length === 1 && (
+        <p className="text-sm text-amber-400">
+          Điện thoại này chỉ cho phần mềm khác quay {rates[0]} hình/giây, dù ứng dụng Camera của máy có thể quay 60.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className="text-base text-zinc-300">Gửi kèm tiếng</span>
         <button

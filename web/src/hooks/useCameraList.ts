@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { cameraOptions, type CameraOption } from '@/lib/cameraLenses'
+import { cameraOptions, readLensLimits, type CameraOption, type LensLimits } from '@/lib/cameraLenses'
 
-/** Các camera của điện thoại. Trình duyệt chỉ cho biết tên sau khi đã cho phép dùng camera, nên đọc lại khi camera vừa mở. */
-export function useCameraList(stream: MediaStream | null): CameraOption[] {
-  const [options, setOptions] = useState<CameraOption[]>(() => cameraOptions([]))
+/** Các camera của điện thoại và giới hạn từng ống kính. Trình duyệt chỉ cho biết tên sau khi đã cho phép dùng camera, nên đọc lại khi camera vừa mở. */
+export function useCameraList(stream: MediaStream | null): { options: CameraOption[]; lenses: LensLimits[] } {
+  const [list, setList] = useState<{ options: CameraOption[]; lenses: LensLimits[] }>(() => ({ options: cameraOptions([]), lenses: [] }))
 
   useEffect(() => {
     if (!stream) return
@@ -11,7 +11,7 @@ export function useCameraList(stream: MediaStream | null): CameraOption[] {
     const load = async () => {
       try {
         const devices = await navigator.mediaDevices.enumerateDevices()
-        if (!cancelled) setOptions(cameraOptions(devices))
+        if (!cancelled) setList({ options: cameraOptions(devices), lenses: readLensLimits(devices) })
       } catch {
         // Không đọc được thì vẫn có Camera sau / Camera trước.
       }
@@ -22,5 +22,5 @@ export function useCameraList(stream: MediaStream | null): CameraOption[] {
     }
   }, [stream])
 
-  return options
+  return list
 }
