@@ -42,6 +42,7 @@ export const deviceService: DeviceService = USE_MOCK ? mockDeviceService : realD
 
 Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nối, vàng = Kết nối kém, kèm việc cần làm; mọi thứ ổn thì không hiện gì). Gộp được với các tham số khác:
 - `?camera=lost|weak`: thêm điện thoại "Điện thoại 1" (nguồn "Điện thoại 1 (camera)" đang ẩn trong "Nguồn trong cảnh", từ 22/12 không còn ô cảnh riêng): `lost` → nút nguồn + hộp camera hiện đỏ "Ngừng kết nối"; `weak` → vàng "Mạng yếu".
+- `?stream=lag`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Hình đang giật" + nút [Giảm camera xuống 30]; bấm xong thì hết.
 - `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
 - `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
 - `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (bấm nút loa của thẻ Xem live để xem).

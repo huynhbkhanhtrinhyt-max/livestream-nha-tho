@@ -63,6 +63,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát.
 - **`usePlayer.ts`** (state `idle|connecting|playing|offline|error|unsupported`):
   - Có WebRTC thì dùng WHEP. WHEP lỗi thật (HTTP khác 404, ICE/kết nối hỏng, hình đứng) **2 lần liền** thì chuyển HLS. Mất mạng chốc lát (`fetch` lỗi, `WhepNetworkError` → `'network'`) **không tính**. Bị chuyển sang HLS thì 60 giây sau thử lại WebRTC, lần sau 5 phút, bị chuyển 3 lần thì ở HLS tới khi tải lại trang (`lib/player/fallbackPolicy.ts`, 20/12: TV ở HLS trễ ~5 giây gây vọng tiếng với loa trong phòng). `?mode=hls` ép HLS, không thử lại WebRTC.
+  - **Có tiếng mà màn hình đen** (TV LG 65UP7550PTC, 22/12; `lib/player/playRoute.ts`): trình duyệt không giải mã được H264 qua WebRTC thì MediaMTX chỉ gửi tiếng, `currentTime` vẫn chạy. `whepDriver` thấy phiên không có luồng hình → `'no-picture'` ngay; `watchPlayback` chỉ coi là đang phát khi `videoWidth > 0`, có tiếng 6 giây mà không có hình thì báo `'late-picture'` (có thể chỉ do wifi yếu: đổi tạm sang HLS, sau thử lại WebRTC). `'no-picture'` thì đổi WebRTC → HLS (hls.js) → HLS có sẵn của TV, **không quay lại WebRTC**, và ra hình được thì TV nhớ cách đó (`localStorage livestream.route`). TV LG tới Chrome 87 vào thẳng HLS. `?mode=webrtc` / `?mode=hls` ép để thử.
   - Bộ đo tiếng (`AudioContext`, `createLazyAudioMeter`) chỉ tạo khi cần số đo (`wantsAudioLevel`, tức điện thoại đang mở "Kiểm tra nhanh"); tạo lỗi thì bỏ qua, vẫn phát.
   - Thử lại sau 2 → 4 → 8 → 10s (giữ 10s). Nhận `stream:status {online:true}` thì thử lại ngay.
   - Watchdog: đang `playing` mà `video.currentTime` đứng yên 6s, hoặc nối được mà 15s chưa ra hình, thì khởi động lại player. Video đang tạm dừng (chờ người bấm) thì không tính.
@@ -79,6 +80,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Mật khẩu OBS: Cài đặt trên web → `.env` `OBS_WS_PASSWORD` → tự đọc `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json` (`lib/obsConfig.ts`). Đổi trên web thì `obsService.reconnect()`.
 - Thứ tự nút cảnh: `GetSceneList` trả cảnh **ngược** với danh sách trong OBS (index 0 = dưới cùng), nên `visibleScenes` sắp `sceneIndex` giảm dần (đã xác nhận với OBS thật 16/12).
 - Event: `StreamStateChanged`, `CurrentProgramSceneChanged`, `SceneListChanged`.
+- `GetStats` (OBS 33): `outputSkippedFrames` = nén không kịp (OBS nhìn vẫn mượt, TV giật), `renderSkippedFrames` = vẽ không kịp. Camera USB `dshow_input`: `res_type` 1 = tự chọn cỡ, `frame_interval` tính bằng 100 ns (-1 = theo OBS, mặc định; 0 = cao nhất; 333333 = 30 hình/giây).
 - **Gọi thử với bản OBS đã cài để xác nhận tên.**
 - Cảnh có tên bắt đầu bằng `_` là cảnh phụ, **ẩn khỏi** nút chọn cảnh.
 - Mở OBS: `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached: true})`. OBS phải chạy với cwd là thư mục chứa exe.

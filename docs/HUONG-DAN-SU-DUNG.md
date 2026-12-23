@@ -69,11 +69,10 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
 2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
 3. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. Cửa sổ nhỏ / Toàn màn hình có thêm **Xoá nền xanh lá** (slide làm nền xanh lá). ✓ Khung **Xem live** đổi gần như ngay.
-4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở ô **Lấy chữ bằng**. Thử cả 3, giữ cách hiện đẹp nhất trên khung Xem live:
+4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở ô **Lấy chữ bằng**. Có FreeShow/PowerPoint cùng mạng thì luôn dùng cách đầu:
    - **Chữ qua mạng:** chữ vẫn lấy từ FreeShow/PowerPoint qua mạng như trước, nhưng chỉ lấy chữ (rất nhẹ). Laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
-   - **Lọc chữ trắng:** OBS giữ phần chữ sáng ở giữa slide, bỏ nền tối, đặt thành dải dưới màn hình. Chỉ sạch khi slide là chữ trắng trên nền tối trơn: nền ảnh/video (vd tuyết rơi) sẽ lọt vào dải.
-   - **Đọc chữ trên hình:** máy live tự đọc chữ trong hình HDMI, khoảng 1 giây sau khi đổi slide. Chữ nhỏ hoặc nền rối có thể sai dấu. ✓ Thẻ hiện **Chữ đọc được: …**
-- ⚠ Phần mềm tự tạo trong OBS 3 cảnh ẩn `_HDMI hình (tự động)`, `_HDMI lọc chữ (tự động)`, `_HDMI dải lời (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Bấm **Mạng nội bộ** thì phần mềm tự gỡ hết.
+   - **Đọc chữ trên hình:** máy live tự đọc chữ trong hình HDMI, khoảng 1–2 giây sau khi đổi slide. Slide nền video cũng đọc được, nền không lọt lên live; có thể sai dấu vài chữ. ✓ Thẻ hiện **Chữ đọc được: …**
+- ⚠ Phần mềm tự tạo trong OBS cảnh ẩn `_HDMI hình (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Bấm **Mạng nội bộ** thì phần mềm tự gỡ hết.
 - Quên cách làm: rê chuột vào dấu **?** cạnh tên thẻ (điện thoại: chạm vào). ✓ Hiện từng bước của kiểu đang chọn.
 - Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
 
@@ -129,5 +128,6 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | Điện thoại xem live hình hơi mờ | Đó là **bản nhẹ** cho đỡ tốn wifi. Cần nét: thêm `?quality=high` vào cuối link xem live |
 | Danh sách **Hình HDMI trong OBS** trống hoặc mờ | OBS chưa mở: bấm **Mở OBS**. Vẫn trống: người kỹ thuật thêm card thu vào OBS (Hướng dẫn cài đặt mục 3.5) |
 | Chữ đỏ "Không thấy nguồn … trong OBS" | Bấm ô **Hình HDMI trong OBS** → chọn lại nguồn card thu (thường do nguồn vừa bị đổi tên hoặc xoá trong OBS) |
-| Chữ đỏ "Chưa đọc được chữ trên hình HDMI" | Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn **Chữ qua mạng** hoặc **Lọc chữ trắng** |
-| Dải lời **Lọc chữ trắng** lẫn vệt hình nền | Slide có nền ảnh/video: chọn **Đọc chữ trên hình** hoặc **Chữ qua mạng** |
+| Chữ đỏ "Chưa đọc được chữ trên hình HDMI" | Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn **Chữ qua mạng** |
+| Dòng vàng "Hình đang giật: máy chính xử lý không kịp" | Có nút **Giảm camera xuống 30** thì bấm (hình camera chớp 1–2 giây). Không có nút: làm theo dòng chữ đó |
+| TV có tiếng mà màn hình đen | Chờ khoảng 5 giây: TV tự đổi cách phát rồi có hình, lần sau vào là có ngay. Hình trên TV đó chậm khoảng 5 giây. Vẫn đen: thêm `?mode=hls` vào cuối link xem live |
