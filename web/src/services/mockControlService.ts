@@ -2,7 +2,7 @@
 // Cài đặt, câu có sẵn, thiết bị trình chiếu, "Cho thoát": mockControlFeatures.ts (+ mockProjectors.ts).
 import { VIEWER_LOST_KEEP_MS, type Dashboard, type RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
-import { mockScenes } from '@/mocks/dashboardMock'
+import { mockScenes, MOCK_LAG } from '@/mocks/dashboardMock'
 import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
@@ -102,7 +102,14 @@ export const mockControlService: ControlService = {
       () =>
         update((d) => ({
           ...d,
-          stream: { ...d.stream, online: true, bitrateKbps: 3480, readers: d.viewers.length + 1, weak: scenario.streamWeak },
+          stream: {
+            ...d.stream,
+            online: true,
+            bitrateKbps: 3480,
+            readers: d.viewers.length + 1,
+            weak: scenario.streamWeak,
+            lag: scenario.streamLag ? MOCK_LAG : null,
+          },
         })),
       1000,
     )

@@ -97,6 +97,8 @@ export interface ControlService {
   showSource(id: number): Promise<void>
   /** Mở Chrome riêng cho live trên máy chính + tự thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
   openLiveChrome(): Promise<LiveChromeResult>
+  /** Hình live giật do camera USB đặt nặng: đưa về 1080p 30 hình/giây. Trả tên các camera đã giảm. */
+  lightenCameras(): Promise<string[]>
   /** Ảnh cảnh đang chọn trong OBS để xem trước khi chưa phát (gọi ~1 lần/giây). */
   getObsPreview(): Promise<ObsPreview>
   /** Đổi ảnh nền màn chờ trên TV (ảnh đã thu nhỏ, JPEG/PNG/WebP ≤ 5 MB); TV đang ở màn chờ đổi ngay. */

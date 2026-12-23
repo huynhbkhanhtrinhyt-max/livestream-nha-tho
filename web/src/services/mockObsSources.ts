@@ -33,7 +33,7 @@ function mockPreviewImage(scene: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
-export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome' | 'getObsPreview'> = {
+export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome' | 'getObsPreview' | 'lightenCameras'> = {
   async getObsPreview() {
     await delay(100)
     const { obs } = getDashboard()
@@ -47,6 +47,15 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome
     if (obs.status !== 'ready' || !sources.scene) throw new ServiceError('OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
     if (!sources.items.some((item) => item.id === id)) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
     update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.id === id })) } }))
+  },
+
+  /** ?stream=lag: giảm camera xong thì hết giật. */
+  async lightenCameras() {
+    await delay(1500)
+    const cameras = getDashboard().stream.lag?.heavyCameras.map((camera) => camera.name) ?? []
+    if (cameras.length === 0) throw new ServiceError('Camera đã ở mức nhẹ rồi.')
+    update((d) => ({ ...d, stream: { ...d.stream, lag: null } }))
+    return cameras
   },
 
   async openLiveChrome() {

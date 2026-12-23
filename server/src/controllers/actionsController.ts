@@ -1,7 +1,7 @@
 // Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
-import type { LiveChromeResult, ObsPreview, RestreamTarget } from '../../../shared/protocol'
+import type { LightenResult, LiveChromeResult, ObsPreview, RestreamTarget } from '../../../shared/protocol'
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
@@ -22,12 +22,14 @@ export interface ActionsDeps {
   openLiveChrome: () => Promise<LiveChromeResult>
   /** Ảnh cảnh đang chọn trong OBS (xem trước khi chưa phát). */
   obsPreview: () => Promise<ObsPreview>
+  /** Đưa camera USB đang đặt nặng về 1080p 30 hình/giây; trả tên các camera đã giảm. */
+  lightenCameras: () => Promise<string[]>
 }
 
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, obsPreview } = deps
+  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, obsPreview, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     stopStream: handle(async (_req, res) => void res.json(await obs.stopStream())),
@@ -37,6 +39,8 @@ export function createActionsController(deps: ActionsDeps) {
     showSource: handle(async (_req, res) => void res.json(await sources.show((res.locals.params as { id: number }).id))),
     /** POST /api/obs/youtube: mở Chrome riêng cho live + thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
+    /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */
+    lightenCameras: handle(async (_req, res) => void res.json({ cameras: await lightenCameras() } satisfies LightenResult)),
     /** GET /api/obs/preview: ảnh cảnh đang chọn trong OBS (~1 hình/giây khi chưa phát). */
     preview: handle(async (_req, res) => {
       res.setHeader('Cache-Control', 'no-store')

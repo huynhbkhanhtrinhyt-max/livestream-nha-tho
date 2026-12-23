@@ -7,6 +7,7 @@ import {
   type InternetState,
   type ObsState,
   type StandbyState,
+  type StreamLag,
   type TvPresence,
 } from '@shared/protocol'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
@@ -75,6 +76,8 @@ export interface MockScenario {
   camera: MockCameraScenario | null
   /** ?stream=weak: hình từ OBS về máy chủ bị rơi gói (Kết nối kém). */
   streamWeak: boolean
+  /** ?stream=lag: máy chính xử lý không kịp vì camera USB đặt 60 hình/giây (hình giật, có nút giảm camera). */
+  streamLag: boolean
   /** ?viewer=weak (2 máy xem mạng yếu) | ?viewer=lost (1 máy vừa mất kết nối). */
   viewer: 'weak' | 'lost' | null
   /** ?audio=lost: nguồn "Bàn mixer" ngưng báo mức tiếng sau 8 giây. */
@@ -83,9 +86,17 @@ export interface MockScenario {
   restreamRetrying: boolean
 }
 
+/** ?stream=lag */
+export const MOCK_LAG: StreamLag = {
+  cause: 'encoder',
+  droppedPercent: 22,
+  heavyCameras: [{ name: 'Camera 1', detail: '1920x1080, 60 hình/giây' }],
+  obsFps: 30,
+}
+
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak|lag
  * ?viewer=weak|lost ?audio=lost ?restream=retrying (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
@@ -105,6 +116,7 @@ export function readScenario(search: string): MockScenario {
     lyricsIssue: lyrics === 'noimage' || lyrics === 'offline' ? lyrics : null,
     camera: camera === 'lost' || camera === 'weak' ? camera : null,
     streamWeak: p.get('stream') === 'weak',
+    streamLag: p.get('stream') === 'lag',
     viewer: viewer === 'weak' || viewer === 'lost' ? viewer : null,
     audioLost: p.get('audio') === 'lost',
     restreamRetrying: p.get('restream') === 'retrying',

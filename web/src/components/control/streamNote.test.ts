@@ -24,6 +24,22 @@ const stream = (patch: Partial<StreamStats> = {}): StreamStats => ({
   ...patch,
 })
 
+describe('hình giật vì máy chính quá tải (Daniel gặp 22/12)', () => {
+  const lag = { cause: 'encoder' as const, droppedPercent: 20, heavyCameras: [{ name: 'Camera USB', detail: '1920x1080, 60 hình/giây' }], obsFps: 30 }
+  const note = (patch: Partial<typeof lag>) => describeStreamNote(obs(), stream({ lag: { ...lag, ...patch } }), false, START + 60_000)
+
+  it('do camera: nói tên + mức đang đặt, có nút giảm', () => {
+    expect(note({})).toMatchObject({ tone: 'weak', canLighten: true })
+    expect(note({})?.text).toMatch(/Camera "Camera USB" đang đặt 1920x1080, 60 hình\/giây/)
+  })
+
+  it('do OBS đặt 60: chỉ chỗ sửa trong OBS; không rõ thì nhắc tắt bớt chương trình', () => {
+    expect(note({ heavyCameras: [], obsFps: 60 })?.text).toMatch(/OBS đặt 60 hình\/giây/)
+    expect(note({ heavyCameras: [] })?.text).toMatch(/Tắt bớt chương trình/)
+    expect(note({ heavyCameras: [] })?.canLighten).toBeUndefined()
+  })
+})
+
 describe('describeStreamNote', () => {
   it('đang phát tốt thì không báo gì', () => {
     expect(describeStreamNote(obs(), stream(), false, START + 60_000)).toBeNull()

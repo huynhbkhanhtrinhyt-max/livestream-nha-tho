@@ -28,6 +28,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }),
   getStudio: () => ({ audio: [], cameras: [] }),
   getSources: () => EMPTY_OBS_SOURCES,
+  getLag: () => null,
 })
 
 describe('dashboardService', () => {
@@ -47,7 +48,7 @@ describe('dashboardService', () => {
     const dashboard = service.build()
     expect(dashboardSchema.safeParse(dashboard).success).toBe(true)
     expect(dashboard.lanUrl).toBe('http://192.168.1.10')
-    expect(dashboard.stream).toEqual({ mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2, weak: true })
+    expect(dashboard.stream).toEqual({ mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2, weak: true, lag: null })
     expect(dashboard.viewers.map((v) => v.tvName)).toEqual(['Tầng 1'])
     expect(dashboard.restream.facebook).toMatchObject({ configured: true, state: 'stopped' })
     expect(dashboard.restream.youtube.configured).toBe(false)

@@ -1,7 +1,7 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
 import os from 'node:os'
 import path from 'node:path'
-import { DATA_DIR, DEFAULT_PIN_SHA256, DEVICE_REPORTS_FILE, PROJECTORS_FILE, ROOT_DIR, SETTINGS_FILE } from './config'
+import { DATA_DIR, DEFAULT_PIN_SHA256, PROJECTORS_FILE, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
@@ -9,11 +9,10 @@ import { localIpv4s } from './lib/lanAddress'
 import { log } from './lib/log'
 import { createOcrEngine } from './lib/ocrEngine'
 import { createLiveCameras } from './liveCameras'
+import { createSupportServices } from './liveSupport'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
-import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createControlLock, sha256Hex } from './services/controlLock'
-import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
 import { createFreeshowService } from './services/freeshow/freeshowService'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createHdmiOcr } from './services/hdmiOcr'
@@ -35,12 +34,10 @@ import { createRestreamService } from './services/restreamService'
 import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createSourceFade } from './services/sourceFade'
-import { createStandbyService } from './services/standbyService'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
 import { createTickerService } from './services/tickerService'
-import { createUpdateService } from './services/updateService'
 import type { Hub } from './ws/hub'
 
 /** Hub cần http server, server cần route, route cần service; vài service báo hub → gán hub sau khi tạo. */
@@ -179,23 +176,13 @@ export function createLiveServices(env: Env, link: HubLink) {
     revokeControl: lock.revokeAll,
     exit: () => process.exit(0),
   })
-  const deviceReports = createDeviceReportService({
-    initial: readJsonFile(DEVICE_REPORTS_FILE, storedReportsSchema, []),
-    save: (reports) => writeJsonFile(DEVICE_REPORTS_FILE, reports),
+  const { deviceReports, update, standby, obsCameras, obsHealth } = createSupportServices({
+    settings,
+    request: obs.request,
+    getObs: obs.getState,
+    isOnline: () => mediamtx.getState().online,
+    onChange: pushDashboard,
   })
-  const update = createUpdateService({
-    git: createGitRunner(ROOT_DIR),
-    isStreaming: () => obs.getState().streaming || mediamtx.getState().online,
-    launchUpdater: () => launchUpdateWindow(ROOT_DIR),
-  })
-  void update.currentVersion()
-  const standby = createStandbyService({
-    dir: path.join(DATA_DIR, 'standby'),
-    getLook: settings.standby,
-    isStreaming: () => obs.getState().streaming || mediamtx.getState().online,
-  })
-  // Tắt hệ thống giữa lúc chuyển video: không để ffmpeg chạy sót.
-  process.once('exit', () => standby.video.stop())
   const status = createStatusService({
     mediamtx,
     getStandby: standby.getView,
@@ -205,7 +192,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standby, sessionCleanup,
+    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

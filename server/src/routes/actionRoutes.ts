@@ -19,6 +19,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
   router.post('/obs/youtube', controller.openYoutube)
   router.get('/obs/preview', controller.preview)
+  router.post('/obs/cameras/lighten', controller.lightenCameras)
 
   router.post('/ticker', validateBody(tickerBodySchema), controller.showTicker)
   router.delete('/ticker', controller.hideTicker)

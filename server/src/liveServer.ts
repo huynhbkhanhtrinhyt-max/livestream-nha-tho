@@ -44,6 +44,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getLyrics: s.lyrics.getState,
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
+    getLag: s.obsHealth.getLag,
   })
   const actions = createActionsController({
     obs: s.obs,
@@ -58,6 +59,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       return { source, scene }
     },
     obsPreview: s.obsPreview.get,
+    lightenCameras: s.obsCameras.lighten,
   })
   const features = {
     settings: createSettingsController(s.settings),
@@ -176,6 +178,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lock.start()
       s.lyrics.start()
       s.freeshow.start()
+      s.obsHealth.start()
       void s.cameras.start()
     },
     async stop(): Promise<void> {
@@ -183,6 +186,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.internet.stop()
       s.lock.stop()
       s.lyrics.stop()
+      s.obsHealth.stop()
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()

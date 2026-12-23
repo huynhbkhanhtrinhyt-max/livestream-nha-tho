@@ -1,6 +1,6 @@
 // Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet,
 // máy đang điều khiển, lời bài hát).
-import type { Controller, Dashboard, InternetState, LyricsState, ObsSources, ObsState, StandbyState, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
+import type { Controller, Dashboard, InternetState, LyricsState, ObsSources, ObsState, StandbyState, StreamLag, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
 import { MEDIAMTX_PATHS } from '../config'
@@ -23,6 +23,8 @@ export interface DashboardDeps {
   getStudio: () => StudioState
   /** Nguồn của cảnh đang phát (thẻ Xem live). */
   getSources: () => ObsSources
+  /** OBS đang bỏ khung hình (obsHealth); null = mượt. */
+  getLag: () => StreamLag | null
 }
 
 export function createDashboardService(deps: DashboardDeps) {
@@ -39,6 +41,7 @@ export function createDashboardService(deps: DashboardDeps) {
           bitrateKbps: media.online ? media.bitrateKbps : 0,
           readers: media.readers,
           weak: media.online && media.weakPaths.includes(MEDIAMTX_PATHS.live),
+          lag: deps.getLag(),
         },
         viewers: deps.presence.list(),
         viewersLost: deps.presence.lost(),

@@ -5,6 +5,7 @@ import { lyricsStateSchema } from './lyrics'
 import { obsSourcesSchema } from './obsSources'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
+import { streamLagSchema } from './streamHealth'
 import { studioStateSchema } from './studio'
 import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, streamVariantSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
@@ -13,6 +14,7 @@ export * from './obsSources'
 export * from './settings'
 export * from './slideKind'
 export * from './standby'
+export * from './streamHealth'
 export * from './studio'
 export * from './update'
 export * from './viewer'
@@ -62,6 +64,8 @@ export const streamStatsSchema = z.object({
   readers: z.number().int(),
   /** Hình từ OBS về máy chủ bị rơi gói nhiều (mạng/máy quá tải): "Kết nối kém". */
   weak: z.boolean(),
+  /** OBS đang bỏ khung hình (máy chính quá tải): TV thấy giật dù mạng tốt. Không có / null = mượt. */
+  lag: streamLagSchema.nullable().optional(),
 })
 
 export const dashboardSchema = z.object({
