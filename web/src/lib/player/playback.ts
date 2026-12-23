@@ -4,6 +4,8 @@
 export const STALL_MS = 6000
 /** Nối được mà quá lâu chưa ra hình thì thử lại. */
 export const FIRST_FRAME_MAX_MS = 15000
+/** Tiếng đã chạy mà chừng này chưa có khung hình nào: TV không giải mã được hình (keyframe tối đa 2 giây 1 lần). */
+export const NO_PICTURE_MS = 6000
 const CHECK_EVERY_MS = 500
 
 /**
@@ -22,27 +24,45 @@ export async function playVideo(video: HTMLVideoElement, onBlocked?: () => void)
 interface WatchCallbacks {
   onPlaying(): void
   onStall(): void
+  /** Có tiếng mà không có hình. */
+  onNoPicture(): void
 }
 
+/** Đã có khung hình nào chưa: chỉ có tiếng thì `currentTime` vẫn chạy nhưng khung hình 0×0 (TV LG 22/12). */
+const hasPicture = (video: HTMLVideoElement) => video.videoWidth !== 0
+/** Tab đang ẩn: trình duyệt có thể không vẽ khung hình nào, không kết luận được gì. */
+const pageHidden = () => typeof document !== 'undefined' && document.hidden
+
 /**
- * Theo dõi `video.currentTime`: chạy lần đầu → `onPlaying`; đang chạy mà đứng yên 6 giây,
- * hoặc 15 giây chưa ra hình → `onStall`. Đang chờ người bấm phát (video tạm dừng) thì không tính.
+ * Theo dõi `video.currentTime` + khung hình: có hình và chạy lần đầu → `onPlaying`; đang chạy mà đứng yên 6 giây, hoặc
+ * 15 giây chưa ra hình → `onStall`; tiếng chạy 6 giây mà không có hình → `onNoPicture`. Đang chờ người bấm phát (video
+ * tạm dừng) thì không tính.
  */
-export function watchPlayback(video: HTMLVideoElement, { onPlaying, onStall }: WatchCallbacks): () => void {
+export function watchPlayback(video: HTMLVideoElement, { onPlaying, onStall, onNoPicture }: WatchCallbacks): () => void {
   const startedAt = Date.now()
   let lastTime = video.currentTime
   let lastChange = startedAt
   let playing = false
   let reported = false
+  let soundOnlySince: number | null = null
 
   const timer = setInterval(() => {
     const now = Date.now()
     if (video.currentTime !== lastTime) {
       lastTime = video.currentTime
       lastChange = now
-      if (!playing && !video.paused) {
+      if (playing || video.paused) return
+      if (hasPicture(video)) {
         playing = true
         onPlaying()
+      } else if (pageHidden()) {
+        soundOnlySince = null
+      } else {
+        soundOnlySince ??= now
+        if (!reported && now - soundOnlySince >= NO_PICTURE_MS) {
+          reported = true
+          onNoPicture()
+        }
       }
       return
     }

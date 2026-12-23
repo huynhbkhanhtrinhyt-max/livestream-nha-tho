@@ -19,7 +19,7 @@ vi.mock('./audioMeter', async (importOriginal) => ({ ...(await importOriginal<ob
 vi.mock('./whepStats', () => ({ watchWhepStats: mocks.watchWhepStats }))
 vi.mock('./playback', () => ({ watchPlayback: mocks.watchPlayback, playVideo: mocks.playVideo }))
 
-const session = { pc: {}, stream: {}, stop: vi.fn() }
+const session = { pc: {}, stream: { getVideoTracks: () => [{}] }, stop: vi.fn() }
 const stopWatch = vi.fn()
 const stopStats = vi.fn()
 
@@ -50,6 +50,15 @@ describe('whepDriver', () => {
       await whepDriver.start({} as HTMLVideoElement, cb)
       expect(cb.onFail).toHaveBeenCalledWith(reason)
     }
+  })
+
+  it('máy chủ chỉ gửi được tiếng (TV LG không giải mã H264 qua WebRTC): báo "no-picture" ngay, đóng phiên', async () => {
+    mocks.startWhep.mockResolvedValueOnce({ ...session, stream: { getVideoTracks: () => [] } })
+    const cb = callbacks({ audio: false })
+    await whepDriver.start({} as HTMLVideoElement, cb)
+    expect(cb.onFail).toHaveBeenCalledWith('no-picture')
+    expect(session.stop).toHaveBeenCalledOnce()
+    expect(mocks.watchPlayback).not.toHaveBeenCalled()
   })
 
   it('TV (không cần mức tiếng) không tạo AudioContext; điện thoại dọc thì tạo khi bắt đầu đo', async () => {

@@ -11,7 +11,8 @@ export const MAX_DOWNGRADES = 3
 export interface FallbackPolicy {
   /** WebRTC ra hình: xoá đếm lỗi. */
   playing(): void
-  /** WebRTC hỏng 1 lần. Trả true khi nên chuyển sang HLS ngay. */
+  /** WebRTC hỏng 1 lần. Trả true khi nên chuyển sang HLS ngay ('no-picture': chuyển luôn, không quay lại WebRTC; 'late-picture':
+   * chuyển luôn, một lúc sau thử lại WebRTC). */
   fail(reason: FailReason): boolean
   /** Đang ở HLS: bao lâu nữa thử lại WebRTC; null = không thử (HLS từ đầu, hoặc đã hỏng quá nhiều lần). */
   webrtcRetryMs(): number | null
@@ -21,6 +22,7 @@ export interface FallbackPolicy {
 export function createFallbackPolicy(canHls: boolean): FallbackPolicy {
   let errors = 0
   let downgrades = 0
+  let noPicture = false
   return {
     playing() {
       errors = 0
@@ -32,14 +34,19 @@ export function createFallbackPolicy(canHls: boolean): FallbackPolicy {
       }
       // Mất mạng chốc lát (wifi chập chờn) không phải lỗi WebRTC: có mạng lại là WebRTC chạy tiếp.
       if (reason === 'network') return false
-      errors += 1
+      // Trình duyệt này không giải mã được hình của WebRTC: thử lại cũng đen.
+      if (reason === 'no-picture' && canHls) {
+        noPicture = true
+        return true
+      }
+      errors = reason === 'late-picture' ? WHEP_ERRORS_BEFORE_HLS : errors + 1
       if (errors < WHEP_ERRORS_BEFORE_HLS || !canHls) return false
       errors = 0
       downgrades += 1
       return true
     },
     webrtcRetryMs() {
-      if (downgrades === 0 || downgrades >= MAX_DOWNGRADES) return null
+      if (noPicture || downgrades === 0 || downgrades >= MAX_DOWNGRADES) return null
       return WEBRTC_RETRY_MS[Math.min(downgrades, WEBRTC_RETRY_MS.length) - 1]
     },
   }

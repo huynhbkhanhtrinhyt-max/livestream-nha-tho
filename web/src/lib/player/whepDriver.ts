@@ -26,6 +26,12 @@ export function createWhepDriver(variant: StreamVariant): PlayerDriver {
         return () => {}
       }
       const opened = session
+      if (opened.stream.getVideoTracks().length === 0) {
+        // Trình duyệt không giải mã được H264 qua WebRTC (TV LG đời cũ): máy chủ chỉ gửi tiếng, chờ thêm cũng đen.
+        opened.stop()
+        fail('no-picture')
+        return () => {}
+      }
 
       let stopWatch = () => {}
       let stopStats = () => {}
@@ -45,7 +51,7 @@ export function createWhepDriver(variant: StreamVariant): PlayerDriver {
 
       try {
         video.srcObject = opened.stream
-        stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error') })
+        stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error'), onNoPicture: () => fail('late-picture') })
         if (callbacks.onStats) stopStats = watchWhepStats(opened.pc, callbacks.onStats, meter.level)
         void playVideo(video, callbacks.onBlocked)
       } catch (error) {

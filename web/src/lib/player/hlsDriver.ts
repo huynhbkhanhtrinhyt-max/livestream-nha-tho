@@ -1,8 +1,9 @@
 // Cách phát dự phòng: HLS (tiếng AAC, trễ ~5 giây) cho TV không có WebRTC hoặc WebRTC lỗi liên tục.
-// hls.js (bản nhẹ) chỉ được tải khi cần: máy xem bằng WebRTC không phải tải.
+// hls.js (bản nhẹ) chỉ được tải khi cần: máy xem bằng WebRTC không phải tải. hls.js mà không ra hình thì dùng HLS có sẵn của
+// TV (`hlsNativeDriver`, chọn ở playRoute.ts).
 import { hlsUrl } from '@/config'
 import { playVideo, watchPlayback } from './playback'
-import type { Level, PlayerDriver, PlayerStats } from './types'
+import type { FailReason, Level, PlayerDriver, PlayerStats } from './types'
 
 const LIVE_SYNC_SEGMENTS = 2
 const STATS_EVERY_MS = 1000
@@ -38,10 +39,10 @@ function watchHlsStats(
   return () => clearInterval(timer)
 }
 
-export const hlsDriver: PlayerDriver = {
+const createHlsDriver = (native: boolean): PlayerDriver => ({
   async start(video, callbacks) {
     let failed = false
-    const fail = (reason: 'offline' | 'error') => {
+    const fail = (reason: FailReason) => {
       if (failed) return
       failed = true
       callbacks.onFail(reason)
@@ -50,8 +51,8 @@ export const hlsDriver: PlayerDriver = {
     let cleanupSource: () => void
     let readLatency = () => null as number | null
 
-    const { default: Hls } = await import('hls.js/light')
-    if (Hls.isSupported()) {
+    const Hls = native ? null : (await import('hls.js/light')).default
+    if (Hls?.isSupported()) {
       const hls = new Hls({ liveSyncDurationCount: LIVE_SYNC_SEGMENTS })
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return
@@ -79,7 +80,7 @@ export const hlsDriver: PlayerDriver = {
       return () => {}
     }
 
-    const stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error') })
+    const stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error'), onNoPicture: () => fail('late-picture') })
     const stopStats = callbacks.onStats ? watchHlsStats(video, callbacks.onStats, readLatency) : () => {}
     return () => {
       failed = true
@@ -88,4 +89,8 @@ export const hlsDriver: PlayerDriver = {
       cleanupSource()
     }
   },
-}
+})
+
+export const hlsDriver = createHlsDriver(false)
+/** HLS có sẵn của TV / Safari, không qua hls.js. */
+export const hlsNativeDriver = createHlsDriver(true)

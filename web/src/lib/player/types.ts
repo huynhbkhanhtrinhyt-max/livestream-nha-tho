@@ -20,9 +20,11 @@ export interface PlayerStats {
 /**
  * 'offline' = server chưa có luồng (vd WHEP trả 404);
  * 'network' = máy này không tới được máy chủ (mất wifi, máy chủ đang tắt): không phải WebRTC hỏng;
- * 'error' = WebRTC/HLS hỏng thật (mã lỗi HTTP khác 404, nối hình thất bại, hình đứng).
+ * 'error' = WebRTC/HLS hỏng thật (mã lỗi HTTP khác 404, nối hình thất bại, hình đứng);
+ * 'no-picture' = chắc chắn trình duyệt không giải mã được hình theo cách này (máy chủ chỉ gửi tiếng): đổi hẳn cách phát;
+ * 'late-picture' = tiếng chạy một lúc mà chưa có hình (wifi yếu, hoặc TV không giải mã được): đổi tạm, sau thử lại.
  */
-export type FailReason = 'offline' | 'network' | 'error'
+export type FailReason = 'offline' | 'network' | 'error' | 'no-picture' | 'late-picture'
 
 export interface PlayerCallbacks {
   onPlaying(): void

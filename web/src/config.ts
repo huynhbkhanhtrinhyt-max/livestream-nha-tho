@@ -55,6 +55,8 @@ export const QUALITY_KBPS = { good: 2000, fair: 800 } as const
 export const STORAGE_KEYS = {
   tv: 'livestream.tv',
   token: 'livestream.token',
+  /** Cách phát ra hình được trên TV này (playRoute.ts). */
+  route: 'livestream.route',
   /** Bản vừa cập nhật xong (đặt trước khi tải lại trang, đọc 1 lần để báo "Đã cập nhật"). */
   updated: 'livestream.updated',
 } as const

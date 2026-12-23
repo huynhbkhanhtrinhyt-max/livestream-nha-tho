@@ -49,6 +49,19 @@ describe('fallbackPolicy', () => {
     expect(policy.webrtcRetryMs()).toBeNull()
   })
 
+  it('có tiếng không có hình: chuyển HLS ngay, không quay lại WebRTC (quay lại là đen tiếp)', () => {
+    const policy = createFallbackPolicy(true)
+    expect(policy.fail('no-picture')).toBe(true)
+    expect(policy.webrtcRetryMs()).toBeNull()
+    expect(createFallbackPolicy(false).fail('no-picture')).toBe(false)
+  })
+
+  it('tiếng chạy mà hình tới muộn (có thể do wifi yếu): chuyển HLS ngay nhưng sau vẫn thử lại WebRTC', () => {
+    const policy = createFallbackPolicy(true)
+    expect(policy.fail('late-picture')).toBe(true)
+    expect(policy.webrtcRetryMs()).toBe(WEBRTC_RETRY_MS[0])
+  })
+
   it('sau khi chuyển HLS, quay lại WebRTC phải hỏng đủ 2 lần mới chuyển tiếp', () => {
     const policy = createFallbackPolicy(true)
     downgrade(policy)
