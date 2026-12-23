@@ -45,7 +45,9 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
         />
         <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
         <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
-        <BroadcastActionButton view={view} className="sm:w-full" />
+        <div data-guide="start">
+          <BroadcastActionButton view={view} className="sm:w-full" />
+        </div>
       </CardContent>
     </Card>
   )

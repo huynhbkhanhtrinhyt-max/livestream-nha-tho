@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { ObsPreview } from '@shared/protocol'
+import { nextPreviewWait } from '@/lib/previewPace'
 import { controlService } from '@/services/serviceFactory'
 
-/** Hỏi ảnh mới mỗi giây (OBS chụp ~1 lần/giây, nhiều trang dùng chung ảnh). */
-const PREVIEW_MS = 1000
 /** OBS chưa sẵn sàng / mất mạng: thử lại thưa hơn. */
 const RETRY_MS = 3000
 
 /**
- * Xem trước OBS khi chưa phát (Daniel yêu cầu 22/12): ảnh cảnh đang chọn trong OBS, ~1 hình/giây, chỉ hỏi khi `active`
- * (chưa phát + khung đang hiện + OBS sẵn sàng). Trả null khi chưa có ảnh.
+ * Xem trước OBS khi chưa phát (Daniel yêu cầu 22/12): ảnh cảnh đang chọn trong OBS, chỉ hỏi khi `active` (chưa phát + khung
+ * đang hiện + OBS sẵn sàng). `smooth` (máy chính) ~8 hình/giây, máy khác ~1. Trả null khi chưa có ảnh.
  */
-export function useObsPreview(active: boolean): ObsPreview | null {
+export function useObsPreview(active: boolean, smooth: boolean): ObsPreview | null {
   const [preview, setPreview] = useState<ObsPreview | null>(null)
 
   useEffect(() => {
@@ -19,12 +18,14 @@ export function useObsPreview(active: boolean): ObsPreview | null {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | null = null
     const tick = async () => {
-      let wait = PREVIEW_MS
+      let wait = RETRY_MS
+      const startedAt = performance.now()
       try {
         const next = await controlService.getObsPreview()
         if (!cancelled) setPreview(next)
+        wait = nextPreviewWait(smooth, performance.now() - startedAt)
       } catch {
-        wait = RETRY_MS
+        // giữ ảnh cũ, thử lại sau RETRY_MS
       }
       if (!cancelled) timer = setTimeout(() => void tick(), wait)
     }
@@ -33,7 +34,7 @@ export function useObsPreview(active: boolean): ObsPreview | null {
       cancelled = true
       if (timer) clearTimeout(timer)
     }
-  }, [active])
+  }, [active, smooth])
 
   return active ? preview : null
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { preferH264, rateNetwork } from './whipPublisher'
+import { preferH264, rateNetwork, readSentSize } from './whipPublisher'
+
+describe('readSentSize', () => {
+  const pc = (reports: object[]) => ({ getStats: async () => new Map(reports.map((r, i) => [String(i), r])) as unknown as RTCStatsReport })
+
+  it('lấy cỡ hình đang gửi, bỏ qua tiếng; chưa gửi khung nào thì null', async () => {
+    expect(await readSentSize(pc([{ type: 'outbound-rtp', kind: 'audio' }, { type: 'outbound-rtp', kind: 'video', frameWidth: 1920, frameHeight: 1080 }]))).toEqual({ width: 1920, height: 1080 })
+    expect(await readSentSize(pc([{ type: 'outbound-rtp', kind: 'video' }]))).toBeNull()
+  })
+})
 
 describe('preferH264', () => {
   it('đưa H264 lên đầu, giữ thứ tự còn lại', () => {

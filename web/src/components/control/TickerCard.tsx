@@ -23,7 +23,7 @@ export function TickerCard({ ticker, presets }: { ticker: Ticker | null; presets
   const full = presets.length >= MAX_TICKER_PRESETS
 
   return (
-    <Card>
+    <Card data-guide="ticker">
       <CardHeader>
         <CardTitle>Chữ chạy trên TV</CardTitle>
         <CardDescription>Chỉ hiện trên TV trong nhà thờ, không lên Facebook/YouTube</CardDescription>

@@ -3,10 +3,11 @@
 # 1) bật MediaMTX + server web (start-all.ps1)  2) mở OBS
 # 3) mở trang điều khiển thành cửa sổ riêng như phần mềm (Edge chế độ ứng dụng: không thanh địa chỉ, không tab).
 # Đang phát sóng thì hỏi lại trước khi tắt. -KhongMoTrang: cap-nhat.ps1 -TuWeb gọi (trang điều khiển cũ tự tải lại).
-# Lỗi thì giữ cửa sổ kèm lời nhắn.
+# Bấm biểu tượng thì chạy ẩn, tiến độ hiện ở cửa sổ chờ (man-hinh-cho.ps1, 23/12). Lỗi thì giữ cửa sổ kèm lời nhắn.
 param([switch]$KhongMoTrang)
 . "$PSScriptRoot\lib\common.ps1"
 . "$PSScriptRoot\lib\don-tien-trinh.ps1"
+. "$PSScriptRoot\lib\phan-mem.ps1"
 Initialize-Log 'bat-he-thong-live'
 trap { Stop-WithError "Không bật được hệ thống live: $($_.Exception.Message)" }
 
@@ -29,34 +30,41 @@ function Find-Edge {
 
 # 0. Dọn tiến trình cũ để bật lại cho sạch. Đang phát thì hỏi trước (bật lại sẽ dừng phát).
 if (Test-LiveStreaming) {
-    Write-Warn 'Hệ thống live ĐANG PHÁT SÓNG. Bật lại sẽ dừng phát khoảng 1 phút.'
-    $answer = Read-Host 'Gõ Y rồi Enter để vẫn bật lại; chỉ bấm Enter để huỷ'
+    if (Test-LiveUi) {
+        $answer = Read-LiveChoice 'Đang phát sóng' "Mở lại sẽ làm TV mất hình khoảng 1 phút.`nBạn vẫn muốn mở lại?" @('huy=Không, giữ nguyên', 'Y=Mở lại') 'huy'
+    } else {
+        Write-Warn 'Hệ thống live ĐANG PHÁT SÓNG. Bật lại sẽ dừng phát khoảng 1 phút.'
+        $answer = Read-Host 'Gõ Y rồi Enter để vẫn bật lại; chỉ bấm Enter để huỷ'
+    }
     if ($answer -notmatch '^[Yy]') {
         Write-Ok 'Đã huỷ, hệ thống live vẫn chạy như cũ.'
-        Start-Sleep -Seconds 3
+        Send-LiveUi 'BAO' @('Đã giữ nguyên', 'Hệ thống live vẫn đang phát như cũ.')
+        if (-not (Test-LiveUi)) { Start-Sleep -Seconds 3 }
         exit 0
     }
 }
+Assert-LiveApps @('node', 'obs')
+Set-LiveStep 'don'
 Clear-LiveProcesses -IncludeObs
 Write-Host ''
 
 # 1. MediaMTX + server web. start-all.ps1 lỗi thì đã tự báo và chờ bấm Enter.
+Set-LiveStep 'maychu'
 $global:LASTEXITCODE = 0
 & "$PSScriptRoot\start-all.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 # 2. OBS: mở thu nhỏ, bỏ hộp hỏi "OBS bị tắt bất thường". OBS phải chạy từ đúng thư mục chứa obs64.exe.
 Write-Host ''
-$dotEnv = Read-DotEnv
-$obsPath = 'C:\Program Files\obs-studio\bin\64bit\obs64.exe'
-if ($dotEnv['OBS_PATH']) { $obsPath = $dotEnv['OBS_PATH'] }
+Set-LiveStep 'obs'
+$obsPath = Find-ObsExe
 if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) {
     Write-Ok 'OBS đang mở sẵn.'
-} elseif (Test-Path $obsPath) {
+} elseif ($obsPath) {
     Start-Process -FilePath $obsPath -ArgumentList '--disable-shutdown-check', '--minimize-to-tray' -WorkingDirectory (Split-Path $obsPath)
     Write-Ok 'Đã mở OBS (thu nhỏ ở góc dưới bên phải màn hình).'
 } else {
-    Write-Warn "Không tìm thấy OBS ở $obsPath. Hãy mở OBS bằng tay, rồi báo anh Daniel."
+    Write-Warn 'Không tìm thấy OBS. Hãy mở OBS bằng tay, rồi báo anh Daniel.'
 }
 
 # 3. Trang điều khiển
@@ -64,6 +72,7 @@ if ($KhongMoTrang) {
     Write-Ok 'Hệ thống live đã bật lại. Trang điều khiển đang mở sẽ tự tải lại.'
     exit 0
 }
+Set-LiveStep 'trang'
 $port = Get-WebPort
 $url = 'http://localhost/dieu-khien'
 if ($port -ne 80) { $url = "http://localhost:$($port)/dieu-khien" }
@@ -75,4 +84,5 @@ if ($edge) {
     Start-Process $url
 }
 Write-Ok 'Đã mở trang điều khiển. Cửa sổ này tự đóng sau 5 giây.'
-Start-Sleep -Seconds 5
+Send-LiveUi 'XONG'
+if (-not (Test-LiveUi)) { Start-Sleep -Seconds 5 }

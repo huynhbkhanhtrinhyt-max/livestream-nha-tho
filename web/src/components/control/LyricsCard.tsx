@@ -65,7 +65,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   )
 
   return (
-    <Card>
+    <Card data-guide="lyrics">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 leading-tight">
           <Monitor className="size-5 shrink-0" /> Thiết bị trình chiếu

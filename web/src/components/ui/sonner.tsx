@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -6,28 +7,49 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { cn } from "@/lib/utils"
 
-// Bản rút gọn: dự án không dùng next-themes, theme truyền qua props (mặc định "light").
+function IconBadge({ className, children }: { className: string; children: ReactNode }) {
+  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5.5", className)}>{children}</span>
+}
+
+// Sửa tay so với bản shadcn (Daniel yêu cầu 23/12: toast to, thoáng, dễ đọc):
+// - Không dùng next-themes, theme truyền qua props (mặc định "light").
+// - `unstyled` + lớp Tailwind thay cho CSS có sẵn của sonner: sonner tự chèn CSS lúc chạy, còn bản dựng cho TV đời cũ gỡ @layer
+//   (vite.config.ts) làm lệnh padding:0 của Tailwind mạnh hơn CSS đó → chữ dính viền, chỉ thấy ở bản dựng thật.
 const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
       className="toaster group"
+      closeButton
+      offset={{ top: 80 }}
+      mobileOffset={{ top: 76, left: 16, right: 16 }}
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <IconBadge className="bg-green-100 text-green-700"><CircleCheckIcon /></IconBadge>,
+        info: <IconBadge className="bg-sky-100 text-sky-700"><InfoIcon /></IconBadge>,
+        warning: <IconBadge className="bg-amber-100 text-amber-700"><TriangleAlertIcon /></IconBadge>,
+        error: <IconBadge className="bg-red-100 text-red-700"><OctagonXIcon /></IconBadge>,
+        loading: <IconBadge className="bg-zinc-100 text-zinc-600"><Loader2Icon className="animate-spin" /></IconBadge>,
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
+      toastOptions={{
+        unstyled: true,
+        duration: 5000,
+        classNames: {
+          toast:
+            "flex w-(--width) items-center gap-3.5 rounded-2xl border bg-white py-3.5 pr-3 pl-4 text-zinc-900 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.28)] max-sm:w-[calc(100%-2rem)]",
+          success: "border-green-200",
+          info: "border-sky-200",
+          warning: "border-amber-300",
+          error: "border-red-300",
+          content: "min-w-0 flex-1",
+          title: "text-base leading-snug font-semibold",
+          description: "mt-0.5 text-sm text-zinc-600",
+          closeButton:
+            "order-last flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 [&_svg]:size-4",
+        },
+      }}
+      style={{ "--width": "26rem" } as React.CSSProperties}
       {...props}
     />
   )

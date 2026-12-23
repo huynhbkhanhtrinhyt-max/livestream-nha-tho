@@ -8,9 +8,11 @@ import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { RevokeReason } from '@/services/types'
 import { controlService } from '@/services/serviceFactory'
 import { BroadcastHero } from './BroadcastHero'
+import { FirstVisitGuide } from './guide/FirstVisitGuide'
 import { LivePreview } from './LivePreview'
 import { LyricsCard } from './LyricsCard'
 import { MobileControl } from './MobileControl'
+import type { MobileTab } from './MobileTabBar'
 import { RestreamCard } from './RestreamCard'
 import { SceneButtons } from './SceneButtons'
 import { SettingsDialog } from './settings/SettingsDialog'
@@ -51,6 +53,9 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
     toast.success(`Đã cập nhật xong (bản ${updated})`)
   }, [])
   const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const [guideOpen, setGuideOpen] = useState(false)
+  const closeGuide = useCallback(() => setGuideOpen(false), [])
+  const [tab, setTab] = useState<MobileTab>('broadcast')
   // Điện thoại: 4 tab dưới cùng (Daniel chọn 15/12); máy tính/máy tính bảng: bố cục 2 cột như cũ.
   const isPhone = useMediaQuery(PHONE_QUERY)
 
@@ -72,6 +77,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         controllers={dashboard?.controllers ?? []}
         streaming={dashboard?.obs.streaming ?? false}
         onOpenSettings={openSettings}
+        onOpenGuide={() => setGuideOpen(true)}
         onLogout={onLogout}
         onShutdown={() => void shutdown()}
       />
@@ -80,7 +86,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           <Loader2 className="size-5 animate-spin" /> Đang tải…
         </div>
       ) : isPhone ? (
-        <MobileControl dashboard={dashboard} onOpenSettings={openSettings} />
+        <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
       ) : (
         <main className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
@@ -94,6 +100,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 ticker={dashboard.ticker}
                 sources={dashboard.sources}
                 studio={dashboard.studio}
+                isMainPc={isMainPc}
               >
                 <SceneButtons obs={dashboard.obs} />
               </LivePreview>
@@ -125,8 +132,11 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           setUpdatingFrom(oldVersion)
         }}
       />
+      {dashboard && updatingFrom === null && (
+        <FirstVisitGuide isMainPc={isMainPc} busy={dashboard.obs.streaming} requested={guideOpen} onTab={setTab} onClosed={closeGuide} />
+      )}
       {updatingFrom !== null && <UpdatingScreen oldVersion={updatingFrom} />}
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" />
     </div>
   )
 }

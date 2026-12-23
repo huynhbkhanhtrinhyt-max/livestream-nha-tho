@@ -16,6 +16,8 @@ interface Props {
   sources: ObsSources
   /** Bàn âm thanh, điện thoại làm camera. */
   studio: StudioState
+  /** Máy chính: xem trước mượt hơn (xem PreviewVideo). */
+  isMainPc: boolean
   /** Nút đổi cảnh, đặt ngay dưới hình. */
   children?: ReactNode
 }
@@ -25,7 +27,7 @@ interface Props {
  * chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
  * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này).
  */
-export function LivePreview({ obs, stream, ticker, sources, studio, children }: Props) {
+export function LivePreview({ obs, stream, ticker, sources, studio, isMainPc, children }: Props) {
   const [muted, setMuted] = useState(true)
   const obsReady = obs.status === 'ready'
 
@@ -33,7 +35,9 @@ export function LivePreview({ obs, stream, ticker, sources, studio, children }: 
     <Card>
       <CardHeader>
         <CardTitle>Xem live</CardTitle>
-        <CardDescription>Giống hệt những gì TV các tầng đang chiếu</CardDescription>
+        <CardDescription>
+          {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu' : 'Chưa phát: TV đang ở màn chờ, hình này chỉ máy điều khiển thấy'}
+        </CardDescription>
         <CardAction>
           <SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={studio} obsReady={obsReady} />
         </CardAction>
@@ -46,6 +50,7 @@ export function LivePreview({ obs, stream, ticker, sources, studio, children }: 
             ticker={ticker}
             muted={muted}
             obsReady={obsReady}
+            smooth={isMainPc}
             className="mx-auto lg:max-w-[calc(36svh*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />

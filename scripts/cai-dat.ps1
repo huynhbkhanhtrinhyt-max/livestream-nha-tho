@@ -6,25 +6,39 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $RepoUrl = 'https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git'
+$RawUrl = 'https://raw.githubusercontent.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/main'
 $InstallDir = 'C:\LiveStream'
 $ObsExe = 'C:\Program Files\obs-studio\bin\64bit\obs64.exe'
 $script:LogFile = Join-Path $env:TEMP 'livestream-cai-dat.log'
 
 # --- Bản rút gọn các hàm của lib\common.ps1 (lúc này máy chưa có code). Sau bước 2 sẽ nạp bản đầy đủ. ---
+# Cửa sổ chờ có logo (man-hinh-cho.ps1) chạy file này ẩn: bản rút gọn của lib\giao-dien.ps1.
+$UiFile = $env:LIVE_GIAO_DIEN
+function Send-LiveUi([string]$Kind, [string[]]$Fields = @()) {
+    if (-not $UiFile) { return }
+    $line = (@($Kind) + @($Fields | ForEach-Object { ("$_" -replace "`r", '' -replace "`t", ' ') -replace "`n", [string][char]0x2028 })) -join "`t"
+    for ($try = 0; $try -lt 5; $try++) {
+        try { [IO.File]::AppendAllText($UiFile, "$line`n", (New-Object Text.UTF8Encoding $false)); return } catch { Start-Sleep -Milliseconds 40 }
+    }
+}
+function Set-LiveStep([string]$Id) { Send-LiveUi 'BUOC' @($Id) }
+function Wait-LiveEnter { if (-not $UiFile) { Read-Host 'Bấm Enter để đóng' | Out-Null } }
 function Write-LogLine([string]$Level, [string]$Message) {
+    Send-LiveUi 'DONG' @($Level, $Message)
     if (-not $script:LogFile) { return }
     $line = '{0} [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
     Add-Content -Path $script:LogFile -Value $line -Encoding UTF8
 }
-function Write-Step([string]$Message) { Write-Host $Message; Write-LogLine 'INFO' $Message }
+function Write-Step([string]$Message) { Write-Host $Message; Write-LogLine 'INFO' $Message; Send-LiveUi 'NOI' @($Message) }
 function Write-Ok([string]$Message) { Write-Host $Message -ForegroundColor Green; Write-LogLine 'OK' $Message }
-function Write-Warn([string]$Message) { Write-Host $Message -ForegroundColor Yellow; Write-LogLine 'WARN' $Message }
+function Write-Warn([string]$Message) { Write-Host $Message -ForegroundColor Yellow; Write-LogLine 'WARN' $Message; Send-LiveUi 'CANH' @($Message) }
 function Stop-WithError([string]$Message) {
     Write-Host ''
     Write-Host $Message -ForegroundColor Red
     Write-LogLine 'ERROR' $Message
     Write-Host 'Hãy chụp màn hình này gửi anh Daniel.' -ForegroundColor Red
-    Read-Host 'Bấm Enter để đóng' | Out-Null
+    Send-LiveUi 'LOI' @("$Message`nHãy chụp màn hình này gửi anh Daniel.")
+    Wait-LiveEnter
     exit 1
 }
 function Update-SessionPath {
@@ -47,9 +61,32 @@ function Assert-StepOk([string]$Name) {
 }
 trap { Stop-WithError "Cài đặt bị lỗi: $($_.Exception.Message)" }
 
+# Cửa sổ chờ có logo: nằm cạnh file này, không thì tải từ GitHub về thư mục tạm. Không có thì trả $null (cài bằng cửa sổ đen).
+# Máy đã cài bản trước 23/12 (chưa có lib\giao-dien.ps1): dùng cửa sổ đen, vì các bước sau chạy script cũ, hỏi bằng Read-Host.
+function Get-UiScript {
+    if ((Test-Path "$InstallDir\.git") -and -not (Test-Path "$InstallDir\scripts\lib\giao-dien.ps1")) { return $null }
+    $near = Join-Path $PSScriptRoot 'man-hinh-cho.ps1'
+    if (Test-Path $near) { return $near }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $folder = Join-Path $env:TEMP 'livestream-cua-so-cho'
+        New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        foreach ($file in 'scripts/man-hinh-cho.ps1', 'scripts/man-hinh-cho-ve.ps1', 'scripts/man-hinh-cho.xaml', 'web/public/logo-nha-tho.png') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$RawUrl/$file" -OutFile (Join-Path $folder (Split-Path $file -Leaf))
+        }
+        return (Join-Path $folder 'man-hinh-cho.ps1')
+    } catch { Write-LogLine 'WARN' "Không tải được cửa sổ chờ: $($_.Exception.Message)"; return $null }
+}
+
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host 'Cần quyền quản trị (Admin): bấm "Yes" khi Windows hỏi.' -ForegroundColor Yellow
+    $window = Get-UiScript
+    if ($window) {
+        try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -File `"$window`" -Viec cai-dat -KichBan `"$PSCommandPath`"" }
+        catch { Stop-WithError 'Chưa được cấp quyền Admin nên chưa cài được. Bấm đúp lại Cai-dat.cmd và bấm "Yes".' }
+        exit
+    }
     # Mở qua cmd.exe: cửa sổ PowerShell Admin mở thẳng dùng font Lucida Console, thiếu chữ ư, ơ, ấ… (hiện ô vuông).
     try { Start-Process cmd.exe -Verb RunAs -ArgumentList "/c powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" }
     catch { Stop-WithError 'Chưa được cấp quyền Admin nên chưa cài được. Bấm đúp lại Cai-dat.cmd và bấm "Yes".' }
@@ -62,6 +99,7 @@ Write-Step 'Mất khoảng 10-20 phút, cần internet. Đừng tắt cửa sổ
 
 # 1. Phần mềm cần có
 Write-Step ''
+Set-LiveStep 'b1'
 Write-Step 'Bước 1/8: Cài Git, Node.js, OBS...'
 Update-SessionPath
 function Test-NodeOk {
@@ -97,6 +135,7 @@ Write-Ok 'Đã có đủ Git, Node.js, OBS.'
 
 # 2. Code của phần mềm (bản chính "main")
 Write-Step ''
+Set-LiveStep 'b2'
 Write-Step "Bước 2/8: Tải phần mềm Live Nhà Thờ về $InstallDir..."
 if (Test-Path (Join-Path $InstallDir '.git')) {
     Write-Ok "Đã có sẵn ở $($InstallDir): bỏ qua bước tải."
@@ -123,13 +162,17 @@ if (Test-Path $tempLog) {
     Remove-Item -Path $tempLog -ErrorAction SilentlyContinue
 }
 # Cài lại khi hệ thống live đang chạy: đang phát thì từ chối, không phát thì tắt (file thư viện đang bị dùng).
-$running = $null
-try { $running = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$(Get-WebPort)/api/status" } catch { $running = $null }
-if ($running -and $running.streamOnline) { Stop-WithError 'Đang phát sóng nên không cài lại được. Dừng phát rồi bấm đúp lại Cai-dat.cmd.' }
-if ($running) { Write-Step 'Hệ thống live đang chạy: tắt để cài tiếp...'; & (Join-Path $LiveRoot 'scripts\stop-all.ps1') }
+. (Join-Path $LiveRoot 'scripts\lib\don-tien-trinh.ps1')
+if (Test-LiveStreaming) { Stop-WithError 'Đang phát sóng nên không cài lại được. Dừng phát rồi bấm đúp lại Cai-dat.cmd.' }
+# Dọn như lúc mở app: tắt cả bản live chạy từ thư mục khác, không thì không thay được MediaMTX.
+if ((Test-PortListening (Get-WebPort)) -or (Get-Process -Name 'mediamtx' -ErrorAction SilentlyContinue)) {
+    Write-Step 'Hệ thống live đang chạy: tắt để cài tiếp...'
+    Clear-LiveProcesses
+}
 
 # 3. Cấu hình: không hỏi gì (PIN mặc định: hỏi anh Daniel; stream key nhập ở menu > Cài đặt, chữ màn chờ ở thẻ Màn chờ trên TV của trang điều khiển).
 Write-Step ''
+Set-LiveStep 'b3'
 Write-Step 'Bước 3/8: Chuẩn bị file cấu hình (.env)...'
 $envFile = Join-Path $LiveRoot '.env'
 if (Test-Path $envFile) {
@@ -140,6 +183,7 @@ if (Test-Path $envFile) {
 }
 
 Write-Step ''
+Set-LiveStep 'b4'
 Write-Step 'Bước 4/8: Tải MediaMTX và FFmpeg...'
 $global:LASTEXITCODE = 0
 & (Join-Path $LiveRoot 'scripts\tai-mediamtx.ps1')
@@ -149,6 +193,7 @@ Assert-StepOk 'tai-mediamtx'
 Assert-StepOk 'tai-ffmpeg'
 
 Write-Step ''
+Set-LiveStep 'b5'
 Write-Step 'Bước 5/8: Cài thư viện và dựng trang web (vài phút)...'
 Push-Location $LiveRoot
 try {
@@ -160,16 +205,19 @@ try {
 Write-Ok 'Đã cài thư viện và dựng trang web.'
 
 Write-Step ''
+Set-LiveStep 'b6'
 Write-Step 'Bước 6/8: Mở tường lửa cho TV và điện thoại...'
 $global:LASTEXITCODE = 0
 & (Join-Path $LiveRoot 'scripts\open-firewall.ps1') -NoPause
 Assert-StepOk 'open-firewall'
 
 Write-Step ''
+Set-LiveStep 'b7'
 Write-Step 'Bước 7/8: Cho trang web điều khiển OBS (OBS WebSocket)...'
 Install-ObsWebSocket
 
 Write-Step ''
+Set-LiveStep 'b8'
 Write-Step "Bước 8/8: Tạo biểu tượng trên Desktop và trong thư mục $LiveRoot..."
 $global:LASTEXITCODE = 0
 & (Join-Path $LiveRoot 'scripts\tao-bieu-tuong.ps1')
@@ -191,4 +239,6 @@ Write-Step 'Việc tiếp theo:'
 Write-Step "  1. Bấm đúp biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
 Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube; chữ màn chờ sửa ở thẻ Màn chờ trên TV.'
 Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
-Read-Host 'Bấm Enter để đóng' | Out-Null
+$linkText = if ($ip) { "Link xem live cho TV: http://$($ip)$portSuffix" } else { 'Cắm dây mạng để TV xem được.' }
+Send-LiveUi 'BAO' @('Đã cài xong', "Bấm đúp biểu tượng Live Nhà Thờ trên Desktop để mở.`n$linkText")
+Wait-LiveEnter

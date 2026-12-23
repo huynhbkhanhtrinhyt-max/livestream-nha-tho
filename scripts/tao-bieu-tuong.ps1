@@ -55,6 +55,7 @@ function New-LiveShortcut($Shell, [string]$Folder) {
     $link.TargetPath = Join-Path $PSScriptRoot 'Bat-he-thong-live.cmd'
     $link.WorkingDirectory = $LiveRoot
     $link.IconLocation = Get-LiveIconLocation
+    $link.WindowStyle = 7 # thu nhỏ: file .cmd chỉ chớp ở thanh dưới, cửa sổ chờ có logo hiện thay (23/12)
     $link.Save()
     $final = Join-Path $Folder "$Name.lnk"
     Move-Item -LiteralPath $tempLink -Destination $final -Force

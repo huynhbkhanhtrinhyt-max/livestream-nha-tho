@@ -21,8 +21,8 @@ Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì l�
 1. **Tắt OBS** nếu đang mở. Bấm đúp `Cai-dat.cmd`.
    - ⚠ "Windows protected your PC" (Windows đã bảo vệ PC của bạn): bấm **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
    - Windows hỏi quyền: bấm **Yes** (Có).
-2. Cửa sổ **Cài đặt Live Nhà Thờ** tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
-3. ✓ Thấy: dòng xanh **CÀI ĐẶT XONG** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm Enter.
+2. Cửa sổ **Cài đặt Live Nhà Thờ** (có logo nhà thờ) tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
+3. ✓ Thấy: **Đã cài xong** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm **Đóng**.
 4. ✓ Có biểu tượng **Live Nhà Thờ** (logo nhà thờ) ở 2 chỗ: Desktop và thư mục `C:\LiveStream` (dự phòng khi lỡ xoá ngoài Desktop).
    - ⚠ Không thấy trên Desktop: bấm chuột phải ra Desktop → **Refresh** (Làm mới). Vẫn không có thì dùng biểu tượng trong `C:\LiveStream`.
    - ⚠ Mất cả 2 chỗ: bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` để tạo lại.
@@ -133,7 +133,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 | Nếu | Thì |
 |---|---|
 | Bộ cài báo "Đã có thư mục C:\LiveStream nhưng không phải bản tải bằng Git" | Đổi tên thư mục đó (vd `LiveStream-cu`) rồi bấm đúp lại `Cai-dat.cmd` |
-| Bấm đúp Live Nhà Thờ, cửa sổ đen báo một phần mềm đang dùng cổng | Bấm Enter để đóng phần mềm đó (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
+| Bấm đúp Live Nhà Thờ, cửa sổ ghi "Cần đóng 1 phần mềm khác" | Bấm **Đóng phần mềm đó** (nó hỏi lưu thì chọn Lưu). Báo cổng bị Windows giữ: mở `C:\LiveStream\.env`, thêm dòng `PORT=3000` |
 | Không thấy biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop | Chuột phải ra Desktop → **Refresh**. Vẫn không có: dùng biểu tượng trong `C:\LiveStream`, hoặc bấm đúp lại `Cai-dat.cmd` |
 | Cập nhật xong, Desktop vẫn có biểu tượng tên cũ BẬT HỆ THỐNG LIVE | Biểu tượng cũ vẫn bấm được như thường. Muốn đổi: chuột phải ra Desktop → **Refresh**; vẫn còn thì bấm đúp lại `Cai-dat.cmd` |
 | Tầng khác không mở được link | Laptop đó chạy `ping <IP máy chính>`. Không ping được: xem lại Bước 0 mục 4 |

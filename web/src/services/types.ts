@@ -99,7 +99,7 @@ export interface ControlService {
   openLiveChrome(): Promise<LiveChromeResult>
   /** Hình live giật do camera USB đặt nặng: đưa về 1080p 30 hình/giây. Trả tên các camera đã giảm. */
   lightenCameras(): Promise<string[]>
-  /** Ảnh cảnh đang chọn trong OBS để xem trước khi chưa phát (gọi ~1 lần/giây). */
+  /** Ảnh cảnh đang chọn trong OBS để xem trước khi chưa phát (máy chính ~8 lần/giây, máy khác ~1). */
   getObsPreview(): Promise<ObsPreview>
   /** Đổi ảnh nền màn chờ trên TV (ảnh đã thu nhỏ, JPEG/PNG/WebP ≤ 5 MB); TV đang ở màn chờ đổi ngay. */
   uploadStandbyImage(image: Blob): Promise<void>

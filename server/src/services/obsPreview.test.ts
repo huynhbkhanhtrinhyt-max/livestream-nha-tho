@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ServiceError } from '../lib/serviceError'
-import { createObsPreview, PREVIEW_CACHE_MS, PREVIEW_WIDTH } from './obsPreview'
+import { createObsPreview, PREVIEW_CACHE_MS, PREVIEW_WIDTH, SHOT_TIMEOUT_MS } from './obsPreview'
 
 function setup(scene: string | null = 'Camera 1') {
   let clock = 1_000
@@ -38,6 +38,32 @@ describe('obsPreview', () => {
     setScene('Camera 2')
     expect(await preview.get()).toMatchObject({ scene: 'Camera 2' })
     expect(request).toHaveBeenCalledTimes(3)
+  })
+
+  it('nhiều trang hỏi cùng lúc → OBS chỉ phải chụp 1 lần; chụp lỗi thì lần sau chụp lại', async () => {
+    const { preview, request } = setup()
+    const [a, b] = await Promise.all([preview.get(), preview.get()])
+    expect(a).toEqual(b)
+    expect(request).toHaveBeenCalledTimes(1)
+
+    const broken = setup()
+    broken.request.mockRejectedValueOnce(new Error('OBS bận'))
+    await expect(broken.preview.get()).rejects.toThrow('OBS bận')
+    await expect(broken.preview.get()).resolves.toMatchObject({ scene: 'Camera 1' })
+  })
+
+  it('OBS tắt đúng lúc đang chụp (không bao giờ trả lời) → báo lỗi sau vài giây, lần sau chụp lại được', async () => {
+    vi.useFakeTimers()
+    try {
+      const { preview, request } = setup()
+      request.mockReturnValueOnce(new Promise(() => {}))
+      const stuck = expect(preview.get()).rejects.toBeInstanceOf(ServiceError)
+      await vi.advanceTimersByTimeAsync(SHOT_TIMEOUT_MS)
+      await stuck
+      expect(await preview.get()).toMatchObject({ scene: 'Camera 1' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('OBS chưa sẵn sàng → báo lỗi dễ hiểu, không gọi OBS', async () => {

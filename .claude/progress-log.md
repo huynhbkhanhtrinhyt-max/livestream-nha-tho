@@ -4,6 +4,23 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-23 (khuya) — T28: cửa sổ chờ thay cmd, hướng dẫn người mới, xem trước mượt, camera điện thoại 4K + zoom, toast mới
+
+**Đã hoàn thành:**
+- "Xem live giật mà OBS không sao" trên máy dev: do **chưa phát**, khung xem trước chỉ chụp 1 hình/giây. Lúc phát đo được 30 hình/giây, không rớt (450/450 khung trong 15 giây). Sửa: máy chính ~8 hình/giây (đo thật 7,8), dòng chữ dưới "Xem live" nói rõ TV đang ở màn chờ.
+- Cửa sổ chờ WPF (`scripts/man-hinh-cho*.ps1`, `lib/giao-dien.ps1`, `lib/phan-mem.ps1`): script cũ chạy ẩn, báo từng bước; hỏng thì về cửa sổ đen.
+- Hướng dẫn 7 bước (`components/control/guide/`), điện thoại làm camera (độ nét theo máy tới 4K, zoom, ống kính, hiện cỡ đang gửi thật).
+- Toast: chữ dính viền là lỗi chỉ có ở bản dựng (gỡ `@layer` làm `padding:0` thắng CSS sonner tự chèn), vẽ lại bằng lớp Tailwind.
+- Thử thật ở `C:\LiveStream`: cài lần đầu 76 giây; mở 15 giây; cập nhật từ bản 43c43c2 (cách cũ) và từ bản mới ~80 giây; bấm mở / cập nhật lúc đang phát không mất sóng.
+
+**Trạng thái hiện tại từng phần:**
+- Chưa thử: điện thoại thật (zoom, 4K, iPhone), nút CÀI TỰ ĐỘNG trên máy thiếu phần mềm thật, máy nhà thờ.
+- Chưa kết luận được vụ giật ở nhà thờ 22/12.
+
+**Bước tiếp theo:** Daniel duyệt merge `dev` → `main`, cập nhật máy nhà thờ, mở / tắt thử vài lần trước giờ lễ 24/12.
+
+**Quyết định quan trọng & lý do:** Daniel chốt: cửa sổ có từng bước cho cả mở, cập nhật, cài · chỉ báo phần mềm khi thiếu · hướng dẫn chỉ thẳng vào nút, chữ đơn giản · lên máy nhà thờ trước đêm 24. Chỉ thiếu OBS thì cho Bỏ qua, để trang điều khiển và TV vẫn mở được như trước.
+
 ### 2026-12-23 (tối) — T27: sửa lỗi buổi thử ở nhà thờ 22/12 (TV LG đen, hình giật, lộ nền, FreeShow trễ dồn)
 
 **Đã hoàn thành:**
@@ -34,18 +51,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** thử T26 với OBS thật; dựng lại PDF; hỏi Daniel có cho biểu tượng Live Nhà Thờ tự dựng lại web khi web cũ hơn code không.
 
 **Quyết định quan trọng & lý do:** Daniel chốt: đóng Chrome lúc đang chiếu thì chiếu lại nguồn trước (TV không đen); Daniel tự bật lại hệ thống.
-
-### 2026-12-22 (tối, lần 2) — T25: hộp Sửa màn chờ (video, logo, từng dòng chữ, đếm ngược)
-
-**Đã hoàn thành:**
-- `shared/standby.ts` (`StandbyLook`), `standbyService` + `standbyVideoService` (ffmpeg → H264, ưu tiên thấp, chụp ảnh nền), `/api/standby-video`, `/api/standby-logo`; kiểu chữ qua `PUT /api/settings {standby}`. Dòng phụ nhập bằng bản cũ vẫn giữ.
-- Web: `StandbyDialog` + thẻ gọn; `StandbyScreen` dùng chung cho mọi máy, cỡ chữ theo khung (`lib/standbyLayout.ts`): TV 1920×1080 chữ to hơn trước, đúng như khung xem thử.
-- Sửa lỗi điện thoại cầm dọc không hiện nền đã tải lên.
-- Thử FFmpeg thật: HEVC 4K60 10-bit 8 giây chuyển hết 13 giây; video dọc không tiếng; file hỏng báo lỗi và giữ video cũ. Playwright dữ liệu giả: không lỗi console.
-
-**Trạng thái hiện tại từng phần:**
-- `web/dist` chưa dựng lại vì hệ thống live trên máy dev đang chạy. Chưa thử trên TV thật, chưa thử video iPhone HDR thật (màu có thể nhạt).
-
-**Bước tiếp theo:** tắt hệ thống live → cập nhật → thử T24 + T25 trên TV.
-
-**Quyết định quan trọng & lý do:** đang phát sóng thì từ chối đổi video (chuyển video làm máy nặng); giới hạn 5 phút vì mỗi TV tải cả file qua wifi.

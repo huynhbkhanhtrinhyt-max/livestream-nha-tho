@@ -81,7 +81,8 @@ function Stop-Obs {
     }
     $ids = @($obs | ForEach-Object { $_.Id })
     if (-not (Wait-ProcessExit $ids 15)) {
-        Write-Warn 'OBS không tự đóng sau 15 giây: buộc tắt.'
+        # Hay gặp khi đang phát (OBS hiện hộp hỏi). Người dùng không phải làm gì nên chỉ ghi nhật ký, không báo vàng.
+        Write-LogLine 'WARN' 'OBS không tự đóng sau 15 giây: buộc tắt.'
         Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue
         [void](Wait-ProcessExit $ids 5)
     }
@@ -90,12 +91,21 @@ function Stop-Obs {
 
 # Phần mềm lạ đang giữ cổng: hỏi người dùng, đóng nhẹ nhàng (để phần mềm đó hỏi lưu), không được thì hỏi buộc tắt.
 function Close-ForeignApp($Process, [string]$PortText) {
-    Write-Warn "Phần mềm '$($Process.ProcessName)' đang dùng cổng $PortText mà hệ thống live cần."
-    $answer = Read-Host 'Bấm Enter để đóng phần mềm đó (nếu nó hỏi lưu thì chọn Lưu/Save), hoặc gõ K rồi Enter để bỏ qua'
+    if (Test-LiveUi) {
+        Write-LogLine 'WARN' "$($Process.ProcessName) đang giữ cổng $PortText."
+        $answer = Read-LiveChoice 'Cần đóng 1 phần mềm khác' "Phần mềm '$($Process.ProcessName)' đang chiếm chỗ của Live Nhà Thờ.`nNếu nó hỏi lưu thì chọn Lưu (Save)." @('dong=Đóng phần mềm đó', 'K=Bỏ qua') 'K'
+    } else {
+        Write-Warn "Phần mềm '$($Process.ProcessName)' đang dùng cổng $PortText mà hệ thống live cần."
+        $answer = Read-Host 'Bấm Enter để đóng phần mềm đó (nếu nó hỏi lưu thì chọn Lưu/Save), hoặc gõ K rồi Enter để bỏ qua'
+    }
     if ($answer -match '^[Kk]') { return }
     [void]$Process.CloseMainWindow()
     if (Wait-ProcessExit @($Process.Id) 30) { Write-Ok "Đã đóng $($Process.ProcessName)."; return }
-    $force = Read-Host "$($Process.ProcessName) chưa đóng (có thể đang chờ bạn bấm Lưu). Lưu xong bấm Enter; gõ T rồi Enter để buộc tắt"
+    if (Test-LiveUi) {
+        $force = Read-LiveChoice "'$($Process.ProcessName)' chưa đóng" 'Có thể nó đang chờ bạn bấm Lưu. Lưu xong thì bấm Tiếp.' @('tiep=Tiếp', 'T=Buộc tắt') 'tiep'
+    } else {
+        $force = Read-Host "$($Process.ProcessName) chưa đóng (có thể đang chờ bạn bấm Lưu). Lưu xong bấm Enter; gõ T rồi Enter để buộc tắt"
+    }
     if ($force -match '^[Tt]') {
         Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
         Write-Ok "Đã tắt $($Process.ProcessName)."

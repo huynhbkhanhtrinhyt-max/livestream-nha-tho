@@ -8,6 +8,7 @@ $ProgressPreference = 'SilentlyContinue'
 $LiveRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $LogDir = Join-Path $LiveRoot 'logs'
 $script:LogFile = $null
+. "$PSScriptRoot\giao-dien.ps1"
 # FFmpeg do tai-ffmpeg.ps1 tải về nằm trong ffmpeg\bin của phần mềm: thêm vào PATH của cửa sổ này
 # (MediaMTX và server bật từ đây nên cũng tìm thấy). Máy đã có FFmpeg cài sẵn thì vẫn dùng được bản đó.
 $LocalFfmpegBin = Join-Path $LiveRoot 'ffmpeg\bin'
@@ -45,22 +46,25 @@ public struct Info { public uint Size; public uint Index; public short X; public
 }
 
 function Write-LogLine([string]$Level, [string]$Message) {
+    Send-LiveUi 'DONG' @($Level, $Message)
     if (-not $script:LogFile) { return }
     $line = '{0} [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
     Add-Content -Path $script:LogFile -Value $line -Encoding UTF8
 }
 
-function Write-Step([string]$Message) { Write-Host $Message; Write-LogLine 'INFO' $Message }
+function Write-Step([string]$Message) { Write-Host $Message; Write-LogLine 'INFO' $Message; Send-LiveUi 'NOI' @($Message) }
 function Write-Ok([string]$Message) { Write-Host $Message -ForegroundColor Green; Write-LogLine 'OK' $Message }
-function Write-Warn([string]$Message) { Write-Host $Message -ForegroundColor Yellow; Write-LogLine 'WARN' $Message }
+function Write-Warn([string]$Message) { Write-Host $Message -ForegroundColor Yellow; Write-LogLine 'WARN' $Message; Send-LiveUi 'CANH' @($Message) }
 
-# Báo lỗi bằng lời dễ hiểu, giữ cửa sổ lại để người dùng chụp màn hình, rồi thoát.
-function Stop-WithError([string]$Message) {
+# Báo lỗi bằng lời dễ hiểu, giữ cửa sổ lại để người dùng chụp màn hình, rồi thoát. -NoPhoto: người dùng tự xử lý được.
+function Stop-WithError([string]$Message, [switch]$NoPhoto) {
     Write-Host ''
     Write-Host $Message -ForegroundColor Red
     Write-LogLine 'ERROR' $Message
-    Write-Host 'Hãy chụp màn hình này gửi anh Daniel.' -ForegroundColor Red
-    Read-Host 'Bấm Enter để đóng' | Out-Null
+    $photo = if ($NoPhoto) { '' } else { 'Hãy chụp màn hình này gửi anh Daniel.' }
+    Write-Host $photo -ForegroundColor Red
+    Send-LiveUi 'LOI' @("$Message`n$photo")
+    Wait-LiveEnter
     exit 1
 }
 

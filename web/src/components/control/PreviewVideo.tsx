@@ -11,8 +11,10 @@ interface Props {
   online: boolean
   ticker: Ticker | null
   muted: boolean
-  /** OBS sẵn sàng: khi chưa phát thì hiện ảnh xem trước của OBS (~1 hình/giây) thay cho khung đen. */
+  /** OBS sẵn sàng: khi chưa phát thì hiện ảnh xem trước của OBS thay cho khung đen. */
   obsReady?: boolean
+  /** Máy chính: xem trước ~8 hình/giây. Máy khác ~1 hình/giây cho nhẹ wifi (Daniel chốt 23/12). */
+  smooth?: boolean
   /** false khi khung đang bị ẩn (tab khác trên điện thoại): không giữ video chạy cho đỡ tốn pin. */
   active?: boolean
   className?: string
@@ -23,15 +25,15 @@ interface Props {
  * Dùng chung player với TV nhưng không báo trạng thái về server, nên không tính vào "Thiết bị xem live".
  * Chưa phát: xem trước cảnh đang chọn trong OBS (Daniel yêu cầu 22/12), TV vẫn đang ở màn chờ.
  */
-export function PreviewVideo({ online, ticker, muted, obsReady = false, active = true, className }: Props) {
+export function PreviewVideo({ online, ticker, muted, obsReady = false, smooth = false, active = true, className }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const show = online && active
   const player = usePlayer(videoRef, { enabled: show, streamOnline: online, restartSignal: 0 })
   const playing = USE_MOCK || player.state === 'playing'
-  const preview = useObsPreview(!online && active && obsReady)
+  const preview = useObsPreview(!online && active && obsReady, smooth)
 
   return (
-    <div className={cn('@container relative aspect-video w-full overflow-hidden rounded-lg bg-black', className)}>
+    <div data-guide="picture" className={cn('@container relative aspect-video w-full overflow-hidden rounded-lg bg-black', className)}>
       {show && <VideoStage videoRef={videoRef} mock={USE_MOCK} playing muted={muted} />}
       {!online && (preview ? <ObsPreviewImage preview={preview} /> : <Overlay text="Chưa phát sóng" />)}
       {show && !playing && <Overlay text="Đang kết nối hình…" />}
@@ -49,7 +51,7 @@ function Overlay({ text }: { text: string }) {
 function ObsPreviewImage({ preview }: { preview: ObsPreview }) {
   return (
     <>
-      <img src={preview.image} alt={`Xem trước cảnh ${preview.scene}`} className="absolute inset-0 size-full object-contain" />
+      <img decoding="sync" src={preview.image} alt={`Xem trước cảnh ${preview.scene}`} className="absolute inset-0 size-full object-contain" />
       <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
         XEM TRƯỚC · CHƯA PHÁT
       </span>

@@ -24,7 +24,7 @@ export function SceneButtons({ obs, action }: { obs: ObsState; action?: ReactNod
   }
 
   return (
-    <section className="space-y-2">
+    <section data-guide="scenes" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">
           Đang chiếu

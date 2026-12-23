@@ -8,7 +8,7 @@ import { LinkQrCode } from './LinkQrCode'
 export function ShareLinkCard({ lanUrl }: { lanUrl: string }) {
   const fallback = fallbackPlayerUrl(lanUrl)
   return (
-    <Card className="gap-3 py-4">
+    <Card data-guide="link" className="gap-3 py-4">
       <CardContent className="flex gap-4">
         <div className="min-w-0 flex-1 space-y-3">
           <p className="flex items-center gap-2 text-sm font-semibold">

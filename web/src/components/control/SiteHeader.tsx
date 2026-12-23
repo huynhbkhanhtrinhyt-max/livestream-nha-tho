@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, Menu, Monitor, Power, Settings, Smartphone } from 'lucide-react'
+import { CircleHelp, LogOut, Menu, Monitor, Power, Settings, Smartphone } from 'lucide-react'
 import type { Controller } from '@shared/protocol'
 import { BrandIcon } from '@/components/BrandIcon'
 import { Badge } from '@/components/ui/badge'
@@ -26,12 +26,13 @@ interface Props {
   controllers: Controller[]
   streaming: boolean
   onOpenSettings: () => void
+  onOpenGuide: () => void
   onLogout: () => void
   onShutdown: () => void
 }
 
 /** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, menu Cài đặt / Thoát / Tắt hệ thống. */
-export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onLogout, onShutdown }: Props) {
+export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onOpenGuide, onLogout, onShutdown }: Props) {
   const [confirmShutdown, setConfirmShutdown] = useState(false)
   const [kickTarget, setKickTarget] = useState<Controller | null>(null)
   const { run } = useRunAction()
@@ -47,7 +48,7 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
         </Badge>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="ml-auto size-10 sm:ml-0" aria-label="Menu">
+            <Button variant="outline" size="icon" className="ml-auto size-10 sm:ml-0" aria-label="Menu" data-guide="menu">
               <Menu />
             </Button>
           </DropdownMenuTrigger>
@@ -69,6 +70,9 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
               )
             })}
             <DropdownMenuSeparator />
+            <DropdownMenuItem className="h-10" onSelect={onOpenGuide}>
+              <CircleHelp /> Hướng dẫn sử dụng
+            </DropdownMenuItem>
             <DropdownMenuItem className="h-10" onSelect={onOpenSettings}>
               <Settings /> Cài đặt
             </DropdownMenuItem>

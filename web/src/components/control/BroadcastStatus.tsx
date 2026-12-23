@@ -10,7 +10,7 @@ const QUALITY_TONE = { good: 'ok', fair: 'warn', poor: 'live' } as const
 /** Dòng trạng thái lớn: đang phát hay chưa, OBS đã sẵn sàng chưa, kèm câu chỉ việc cần làm. */
 export function BroadcastStatus({ view, className }: { view: BroadcastViewModel; className?: string }) {
   return (
-    <div className={cn('flex min-w-0 items-start gap-4', className)}>
+    <div data-guide="status" className={cn('flex min-w-0 items-start gap-4', className)}>
       <span className="flex h-7 shrink-0 items-center sm:h-8">
         {view.waiting ? (
           <Loader2 className="size-5 animate-spin text-amber-500" />

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Dashboard } from '@shared/protocol'
 import { LyricsCard } from './LyricsCard'
 import { MobileBroadcastTab } from './MobileBroadcastTab'
@@ -10,13 +9,20 @@ import { StandbyCard } from './StandbyCard'
 import { TickerCard } from './TickerCard'
 import { WatchingDevices } from './WatchingDevices'
 
+interface Props {
+  dashboard: Dashboard
+  /** Tab đang mở (ControlDashboard giữ, vì Hướng dẫn sử dụng cũng đổi tab). */
+  tab: MobileTab
+  onTab: (tab: MobileTab) => void
+  onOpenSettings: () => void
+}
+
 /**
  * Trang người vận hành trên điện thoại: 4 tab dưới cùng thay cho trang cuộn dài (tab Phòng phát 18/12 đã bỏ 22/12:
  * bàn âm thanh ở nút loa, điện thoại làm camera ở tab Phát sóng). Các tab luôn được giữ (chỉ ẩn đi) để chữ đang gõ dở
  * không mất khi đổi tab.
  */
-export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashboard; onOpenSettings: () => void }) {
-  const [tab, setTab] = useState<MobileTab>('broadcast')
+export function MobileControl({ dashboard, tab, onTab, onOpenSettings }: Props) {
   const watching = dashboard.viewers.filter((v) => v.state === 'playing').length
   const live = dashboard.obs.streaming && dashboard.stream.online
 
@@ -45,7 +51,7 @@ export function MobileControl({ dashboard, onOpenSettings }: { dashboard: Dashbo
           <TechDetails dashboard={dashboard} />
         </div>
       </main>
-      <MobileTabBar tab={tab} onChange={setTab} live={live} watching={watching} />
+      <MobileTabBar tab={tab} onChange={onTab} live={live} watching={watching} />
     </>
   )
 }

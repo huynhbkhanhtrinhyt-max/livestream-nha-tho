@@ -7,10 +7,14 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 1. Cắm sạc, cắm dây mạng, cắm camera và soundcard (cắm thẳng vào máy, không qua bộ chia USB).
 2. **Tạm dừng Windows Update**, tắt chế độ ngủ (Cài đặt → Hệ thống → Nguồn → **Không bao giờ**).
 3. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ, tên cũ: BẬT HỆ THỐNG LIVE) trên Desktop (mất biểu tượng: mở thư mục `C:\LiveStream`, bấm đúp biểu tượng cùng tên trong đó).
+   - ✓ Hiện cửa sổ có logo nhà thờ, ghi từng bước đang mở (khoảng 20–30 giây), xong thì tự đóng.
+   - ⚠ Cửa sổ ghi **Máy đang thiếu phần mềm**: bấm **CÀI TỰ ĐỘNG**, Windows hỏi thì bấm **Yes**.
    - Máy tự đóng OBS và các phần mềm cũ còn chạy rồi mở lại cho sạch. Nếu một phần mềm hỏi lưu thì chọn **Lưu**.
    - ✓ Cửa sổ "Live Nhà Thờ" tự mở. Chờ dòng **"Chưa phát sóng · OBS đã sẵn sàng"** (khoảng 10 giây).
-   - ✓ Khung **Xem live** hiện ảnh OBS kèm nhãn **XEM TRƯỚC · CHƯA PHÁT** (1 hình/giây): kiểm camera, cảnh trước khi phát. TV vẫn ở màn chờ.
+   - ✓ Khung **Xem live** hiện ảnh OBS kèm nhãn **XEM TRƯỚC · CHƯA PHÁT**: kiểm camera, cảnh trước khi phát. TV vẫn ở màn chờ. Hình này không mượt bằng lúc phát, vậy là đúng.
 4. Bấm **BẮT ĐẦU PHÁT** → ✓ **ĐANG PHÁT SÓNG** kèm đồng hồ, khung Xem live thành video thật.
+
+**Người mới dùng lần đầu:** trang tự hiện **hướng dẫn 7 bước**, chỉ vào từng nút. Bấm **Tiếp** để xem, **Bỏ qua** để thôi. Xem lại: menu ☰ → **Hướng dẫn sử dụng**.
 
 ## 2. Bật TV các tầng (sau khi máy chính đã phát)
 1. Mở trình duyệt trên TV/laptop → vào **link xem live** (lấy bằng nút **Sao chép** trên trang điều khiển, vd `http://192.168.1.10`).
@@ -91,6 +95,8 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 - **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
+  - **Zoom** trên trang của điện thoại: kéo thanh, hoặc bấm **Xa nhất** / **Gần nhất**. Muốn lấy cảnh rộng hơn nữa: ô **Camera** chọn **Sau: góc siêu rộng** (máy nào có mới hiện).
+  - **Độ nét:** để **720p** hoặc **1080p** là đủ, vì TV nhận hình 1080p. **2K / 4K** chỉ hiện khi điện thoại quay được, cần wifi rất mạnh. ⚠ Hình giật: hạ về 720p.
   - ✓ **Nguồn trong cảnh** có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
   - ⚠ Không thấy nút đó (lỡ xoá nguồn trong OBS, hoặc đã đổi sang cảnh khác): trên điện thoại bấm **DỪNG GỬI HÌNH** rồi **BẮT ĐẦU GỬI HÌNH**, máy tự thêm lại nguồn vào cảnh đang phát.
   - Đang chiếu điện thoại thì không xoá được: bấm nguồn khác trước rồi mới **Xoá**.
@@ -104,7 +110,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | "Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút | Bấm đúp lại biểu tượng **Live Nhà Thờ** (máy tự đóng OBS rồi mở lại) |
 | "Máy chủ chưa nhận được hình" | **DỪNG PHÁT** → **BẮT ĐẦU PHÁT**. Vẫn lỗi: gọi người kỹ thuật kiểm OBS → Settings → Stream phải là **WHIP** |
 | "Máy chủ hình chưa chạy" | Bấm đúp lại biểu tượng **Live Nhà Thờ** |
-| Bấm đúp Live Nhà Thờ, cửa sổ đen hỏi "ĐANG PHÁT SÓNG" | Đang phát mà lỡ bấm: chỉ bấm Enter (huỷ). Gõ Y chỉ khi hệ thống bị treo |
+| Bấm đúp Live Nhà Thờ, cửa sổ hỏi "Đang phát sóng" | Đang phát mà lỡ bấm: bấm **Không, giữ nguyên**. Chỉ bấm **Mở lại** khi hệ thống bị treo |
 | TV báo không vào được trang | Máy chính đã bấm đúp biểu tượng **Live Nhà Thờ** chưa → F5 trên TV |
 | TV hiện nút **Bấm để xem** | Bấm **OK** trên remote |
 | TV LG / Samsung đời cũ mở link chỉ thấy màn hình trắng | Máy chính cập nhật phần mềm bản 21/12 trở lên (menu ☰ → **Cài đặt** → **Cập nhật phần mềm**) rồi mở lại link trên TV |

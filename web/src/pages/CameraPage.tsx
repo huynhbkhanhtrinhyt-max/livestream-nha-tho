@@ -2,9 +2,14 @@ import { useLayoutEffect, useState } from 'react'
 import { Video } from 'lucide-react'
 import { CameraOptions } from '@/components/camera/CameraOptions'
 import { CameraPreview } from '@/components/camera/CameraPreview'
+import { ZoomControl } from '@/components/camera/ZoomControl'
 import { useCameraInfo } from '@/hooks/useCameraInfo'
-import { useCameraSender, type Facing, type Quality, type SendState } from '@/hooks/useCameraSender'
+import { useCameraList } from '@/hooks/useCameraList'
+import { useCameraSender, type SendState } from '@/hooks/useCameraSender'
+import { useCameraZoom } from '@/hooks/useCameraZoom'
 import { useWakeLock } from '@/hooks/useWakeLock'
+import type { CameraChoice } from '@/lib/cameraLenses'
+import { clampQuality, type Quality } from '@/lib/cameraQuality'
 import type { NetworkQuality } from '@/lib/whipPublisher'
 
 const STATE_TEXT: Record<SendState, string> = {
@@ -19,11 +24,13 @@ const NETWORK_TEXT: Record<NetworkQuality, string> = { good: 'Tốt', slow: 'Ch�
 /** Trang "/camera/<token>" mở trên điện thoại: gửi hình + tiếng tới máy chính làm 1 nguồn camera. */
 export default function CameraPage({ token }: { token: string }) {
   const { info, error: infoError, link } = useCameraInfo(token)
-  const [facing, setFacing] = useState<Facing>('environment')
+  const [camera, setCamera] = useState<CameraChoice>('environment')
   const [quality, setQuality] = useState<Quality>('720')
   const [withAudio, setWithAudio] = useState(false)
   // Link đã bị xoá trên máy chính: thôi gửi (máy chính đã ngắt hình của điện thoại này).
-  const sender = useCameraSender(token, { facing, quality, withAudio, linkGone: link === 'gone' })
+  const sender = useCameraSender(token, { camera, quality, withAudio, linkGone: link === 'gone' })
+  const cameras = useCameraList(sender.stream)
+  const zoom = useCameraZoom(sender.stream, camera)
   useWakeLock(sender.wantSend)
 
   useLayoutEffect(() => {
@@ -41,13 +48,17 @@ export default function CameraPage({ token }: { token: string }) {
       </h1>
       <CameraPreview stream={sender.stream} onAir={info?.onAir ?? false} />
       <CameraOptions
-        facing={facing}
-        quality={quality}
+        camera={camera}
+        cameras={cameras}
+        quality={clampQuality(quality, sender.qualities)}
+        qualities={sender.qualities}
+        size={sender.size}
         withAudio={withAudio}
-        onFacing={setFacing}
+        onCamera={setCamera}
         onQuality={setQuality}
         onAudio={setWithAudio}
       />
+      {sender.stream && <ZoomControl range={zoom.range} value={zoom.value} onChange={zoom.setZoom} />}
       <button
         type="button"
         disabled={!sending && (!sender.stream || link === 'gone' || (infoError !== null && info === null))}
@@ -59,6 +70,7 @@ export default function CameraPage({ token }: { token: string }) {
       <p className="text-center text-base text-zinc-300" aria-live="polite">
         {STATE_TEXT[sender.state]}
         {sender.state === 'sending' && ` · Mạng: ${NETWORK_TEXT[sender.network]}`}
+        {sender.sentSize && ` · ${sender.sentSize.width}×${sender.sentSize.height}`}
       </p>
       {problem && (
         <p role="alert" className="rounded-lg bg-red-950 p-3 text-base text-red-200">

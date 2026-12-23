@@ -7,14 +7,22 @@ paths:
 Người bấm các script này là **thành viên nhà thờ không biết code**. Mọi chữ hiện ra phải dễ hiểu và nói rõ bước tiếp theo.
 
 ## Cấu trúc
-- Người dùng chỉ bấm đúp file **`.cmd`**. File `.cmd` chỉ gọi `.ps1` cùng tên:
+- Người dùng chỉ bấm đúp file **`.cmd`**. File `.cmd` mở cửa sổ chờ, cửa sổ đó chạy `.ps1` cùng tên:
   ```bat
   @echo off
   chcp 65001 >nul
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bat-he-thong-live.ps1" %* & exit /b
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0man-hinh-cho.ps1" -Viec mo -An & exit /b
   ```
 - Tên `.cmd` viết hoa chữ đầu, không dấu (`Bat-he-thong-live.cmd`, `Cap-nhat.cmd`, `Cai-dat.cmd`). Tên `.ps1` viết thường (`bat-he-thong-live.ps1`). Nội dung `.cmd` chỉ chữ không dấu (xem "Bẫy").
 - Hàm dùng chung (log, kiểm Admin, lấy IP LAN, kiểm cổng, đọc `.env`) đặt trong `scripts/lib/common.ps1`, dot-source bằng `. "$PSScriptRoot\lib\common.ps1"`.
+
+## Cửa sổ chờ có logo (Daniel chốt 23/12, thay cửa sổ cmd)
+- `.cmd` gọi `man-hinh-cho.ps1 -Viec … -An` (tự mở lại chính mình với cửa sổ ẩn). Cửa sổ WPF chạy script thật bằng `powershell -NonInteractive` không cửa sổ, đọc tiến độ từ 1 file tạm (`LIVE_GIAO_DIEN`). Vẽ không được thì mở cửa sổ đen như cũ.
+- Script thật vẫn chạy tay được trong PowerShell. Báo tiến độ bằng `lib/giao-dien.ps1` (common.ps1 tự nạp): `Set-LiveStep '<mã>'` (mã phải có trong bảng `$jobs` của `man-hinh-cho.ps1`), `Write-Step/Ok/Warn` (Warn = khung vàng, cửa sổ giữ lại tới khi bấm Đóng), `Stop-WithError` (`-NoPhoto` khi người dùng tự xử lý được), kết thúc bằng `Send-LiveUi 'XONG'` hoặc `'BAO' @(tiêu đề, nội dung)`.
+- **Không gọi `Read-Host` trực tiếp** trong script có cửa sổ chờ: chạy ẩn thì không ai trả lời (`-NonInteractive` làm nó báo lỗi ngay thay vì treo). Dùng `if (Test-LiveUi) { Read-LiveChoice … } else { Read-Host … }`, chờ đóng thì `Wait-LiveEnter`.
+- Lúc cập nhật, cửa sổ và `cap-nhat.ps1` là **bản cũ** đang nằm trong bộ nhớ, còn các script nó gọi tiếp là **bản mới**: đổi định dạng tin phải để bản cũ vẫn hiểu.
+- Thiếu Git/Node.js/OBS (`lib/phan-mem.ps1`, `Assert-LiveApps`): đủ thì không hiện gì; thiếu thì có [CÀI TỰ ĐỘNG] (winget, Windows hỏi Yes) · [Mở trang tải]. Chỉ thiếu OBS thì cho [Bỏ qua].
+- `cai-dat.ps1` phải chạy được khi đứng một mình (có bản rút gọn của các hàm trên, tải cửa sổ chờ từ GitHub `main`), nên dài hơn 200 dòng.
 
 ## Bắt buộc
 - **Tương thích Windows PowerShell 5.1** (máy nhà thờ có thể không có PowerShell 7): không dùng `&&`/`||`, `?:`, `??`, `?.`, `-AsHashtable`. File `.ps1` lưu **UTF-8 có BOM** để tiếng Việt hiển thị đúng trên PowerShell 5.1.

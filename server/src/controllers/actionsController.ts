@@ -41,7 +41,7 @@ export function createActionsController(deps: ActionsDeps) {
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
     /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */
     lightenCameras: handle(async (_req, res) => void res.json({ cameras: await lightenCameras() } satisfies LightenResult)),
-    /** GET /api/obs/preview: ảnh cảnh đang chọn trong OBS (~1 hình/giây khi chưa phát). */
+    /** GET /api/obs/preview: ảnh cảnh đang chọn trong OBS (khi chưa phát: máy chính ~8 hình/giây, máy khác ~1). */
     preview: handle(async (_req, res) => {
       res.setHeader('Cache-Control', 'no-store')
       res.json(await obsPreview())

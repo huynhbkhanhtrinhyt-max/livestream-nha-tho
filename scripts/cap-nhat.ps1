@@ -2,9 +2,11 @@
 # cài lại thư viện, dựng lại trang web. TỪ CHỐI khi đang phát sóng.
 # Chỉ "git pull --ff-only origin main": không bao giờ reset hay xoá thay đổi trên máy; lỗi thì báo gọi anh Daniel.
 # -TuWeb: nút Cập nhật trên trang điều khiển mở cửa sổ này; xong thì tự bật lại hệ thống, không chờ bấm Enter.
+# Chạy ẩn, tiến độ hiện ở cửa sổ chờ có logo (man-hinh-cho.ps1, 23/12).
 param([switch]$TuWeb)
 . "$PSScriptRoot\lib\common.ps1"
 . "$PSScriptRoot\lib\don-tien-trinh.ps1"
+. "$PSScriptRoot\lib\phan-mem.ps1"
 Initialize-Log 'cap-nhat'
 trap { Stop-WithError "Cập nhật bị lỗi: $($_.Exception.Message)" }
 Update-SessionPath
@@ -22,16 +24,19 @@ function Get-GitText([string[]]$Arguments) {
     $text = & git -c "safe.directory=$safeDir" -C $LiveRoot @Arguments 2>$null
     return ([string]($text -join "`n")).Trim()
 }
-function Close-Window([int]$Code) {
-    Read-Host 'Bấm Enter để đóng' | Out-Null
+function Close-Window([int]$Code, [string]$Title, [string]$Text) {
+    Send-LiveUi 'BAO' @($Title, $Text)
+    Wait-LiveEnter
     exit $Code
 }
 
 # 1. Đang phát thì không cập nhật.
 if (Test-LiveStreaming) {
-    Write-Warn 'Đang phát sóng, không cập nhật được. Dừng phát rồi thử lại.'
-    Close-Window 1
+    Write-Host 'Đang phát sóng, không cập nhật được. Dừng phát rồi thử lại.' -ForegroundColor Yellow
+    Close-Window 1 'Đang phát sóng' 'Bấm DỪNG PHÁT trên trang điều khiển rồi cập nhật lại.'
 }
+Set-LiveStep 'kiem'
+Assert-LiveApps @('git', 'node')
 
 # 2. Chỉ cập nhật bản chính (main). Hỏi GitHub trước, chưa đụng gì tới máy.
 $branch = Get-GitText @('rev-parse', '--abbrev-ref', 'HEAD')
@@ -49,10 +54,11 @@ $needBuild = (Test-Path $pendingFile) -or -not (Test-Path (Join-Path $LiveRoot '
     -not (Test-Path (Join-Path $LiveRoot 'web\dist\index.html'))
 if ($newCommits -eq 0 -and -not $needBuild) {
     Write-Ok "Phần mềm đã là bản mới nhất ($(Get-GitText @('log', '-1', '--format=%h, %cd', '--date=format:%d/%m/%Y'))). Không cần cập nhật."
-    Close-Window 0
+    Close-Window 0 'Đã là bản mới nhất' 'Không cần cập nhật.'
 }
 
 # 3. Tắt hệ thống live, OBS và tiến trình còn sót (file thư viện đang bị dùng thì không thay được).
+Set-LiveStep 'tai'
 Write-Step 'Đang tắt hệ thống live và OBS để cập nhật...'
 Clear-LiveProcesses -IncludeObs
 if (Wait-Http "http://127.0.0.1:$(Get-WebPort)/api/status" 1) {
@@ -69,12 +75,14 @@ if ($newCommits -gt 0) {
 New-Item -ItemType File -Path $pendingFile -Force | Out-Null
 
 # 5. Cài lại thư viện + dựng lại trang web.
+Set-LiveStep 'caidat'
 Write-Step 'Đang cài thư viện và dựng trang web (vài phút, cần internet)...'
 Push-Location $LiveRoot
 try {
     if ((Invoke-Native 'npm.cmd' @('ci', '--no-audit', '--no-fund')) -ne 0) {
         Stop-WithError 'Cài thư viện bị lỗi (npm ci). Kiểm tra internet rồi cập nhật lại.'
     }
+    Set-LiveStep 'web'
     if ((Invoke-Native 'npm.cmd' @('run', 'build')) -ne 0) {
         Stop-WithError 'Dựng trang web bị lỗi (npm run build). Gọi anh Daniel.'
     }
@@ -95,12 +103,14 @@ Write-Host ''
 Write-Ok "Xong (bản $(Get-GitText @('log', '-1', '--format=%h, %cd', '--date=format:%d/%m/%Y')))."
 if ($TuWeb) {
     # Bấm từ trang điều khiển: tự bật lại hệ thống (trang đang mở tự tải lại), cửa sổ này tự đóng.
+    Set-LiveStep 'batlai'
     Write-Step 'Đang bật lại hệ thống live...'
     $global:LASTEXITCODE = 0
     & "$PSScriptRoot\bat-he-thong-live.ps1" -KhongMoTrang
     if ($LASTEXITCODE -ne 0) { exit 1 }
-    Start-Sleep -Seconds 5
+    Send-LiveUi 'XONG'
+    if (-not (Test-LiveUi)) { Start-Sleep -Seconds 5 }
     exit 0
 }
 Write-Ok 'Bấm đúp biểu tượng Live Nhà Thờ khi cần phát.'
-Close-Window 0
+Close-Window 0 'Đã cập nhật xong' 'Bấm đúp biểu tượng Live Nhà Thờ khi cần phát.'

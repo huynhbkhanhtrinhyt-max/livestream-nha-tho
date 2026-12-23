@@ -68,8 +68,12 @@ function Install-ObsWebSocket {
             return
         }
         while (Test-ObsRunning) {
-            Write-Warn 'OBS đang mở. Hãy tắt OBS (bấm dấu X góc trên bên phải) và đợi OBS đóng hẳn.'
-            $answer = Read-Host 'Tắt OBS xong thì bấm Enter (gõ B rồi Enter nếu muốn bỏ qua bước này)'
+            if (Test-LiveUi) {
+                $answer = Read-LiveChoice 'Hãy tắt OBS' 'Bấm dấu X ở góc trên bên phải của OBS, đợi OBS đóng hẳn rồi bấm Tiếp.' @('tiep=Tiếp', 'B=Bỏ qua') 'B'
+            } else {
+                Write-Warn 'OBS đang mở. Hãy tắt OBS (bấm dấu X góc trên bên phải) và đợi OBS đóng hẳn.'
+                $answer = Read-Host 'Tắt OBS xong thì bấm Enter (gõ B rồi Enter nếu muốn bỏ qua bước này)'
+            }
             if ($answer -match '^\s*[bB]') { Show-ObsWsManualSteps; return }
         }
         # Đọc lại sau khi OBS tắt: OBS có thể vừa lưu file lúc đóng.

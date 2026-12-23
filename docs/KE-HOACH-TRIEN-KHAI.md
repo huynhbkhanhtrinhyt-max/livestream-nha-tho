@@ -35,6 +35,7 @@
 - [x] T25: 22/12 tối (Daniel chốt qua hộp câu hỏi): hộp **Sửa màn chờ**: nền ảnh/video (máy chính tự chuyển cho TV cũ, có nút tiếng), đổi logo, sửa/ẩn từng dòng chữ, cỡ chữ, đếm ngược, tuyết · điện thoại cầm dọc theo nền và chữ mới. 519 test pass, đã thử chuyển video với FFmpeg thật. **Còn:** thử trên TV thật (video có tiếng, video iPhone thật)
 - [ ] T26: 22/12 tối (Daniel chốt qua hộp câu hỏi): đóng Chrome cho live thì tự gỡ nguồn khỏi OBS, đang chiếu thì chiếu lại nguồn trước. Code xong. **Còn:** thử với OBS thật, dựng lại PDF hướng dẫn sử dụng
 - [ ] T27: 23/12 tối (Daniel chốt qua hộp câu hỏi, sau buổi thử ở nhà thờ 22/12): TV LG có tiếng không hình → tự đổi cách phát · báo hình giật do máy chính + nút giảm camera · bỏ Lọc chữ trắng (lộ nền), đọc chữ trên nền video đúng ~99% · FreeShow qua mạng hết trễ dồn (hỏi câu nhẹ thay vì kéo ảnh nền mỗi giây) · hiện dải tên mục chương trình. **Còn:** thử TV LG thật, thử ở nhà thờ
+- [ ] T28: 23/12 khuya (Daniel chốt qua hộp câu hỏi): cửa sổ chờ có logo + từng bước thay cửa sổ cmd khi mở / cập nhật / cài, báo khi thiếu Git/Node.js/OBS kèm nút cài · xem trước OBS ~8 hình/giây ở máy chính · hướng dẫn 7 bước cho người mới (mở lại ở menu ☰) · điện thoại làm camera: độ nét tới 4K, zoom xa nhất/gần nhất, chọn ống kính · toast mới. Đã thử ở `C:\LiveStream` trên máy dev: cài lần đầu, mở, mở lúc đang phát, cập nhật từ bản hiện hành và từ bản mới. **Còn:** Daniel duyệt merge `main`; thử trên máy nhà thờ, điện thoại thật (Android + iPhone), nút CÀI TỰ ĐỘNG trên máy thiếu phần mềm thật
 
 ## Thay đổi so với plan ban đầu
 

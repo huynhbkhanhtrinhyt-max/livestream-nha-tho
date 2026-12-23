@@ -59,4 +59,6 @@ export const STORAGE_KEYS = {
   route: 'livestream.route',
   /** Bản vừa cập nhật xong (đặt trước khi tải lại trang, đọc 1 lần để báo "Đã cập nhật"). */
   updated: 'livestream.updated',
+  /** Máy này đã xem (hoặc bỏ qua) hướng dẫn cho người mới. */
+  guideSeen: 'livestream.guide-seen',
 } as const

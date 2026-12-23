@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react'
-import type { Facing, Quality } from '@/hooks/useCameraSender'
+import type { CameraChoice, CameraOption } from '@/lib/cameraLenses'
+import { QUALITY_LEVELS, type FrameSize, type Quality } from '@/lib/cameraQuality'
 
 interface Props {
-  facing: Facing
+  camera: CameraChoice
+  /** Camera sau, camera trước, và từng ống kính nếu máy có nhiều. */
+  cameras: CameraOption[]
   quality: Quality
+  /** Các mức camera này quay được (mức cuối = cao nhất của máy). */
+  qualities: Quality[]
+  /** Cỡ hình thật đang quay. */
+  size: FrameSize | null
   withAudio: boolean
-  onFacing: (value: Facing) => void
+  onCamera: (value: CameraChoice) => void
   onQuality: (value: Quality) => void
   onAudio: (value: boolean) => void
 }
@@ -22,23 +29,34 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Chọn camera trước/sau, độ nét, có gửi kèm tiếng không. */
-export function CameraOptions({ facing, quality, withAudio, onFacing, onQuality, onAudio }: Props) {
+export function CameraOptions({ camera, cameras, quality, qualities, size, withAudio, onCamera, onQuality, onAudio }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-3">
         <Field label="Camera">
-          <select className={selectClass} value={facing} onChange={(e) => onFacing(e.target.value as Facing)}>
-            <option value="environment">Camera sau</option>
-            <option value="user">Camera trước</option>
+          <select className={selectClass} value={camera} onChange={(e) => onCamera(e.target.value)}>
+            {cameras.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Độ nét">
           <select className={selectClass} value={quality} onChange={(e) => onQuality(e.target.value as Quality)}>
-            <option value="720">720p (nên dùng)</option>
-            <option value="1080">1080p (nét hơn, tốn mạng)</option>
+            {qualities.map((q) => (
+              <option key={q} value={q}>
+                {QUALITY_LEVELS[q].label}
+              </option>
+            ))}
           </select>
         </Field>
       </div>
+      {size && (
+        <p className="text-sm text-zinc-400">
+          Đang quay: {size.width}×{size.height}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className="text-base text-zinc-300">Gửi kèm tiếng</span>
         <button
