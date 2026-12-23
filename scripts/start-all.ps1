@@ -56,9 +56,9 @@ if (Get-SavedProcess 'mediamtx' @('mediamtx')) {
 # 4. Server web (trang xem, trang điều khiển, API)
 $statusUrl = "http://127.0.0.1:$($port)/api/status"
 if (Get-SavedProcess 'server' @('cmd', 'node')) {
-    Write-Ok 'Server web đang chạy sẵn: bỏ qua.'
+    Write-Ok 'Màn hình điều khiển đang chạy sẵn: bỏ qua.'
 } elseif (Test-PortListening $port) {
-    if (Wait-Http $statusUrl 2) { Write-Warn "Server web đang chạy sẵn ở cổng $($port): dùng luôn." }
+    if (Wait-Http $statusUrl 2) { Write-Warn "Màn hình điều khiển đang chạy sẵn ở cổng $($port): dùng luôn." }
     else { Stop-WithError "Cổng $($port) đang bị chương trình khác dùng. Mở file .env, thêm dòng PORT=3000 rồi chạy lại." }
 } else {
     $server = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm start' -WorkingDirectory $LiveRoot `
@@ -66,9 +66,9 @@ if (Get-SavedProcess 'server' @('cmd', 'node')) {
         -RedirectStandardOutput (Join-Path $LogDir 'server.log') -RedirectStandardError (Join-Path $LogDir 'server.err.log')
     Save-Pid 'server' $server.Id
     if (-not (Wait-Http $statusUrl 40)) {
-        Stop-WithError 'Server web không chạy được. Xem file logs\server.log và logs\server.err.log'
+        Stop-WithError 'Màn hình điều khiển không chạy được. Xem file logs\server.log và logs\server.err.log'
     }
-    Write-Ok 'Đã bật server web.'
+    Write-Ok 'Đã bật màn hình điều khiển.'
 }
 
 $portSuffix = ''
@@ -76,4 +76,4 @@ if ($port -ne 80) { $portSuffix = ":$port" }
 Write-Host ''
 Write-Ok 'Hệ thống live đã sẵn sàng.'
 if ($ip) { Write-Ok "Link xem live cho TV/điện thoại: http://$($ip)$portSuffix" }
-Write-Step "Trang điều khiển trên máy này: http://localhost$portSuffix/dieu-khien"
+Write-Step "Màn hình điều khiển trên máy này: http://localhost$portSuffix/dieu-khien"

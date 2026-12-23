@@ -33,7 +33,7 @@ function Close-Window([int]$Code, [string]$Title, [string]$Text) {
 # 1. Đang phát thì không cập nhật.
 if (Test-LiveStreaming) {
     Write-Host 'Đang phát sóng, không cập nhật được. Dừng phát rồi thử lại.' -ForegroundColor Yellow
-    Close-Window 1 'Đang phát sóng' 'Bấm DỪNG PHÁT trên trang điều khiển rồi cập nhật lại.'
+    Close-Window 1 'Đang phát sóng' 'Bấm DỪNG PHÁT trên màn hình điều khiển rồi cập nhật lại.'
 }
 Set-LiveStep 'kiem'
 Assert-LiveApps @('git', 'node')
@@ -62,7 +62,7 @@ Set-LiveStep 'tai'
 Write-Step 'Đang tắt hệ thống live và OBS để cập nhật...'
 Clear-LiveProcesses -IncludeObs
 if (Wait-Http "http://127.0.0.1:$(Get-WebPort)/api/status" 1) {
-    Stop-WithError 'Hệ thống live vẫn đang chạy. Trên trang điều khiển bấm menu > Tắt hệ thống live, rồi cập nhật lại.'
+    Stop-WithError 'Hệ thống live vẫn đang chạy. Trên màn hình điều khiển bấm menu > Tắt hệ thống live, rồi cập nhật lại.'
 }
 
 # 4. Lấy bản mới: chỉ tiến thẳng (fast-forward). Lỗi thì không tự sửa gì.
@@ -76,7 +76,7 @@ New-Item -ItemType File -Path $pendingFile -Force | Out-Null
 
 # 5. Cài lại thư viện + dựng lại trang web.
 Set-LiveStep 'caidat'
-Write-Step 'Đang cài thư viện và dựng trang web (vài phút, cần internet)...'
+Write-Step 'Đang cài thư viện và chuẩn bị màn hình điều khiển (vài phút, cần internet)...'
 Push-Location $LiveRoot
 try {
     if ((Invoke-Native 'npm.cmd' @('ci', '--no-audit', '--no-fund')) -ne 0) {
@@ -84,7 +84,7 @@ try {
     }
     Set-LiveStep 'web'
     if ((Invoke-Native 'npm.cmd' @('run', 'build')) -ne 0) {
-        Stop-WithError 'Dựng trang web bị lỗi (npm run build). Gọi anh Daniel.'
+        Stop-WithError 'Dựng màn hình điều khiển bị lỗi (npm run build). Gọi anh Daniel.'
     }
 } finally { Pop-Location }
 Remove-Item -Path $pendingFile -ErrorAction SilentlyContinue

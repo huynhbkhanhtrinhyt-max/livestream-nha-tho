@@ -100,7 +100,7 @@ export function createObsService(options: ObsServiceOptions) {
       log.info('Đã nối được OBS')
     } catch (error) {
       authFailed = obsErrorCode(error) === OBS_AUTH_FAILED
-      if (authFailed) log.warn('OBS từ chối kết nối: sai mật khẩu (trang điều khiển → Cài đặt → Mật khẩu OBS)')
+      if (authFailed) log.warn('OBS từ chối kết nối: sai mật khẩu (màn hình điều khiển → Cài đặt → Mật khẩu OBS)')
       await safeDisconnect(candidate)
       await describeDisconnected()
     } finally {

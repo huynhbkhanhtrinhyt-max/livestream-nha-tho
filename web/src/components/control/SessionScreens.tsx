@@ -75,7 +75,7 @@ export function SessionMessage({ kind, onAction }: { kind: 'kicked' | 'expired' 
     shutdown: {
       title: 'Hệ thống live đã tắt',
       description: `Bấm đúp biểu tượng "${LAUNCHER_NAME}" trên máy chính để bật lại.`,
-      action: 'Tải lại trang',
+      action: 'Mở lại',
     },
   }[kind]
   return (

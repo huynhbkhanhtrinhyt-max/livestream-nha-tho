@@ -21,7 +21,7 @@ Ký hiệu: **✓** = thấy vậy là đúng · **⚠** = không thấy thì l�
 1. **Tắt OBS** nếu đang mở. Bấm đúp `Cai-dat.cmd`.
    - ⚠ "Windows protected your PC" (Windows đã bảo vệ PC của bạn): bấm **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
    - Windows hỏi quyền: bấm **Yes** (Có).
-2. Cửa sổ **Cài đặt Live Nhà Thờ** (có logo nhà thờ) tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → dựng trang web → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
+2. Cửa sổ **Cài đặt Live Nhà Thờ** (có logo nhà thờ) tự chạy 8 bước (10–20 phút, cần internet): cài Git, Node.js, OBS → tải phần mềm về `C:\LiveStream` → MediaMTX, FFmpeg → chuẩn bị màn hình điều khiển → mở tường lửa → bật OBS WebSocket → tạo biểu tượng.
 3. ✓ Thấy: **Đã cài xong** + **Link xem live** (vd `http://192.168.1.10`). Ghi lại link, bấm **Đóng**.
 4. ✓ Có biểu tượng **Live Nhà Thờ** (logo nhà thờ) ở 2 chỗ: Desktop và thư mục `C:\LiveStream` (dự phòng khi lỡ xoá ngoài Desktop).
    - ⚠ Không thấy trên Desktop: bấm chuột phải ra Desktop → **Refresh** (Làm mới). Vẫn không có thì dùng biểu tượng trong `C:\LiveStream`.
@@ -58,7 +58,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
 4. Bấm **OK**. Bước 3.1–3.3 làm khi đang phát thì phải **DỪNG PHÁT** rồi **BẮT ĐẦU PHÁT** lại.
 
 ### 3.4 Nguồn hình, tiếng và cảnh
-1. Khung **Scenes** (Cảnh) → **+**: tạo **Màn chờ**, **Camera 1**, **Camera 2**. Tên cảnh = chữ trên nút của trang điều khiển. Cảnh phụ (lồng vào cảnh khác) đặt tên bắt đầu bằng `_` để trang không hiện nút.
+1. Khung **Scenes** (Cảnh) → **+**: tạo **Màn chờ**, **Camera 1**, **Camera 2**. Tên cảnh = chữ trên nút của màn hình điều khiển. Cảnh phụ (lồng vào cảnh khác) đặt tên bắt đầu bằng `_` để phần mềm không hiện nút.
 2. Cảnh camera → khung **Sources** (Nguồn) → **+** → **Video Capture Device** (Thiết bị quay video) → chọn camera.
 3. Chuột phải camera → **Properties** (Thuộc tính) → **Buffering** (Bộ đệm): **Disable** (Tắt). ✓ Hình vẫn hiện bình thường.
 4. Tiếng mixer: **+** → **Audio Input Capture** (Thu âm đầu vào) → chọn soundcard. Hát to nhất thì đỉnh khoảng −10 dB, không chạm đỏ.
@@ -67,8 +67,8 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
    - Thêm cảnh mới hoặc nguồn mới sau này: phần mềm tự thêm và tự đưa nguồn này lên trên cùng, không cần làm gì.
    - ⚠ Đầu thẻ **Thiết bị trình chiếu** hiện khung vàng "OBS chưa có lớp trình chiếu…": bấm **Thêm vào OBS**.
    - ⚠ Không bật "Refresh browser when scene becomes active" cho nguồn này.
-6. OBS WebSocket bộ cài đã bật sẵn. ⚠ Trang báo "Không kết nối được OBS": OBS → **Tools** (Công cụ) → **WebSocket Server Settings** → tick **Enable WebSocket server**, **Server Port** 4455, tick **Enable Authentication** → OK.
-7. Đặt tên nguồn dễ hiểu: chuột phải nguồn → **Rename** (Đổi tên), vd `Camera bục giảng`, `YouTube`, `Slide HDMI`. ✓ Trang điều khiển hiện đúng tên này ở mục **Nguồn trong cảnh** (thẻ **Xem live**).
+6. OBS WebSocket bộ cài đã bật sẵn. ⚠ Màn hình báo "Không kết nối được OBS": OBS → **Tools** (Công cụ) → **WebSocket Server Settings** → tick **Enable WebSocket server**, **Server Port** 4455, tick **Enable Authentication** → OK.
+7. Đặt tên nguồn dễ hiểu: chuột phải nguồn → **Rename** (Đổi tên), vd `Camera bục giảng`, `YouTube`, `Slide HDMI`. ✓ Màn hình điều khiển hiện đúng tên này ở mục **Nguồn trong cảnh** (thẻ **Xem live**).
    - ⚠ Đổi tên nguồn card thu HDMI sau khi đã chọn nó ở thẻ **Thiết bị trình chiếu**: chọn lại ở ô **Hình HDMI trong OBS**.
 
 ### 3.5 Slide qua dây HDMI (nếu dùng bộ chia HDMI)
@@ -77,19 +77,19 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 2. OBS: chọn cảnh **Camera 1** (cảnh nào cũng được) → khung **Sources** (Nguồn) → **+** → **Video Capture Device** (Thiết bị quay video) → đặt tên `Slide HDMI` → **OK** → ô **Device** (Thiết bị): chọn card thu → **OK**.
    - ✓ Khung hình OBS thấy màn hình laptop trình chiếu.
    - ⚠ Khung đen: kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô **Device**.
-3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên trang điều khiển.
-4. Trang điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
+3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên màn hình điều khiển.
+4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
    - ✓ OBS có thêm cảnh `_HDMI hình (tự động)`; mọi cảnh có thêm lớp cùng tên ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**. Chuyển sang **Mạng nội bộ** thì phần mềm tự gỡ hết.
    - Cách hiện và 2 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 
 ### 3.6 Chiếu video YouTube (cửa sổ Chrome)
 1. Máy chính cần **Google Chrome** (tải ở https://www.google.com/chrome).
-2. Trang điều khiển: thẻ **Xem live** → **Mở Chrome cho live**. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.
+2. Màn hình điều khiển: thẻ **Xem live** → **Mở Chrome cho live**. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.
 3. Không cần thêm nguồn trong OBS (từ 22/12): nút tự thêm nguồn `Chrome cho live` vào cảnh đang phát, **đang ẩn**, co vừa khung hình.
-   - ✓ OBS: cảnh đó có nguồn `Chrome cho live` (Window Capture, **Capture Method** (Cách chụp) **Modern (WGC)**, Window: `[chrome.exe]: YouTube - Google Chrome`). Trang điều khiển: **Nguồn trong cảnh** có nút **Chrome cho live**.
+   - ✓ OBS: cảnh đó có nguồn `Chrome cho live` (Window Capture, **Capture Method** (Cách chụp) **Modern (WGC)**, Window: `[chrome.exe]: YouTube - Google Chrome`). Màn hình điều khiển: **Nguồn trong cảnh** có nút **Chrome cho live**.
    - Tiếng YouTube: OBS đang thu **Desktop Audio** (Âm thanh máy tính) thì tiếng đi qua đó; không có hoặc đang tắt tiếng thì nguồn tự bật **Capture Audio** (Thu tiếng cửa sổ).
    - ⚠ Khung đen / chụp nhầm cửa sổ: đóng Chrome thường rồi bấm lại **Mở Chrome cho live**.
-4. Lúc cần chiếu: trang điều khiển → **Nguồn trong cảnh** → **Chrome cho live** (Hướng dẫn sử dụng mục 3.1).
+4. Lúc cần chiếu: màn hình điều khiển → **Nguồn trong cảnh** → **Chrome cho live** (Hướng dẫn sử dụng mục 3.1).
 - Nguồn `YouTube` / `Window Capture` thêm tay theo bản cũ vẫn dùng được; muốn gọn thì xoá trong OBS.
 
 ## Bước 4. FreeShow (laptop trình chiếu)
@@ -103,24 +103,24 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 5. Trong layout đó: nút tròn **+** (góc dưới phải) → **Output window** (Cửa sổ hình chiếu). ✓ Khung slide hiện trong layout Stage.
    - Bước này cần cho kiểu hiện **Cửa sổ nhỏ** và **Toàn màn hình** (máy live lấy ảnh slide). Chỉ dùng **Lời tự động** thì không cần.
    - ⚠ Không thấy Output window (bản cũ ghi **Current output**): FreeShow cũ hơn 1.6.4 → cập nhật. Tạm thời vẫn dùng được kiểu **Lời tự động**.
-6. ✓ Trên trang điều khiển, thẻ **Thiết bị trình chiếu** có tên laptop trong vòng 1 phút. Muốn nhanh: bấm **Tìm máy FreeShow**.
+6. ✓ Trên màn hình điều khiển, thẻ **Thiết bị trình chiếu** có tên laptop trong vòng 1 phút. Muốn nhanh: bấm **Tìm máy FreeShow**.
    - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của layout Stage.
 
 ## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
-1. Trên trang điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
+1. Trên màn hình điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
 2. Bấm đúp **Gui-loi-bai-hat.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
-3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên trang điều khiển trong khoảng 1 giây.
+3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên màn hình điều khiển trong khoảng 1 giây.
 
 ## Bước 6. Thử và đo độ trễ
-1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop → ✓ trang điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
+1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop → ✓ màn hình điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.
 2. Menu ☰ → **Cài đặt**: dán stream key YouTube/Facebook → **LƯU**. Chữ màn chờ sửa ở thẻ **Màn chờ trên TV** (dưới thẻ Chữ chạy) → **Sửa màn chờ** → **LƯU**.
 3. Bấm **BẮT ĐẦU PHÁT**. Trên TV/laptop tầng khác mở link xem live → nhập tên → **XEM LIVE**.
 4. Đo trễ: mở đồng hồ bấm giờ (Stopwatch) trên điện thoại, đưa trước camera, chụp 1 ảnh có cả điện thoại và TV. Trễ = số trên điện thoại − số trên TV.
    - ✓ Dưới 0,5 giây là tốt. ⚠ Trên 1 giây: xem lại bước 3.2–3.4 (Buffering, Stream Delay), TV nên cắm dây mạng.
 
 ## Cập nhật phần mềm
-- Cách 1 (trên trang điều khiển, máy chính): menu ☰ → **Cài đặt** → mục **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay**. Mất 2–5 phút, hệ thống và OBS tự tắt rồi tự bật lại, trang tự mở lại.
-- Cách 2 (trang điều khiển lỗi): mở thư mục `C:\LiveStream\scripts`, bấm đúp **Cap-nhat.cmd**. Xong thì bấm đúp biểu tượng **Live Nhà Thờ**.
+- Cách 1 (trên màn hình điều khiển, máy chính): menu ☰ → **Cài đặt** → mục **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE** → **Cập nhật ngay**. Mất 2–5 phút, hệ thống và OBS tự tắt rồi tự bật lại, phần mềm tự mở lại.
+- Cách 2 (màn hình điều khiển lỗi): mở thư mục `C:\LiveStream\scripts`, bấm đúp **Cap-nhat.cmd**. Xong thì bấm đúp biểu tượng **Live Nhà Thờ**.
 - Đang phát sóng thì không cập nhật được. Phần mềm không bao giờ tự cập nhật.
 - ✓ Máy cài trước 21/12/2026: cập nhật xong, biểu tượng **BẬT HỆ THỐNG LIVE** trên Desktop tự đổi thành **Live Nhà Thờ** (logo nhà thờ).
 

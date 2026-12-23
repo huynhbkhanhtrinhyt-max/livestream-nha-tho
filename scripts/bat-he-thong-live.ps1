@@ -62,13 +62,13 @@ if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) {
 
 # 3. Trang điều khiển
 if ($KhongMoTrang) {
-    Write-Ok 'Hệ thống live đã bật lại. Trang điều khiển đang mở sẽ tự tải lại.'
+    Write-Ok 'Hệ thống live đã bật lại. Màn hình điều khiển đang mở sẽ tự mở lại.'
     exit 0
 }
 Set-LiveStep 'trang'
 # Cửa sổ của lần trước không nối lại được (phiên cũ đã hết): đóng đi để trên taskbar chỉ có 1 cửa sổ (Daniel chốt 24/12).
 Close-ControlWindows @($ControlTitle, $ControlClosedTitle)
 Open-ControlPage
-Write-Ok 'Đã mở trang điều khiển. Cửa sổ này tự đóng sau 5 giây.'
+Write-Ok 'Đã mở màn hình điều khiển. Cửa sổ này tự đóng sau 5 giây.'
 Send-LiveUi 'XONG'
 if (-not (Test-LiveUi)) { Start-Sleep -Seconds 5 }

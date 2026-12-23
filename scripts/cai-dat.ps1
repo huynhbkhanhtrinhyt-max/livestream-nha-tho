@@ -194,15 +194,15 @@ Assert-StepOk 'tai-ffmpeg'
 
 Write-Step ''
 Set-LiveStep 'b5'
-Write-Step 'Bước 5/8: Cài thư viện và dựng trang web (vài phút)...'
+Write-Step 'Bước 5/8: Cài thư viện và chuẩn bị màn hình điều khiển (vài phút)...'
 Push-Location $LiveRoot
 try {
     if ((Invoke-Native 'npm.cmd' @('ci', '--no-audit', '--no-fund')) -ne 0) {
         Stop-WithError 'Cài thư viện (npm ci) bị lỗi. Kiểm tra internet rồi bấm đúp lại Cai-dat.cmd.'
     }
-    if ((Invoke-Native 'npm.cmd' @('run', 'build')) -ne 0) { Stop-WithError 'Dựng trang web (npm run build) bị lỗi.' }
+    if ((Invoke-Native 'npm.cmd' @('run', 'build')) -ne 0) { Stop-WithError 'Dựng màn hình điều khiển bị lỗi (npm run build).' }
 } finally { Pop-Location }
-Write-Ok 'Đã cài thư viện và dựng trang web.'
+Write-Ok 'Đã cài thư viện và chuẩn bị xong màn hình điều khiển.'
 
 Write-Step ''
 Set-LiveStep 'b6'
@@ -213,7 +213,7 @@ Assert-StepOk 'open-firewall'
 
 Write-Step ''
 Set-LiveStep 'b7'
-Write-Step 'Bước 7/8: Cho trang web điều khiển OBS (OBS WebSocket)...'
+Write-Step 'Bước 7/8: Kết nối màn hình điều khiển với OBS (OBS WebSocket)...'
 Install-ObsWebSocket
 
 Write-Step ''
@@ -233,11 +233,11 @@ if ($ip) {
     Write-Ok "IP máy chính: $ip"
     Write-Ok "Link xem live cho TV, laptop, điện thoại: http://$($ip)$portSuffix"
 } else {
-    Write-Warn 'Chưa thấy IP mạng nội bộ: cắm dây mạng cho máy chính. Link xem live sẽ hiện trên trang điều khiển.'
+    Write-Warn 'Chưa thấy IP mạng nội bộ: cắm dây mạng cho máy chính. Link xem live sẽ hiện trên màn hình điều khiển.'
 }
 Write-Step 'Việc tiếp theo:'
 Write-Step "  1. Bấm đúp biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
-Write-Step '  2. Trên trang điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube; chữ màn chờ sửa ở thẻ Màn chờ trên TV.'
+Write-Step '  2. Trên màn hình điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube; chữ màn chờ sửa ở thẻ Màn chờ trên TV.'
 Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
 $linkText = if ($ip) { "Link xem live cho TV: http://$($ip)$portSuffix" } else { 'Cắm dây mạng để TV xem được.' }
 Send-LiveUi 'BAO' @('Đã cài xong', "Bấm đúp biểu tượng Live Nhà Thờ trên Desktop để mở.`n$linkText")

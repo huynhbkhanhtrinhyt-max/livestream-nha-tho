@@ -12,7 +12,7 @@ $cameraPort = 8443
 if ($dotEnv['HTTPS_PORT']) { $cameraPort = [int]$dotEnv['HTTPS_PORT'] }
 
 $rules = @(
-    @{ Name = 'LiveStream-Web'; Protocol = 'TCP'; Port = $webPort; Label = 'trang web + điều khiển' },
+    @{ Name = 'LiveStream-Web'; Protocol = 'TCP'; Port = $webPort; Label = 'link xem live + màn hình điều khiển' },
     @{ Name = 'LiveStream-HLS'; Protocol = 'TCP'; Port = 8888; Label = 'xem dự phòng (HLS)' },
     @{ Name = 'LiveStream-WebRTC'; Protocol = 'TCP'; Port = 8889; Label = 'xem nhanh (WebRTC)' },
     @{ Name = 'LiveStream-WebRTC-UDP'; Protocol = 'UDP'; Port = 8189; Label = 'hình + tiếng WebRTC' },

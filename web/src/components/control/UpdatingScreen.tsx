@@ -42,7 +42,7 @@ export function UpdatingScreen({ oldVersion }: { oldVersion: string }) {
       <Loader2 className="size-10 animate-spin text-muted-foreground" />
       <p className="text-2xl font-bold">Đang cập nhật phần mềm…</p>
       <p className="max-w-md text-muted-foreground">
-        Mất khoảng 2–5 phút. Đừng tắt máy chính. Trang này tự mở lại khi xong.
+        Mất khoảng 2–5 phút. Đừng tắt máy chính. Phần mềm tự mở lại khi xong.
       </p>
       {slow && (
         <p className="max-w-md font-medium text-amber-600">

@@ -126,7 +126,7 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
     /** PUT /api/lyrics/hdmi: chọn nguồn HDMI, cách hiện, cách lấy chữ. */
     async update(patch: HdmiSettingsPatch): Promise<void> {
       if (patch.inputName && inputs.length > 0 && !inputs.some((input) => input.name === patch.inputName)) {
-        throw new ServiceError('bad-request', 'Không thấy nguồn này trong OBS. Tải lại trang rồi chọn lại.')
+        throw new ServiceError('bad-request', 'Không thấy nguồn này trong OBS. Bấm F5 (điện thoại: kéo màn hình xuống) rồi chọn lại.')
       }
       store.updateHdmi(patch)
       await sync()

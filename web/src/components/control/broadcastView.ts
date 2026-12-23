@@ -41,7 +41,7 @@ export function describeBroadcast(obs: ObsState, stream: StreamStats, now: numbe
     }
   }
   if (obs.status === 'error') {
-    const reason = obs.problem ?? 'OBS đang mở nhưng trang này chưa điều khiển được.'
+    const reason = obs.problem ?? 'OBS đang mở nhưng phần mềm chưa điều khiển được.'
     return {
       ...base,
       tone: 'live',

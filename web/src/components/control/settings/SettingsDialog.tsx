@@ -160,7 +160,7 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
             </div>
             <p className="text-xs text-muted-foreground">
               {draft.obsPasswordClear ? 'Sẽ tự lấy mật khẩu từ OBS khi bấm Lưu.' : OBS_SOURCE[view.obsPassword]} Chỉ nhập khi
-              trang báo "Sai mật khẩu kết nối OBS".
+              màn hình báo "Sai mật khẩu kết nối OBS".
             </p>
           </section>
         </form>

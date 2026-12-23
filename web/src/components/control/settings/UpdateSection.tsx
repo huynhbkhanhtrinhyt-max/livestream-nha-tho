@@ -89,7 +89,7 @@ export function UpdateSection({ isMainPc, streaming, onStarted }: Props) {
                   {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} CẬP NHẬT HỆ THỐNG LIVE
                 </Button>
               </ConfirmAction>
-              <p className="text-xs text-muted-foreground">{blocker ?? 'Mất 2–5 phút, cần internet. Trang tự mở lại khi xong.'}</p>
+              <p className="text-xs text-muted-foreground">{blocker ?? 'Mất 2–5 phút, cần internet. Phần mềm tự mở lại khi xong.'}</p>
             </>
           )}
         </>

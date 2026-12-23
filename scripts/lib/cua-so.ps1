@@ -114,7 +114,7 @@ function Open-ControlPage {
         }
         return
     }
-    Write-Warn 'Không thấy trình duyệt Edge: mở trang điều khiển bằng trình duyệt mặc định.'
+    Write-Warn 'Không thấy trình duyệt Edge: mở màn hình điều khiển bằng trình duyệt mặc định.'
     Start-Process $url
 }
 

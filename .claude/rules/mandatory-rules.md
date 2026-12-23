@@ -46,6 +46,7 @@ Mỗi file ≤ 200 dòng. Dài hơn thì tách component/hàm. Ngoại lệ: fil
 
 ## 8. UI cho người không biết code
 - Chữ đời thường: "Đang phát sóng", "Chưa có thiết bị nào đang xem", "Internet: Mất". Không viết "WebRTC", "bitrate", "HLS", "WHEP", "OBS WebSocket" ngoài mục **"Chi tiết kỹ thuật"**.
+- Chữ người dùng nhìn thấy (giao diện, cửa sổ chờ, câu báo lỗi, hướng dẫn) **không dùng "web", "trang web", "trang điều khiển", "tải lại trang"** (Daniel chốt 24/12): gọi là **"màn hình điều khiển"** hoặc "phần mềm"; cần tải lại thì ghi "Bấm F5", không ghi "mở lại cửa sổ" (đang phát mà đóng cửa sổ là dừng phát). Trong code, comment, CLAUDE.md vẫn gọi "trang điều khiển" như cũ.
 - Thông báo lỗi nói **phải làm gì**, không chỉ nói lỗi gì. Ví dụ: "OBS chưa mở. Bấm [Mở OBS]".
 - Thao tác nguy hiểm (Dừng phát, Dừng FB/YT, Tắt hệ thống, Kết nối lại các thiết bị) phải có hộp xác nhận.
 

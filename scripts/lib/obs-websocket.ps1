@@ -78,7 +78,7 @@ function Install-ObsWebSocket {
         }
         # Đọc lại sau khi OBS tắt: OBS có thể vừa lưu file lúc đóng.
         Write-ObsWsConfig (Read-ObsWsConfig)
-        Write-Ok 'Đã bật OBS WebSocket (cổng 4455, mật khẩu tự tạo, trang web tự đọc).'
+        Write-Ok 'Đã bật OBS WebSocket (cổng 4455, mật khẩu tự tạo, phần mềm tự đọc).'
     } catch {
         Write-Warn "Không ghi được cấu hình OBS: $($_.Exception.Message)"
         Show-ObsWsManualSteps

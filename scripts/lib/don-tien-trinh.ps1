@@ -11,7 +11,7 @@ function Test-LiveStreaming {
     try {
         $status = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$(Get-WebPort)/api/status"
         if ($status.streamOnline) { return $true }
-    } catch { Write-LogLine 'INFO' 'Server web không trả lời (có thể đang tắt).' }
+    } catch { Write-LogLine 'INFO' 'Màn hình điều khiển không trả lời (có thể đang tắt).' }
     try {
         $paths = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri 'http://127.0.0.1:9997/v3/paths/list'
         if (@($paths.items | Where-Object { $_.online -or $_.ready }).Count -gt 0) { return $true }
@@ -169,7 +169,7 @@ function Clear-LiveProcesses([switch]$IncludeObs) {
         $process = Get-Process -Id $owner.Id -ErrorAction SilentlyContinue
         if (-not $process) { continue }
         if ($owner.Id -eq 4) {
-            Write-Warn "Cổng $($owner.Port) đang bị Windows giữ (IIS hoặc dịch vụ web). Nếu bật không được: mở file .env, thêm dòng PORT=3000."
+            Write-Warn "Cổng $($owner.Port) đang bị Windows giữ (dịch vụ IIS). Nếu bật không được: mở file .env, thêm dòng PORT=3000."
         } elseif ($OurProcessNames -contains $process.ProcessName) {
             Stop-ProcessTree $owner.Id
             Write-Ok "Đã tắt $($process.ProcessName) đang giữ cổng $($owner.Port)."

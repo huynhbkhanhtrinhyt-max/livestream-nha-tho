@@ -117,7 +117,7 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
     /** DELETE /api/cameras/:id: link cũ hết dùng được, ngắt hình nó đang gửi, xoá nguồn (và cảnh kiểu cũ) của nó trong OBS. */
     async remove(id: string): Promise<void> {
       const camera = cameras.list().find((c) => c.id === id)
-      if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Tải lại trang rồi thử lại.')
+      if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
       // Đang lên sóng mà xoá thì người xem thấy hình đen.
       if (views().some((v) => v.id === id && v.onAir)) throw new ServiceError('conflict', CAMERA_ON_AIR)
       cameras.remove(id)

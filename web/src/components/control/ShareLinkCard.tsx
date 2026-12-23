@@ -23,7 +23,7 @@ export function ShareLinkCard({ lanUrl }: { lanUrl: string }) {
           </p>
           {fallback && (
             <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              <span>Link dự phòng (khi trang chính bị lỗi):</span>
+              <span>Link dự phòng (khi link chính bị lỗi):</span>
               <code className="select-all">{fallback}</code>
               <CopyButton text={fallback} small />
             </div>

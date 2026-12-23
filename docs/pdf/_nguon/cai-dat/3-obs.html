@@ -58,7 +58,7 @@
 
   <h3>3.4 Nguồn hình, tiếng và cảnh</h3>
   <ol class="buoc">
-    <li>Khung <b>Scenes</b> (Cảnh) → <span class="nut">+</span> (số <span class="tron">2</span> ở ảnh đầu): tạo <b>Màn chờ</b>, <b>Camera 1</b>, <b>Camera 2</b>. Tên cảnh = chữ trên nút của trang điều khiển. Cảnh phụ đặt tên bắt đầu bằng <code>_</code> để trang không hiện nút.</li>
+    <li>Khung <b>Scenes</b> (Cảnh) → <span class="nut">+</span> (số <span class="tron">2</span> ở ảnh đầu): tạo <b>Màn chờ</b>, <b>Camera 1</b>, <b>Camera 2</b>. Tên cảnh = chữ trên nút của màn hình điều khiển. Cảnh phụ đặt tên bắt đầu bằng <code>_</code> để phần mềm không hiện nút.</li>
     <li>Cảnh camera → khung <b>Sources</b> (Nguồn) → <span class="nut">+</span> → <b>Video Capture Device</b> (Thiết bị quay video) → chọn camera.</li>
     <li>Chọn camera → <span class="nut">Properties</span> (Thuộc tính) → kéo xuống <b>Buffering</b> (Bộ đệm): <b>Disable</b> (Tắt).</li>
   </ol>
@@ -78,12 +78,12 @@
         Thêm cảnh mới hoặc nguồn mới sau này: phần mềm tự thêm và tự đưa nguồn này lên trên cùng.</div>
       <div class="hop luu-y"><span class="tieu">⚠ Đầu thẻ Thiết bị trình chiếu hiện khung vàng (ảnh bên):</span> bấm <span class="nut">Thêm vào OBS</span>.</div>
       <div class="hop luu-y"><span class="tieu">⚠</span> Không bật "Refresh browser when scene becomes active" cho nguồn này.</div>
-      <div class="hop luu-y"><span class="tieu">⚠ Trang báo "Không kết nối được OBS":</span> OBS → <span class="menu">Tools (Công cụ) → WebSocket Server Settings</span> → tick <b>Enable WebSocket server</b>, <b>Server Port</b> 4455, tick <b>Enable Authentication</b> → OK. (Bộ cài đã bật sẵn.)</div>
+      <div class="hop luu-y"><span class="tieu">⚠ Màn hình báo "Không kết nối được OBS":</span> OBS → <span class="menu">Tools (Công cụ) → WebSocket Server Settings</span> → tick <b>Enable WebSocket server</b>, <b>Server Port</b> 4455, tick <b>Enable Authentication</b> → OK. (Bộ cài đã bật sẵn.)</div>
     </div>
     <figure><img src="anh/the-trinh-chieu-trong.png"><figcaption>Chỉ khi OBS không cho tự thêm: thẻ hiện nút Thêm vào OBS.</figcaption></figure>
   </div>
   <ol class="buoc" start="6" style="counter-reset: b 5">
-    <li>Đặt tên nguồn dễ hiểu: chuột phải nguồn → <span class="menu">Rename</span> (Đổi tên), vd <code>Camera bục giảng</code>, <code>YouTube</code>, <code>Slide HDMI</code>. ✓ Trang điều khiển hiện đúng tên này ở mục <b>Nguồn trong cảnh</b> (thẻ <b>Xem live</b>).</li>
+    <li>Đặt tên nguồn dễ hiểu: chuột phải nguồn → <span class="menu">Rename</span> (Đổi tên), vd <code>Camera bục giảng</code>, <code>YouTube</code>, <code>Slide HDMI</code>. ✓ Màn hình điều khiển hiện đúng tên này ở mục <b>Nguồn trong cảnh</b> (thẻ <b>Xem live</b>).</li>
   </ol>
   <div class="hop luu-y"><span class="tieu">⚠ Đổi tên nguồn card thu HDMI sau khi đã chọn nó</span> ở thẻ <b>Thiết bị trình chiếu</b>: chọn lại ở ô <b>Hình HDMI trong OBS</b>.</div>
 
@@ -106,8 +106,8 @@
   <div class="hop dung"><span class="tieu">✓ Đúng là:</span> khung hình OBS thấy màn hình laptop trình chiếu.</div>
   <div class="hop luu-y"><span class="tieu">⚠ Khung đen:</span> kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô <b>Device</b>.</div>
   <ol class="buoc" start="3" style="counter-reset: b 2">
-    <li>Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh <code>Slide HDMI</code> để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên trang điều khiển.</li>
-    <li>Trang điều khiển: thẻ <b>Thiết bị trình chiếu</b> → <b>Nhận slide qua:</b> <span class="nut">Dây HDMI (OBS)</span> (số <span class="tron">1</span>) → ô <b>Hình HDMI trong OBS</b>: chọn <code>Slide HDMI</code> (số <span class="tron">2</span>).</li>
+    <li>Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh <code>Slide HDMI</code> để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên màn hình điều khiển.</li>
+    <li>Màn hình điều khiển: thẻ <b>Thiết bị trình chiếu</b> → <b>Nhận slide qua:</b> <span class="nut">Dây HDMI (OBS)</span> (số <span class="tron">1</span>) → ô <b>Hình HDMI trong OBS</b>: chọn <code>Slide HDMI</code> (số <span class="tron">2</span>).</li>
   </ol>
   <figure><div class="anh-so" style="width:118mm"><img src="anh/hdmi-chon-nguon.png">
     <span class="tron" style="left:4.1%;top:25.7%">1</span><span class="tron" style="left:30.6%;top:59.4%">2</span></div>
@@ -118,7 +118,7 @@
   <h3>3.6 Chiếu video YouTube (cửa sổ Chrome)</h3>
   <ol class="buoc">
     <li>Máy chính cần <b>Google Chrome</b> (tải ở <b>https://www.google.com/chrome</b>).</li>
-    <li>Trang điều khiển: thẻ <b>Xem live</b> → <span class="nut">Mở Chrome cho live</span>. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.</li>
+    <li>Màn hình điều khiển: thẻ <b>Xem live</b> → <span class="nut">Mở Chrome cho live</span>. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.</li>
     <li>Không cần thêm nguồn trong OBS (từ 22/12): nút tự thêm nguồn <code>Chrome cho live</code> vào cảnh đang phát, <b>đang ẩn</b>, co vừa khung hình.</li>
   </ol>
   <div class="khung">
@@ -132,10 +132,10 @@
     </div>
     <div class="khung-ghi">Khung vẽ minh hoạ hộp Properties (Thuộc tính) của nguồn do máy tự thêm, chỉ vẽ 2 ô cần xem. Chữ sau "chrome.exe" đổi theo trang/video đang mở.</div>
   </div>
-  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> cảnh đó trong OBS có nguồn <code>Chrome cho live</code> (đang ẩn). Trên trang điều khiển, <b>Nguồn trong cảnh</b> có nút <b>Chrome cho live</b>.</div>
+  <div class="hop dung"><span class="tieu">✓ Đúng là:</span> cảnh đó trong OBS có nguồn <code>Chrome cho live</code> (đang ẩn). Trên màn hình điều khiển, <b>Nguồn trong cảnh</b> có nút <b>Chrome cho live</b>.</div>
   <div class="hop"><span class="tieu">Tiếng YouTube:</span> OBS đang thu <b>Desktop Audio</b> (Âm thanh máy tính) thì tiếng đi qua đó; không có hoặc đang tắt tiếng thì nguồn tự bật <b>Capture Audio</b> (Thu tiếng cửa sổ).</div>
   <div class="hop luu-y"><span class="tieu">⚠ Khung đen / chụp nhầm cửa sổ:</span> đóng Chrome thường rồi bấm lại <span class="nut">Mở Chrome cho live</span>.</div>
   <ol class="buoc" start="4" style="counter-reset: b 3">
-    <li>Lúc cần chiếu: trang điều khiển → <b>Nguồn trong cảnh</b> → <b>Chrome cho live</b> (Hướng dẫn sử dụng mục 3.1). Nguồn <code>YouTube</code> / <code>Window Capture</code> thêm tay theo bản cũ vẫn dùng được; muốn gọn thì xoá trong OBS.</li>
+    <li>Lúc cần chiếu: màn hình điều khiển → <b>Nguồn trong cảnh</b> → <b>Chrome cho live</b> (Hướng dẫn sử dụng mục 3.1). Nguồn <code>YouTube</code> / <code>Window Capture</code> thêm tay theo bản cũ vẫn dùng được; muốn gọn thì xoá trong OBS.</li>
   </ol>
 </section>

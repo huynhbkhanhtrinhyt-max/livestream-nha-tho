@@ -135,7 +135,7 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
         const all = await load(scene)
         const items = listedSources(all)
         const target = items.find((item) => item.id === id)
-        if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Tải lại trang rồi thử lại.')
+        if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
         const previous = items.filter((item) => item.visible && item.id !== id).map((item) => item.name)
         if (previous.length > 0 || shownBefore.get(scene)?.name !== target.name) shownBefore.set(scene, { name: target.name, previous })
         const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>

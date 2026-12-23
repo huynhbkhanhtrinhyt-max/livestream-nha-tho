@@ -2,12 +2,12 @@
 import { WhipError } from '@/lib/whipPublisher'
 
 export const NEED_HTTPS_MESSAGE =
-  'Trình duyệt không cho mở camera ở trang này. Mở đúng link https://… mà máy chính đã đưa (bắt đầu bằng https).'
+  'Trình duyệt không cho mở camera ở link này. Mở đúng link https://… mà máy chính đã đưa (bắt đầu bằng https).'
 
 export function describeMediaError(error: unknown): string {
   const name = error instanceof DOMException || error instanceof Error ? error.name : ''
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Chưa cho phép camera: bấm vào biểu tượng ổ khoá trên thanh địa chỉ → Cho phép camera (và micro nếu muốn gửi tiếng), rồi tải lại trang.'
+    return 'Chưa cho phép camera: bấm vào biểu tượng ổ khoá trên thanh địa chỉ → Cho phép camera (và micro nếu muốn gửi tiếng), rồi mở lại link này.'
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
     return 'Không thấy camera trên điện thoại này. Thử đổi "Camera sau" sang "Camera trước".'
@@ -15,7 +15,7 @@ export function describeMediaError(error: unknown): string {
   if (name === 'NotReadableError' || name === 'AbortError') {
     return 'Camera đang được ứng dụng khác dùng. Tắt ứng dụng đó (Zalo, Camera…) rồi bấm thử lại.'
   }
-  return 'Không mở được camera. Tải lại trang, nếu vẫn lỗi thì khởi động lại trình duyệt.'
+  return 'Không mở được camera. Mở lại link này, nếu vẫn lỗi thì khởi động lại trình duyệt.'
 }
 
 export function describeSendError(error: unknown): string {

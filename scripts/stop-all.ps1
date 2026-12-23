@@ -4,7 +4,7 @@
 Initialize-Log 'stop-all'
 
 $targets = @(
-    @{ Name = 'server'; Label = 'server web'; Expected = @('cmd', 'node') },
+    @{ Name = 'server'; Label = 'màn hình điều khiển'; Expected = @('cmd', 'node') },
     @{ Name = 'mediamtx'; Label = 'MediaMTX'; Expected = @('mediamtx') }
 )
 foreach ($target in $targets) {

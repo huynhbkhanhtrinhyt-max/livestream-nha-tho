@@ -102,7 +102,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
 
   function known(id: string): Device {
     const device = devices.get(id)
-    if (!device) throw new ServiceError('bad-request', 'Không thấy máy trình chiếu này. Tải lại trang rồi thử lại.')
+    if (!device) throw new ServiceError('bad-request', 'Không thấy máy trình chiếu này. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
     return device
   }
 

@@ -11,15 +11,15 @@ if ($An) {
     exit
 }
 
-$updateSteps = @('kiem=Tìm bản mới', 'tai=Tải bản mới', 'caidat=Cài đặt', 'web=Dựng lại trang web')
+$updateSteps = @('kiem=Tìm bản mới', 'tai=Tải bản mới', 'caidat=Cài đặt', 'web=Chuẩn bị màn hình điều khiển')
 $jobs = @{
     'mo'           = @{ File = 'bat-he-thong-live.ps1'; Args = ''; Title = 'Live Nhà Thờ'; Text = 'Đang mở phần mềm, đợi khoảng nửa phút.'; Fail = 'Chưa mở được'
-        Steps = @('don=Dọn phần mềm cũ', 'maychu=Bật máy chủ hình', 'obs=Mở OBS', 'trang=Mở trang điều khiển') }
+        Steps = @('don=Dọn phần mềm cũ', 'maychu=Bật máy chủ hình', 'obs=Mở OBS', 'trang=Mở màn hình điều khiển') }
     'cap-nhat'     = @{ File = 'cap-nhat.ps1'; Args = ''; Title = 'Cập nhật Live Nhà Thờ'; Text = 'Mất 2–5 phút. Đừng tắt máy.'; Fail = 'Chưa cập nhật được'; Steps = $updateSteps }
     'cap-nhat-web' = @{ File = 'cap-nhat.ps1'; Args = '-TuWeb'; Title = 'Cập nhật Live Nhà Thờ'; Text = 'Mất 2–5 phút. Đừng tắt máy.'; Fail = 'Chưa cập nhật được'
         Steps = $updateSteps + 'batlai=Bật lại hệ thống live' }
     'cai-dat'      = @{ File = 'cai-dat.ps1'; Args = ''; Title = 'Cài đặt Live Nhà Thờ'; Text = 'Mất 10–20 phút, cần internet. Đừng tắt máy.'; Fail = 'Chưa cài xong'
-        Steps = @('b1=Cài Git, Node.js, OBS', 'b2=Tải phần mềm Live Nhà Thờ', 'b3=Chuẩn bị cấu hình', 'b4=Tải bộ xử lý hình', 'b5=Dựng trang web',
+        Steps = @('b1=Cài Git, Node.js, OBS', 'b2=Tải phần mềm Live Nhà Thờ', 'b3=Chuẩn bị cấu hình', 'b4=Tải bộ xử lý hình', 'b5=Chuẩn bị màn hình điều khiển',
             'b6=Mở tường lửa cho TV', 'b7=Kết nối OBS', 'b8=Tạo biểu tượng') }
 }
 $job = $jobs[$Viec]

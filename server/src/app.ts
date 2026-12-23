@@ -40,7 +40,7 @@ export function createApp({ apiRoutes, rootRoutes = [], webDistDir = WEB_DIST_DI
       res
         .status(503)
         .type('text/plain; charset=utf-8')
-        .send('Chưa có giao diện web. Trên máy chính chạy "npm run build" rồi bật lại hệ thống live.')
+        .send('Chưa có màn hình điều khiển. Trên máy chính chạy "npm run build" rồi bật lại hệ thống live.')
       return
     }
     res.setHeader('Cache-Control', 'no-cache')

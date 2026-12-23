@@ -3,7 +3,7 @@ import type { RequestHandler } from 'express'
 import { isLocalRequest } from '../lib/isLocalRequest'
 import type { ControlLock } from '../services/controlLock'
 
-export const SESSION_GONE = 'Phiên điều khiển đã hết. Tải lại trang để vào lại.'
+export const SESSION_GONE = 'Phiên điều khiển đã hết. Bấm F5 (điện thoại: kéo màn hình xuống) để vào lại.'
 
 export function bearerToken(header: string | undefined): string | null {
   const match = /^Bearer\s+(\S+)$/i.exec(header ?? '')
