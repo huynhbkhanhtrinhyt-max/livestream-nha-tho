@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SNAPSHOT_MIN_GAP_MS, SNAPSHOT_SETTLE_MS } from './freeshowSnapshot'
-import { createFreeshowConnection, OUT_POLL_MS } from './freeshowConnection'
+import { createFreeshowConnection } from './freeshowConnection'
+import { CONFIRM_MS, PROGRESS_POLL_MS } from './freeshowPoll'
 import type { FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -132,20 +133,43 @@ describe('freeshowConnection', () => {
     expect(fake.channels().filter((c) => c === 'LAYOUTS')).toHaveLength(2)
   })
 
-  it('FreeShow không tự gửi OUT khi đổi slide: hỏi mỗi giây + ngay khi có OUT_SLIDE_CACHE; OUT y hệt thì không chụp lại', () => {
+  it('đổi slide trong cùng bài: câu hỏi nhẹ báo là đổi lời ngay, không chờ OUT (lỗi trễ dồn 23/12)', () => {
+    const { fake, slides } = setup()
+    const count = (channel: string) => fake.channels().filter((c) => c === channel).length
+    const show = {
+      ...SHOW,
+      slides: { ...SHOW.slides, s2: { group: 'chorus', items: [{ lines: [{ text: [{ value: 'Lời 2' }] }] }] } },
+      layouts: { L: { slides: [{ id: 's1' }, { id: 's2' }] } },
+    }
+    const progress = (currentShowSlide: number) => ({ progress: { currentShowSlide, slidesLength: 2, layoutGroups: ['V', 'C'], currentProjectIndexes: [] } })
+    fake.fire('connect')
+    fake.stage('LAYOUTS', [{ id: 'b', password: false }])
+    fake.stage('SHOW_DATA', { id: 'show1', show })
+    fake.stage('OUT', { id: 'out1', out: { slide: { id: 'show1', layout: 'L', index: 0 } } })
+    fake.stage('REQUEST_PROGRESS', progress(0))
+    expect(slides.at(-1)).toMatchObject({ text: 'Lời 1' })
+    const asked = count('OUT')
+    vi.advanceTimersByTime(PROGRESS_POLL_MS)
+    expect(fake.sent.at(-1)).toEqual({ channel: 'REQUEST_PROGRESS', data: { outputId: 'out1' } })
+    fake.stage('REQUEST_PROGRESS', progress(1))
+    expect(slides.at(-1)).toMatchObject({ text: 'Lời 2', index: 2 })
+    expect(count('OUT')).toBe(asked)
+    vi.advanceTimersByTime(CONFIRM_MS)
+    expect(count('OUT')).toBe(asked + 1)
+    expect(count('SHOW_DATA')).toBe(0) // FreeShow đã gửi kèm OUT
+  })
+
+  it('OUT y hệt lần trước thì không chụp ảnh lại; đổi slide thì chụp; mất kết nối thì thôi hỏi', () => {
     const { fake, conn } = setup()
     const count = (channel: string) => fake.channels().filter((c) => c === channel).length
     const out = (index: number) => ({ id: 'out1', out: { slide: { id: 'show1', layout: 'L', index } } })
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
     fake.fire('connect')
     fake.stage('OUT_SLIDE_CACHE', {})
-    expect(count('OUT')).toBe(0) // chưa chọn layout
+    expect(count('OUT') + count('REQUEST_PROGRESS')).toBe(0) // chưa chọn layout
     fake.stage('LAYOUTS', [{ id: 'b', password: false }])
     conn.setFrames(true)
-    vi.advanceTimersByTime(OUT_POLL_MS)
     expect(count('OUT')).toBe(1)
-    fake.stage('OUT_SLIDE_CACHE', {})
-    expect(count('OUT')).toBe(2)
     fake.stage('OUT', out(0))
     expect(count('OUTPUT_FRAME')).toBe(1)
     fake.stage('OUTPUT_FRAME', { frame: `data:image/png;base64,${png.toString('base64')}` })
@@ -157,11 +181,10 @@ describe('freeshowConnection', () => {
     vi.advanceTimersByTime(SNAPSHOT_SETTLE_MS)
     expect(count('OUTPUT_FRAME')).toBe(2)
     fake.fire('disconnect')
-    const asked = count('OUT')
-    vi.advanceTimersByTime(OUT_POLL_MS * 5)
-    expect(count('OUT')).toBe(asked)
+    const asked = count('OUT') + count('REQUEST_PROGRESS')
+    vi.advanceTimersByTime(60_000)
+    expect(count('OUT') + count('REQUEST_PROGRESS')).toBe(asked)
   })
-
 
   it('bật ảnh: chụp từng tấm (OUTPUT_FRAME), không đăng ký nhận liên tục; đổi slide thì chụp khi chuyển xong; tắt thì thôi', () => {
     const { fake, conn, frames } = setup()

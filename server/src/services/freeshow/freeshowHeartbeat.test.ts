@@ -6,13 +6,13 @@ type Listener = (...args: unknown[]) => void
 
 function setup() {
   const listeners = new Map<string, Listener>()
-  const sent: string[] = [] // không tính lần hỏi OUT mỗi giây (OUT_POLL_MS), đếm riêng ở outs
+  const sent: string[] = [] // không tính các lần hỏi slide (freeshowPoll), đếm riêng ở outs
   const outs = { count: 0 }
   const socket: FreeshowSocket = {
     on: (event, l) => void listeners.set(event, l),
     emit: (_e, payload) => {
       const { channel } = payload as { channel: string }
-      if (channel === 'OUT') outs.count++
+      if (channel === 'OUT' || channel === 'REQUEST_PROGRESS') outs.count++
       else sent.push(channel)
     },
     close: vi.fn(),
@@ -68,14 +68,15 @@ describe('freeshow hỏi thăm kết nối', () => {
     expect(sent).toEqual(['LAYOUTS', 'LAYOUT', 'LAYOUTS', 'LAYOUT'])
   })
 
-  it('close: đóng socket, ngừng hỏi thăm và ngừng hỏi OUT', () => {
+  it('close: đóng socket, ngừng hỏi thăm và ngừng hỏi slide', () => {
     const { socket, sent, outs, fire, layouts, conn } = setup()
     fire('connect')
     layouts()
     conn.close()
+    const asked = outs.count
     vi.advanceTimersByTime(HEARTBEAT_MS * 3)
     expect(socket.close).toHaveBeenCalled()
     expect(sent).toEqual(['LAYOUTS', 'LAYOUT'])
-    expect(outs.count).toBe(0)
+    expect(outs.count).toBe(asked)
   })
 })
