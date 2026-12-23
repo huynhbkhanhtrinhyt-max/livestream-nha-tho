@@ -11,13 +11,14 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Cửa sổ chờ WPF (`scripts/man-hinh-cho*.ps1`, `lib/giao-dien.ps1`, `lib/phan-mem.ps1`): script cũ chạy ẩn, báo từng bước; hỏng thì về cửa sổ đen.
 - Hướng dẫn 7 bước (`components/control/guide/`), điện thoại làm camera (độ nét theo máy tới 4K, zoom, ống kính, hiện cỡ đang gửi thật).
 - Toast: chữ dính viền là lỗi chỉ có ở bản dựng (gỡ `@layer` làm `padding:0` thắng CSS sonner tự chèn), vẽ lại bằng lớp Tailwind.
+- OBS bị tắt ngang thì lần sau đứng chờ hộp Safe Mode (OBS 33 bỏ `--disable-shutdown-check`; tối nay chờ hơn 5 phút): xoá dấu `.sentinel\run_*` trước khi mở OBS; bấm Mở lại lúc đang phát thì dừng phát trước (24 → 10 giây, OBS đóng êm).
 - Thử thật ở `C:\LiveStream`: cài lần đầu 76 giây; mở 15 giây; cập nhật từ bản 43c43c2 (cách cũ) và từ bản mới ~80 giây; bấm mở / cập nhật lúc đang phát không mất sóng.
 
 **Trạng thái hiện tại từng phần:**
 - Chưa thử: điện thoại thật (zoom, 4K, iPhone), nút CÀI TỰ ĐỘNG trên máy thiếu phần mềm thật, máy nhà thờ.
 - Chưa kết luận được vụ giật ở nhà thờ 22/12.
 
-**Bước tiếp theo:** Daniel duyệt merge `dev` → `main`, cập nhật máy nhà thờ, mở / tắt thử vài lần trước giờ lễ 24/12.
+**Bước tiếp theo:** đã lên `main` (Daniel duyệt). Cập nhật máy nhà thờ, mở / tắt thử vài lần trước giờ lễ 24/12.
 
 **Quyết định quan trọng & lý do:** Daniel chốt: cửa sổ có từng bước cho cả mở, cập nhật, cài · chỉ báo phần mềm khi thiếu · hướng dẫn chỉ thẳng vào nút, chữ đơn giản · lên máy nhà thờ trước đêm 24. Chỉ thiếu OBS thì cho Bỏ qua, để trang điều khiển và TV vẫn mở được như trước.
 
