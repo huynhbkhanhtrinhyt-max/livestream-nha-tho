@@ -174,8 +174,9 @@ export const mockControlService: ControlService = {
   async shutdownSystem() {
     await delay()
     if (!isMainPc) throw new ServiceError('Chỉ máy chính mới tắt được hệ thống')
-    if (getDashboard().obs.streaming) throw new ServiceError('Hãy bấm DỪNG PHÁT trước khi tắt hệ thống')
   },
+
+  windowClosing() {},
 
   ...mockControlFeatures,
 }

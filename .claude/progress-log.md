@@ -4,6 +4,21 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-24 (rạng sáng) — T29: khung Xem live không trễ, biểu tượng đưa cửa sổ đang mở lên, tắt phần mềm là dừng phát, camera 60 hình/giây
+
+**Đã hoàn thành:**
+- Xem live: chưa phát trước chỉ ~8 hình/giây; đang phát trễ 0,41 giây vì đi vòng qua nén + MediaMTX (chỉnh bộ đệm WebRTC cũng chỉ còn 0,27). Nay lấy thẳng từ OBS: 30 hình/giây đều 31–35 ms, trễ ~0,12 giây, bấm phát / dừng phát không khựng. OBS không bỏ khung nào khi vừa phát vừa chụp (240/240), thêm ~9% CPU của OBS. OBS hụt khung thì tự về cách cũ.
+- Biểu tượng: 1,5 giây là cửa sổ đang mở lên trước; lỡ đóng 2,8 giây; máy chủ hình chết / đổi mạng thì khởi động lại 17 giây, vẫn 1 cửa sổ.
+- Tắt phần mềm = dừng phát: bấm X lúc đang phát thì 10 giây sau dừng + tắt; F5 hoặc mở lại kịp thì vẫn phát.
+- Điện thoại làm camera: 30/60 hình/giây tuỳ máy.
+- Agent code-reviewer nêu 4 lỗi, đã sửa hết (OBS treo làm kẹt việc tắt; tab trình duyệt thường bị tính là cửa sổ phần mềm; đóng cửa sổ lúc chưa phát vẫn hẹn giờ; OBS treo thì biểu tượng không chữa được).
+
+**Trạng thái hiện tại từng phần:** chưa thử máy nhà thờ, điện thoại thật quay 60. Máy nhà thờ yếu hơn thì hình xem trước tự thưa lại.
+
+**Bước tiếp theo:** cập nhật máy nhà thờ, thử mở / phát / tắt vài lần trước giờ lễ.
+
+**Quyết định quan trọng & lý do:** Daniel chọn bấm X lúc đang phát cũng dừng và tắt hết (em đã báo rủi ro lỡ tay). Đang phát thì chỉ máy chính lấy hình thẳng từ OBS, máy khác vẫn qua máy chủ hình để dành wifi cho TV. Bật tiếng thì dùng video cho khớp tiếng.
+
 ### 2026-12-23 (khuya) — T28: cửa sổ chờ thay cmd, hướng dẫn người mới, xem trước mượt, camera điện thoại 4K + zoom, toast mới
 
 **Đã hoàn thành:**
@@ -38,17 +53,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel duyệt merge `dev` → `main`, máy nhà thờ cập nhật, thử TV LG + bấm slide FreeShow trước 19 giờ 24/12.
 
 **Quyết định quan trọng & lý do:** Daniel chốt qua hộp câu hỏi: TV tự phát hiện rồi đổi cách phát · báo giật kèm nút giảm camera · bỏ Lọc chữ trắng · hiện dải tên mục. Đêm 24 dùng 100% FreeShow qua mạng.
-
-### 2026-12-22 (tối, lần 3) — Sửa gấp trang điều khiển kẹt "Đang tải…" + T26: đóng Chrome thì gỡ nguồn khỏi OBS
-
-**Đã hoàn thành:**
-- Sự cố trước tổng duyệt: trang điều khiển kẹt "Đang tải…". Nguyên nhân: 18:34 hệ thống bật lại bằng code T25 nhưng `web/dist` là bản 14:10, dashboard khác schema nên web bỏ mọi tin nhắn. Sửa: dựng lại web (không tắt server/OBS), mở thử trang thật thấy OBS sẵn sàng + hình xem trước.
-- T26: `services/liveChromeWatch.ts` + `isProfileInUse` (`lib/chrome.ts`) + `obsSources.restoreBefore`. Thử Chrome thật với OBS giả: mở 2 cửa sổ không gỡ nhầm, đóng hết ~1,1 giây thì gỡ. 528 test, tsc, lint pass.
-
-**Trạng thái hiện tại từng phần:**
-- T26 chỉ có tác dụng sau khi bật lại hệ thống live. Chưa thử gỡ nguồn với OBS thật.
-- Hướng dẫn sử dụng .md + HTML đã sửa, chưa dựng lại PDF.
-
-**Bước tiếp theo:** thử T26 với OBS thật; dựng lại PDF; hỏi Daniel có cho biểu tượng Live Nhà Thờ tự dựng lại web khi web cũ hơn code không.
-
-**Quyết định quan trọng & lý do:** Daniel chốt: đóng Chrome lúc đang chiếu thì chiếu lại nguồn trước (TV không đen); Daniel tự bật lại hệ thống.

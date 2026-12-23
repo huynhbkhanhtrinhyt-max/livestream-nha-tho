@@ -1,0 +1,44 @@
+// Nghe trạng thái OBS (tách khỏi liveServer.ts cho gọn): OBS vừa nối, đổi danh sách cảnh, mất kết nối → gọi lại các service tự
+// dựng thứ trong OBS (lớp Lời bài hát, nguồn điện thoại, lớp HDMI…). Thêm service kiểu này thì nối vào đúng chỗ ở đây.
+import type { ObsStatus } from '../../shared/protocol'
+import type { LiveServices } from './liveServices'
+
+export function wireObsState(s: LiveServices, pushDashboard: () => void): void {
+  let obsStatus: ObsStatus = s.obs.getState().status
+  let sceneKey = ''
+  let obsSeen = false
+  s.obs.onChange((state) => {
+    // OBS vừa nối: tự thêm lớp lời bài hát vào cảnh còn thiếu, đưa lên trên cùng; mất OBS thì "chưa biết".
+    const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
+    if (state.status === 'ready' && obsStatus !== 'ready') {
+      const firstTime = !obsSeen
+      obsSeen = true
+      void (async () => {
+        // Lần nối đầu sau khi bật hệ thống: gỡ nguồn điện thoại / Chrome cho live còn sót của buổi trước (Daniel chốt 22/12).
+        if (firstTime) await s.sessionCleanup.cleanObs()
+        await s.overlay.refresh(s.obs.getState().scenes)
+        await s.cameras.ensureObs()
+        await s.studio.refresh()
+        await s.studio.applyTransition(s.settings.transition())
+        await s.obsSources.refresh(s.obs.getState().currentScene)
+        await s.hdmi.refreshObs()
+      })()
+    } else if (state.status === 'ready' && scenes !== sceneKey) {
+      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì tự thêm (lớp trình chiếu + lớp HDMI nếu đang dùng).
+      void (async () => {
+        await s.overlay.refresh(state.scenes)
+        await s.hdmi.refreshObs()
+      })()
+    }
+    sceneKey = scenes
+    if (state.status !== 'ready') {
+      s.overlay.markDisconnected()
+      s.studio.markDisconnected()
+      s.obsSources.markDisconnected()
+      s.obsHdmi.markDisconnected()
+      s.hdmi.markDisconnected()
+    }
+    obsStatus = state.status
+    pushDashboard()
+  })
+}

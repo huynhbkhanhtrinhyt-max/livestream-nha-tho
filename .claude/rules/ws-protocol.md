@@ -11,7 +11,7 @@ paths:
 **Nguồn sự thật là `shared/protocol.ts`** (zod schema + type, dùng chung cho server và web). Bảng dưới là bản tóm tắt; có khác biệt thì sửa code theo `protocol.ts` rồi cập nhật bảng này.
 
 ## WebSocket `ws://<host>/ws`
-- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển), `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem) hoặc `?role=studio&token=<token>` (bảng âm thanh của nút loa đang mở, 22/12; trước đó là tab Phòng phát: chỉ nhận `studio:levels`, không nhận dashboard; token sai → 4001).
+- Query `?role=viewer` (TV/laptop xem), `?role=control&token=<token>` (trang điều khiển), `?role=overlay` (trang `/loi-bai-hat` trong OBS: chỉ nhận `lyrics`, không tính là thiết bị xem) hoặc `?role=studio&token=<token>` (bảng âm thanh của nút loa đang mở, 22/12; trước đó là tab Phòng phát: chỉ nhận `studio:levels`, không nhận dashboard; token sai → 4001) hoặc `?role=preview&token=<token>` (24/12, hình lấy thẳng từ OBS cho khung Xem live: chỉ nhận tin **nhị phân**, xem dưới).
 - Mọi message là JSON `{type, ...}`. Bên nhận **parse bằng zod**; message sai thì bỏ qua (log 1 dòng), không làm sập kết nối.
 - Client tự nối lại sau 2s khi mất kết nối (`web/src/lib/wsClient.ts`). Mỗi lần nối (kể cả nối lại), viewer gửi `viewer:hello` rồi `viewer:status` gần nhất (`realViewerService`).
 - Control gửi sai token thì server `close(4001)`; client nhận 4001 thì về màn hình khoá/đăng nhập, **không** tự nối lại. `role` lạ → `close(4000)`. Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): server gửi `control:revoked` rồi `close(4001)` (`hub.revokeControl`).
@@ -33,6 +33,7 @@ paths:
 | Server → Control | `control:revoked` | `{reason: 'kicked'\|'expired'\|'shutdown'}` |
 | Server → Overlay | `lyrics` | `{display: OverlayDisplay\|null}`, gửi ngay khi kết nối và mỗi khi đổi |
 | Server → Studio | `studio:levels` | `{levels: {name, peakDb, levelDb}[]}`, ~8 lần/giây (chỉ khi có bảng âm thanh mở + OBS đã nối). `studio:thumbs` (ảnh nhỏ cảnh) đã bỏ cùng tab Phòng phát 22/12 |
+| Server → Preview | (nhị phân) | 1 hình: 8 byte giờ (float64, ms) + JPEG rộng 960 (`shared/previewFrame.ts`). Máy chính 30 hình/giây, máy khác 15; cảnh đứng yên thì 1 hình/giây; mạng chậm thì bỏ hình (`ws/previewClients.ts`). Đóng `4002` = đang phát mà OBS hụt hình, trang xem qua máy chủ hình, không xin lại tới hết buổi phát |
 
 `Dashboard = {lanUrl, internet: 'ok'|'slow'|'down'|'unknown', obs: ObsState, stream: {mediamtxUp, online, bitrateKbps, readers, weak, lag?: StreamLag|null}, viewers: TvPresence[], viewersLost: {tvId, tvName, lostAt}[], restream: {facebook: RestreamStatus, youtube: RestreamStatus}, ticker: Ticker|null, tickerPresets: {id, text}[], standby: {look, image, video, logo, job: {state: 'idle'|'converting'|'error', percent, error}}, controllers: Controller[], lyrics: LyricsState, studio: StudioState, sources: ObsSources}`
 
@@ -63,7 +64,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 
 | Method + path | Quyền | Kết quả |
 |---|---|---|
-| `GET /api/status` | công khai | `{streamOnline, standbyText}`; `start-all.ps1` gọi để chờ server sẵn sàng |
+| `GET /api/status` | công khai | `{streamOnline, standbyText, version?, obsProblem?}`; `start-all.ps1` gọi để chờ server sẵn sàng; `obsProblem` = OBS mở mà không điều khiển được (biểu tượng thấy thì khởi động lại, 24/12) |
 | `POST /api/control/login` `{pin?, deviceName}` | công khai; 5 lần sai/phút/IP; **máy chính không cần PIN** | 200 `{token, id, isMainPc}` · 401 `{error, code: 'pin-required'\|'wrong-pin'}` · 429 |
 | `GET /api/control/session` | Bearer | 200 `{id, deviceName, isMainPc}` (vào lại phiên khi tải lại trang) · 403 |
 | `POST /api/control/sessions/:id/kick` | Bearer + chỉ máy chính | 204 (máy kia nhận `control:revoked` `kicked`) · 400 nếu tự cho thoát chính mình |
@@ -75,7 +76,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `DELETE /api/ticker` | Bearer | 204 |
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
 | `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` tới mọi viewer |
-| `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → xoá hẳn điện thoại làm camera + gỡ nguồn "Điện thoại N (camera)" / cảnh kiểu cũ / "Chrome cho live" trong OBS (`services/sessionCleanup.ts`, Daniel chốt 22/12; OBS treo thì thôi chờ sau 5 s) → MediaMTX → server) · 409 nếu đang phát |
+| `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → xoá hẳn điện thoại làm camera + gỡ nguồn "Điện thoại N (camera)" / cảnh kiểu cũ / "Chrome cho live" trong OBS (`services/sessionCleanup.ts`, Daniel chốt 22/12; OBS treo thì thôi chờ sau 5 s) → MediaMTX → server). Đang phát thì tự dừng phát trước (Daniel chốt 24/12; OBS không trả lời thì chờ tối đa 12 s) |
+| `POST /api/system/window-closing` | Bearer + chỉ máy chính | 202. Cửa sổ phần mềm đang đóng (bấm X, F5): đang phát mà 10 giây sau không còn trang điều khiển nào trên máy chính thì tự dừng phát + tắt hệ thống (`services/windowClose.ts`) |
 | `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
 | `POST /api/update` | Bearer + chỉ máy chính | 202 (mở cửa sổ `cap-nhat.ps1 -TuWeb`) · 409 đang phát / đã mới nhất / đang cập nhật · 503 không hỏi được GitHub |
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
@@ -95,7 +97,6 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/obs/sources/:id/show` | Bearer | 200 `ObsSources` (chỉ chiếu nguồn `id` trong cảnh đang phát: hiện nó trước rồi ẩn nguồn khác) · 400 không có nguồn · 503 OBS chưa sẵn sàng |
 | `POST /api/obs/youtube` | Bearer | 200 `{source: 'added'\|'existing'\|'no-obs', scene}`: mở Chrome hồ sơ riêng `data/chrome-live` trên máy chính (tắt chế độ ngừng vẽ khi bị che) + thêm nguồn "Chrome cho live" (Window Capture WGC, **đang ẩn**, co vừa khung) vào cảnh đang phát, chờ tối đa 12 s cửa sổ Chrome mới rồi trỏ nguồn vào (`services/liveChrome.ts`, 22/12) · 409 máy chưa cài Chrome |
 | `POST /api/obs/cameras/lighten` | Bearer | 200 `{cameras: string[]}`: camera USB đặt trên 1080p / trên 30 hình/giây → 1080p 30 (`services/obsCameras.ts`; mất hình thì tự trả lại như cũ) · 409 không có camera nặng / camera không chạy được mức nhẹ hơn |
-| `GET /api/obs/preview` | Bearer | 200 `{scene, image}` (JPEG data URL rộng 960 của cảnh đang chọn; nhiều trang dùng chung ảnh 0,1 s) · 503 OBS chưa sẵn sàng. Khung Xem live / Đang lên sóng hỏi **khi chưa phát**: máy chính ~8 lần/giây, máy khác ~1 (23/12) |
 | `PUT /api/standby-image` (thân là ảnh `image/jpeg\|png\|webp`, ≤ 5 MB) | Bearer | 200 `{standbyImage}`: đổi ảnh nền màn chờ TV (`data/standby/`), TV đang ở màn chờ nhận `state` mới · 400 không phải ảnh / quá lớn |
 | `DELETE /api/standby-image` | Bearer | 204, về nền mặc định theo mùa (bỏ cả video, dừng video đang chuyển) |
 | `GET /api/standby-image` | công khai (TV đọc) | ảnh nền màn chờ (cache 7 ngày, địa chỉ có `?v=`) · 404 |

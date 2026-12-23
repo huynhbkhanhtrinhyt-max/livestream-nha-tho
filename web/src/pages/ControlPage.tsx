@@ -1,11 +1,21 @@
+import { useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { ControlDashboard } from '@/components/control/ControlDashboard'
 import { PinLogin, SessionMessage } from '@/components/control/SessionScreens'
+import { CONTROL_CLOSED_TITLE, CONTROL_TITLE } from '@/config'
 import { useControlSession } from '@/hooks/useControlSession'
+
+/** Trang không còn điều khiển được nữa (đã thoát, hết hạn, hệ thống đã tắt). */
+const CLOSED = ['revoked', 'logged-out', 'shutdown']
 
 /** Trang "/dieu-khien" cho người vận hành. */
 export default function ControlPage() {
   const { session, loginWithPin, retry, logout, onRevoked, markShutdown } = useControlSession()
+  const closed = CLOSED.includes(session.status)
+
+  useEffect(() => {
+    document.title = closed ? CONTROL_CLOSED_TITLE : CONTROL_TITLE
+  }, [closed])
 
   switch (session.status) {
     case 'checking':

@@ -1,13 +1,15 @@
 ﻿# Biểu tượng Live Nhà Thờ (logo nhà thờ, trước 21/12 tên BẬT HỆ THỐNG LIVE) gọi file này (qua Bat-he-thong-live.cmd):
 # 0) dọn tiến trình cũ: đóng OBS, tắt server/MediaMTX/ffmpeg còn sót, giải phóng cổng (Daniel yêu cầu 19/12)
 # 1) bật MediaMTX + server web (start-all.ps1)  2) mở OBS
-# 3) mở trang điều khiển thành cửa sổ riêng như phần mềm (Edge chế độ ứng dụng: không thanh địa chỉ, không tab).
+# 3) mở trang điều khiển thành cửa sổ riêng như phần mềm (Open-ControlPage trong lib\cua-so.ps1).
+# Phần mềm đang mở sẵn và chạy tốt thì man-hinh-cho.ps1 đã đưa cửa sổ lên rồi, không gọi tới file này (Daniel chốt 24/12).
 # Đang phát sóng thì hỏi lại trước khi tắt. -KhongMoTrang: cap-nhat.ps1 -TuWeb gọi (trang điều khiển cũ tự tải lại).
 # Bấm biểu tượng thì chạy ẩn, tiến độ hiện ở cửa sổ chờ (man-hinh-cho.ps1, 23/12). Lỗi thì giữ cửa sổ kèm lời nhắn.
 param([switch]$KhongMoTrang)
 . "$PSScriptRoot\lib\common.ps1"
 . "$PSScriptRoot\lib\don-tien-trinh.ps1"
 . "$PSScriptRoot\lib\phan-mem.ps1"
+. "$PSScriptRoot\lib\cua-so.ps1"
 Initialize-Log 'bat-he-thong-live'
 trap { Stop-WithError "Không bật được hệ thống live: $($_.Exception.Message)" }
 
@@ -15,18 +17,6 @@ $Host.UI.RawUI.WindowTitle = 'Live Nhà Thờ'
 Write-Host 'Đang khởi động hệ thống live...' -ForegroundColor Cyan
 Write-Host 'Đợi khoảng nửa phút, đừng tắt cửa sổ này.'
 Write-Host ''
-
-# Tìm Edge: 2 chỗ cài thường gặp, rồi tới đăng ký của Windows.
-function Find-Edge {
-    $candidates = @(
-        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
-    )
-    foreach ($path in $candidates) { if (Test-Path $path) { return $path } }
-    $appPath = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe' -ErrorAction SilentlyContinue
-    if ($appPath -and $appPath.'(default)' -and (Test-Path $appPath.'(default)')) { return $appPath.'(default)' }
-    return $null
-}
 
 # 0. Dọn tiến trình cũ để bật lại cho sạch. Đang phát thì hỏi trước (bật lại sẽ dừng phát).
 $stopFirst = Test-LiveStreaming
@@ -76,16 +66,9 @@ if ($KhongMoTrang) {
     exit 0
 }
 Set-LiveStep 'trang'
-$port = Get-WebPort
-$url = 'http://localhost/dieu-khien'
-if ($port -ne 80) { $url = "http://localhost:$($port)/dieu-khien" }
-$edge = Find-Edge
-if ($edge) {
-    Start-Process -FilePath $edge -ArgumentList "--app=$url", '--no-first-run'
-} else {
-    Write-Warn 'Không thấy trình duyệt Edge: mở trang điều khiển bằng trình duyệt mặc định.'
-    Start-Process $url
-}
+# Cửa sổ của lần trước không nối lại được (phiên cũ đã hết): đóng đi để trên taskbar chỉ có 1 cửa sổ (Daniel chốt 24/12).
+Close-ControlWindows @($ControlTitle, $ControlClosedTitle)
+Open-ControlPage
 Write-Ok 'Đã mở trang điều khiển. Cửa sổ này tự đóng sau 5 giây.'
 Send-LiveUi 'XONG'
 if (-not (Test-LiveUi)) { Start-Sleep -Seconds 5 }

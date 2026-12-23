@@ -10,6 +10,8 @@ export interface WsClientOptions<T> {
   /** Schema của tin nhắn server gửi về (shared/protocol.ts). Tin nhắn sai thì bỏ qua. */
   schema: z.ZodType<T>
   onMessage(message: T): void
+  /** Tin nhị phân (ảnh JPEG xem trước OBS). Không có thì bỏ qua. */
+  onBinary?(data: ArrayBuffer): void
   /** Gọi mỗi lần nối được (kể cả nối lại): nơi gửi lời chào. */
   onOpen?(): void
   onClose?(code: number): void
@@ -36,9 +38,14 @@ export function connectWs<T>(options: WsClientOptions<T>): WsClient {
 
   const open = () => {
     const ws = new WebSocket(wsUrl(options.query))
+    ws.binaryType = 'arraybuffer'
     socket = ws
     ws.onopen = () => options.onOpen?.()
     ws.onmessage = (event) => {
+      if (event.data instanceof ArrayBuffer) {
+        options.onBinary?.(event.data)
+        return
+      }
       let data: unknown
       try {
         data = JSON.parse(String(event.data))

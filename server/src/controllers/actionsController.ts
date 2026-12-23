@@ -1,7 +1,7 @@
 // Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
-import type { LightenResult, LiveChromeResult, ObsPreview, RestreamTarget } from '../../../shared/protocol'
+import type { LightenResult, LiveChromeResult, RestreamTarget } from '../../../shared/protocol'
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
@@ -20,8 +20,8 @@ export interface ActionsDeps {
   restartTvs: () => void
   /** Mở Chrome riêng cho YouTube trên máy chính + tự thêm nguồn vào cảnh đang phát (chưa cài Chrome thì ném ServiceError). */
   openLiveChrome: () => Promise<LiveChromeResult>
-  /** Ảnh cảnh đang chọn trong OBS (xem trước khi chưa phát). */
-  obsPreview: () => Promise<ObsPreview>
+  /** Cửa sổ điều khiển trên máy chính báo đang đóng (windowClose.closed). */
+  windowClosing: () => void
   /** Đưa camera USB đang đặt nặng về 1080p 30 hình/giây; trả tên các camera đã giảm. */
   lightenCameras: () => Promise<string[]>
 }
@@ -29,7 +29,7 @@ export interface ActionsDeps {
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, obsPreview, lightenCameras } = deps
+  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     stopStream: handle(async (_req, res) => void res.json(await obs.stopStream())),
@@ -41,11 +41,6 @@ export function createActionsController(deps: ActionsDeps) {
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
     /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */
     lightenCameras: handle(async (_req, res) => void res.json({ cameras: await lightenCameras() } satisfies LightenResult)),
-    /** GET /api/obs/preview: ảnh cảnh đang chọn trong OBS (khi chưa phát: máy chính ~8 hình/giây, máy khác ~1). */
-    preview: handle(async (_req, res) => {
-      res.setHeader('Cache-Control', 'no-store')
-      res.json(await obsPreview())
-    }),
 
     showTicker: handle((req: Request, res) => {
       const { text, repeat } = req.body as { text: string; repeat: number }
@@ -65,6 +60,11 @@ export function createActionsController(deps: ActionsDeps) {
     }),
     shutdown: handle(async (_req, res) => {
       await system.shutdown()
+      res.status(202).end()
+    }),
+    /** POST /api/system/window-closing: bấm X (hoặc F5) trang điều khiển trên máy chính. */
+    windowClosing: handle((_req, res) => {
+      windowClosing()
       res.status(202).end()
     }),
     checkUpdate: handle(async (_req, res) => void res.json(await update.check())),

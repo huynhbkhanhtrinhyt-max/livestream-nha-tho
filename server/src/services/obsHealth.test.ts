@@ -79,6 +79,31 @@ describe('obsHealth', () => {
     expect(health.getLag()).toBeNull()
   })
 
+  it('hụt hình nhẹ 2 lần liền (hoặc nặng 1 lần) → thôi lấy hình thẳng từ OBS tới hết buổi phát; buổi sau thử lại', async () => {
+    const { health, now, run } = setup()
+    await run(1)
+    now.render = 1
+    await run(1)
+    expect(health.isStrained()).toBe(false)
+    now.render = 0
+    await run(1)
+    now.render = 1
+    await run(2)
+    expect(health.isStrained()).toBe(true)
+    now.render = 0
+    await run(GOOD_SAMPLES + 3)
+    expect(health.isStrained()).toBe(true)
+    now.streaming = false
+    expect(health.isStrained()).toBe(false)
+    await run(1)
+    now.streaming = true
+    await run(3)
+    expect(health.isStrained()).toBe(false)
+    now.encoder = 6
+    await run(1)
+    expect(health.isStrained()).toBe(true)
+  })
+
   it('OBS không trả lời: không ném lỗi, đo lại từ đầu', async () => {
     const { health, now, run } = setup()
     await run(1)

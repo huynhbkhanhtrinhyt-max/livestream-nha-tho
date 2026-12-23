@@ -1,24 +1,26 @@
 // WebSocket /ws: máy xem (role=viewer), trang điều khiển (role=control&token=...) và lớp lời bài hát trong OBS
-// (role=overlay, chỉ nhận chữ). Giao thức: shared/protocol.ts
+// (role=overlay, chỉ nhận chữ), bàn âm thanh (role=studio), hình xem trước OBS (role=preview, ảnh JPEG nhị phân).
+// Giao thức: shared/protocol.ts
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { WebSocket, WebSocketServer, type RawData } from 'ws'
-import {
-  clientMessageSchema,
-  type ClientMessage,
-  type Dashboard,
-  type OverlayDisplay,
-  type RevokeReason,
-  type ServerToControlMessage,
-  type ServerToOverlayMessage,
-  type ServerToStudioMessage,
-  type ServerToViewerMessage,
+import { WebSocket, WebSocketServer } from 'ws'
+import type {
+  Dashboard,
+  OverlayDisplay,
+  RevokeReason,
+  ServerToControlMessage,
+  ServerToOverlayMessage,
+  ServerToStudioMessage,
+  ServerToViewerMessage,
 } from '../../../shared/protocol'
 import { INTERVALS } from '../config'
+import { isLocalAddress } from '../lib/isLocalRequest'
 import { log } from '../lib/log'
 import type { PresenceService } from '../services/presenceService'
 import type { ViewerState } from '../services/statusService'
+import { parseClientMessage } from './clientMessage'
+import { createPreviewClients } from './previewClients'
 
 /** Phiên điều khiển không hợp lệ: trang điều khiển về màn hình khoá/đăng nhập, không tự nối lại. */
 export const WS_CLOSE_INVALID_TOKEN = 4001
@@ -38,27 +40,6 @@ export interface HubDeps {
   dashboardMs?: number
 }
 
-function rawToText(raw: RawData): string {
-  if (Buffer.isBuffer(raw)) return raw.toString('utf8')
-  if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8')
-  return Buffer.from(raw).toString('utf8')
-}
-
-function parseClientMessage(raw: RawData): ClientMessage | null {
-  let data: unknown
-  try {
-    data = JSON.parse(rawToText(raw))
-  } catch {
-    log.warn('WebSocket: bỏ qua tin nhắn không phải JSON')
-    return null
-  }
-  const parsed = clientMessageSchema.safeParse(data)
-  if (parsed.success) return parsed.data
-  const type = typeof data === 'object' && data !== null && 'type' in data ? String(data.type).slice(0, 40) : '?'
-  log.warn(`WebSocket: bỏ qua tin nhắn sai định dạng (type=${type})`)
-  return null
-}
-
 export function createHub(server: Server, deps: HubDeps) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
   const viewers = new Map<WebSocket, string>()
@@ -67,6 +48,9 @@ export function createHub(server: Server, deps: HubDeps) {
   const overlays = new Set<WebSocket>()
   /** Tab Phòng phát đang mở → token (nhận mức tiếng + ảnh nhỏ các cảnh). */
   const studios = new Map<WebSocket, string>()
+  /** Khung Xem live đang xem trước OBS (chưa phát). */
+  const previews = createPreviewClients()
+  let previewOpened = () => {}
   const alive = new WeakSet<WebSocket>()
 
   type OutMessage = ServerToViewerMessage | ServerToControlMessage | ServerToOverlayMessage | ServerToStudioMessage
@@ -123,6 +107,14 @@ export function createHub(server: Server, deps: HubDeps) {
     ws.on('close', () => studios.delete(ws))
   }
 
+  /** Khung Xem live lúc chưa phát: cùng token với trang điều khiển, chỉ nhận ảnh JPEG của cảnh đang chọn. */
+  function acceptPreview(ws: WebSocket, token: string, isMainPc: boolean) {
+    if (!deps.verifyControlToken(token)) return void ws.close(WS_CLOSE_INVALID_TOKEN, 'invalid-token')
+    previews.add(ws, token, isMainPc)
+    ws.on('close', () => previews.remove(ws))
+    previewOpened()
+  }
+
   /** Trang /loi-bai-hat trong OBS: chỉ nhận chữ, không tính là thiết bị xem. */
   function acceptOverlay(ws: WebSocket) {
     overlays.add(ws)
@@ -145,6 +137,7 @@ export function createHub(server: Server, deps: HubDeps) {
       else if (role === 'control') acceptControl(ws, url.searchParams.get('token') ?? '')
       else if (role === 'overlay') acceptOverlay(ws)
       else if (role === 'studio') acceptStudio(ws, url.searchParams.get('token') ?? '')
+      else if (role === 'preview') acceptPreview(ws, url.searchParams.get('token') ?? '', isLocalAddress(req.socket.remoteAddress))
       else ws.close(WS_CLOSE_UNKNOWN_ROLE, 'unknown-role')
     })
   }
@@ -173,6 +166,9 @@ export function createHub(server: Server, deps: HubDeps) {
     },
     broadcastStudio: (message: ServerToStudioMessage): void => sendTo(studios.keys(), message),
     studioCount: (): number => studios.size,
+    /** Trang đang xem trước OBS + gọi `listener` mỗi khi có trang mới mở (ws/previewPush.ts). */
+    previews,
+    onPreviewOpen: (listener: () => void): void => void (previewOpened = listener),
     pushDashboard,
     /** Máy bị thoát (máy chính cho thoát / hết hạn / tắt hệ thống): báo lý do rồi đóng kết nối. */
     revokeControl(token: string, reason: RevokeReason): void {
@@ -183,9 +179,12 @@ export function createHub(server: Server, deps: HubDeps) {
         ws.close(WS_CLOSE_INVALID_TOKEN, reason)
       }
       for (const [ws, owner] of studios) if (owner === token) ws.close(WS_CLOSE_INVALID_TOKEN, reason)
+      previews.revoke(token, WS_CLOSE_INVALID_TOKEN, reason)
     },
     viewerCount: (): number => viewers.size,
     controlCount: (): number => controls.size,
+    /** Có trang điều khiển nào đang nối mà token thoả `test` không (vd trang trên máy chính). */
+    hasControl: (test: (token: string) => boolean): boolean => [...controls.values()].some(test),
     close(): void {
       clearInterval(heartbeat)
       clearInterval(dashboardTimer)

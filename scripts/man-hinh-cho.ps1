@@ -36,6 +36,19 @@ try {
 } catch { $owned = $true }
 if (-not $owned) { [void]$showEvent.Set(); exit }
 
+# Bấm biểu tượng khi phần mềm đang mở sẵn (Daniel chốt 24/12): đưa cửa sổ đang có trên taskbar lên, không tắt/bật lại gì.
+# Kiểm bị lỗi thì cứ khởi động như thường.
+if ($Viec -eq 'mo') {
+    $running = & {
+        try {
+            . (Join-Path $PSScriptRoot 'lib\common.ps1'); . (Join-Path $PSScriptRoot 'lib\cua-so.ps1')
+            Initialize-Log 'bat-he-thong-live'
+            Show-RunningLive
+        } catch { $false }
+    }
+    if ($running -eq $true) { exit }
+}
+
 $state = @{ Phase = 'chay'; Step = -1; Offset = 0L; Warnings = @(); Log = New-Object Collections.Generic.List[string]; CloseAt = $null; Worker = $null; Slow = $false; LastNews = Get-Date }
 $pipe = Join-Path $env:TEMP ('live-nha-tho-' + [guid]::NewGuid().ToString('N') + '.txt')
 

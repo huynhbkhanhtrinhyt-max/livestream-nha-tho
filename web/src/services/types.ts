@@ -8,7 +8,6 @@ import type {
   HdmiSettingsPatch,
   LiveChromeResult,
   LyricsState,
-  ObsPreview,
   OverlayDisplay,
   PlaybackMode,
   PlayerState,
@@ -27,6 +26,7 @@ import type {
   ViewerHello,
   ViewerQuality,
 } from '@shared/protocol'
+import type { PreviewFrame } from '@shared/previewFrame'
 
 export type { RevokeReason }
 
@@ -68,7 +68,10 @@ export interface ControlService {
   startRestream(target: RestreamTarget): Promise<void>
   stopRestream(target: RestreamTarget): Promise<void>
   restartTvs(): Promise<void>
+  /** Đang phát thì tự dừng phát trước. */
   shutdownSystem(): Promise<void>
+  /** Máy chính: trang điều khiển đang đóng (bấm X hoặc F5). Đang phát mà 10 giây không mở lại thì server tự dừng phát và tắt. */
+  windowClosing(): void
   getSettings(): Promise<SettingsView>
   saveSettings(patch: SettingsPatch): Promise<SettingsView>
   addTickerPreset(text: string): Promise<TickerPreset[]>
@@ -99,8 +102,11 @@ export interface ControlService {
   openLiveChrome(): Promise<LiveChromeResult>
   /** Hình live giật do camera USB đặt nặng: đưa về 1080p 30 hình/giây. Trả tên các camera đã giảm. */
   lightenCameras(): Promise<string[]>
-  /** Ảnh cảnh đang chọn trong OBS để xem trước khi chưa phát (máy chính ~8 lần/giây, máy khác ~1). */
-  getObsPreview(): Promise<ObsPreview>
+  /**
+   * Hình cảnh đang chọn, lấy thẳng từ OBS (trễ ~0,1 giây): ảnh JPEG, máy chính 30 hình/giây, máy khác 15. Trả hàm huỷ.
+   * `onRefused`: đang phát mà OBS hụt hình nên máy chính thôi gửi, chuyển sang xem qua máy chủ hình.
+   */
+  watchObsPreview(onFrame: (frame: PreviewFrame) => void, onRefused: () => void): () => void
   /** Đổi ảnh nền màn chờ trên TV (ảnh đã thu nhỏ, JPEG/PNG/WebP ≤ 5 MB); TV đang ở màn chờ đổi ngay. */
   uploadStandbyImage(image: Blob): Promise<void>
   /** Đổi video nền màn chờ: nhận xong là trả về, máy chính chuyển đổi ngầm (tiến độ ở `dashboard.standby.job`). */

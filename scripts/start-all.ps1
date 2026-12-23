@@ -24,6 +24,9 @@ if ($ip) {
     Write-Warn 'Không tìm thấy IP mạng nội bộ (máy chưa cắm dây mạng hoặc chưa vào wifi?). TV các tầng sẽ không xem được.'
 }
 
+# Bấm biểu tượng lần sau thì so với IP này để biết máy đã đổi mạng chưa (lib\cua-so.ps1).
+Set-Content -Path (Join-Path $LogDir 'lan-ip.txt') -Value "$ip" -Encoding ASCII
+
 # 2. ffmpeg: cần cho bản tiếng AAC (TV không có WebRTC) và cho Facebook/YouTube.
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
     Write-Warn 'Chưa có FFmpeg: TV không có WebRTC và Facebook/YouTube sẽ không chạy. Bấm đúp lại Cai-dat.cmd (trong thư mục scripts) để cài.'

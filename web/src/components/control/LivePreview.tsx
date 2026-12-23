@@ -16,7 +16,7 @@ interface Props {
   sources: ObsSources
   /** Bàn âm thanh, điện thoại làm camera. */
   studio: StudioState
-  /** Máy chính: xem trước mượt hơn (xem PreviewVideo). */
+  /** Máy chính: đang phát vẫn xem hình thẳng từ OBS, gần như không trễ (xem PreviewVideo). */
   isMainPc: boolean
   /** Nút đổi cảnh, đặt ngay dưới hình. */
   children?: ReactNode
@@ -50,7 +50,7 @@ export function LivePreview({ obs, stream, ticker, sources, studio, isMainPc, ch
             ticker={ticker}
             muted={muted}
             obsReady={obsReady}
-            smooth={isMainPc}
+            realtime={isMainPc}
             className="mx-auto lg:max-w-[calc(36svh*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />

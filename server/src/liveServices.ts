@@ -65,8 +65,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   const obs = createObsService({
     url: env.OBS_WS_URL,
     getPassword: settings.obsPassword,
-    // Mỗi client OBS mới đều được gắn sự kiện của bàn âm thanh (mức tiếng, âm lượng, tắt tiếng), của lớp trình chiếu
-    // + lớp HDMI (nguồn mới trong cảnh → xếp lại lớp) và của danh sách nguồn trong thẻ Xem live.
+    // Mỗi client OBS mới đều được gắn sự kiện: bàn âm thanh, lớp trình chiếu + HDMI (xếp lại lớp), danh sách nguồn.
     createClient: () => {
       const client = createObsClient()
       studio.attach(client)
@@ -139,7 +138,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: () => lyrics.notifyChange(),
   })
   const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
-  const obsPreview = createObsPreview({ request: obs.request, currentScene: readyScene })
+  const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
   const chromeProfile = path.join(DATA_DIR, 'chrome-live')
   const chromeWatch = createLiveChromeWatch({
@@ -170,6 +169,7 @@ export function createLiveServices(env: Env, link: HubLink) {
   })
   const system = createSystemService({
     isStreaming: () => obs.getState().streaming,
+    stopStream: obs.stopStream,
     stopRestreams: restream.stopAll,
     endSession: sessionCleanup.endSession,
     killMediamtx: () => killProcess('mediamtx.exe'),
@@ -188,6 +188,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     getStandby: standby.getView,
     getTicker: ticker.forLateViewer,
     getVersion: update.knownVersion,
+    hasObsProblem: () => obs.getState().status === 'error',
   })
 
   return {

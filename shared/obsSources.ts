@@ -38,10 +38,6 @@ export const liveChromeResultSchema = z.object({
   scene: z.string().nullable(),
 })
 
-/** GET /api/obs/preview: ảnh JPEG (data URL, rộng 960) của cảnh đang chọn trong OBS, để xem trước khi chưa phát. */
-export const obsPreviewSchema = z.object({ scene: z.string(), image: z.string() })
-
-export type ObsPreview = z.infer<typeof obsPreviewSchema>
 export type ObsSourceKind = z.infer<typeof obsSourceKindSchema>
 export type ObsSource = z.infer<typeof obsSourceSchema>
 export type ObsSources = z.infer<typeof obsSourcesSchema>

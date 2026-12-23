@@ -9,7 +9,7 @@ import { useCameraSender, type SendState } from '@/hooks/useCameraSender'
 import { useCameraZoom } from '@/hooks/useCameraZoom'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import type { CameraChoice } from '@/lib/cameraLenses'
-import { clampQuality, type Quality } from '@/lib/cameraQuality'
+import { clampQuality, formatFrameSize, type FrameRate, type Quality } from '@/lib/cameraQuality'
 import type { NetworkQuality } from '@/lib/whipPublisher'
 
 const STATE_TEXT: Record<SendState, string> = {
@@ -26,9 +26,10 @@ export default function CameraPage({ token }: { token: string }) {
   const { info, error: infoError, link } = useCameraInfo(token)
   const [camera, setCamera] = useState<CameraChoice>('environment')
   const [quality, setQuality] = useState<Quality>('720')
+  const [rate, setRate] = useState<FrameRate>(30)
   const [withAudio, setWithAudio] = useState(false)
   // Link đã bị xoá trên máy chính: thôi gửi (máy chính đã ngắt hình của điện thoại này).
-  const sender = useCameraSender(token, { camera, quality, withAudio, linkGone: link === 'gone' })
+  const sender = useCameraSender(token, { camera, quality, rate, withAudio, linkGone: link === 'gone' })
   const cameras = useCameraList(sender.stream)
   const zoom = useCameraZoom(sender.stream, camera)
   useWakeLock(sender.wantSend)
@@ -52,10 +53,13 @@ export default function CameraPage({ token }: { token: string }) {
         cameras={cameras}
         quality={clampQuality(quality, sender.qualities)}
         qualities={sender.qualities}
+        rate={sender.rates.includes(rate) ? rate : 30}
+        rates={sender.rates}
         size={sender.size}
         withAudio={withAudio}
         onCamera={setCamera}
         onQuality={setQuality}
+        onRate={setRate}
         onAudio={setWithAudio}
       />
       {sender.stream && <ZoomControl range={zoom.range} value={zoom.value} onChange={zoom.setZoom} />}
@@ -70,7 +74,7 @@ export default function CameraPage({ token }: { token: string }) {
       <p className="text-center text-base text-zinc-300" aria-live="polite">
         {STATE_TEXT[sender.state]}
         {sender.state === 'sending' && ` · Mạng: ${NETWORK_TEXT[sender.network]}`}
-        {sender.sentSize && ` · ${sender.sentSize.width}×${sender.sentSize.height}`}
+        {sender.sentSize && ` · ${formatFrameSize(sender.sentSize)}`}
       </p>
       {problem && (
         <p role="alert" className="rounded-lg bg-red-950 p-3 text-base text-red-200">

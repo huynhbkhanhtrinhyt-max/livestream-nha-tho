@@ -1,6 +1,6 @@
 // Trang điều khiển nối máy chính thật: REST cho các nút, WebSocket (role=control) cho dashboard.
 // Cùng interface với mockControlService. Token phiên điều khiển nằm trong sessionStorage (mỗi tab 1 phiên).
-import type { z } from 'zod'
+import { z } from 'zod'
 import {
   addToObsResultSchema,
   cameraCreatedSchema,
@@ -8,7 +8,6 @@ import {
   lightenResultSchema,
   liveChromeResultSchema,
   loginOkSchema,
-  obsPreviewSchema,
   lyricsStateSchema,
   scanResultSchema,
   serverToControlSchema,
@@ -20,6 +19,7 @@ import {
   tickerPresetSchema,
   type RestreamTarget,
 } from '@shared/protocol'
+import { PREVIEW_REFUSED, unpackPreviewFrame } from '@shared/previewFrame'
 import { STORAGE_KEYS } from '@/config'
 import { ApiError, apiRequest } from '@/lib/api'
 import { connectWs } from '@/lib/wsClient'
@@ -139,6 +139,10 @@ export const realControlService: ControlService = {
   stopRestream: (target: RestreamTarget) => act('POST', `/restream/${target}/stop`),
   restartTvs: () => act('POST', '/tvs/restart'),
   shutdownSystem: () => act('POST', '/system/shutdown'),
+  windowClosing() {
+    // Trang đang đóng nên không ai đọc kết quả; server đã tắt / phiên hết hạn thì thôi.
+    void apiRequest('POST', '/system/window-closing', { token: token.get(), keepalive: true }).catch(() => {})
+  },
 
   getSettings: () => fetchAs(settingsViewSchema, 'GET', '/settings'),
   saveSettings: (patch) => fetchAs(settingsViewSchema, 'PUT', '/settings', patch),
@@ -168,7 +172,25 @@ export const realControlService: ControlService = {
   showSource: (id) => act('POST', `/obs/sources/${id}/show`),
   openLiveChrome: () => fetchAs(liveChromeResultSchema, 'POST', '/obs/youtube'),
   lightenCameras: async () => (await fetchAs(lightenResultSchema, 'POST', '/obs/cameras/lighten')).cameras,
-  getObsPreview: () => fetchAs(obsPreviewSchema, 'GET', '/obs/preview'),
+  // Ảnh JPEG nhị phân qua WebSocket riêng (role=preview), máy chính đẩy theo nhịp vẽ của OBS.
+  watchObsPreview(onFrame, onRefused) {
+    const saved = token.get()
+    if (!saved) return () => {}
+    const client = connectWs({
+      query: { role: 'preview', token: saved },
+      schema: z.unknown(),
+      stopOnCodes: [WS_CLOSE_INVALID_TOKEN, PREVIEW_REFUSED],
+      onMessage: () => {},
+      onClose: (code) => {
+        if (code === PREVIEW_REFUSED) onRefused()
+      },
+      onBinary: (data) => {
+        const frame = unpackPreviewFrame(data)
+        if (frame) onFrame(frame)
+      },
+    })
+    return () => client.close()
+  },
   uploadStandbyImage: async (image) => void (await fetchAs(standbyImageResultSchema, 'PUT', '/standby-image', image)),
   removeStandbyImage: () => act('DELETE', '/standby-image'),
   uploadStandbyVideo: (video) => act('POST', '/standby-video', video),

@@ -135,13 +135,13 @@ export async function readRttMs(pc: RTCPeerConnection): Promise<number | null> {
   return rtt
 }
 
-/** Cỡ hình ĐANG GỬI thật: máy hoặc mạng đuối thì trình duyệt tự thu nhỏ, có thể thấp hơn cỡ đang quay. null nếu chưa có. */
-export async function readSentSize(pc: Pick<RTCPeerConnection, 'getStats'>): Promise<{ width: number; height: number } | null> {
+/** Cỡ hình (và số hình/giây) ĐANG GỬI thật: máy hoặc mạng đuối thì trình duyệt tự thu nhỏ, có thể thấp hơn cỡ đang quay. null nếu chưa có. */
+export async function readSentSize(pc: Pick<RTCPeerConnection, 'getStats'>): Promise<{ width: number; height: number; rate?: number } | null> {
   const stats = await pc.getStats()
-  let size: { width: number; height: number } | null = null
-  stats.forEach((report: { type: string; kind?: string; frameWidth?: number; frameHeight?: number }) => {
+  let size: { width: number; height: number; rate?: number } | null = null
+  stats.forEach((report: { type: string; kind?: string; frameWidth?: number; frameHeight?: number; framesPerSecond?: number }) => {
     if (report.type === 'outbound-rtp' && report.kind === 'video' && report.frameWidth && report.frameHeight) {
-      size = { width: report.frameWidth, height: report.frameHeight }
+      size = { width: report.frameWidth, height: report.frameHeight, rate: report.framesPerSecond }
     }
   })
   return size

@@ -18,7 +18,6 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/obs/launch', controller.launchObs)
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
   router.post('/obs/youtube', controller.openYoutube)
-  router.get('/obs/preview', controller.preview)
   router.post('/obs/cameras/lighten', controller.lightenCameras)
 
   router.post('/ticker', validateBody(tickerBodySchema), controller.showTicker)
@@ -29,6 +28,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
 
   router.post('/tvs/restart', controller.restartTvs)
   router.post('/system/shutdown', requireMainPc, controller.shutdown)
+  router.post('/system/window-closing', requireMainPc, controller.windowClosing)
   router.get('/update', controller.checkUpdate)
   router.post('/update', requireMainPc, controller.startUpdate)
   return router

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CameraChoice, CameraOption } from '@/lib/cameraLenses'
-import { QUALITY_LEVELS, type FrameSize, type Quality } from '@/lib/cameraQuality'
+import { formatFrameSize, QUALITY_LEVELS, RATE_LABELS, type FrameRate, type FrameSize, type Quality } from '@/lib/cameraQuality'
 
 interface Props {
   camera: CameraChoice
@@ -9,11 +9,15 @@ interface Props {
   quality: Quality
   /** Các mức camera này quay được (mức cuối = cao nhất của máy). */
   qualities: Quality[]
-  /** Cỡ hình thật đang quay. */
+  rate: FrameRate
+  /** Số hình/giây camera này quay được. */
+  rates: FrameRate[]
+  /** Cỡ hình + số hình/giây thật đang quay. */
   size: FrameSize | null
   withAudio: boolean
   onCamera: (value: CameraChoice) => void
   onQuality: (value: Quality) => void
+  onRate: (value: FrameRate) => void
   onAudio: (value: boolean) => void
 }
 
@@ -28,8 +32,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** Chọn camera trước/sau, độ nét, có gửi kèm tiếng không. */
-export function CameraOptions({ camera, cameras, quality, qualities, size, withAudio, onCamera, onQuality, onAudio }: Props) {
+/** Chọn camera trước/sau, độ nét, số hình/giây, có gửi kèm tiếng không. */
+export function CameraOptions(props: Props) {
+  const { camera, cameras, quality, qualities, rate, rates, size, withAudio, onCamera, onQuality, onRate, onAudio } = props
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-3">
@@ -42,21 +47,26 @@ export function CameraOptions({ camera, cameras, quality, qualities, size, withA
             ))}
           </select>
         </Field>
-        <Field label="Độ nét">
-          <select className={selectClass} value={quality} onChange={(e) => onQuality(e.target.value as Quality)}>
-            {qualities.map((q) => (
-              <option key={q} value={q}>
-                {QUALITY_LEVELS[q].label}
+        <Field label="Số hình/giây">
+          <select className={selectClass} value={rate} onChange={(e) => onRate(e.target.value === '60' ? 60 : 30)}>
+            {rates.map((r) => (
+              <option key={r} value={r}>
+                {rates.length > 1 ? RATE_LABELS[r] : `${r} (cao nhất)`}
               </option>
             ))}
           </select>
         </Field>
       </div>
-      {size && (
-        <p className="text-sm text-zinc-400">
-          Đang quay: {size.width}×{size.height}
-        </p>
-      )}
+      <Field label="Độ nét">
+        <select className={selectClass} value={quality} onChange={(e) => onQuality(e.target.value as Quality)}>
+          {qualities.map((q) => (
+            <option key={q} value={q}>
+              {QUALITY_LEVELS[q].label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {size && <p className="text-sm text-zinc-400">Đang quay: {formatFrameSize(size)}</p>}
       <div className="flex items-center justify-between gap-3">
         <span className="text-base text-zinc-300">Gửi kèm tiếng</span>
         <button

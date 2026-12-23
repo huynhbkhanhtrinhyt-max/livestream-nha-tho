@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { STORAGE_KEYS } from '@/config'
 import { useDashboard } from '@/hooks/useDashboard'
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
+import { useWindowClosing } from '@/hooks/useWindowClosing'
 import type { RevokeReason } from '@/services/types'
 import { controlService } from '@/services/serviceFactory'
 import { BroadcastHero } from './BroadcastHero'
@@ -45,6 +46,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
     [onRevoked],
   )
   const dashboard = useDashboard(handleRevoked)
+  useWindowClosing(isMainPc)
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     const updated = sessionStorage.getItem(STORAGE_KEYS.updated)

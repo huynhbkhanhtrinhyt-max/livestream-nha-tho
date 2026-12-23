@@ -6,6 +6,14 @@ export const APP_NAME = 'Live Nhà Thờ'
 /** Tên biểu tượng trên Desktop máy chính: bật hệ thống live và mở cửa sổ điều khiển. */
 export const LAUNCHER_NAME = 'Live Nhà Thờ'
 
+/**
+ * Tiêu đề cửa sổ điều khiển. Bấm biểu tượng khi phần mềm đang mở thì scripts/lib/cua-so.ps1 tìm đúng tiêu đề này trên taskbar
+ * để đưa cửa sổ lên (Daniel chốt 24/12): đổi ở đây thì đổi cả bên đó. Trang đã thoát / đã tắt mang tiêu đề khác để không
+ * đưa nhầm lên.
+ */
+export const CONTROL_TITLE = `Điều khiển · ${APP_NAME}`
+export const CONTROL_CLOSED_TITLE = `Đã thoát · ${APP_NAME}`
+
 /** Logo nhà thờ (tách từ logo chi hội, bỏ chữ + chim bồ câu + nền; Daniel duyệt 20/12) dùng quanh năm, nền trong suốt. */
 export const BRAND_LOGO = '/logo-nha-tho.png'
 /** Biểu tượng tab trình duyệt / cửa sổ "Live Nhà Thờ" (logo vuông 64px). */

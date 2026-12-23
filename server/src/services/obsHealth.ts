@@ -11,6 +11,11 @@ export const LAG_RATIO = 0.05
 /** Giật liên tiếp chừng này lần đo (6 giây) mới báo; mượt liên tiếp chừng này lần (10 giây) mới hết báo. */
 export const BAD_SAMPLES = 3
 export const GOOD_SAMPLES = 5
+/**
+ * Xem trước lấy hình thẳng từ OBS lúc đang phát (24/12) phải nhường buổi live: bỏ từ 1% khung hình 2 lần đo liền (hoặc 5% trong
+ * 1 lần) là ngừng chụp tới hết buổi phát đó.
+ */
+export const STRAIN_RATIO = 0.01
 
 const statsSchema = z.object({
   outputSkippedFrames: z.number(),
@@ -40,6 +45,8 @@ export function createObsHealth({ request, isStreaming, heavyCameras, onChange }
   let good = 0
   let lag: StreamLag | null = null
   let busy = false
+  let strain = 0
+  let strained = false
 
   function clear(): void {
     previous = null
@@ -59,9 +66,20 @@ export function createObsHealth({ request, isStreaming, heavyCameras, onChange }
     }
   }
 
+  function watchStrain(dropped: number): void {
+    strain = dropped >= STRAIN_RATIO ? strain + 1 : 0
+    if (strained || (strain < 2 && dropped < LAG_RATIO)) return
+    strained = true
+    log.warn(`OBS hụt ${(dropped * 100).toFixed(1)}% khung hình lúc đang phát: khung Xem live thôi lấy hình thẳng từ OBS cho nhẹ máy`)
+  }
+
   async function sample(): Promise<void> {
     if (busy) return
-    if (!isStreaming()) return clear()
+    if (!isStreaming()) {
+      strain = 0
+      strained = false
+      return clear()
+    }
     busy = true
     try {
       const now = statsSchema.parse(await request('GetStats'))
@@ -71,6 +89,7 @@ export function createObsHealth({ request, isStreaming, heavyCameras, onChange }
       const encoder = ratio(now.outputSkippedFrames - before.outputSkippedFrames, now.outputTotalFrames - before.outputTotalFrames)
       const render = ratio(now.renderSkippedFrames - before.renderSkippedFrames, now.renderTotalFrames - before.renderTotalFrames)
       const dropped = Math.max(encoder, render)
+      watchStrain(dropped)
       if (dropped < LAG_RATIO) {
         bad = 0
         if (lag !== null && ++good >= GOOD_SAMPLES) {
@@ -97,6 +116,8 @@ export function createObsHealth({ request, isStreaming, heavyCameras, onChange }
 
   return {
     getLag: (): StreamLag | null => lag,
+    /** Đang phát mà OBS hụt hình: không được bắt OBS làm thêm việc gì. */
+    isStrained: (): boolean => strained && isStreaming(),
     /** Cho test: đo 1 lần ngay. */
     sample,
     start(): void {

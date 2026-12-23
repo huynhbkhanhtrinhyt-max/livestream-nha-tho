@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '../../..')
-const BAN = '23/12/2026'
+const BAN = '24/12/2026'
 const DOCS = {
   'cai-dat': { parts: ['00-bia', '1-2', '3-obs', '4-6', '7-khac'], pdf: 'Huong-dan-Cai-dat.pdf', title: 'Hướng dẫn cài đặt Live Nhà Thờ' },
   'su-dung': { parts: ['00-bia', '1-3', '4-7'], pdf: 'Huong-dan-Su-dung.pdf', title: 'Hướng dẫn sử dụng Live Nhà Thờ' },

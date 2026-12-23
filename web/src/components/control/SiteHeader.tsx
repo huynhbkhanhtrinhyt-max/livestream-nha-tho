@@ -84,10 +84,9 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="h-10 text-red-600 focus:text-red-600"
-                  disabled={streaming}
                   onSelect={() => setConfirmShutdown(true)}
                 >
-                  <Power /> {streaming ? 'Tắt hệ thống (dừng phát trước)' : 'Tắt hệ thống live'}
+                  <Power /> Tắt hệ thống live
                 </DropdownMenuItem>
               </>
             )}
@@ -98,9 +97,13 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
       <ConfirmDialog
         open={confirmShutdown}
         onOpenChange={setConfirmShutdown}
-        title="Tắt hẳn hệ thống live?"
-        description="TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính."
-        confirmLabel="Tắt hệ thống"
+        title={streaming ? 'Đang phát sóng. Dừng phát và tắt hẳn?' : 'Tắt hẳn hệ thống live?'}
+        description={
+          streaming
+            ? 'TV các tầng, Facebook và YouTube sẽ mất hình ngay. Muốn phát lại thì bấm biểu tượng trên máy chính.'
+            : 'TV sẽ không xem được nữa cho tới khi bật lại bằng biểu tượng trên máy chính.'
+        }
+        confirmLabel={streaming ? 'Dừng phát và tắt' : 'Tắt hệ thống'}
         onConfirm={onShutdown}
       />
       <ConfirmDialog

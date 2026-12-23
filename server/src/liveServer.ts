@@ -1,6 +1,5 @@
 // Nối service (liveServices.ts) với route, Express và WebSocket hub thành 1 server. index.ts chỉ lo đọc .env, mở cổng và tắt.
 import { createServer } from 'node:http'
-import type { ObsStatus } from '../../shared/protocol'
 import { createApp } from './app'
 import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
@@ -13,16 +12,20 @@ import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
 import { log } from './lib/log'
+import { wireObsState } from './liveObsEvents'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
+import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
+import { createWindowClose } from './services/windowClose'
 import { createHub } from './ws/hub'
+import { startPreviewPush } from './ws/previewPush'
 import { startStudioPush } from './ws/studioPush'
 
 export function createLiveServer(env: Env, lanUrl: string) {
@@ -46,6 +49,12 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getSources: s.obsSources.getState,
     getLag: s.obsHealth.getLag,
   })
+  // Đang phát mà đóng cửa sổ điều khiển trên máy chính: dừng phát + tắt hệ thống (Daniel chốt 24/12).
+  const windowClose = createWindowClose({
+    isStreaming: () => s.obs.getState().streaming,
+    mainPcOpen: () => link.hub?.hasControl((token) => s.lock.session(token)?.isMainPc === true) ?? false,
+    shutdown: s.system.shutdown,
+  })
   const actions = createActionsController({
     obs: s.obs,
     ticker: s.ticker,
@@ -58,7 +67,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       const { source, scene } = await s.liveChrome.open()
       return { source, scene }
     },
-    obsPreview: s.obsPreview.get,
+    windowClosing: () => windowClose.closed(),
     lightenCameras: s.obsCameras.lighten,
   })
   const features = {
@@ -82,7 +91,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
     ],
-    rootRoutes: [createDownloadRoutes(lanUrl)],
+    rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
   })
   const server = createServer(app)
   const hub = createHub(server, {
@@ -124,47 +133,12 @@ export function createLiveServer(env: Env, lanUrl: string) {
     if (change === 'view') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     hub.pushDashboard()
   })
-  let obsStatus: ObsStatus = s.obs.getState().status
-  let sceneKey = ''
-  let obsSeen = false
-  s.obs.onChange((state) => {
-    // OBS vừa nối: tự thêm lớp lời bài hát vào cảnh còn thiếu, đưa lên trên cùng; mất OBS thì "chưa biết".
-    const scenes = state.status === 'ready' ? state.scenes.join('\n') : ''
-    if (state.status === 'ready' && obsStatus !== 'ready') {
-      const firstTime = !obsSeen
-      obsSeen = true
-      void (async () => {
-        // Lần nối đầu sau khi bật hệ thống: gỡ nguồn điện thoại / Chrome cho live còn sót của buổi trước (Daniel chốt 22/12).
-        if (firstTime) await s.sessionCleanup.cleanObs()
-        await s.overlay.refresh(s.obs.getState().scenes)
-        await s.cameras.ensureObs()
-        await s.studio.refresh()
-        await s.studio.applyTransition(s.settings.transition())
-        await s.obsSources.refresh(s.obs.getState().currentScene)
-        await s.hdmi.refreshObs()
-      })()
-    } else if (state.status === 'ready' && scenes !== sceneKey) {
-      // Thêm/xoá/đổi tên cảnh trong OBS: cảnh mới chưa có lớp thì tự thêm (lớp trình chiếu + lớp HDMI nếu đang dùng).
-      void (async () => {
-        await s.overlay.refresh(state.scenes)
-        await s.hdmi.refreshObs()
-      })()
-    }
-    sceneKey = scenes
-    if (state.status !== 'ready') {
-      s.overlay.markDisconnected()
-      s.studio.markDisconnected()
-      s.obsSources.markDisconnected()
-      s.obsHdmi.markDisconnected()
-      s.hdmi.markDisconnected()
-    }
-    obsStatus = state.status
-    hub.pushDashboard()
-  })
+  wireObsState(s, hub.pushDashboard)
   s.lyrics.onDisplay((display) => hub.broadcastOverlays({ type: 'lyrics', display }))
   s.lyrics.onChange(hub.pushDashboard)
   s.studio.onChange(hub.pushDashboard)
   s.cameras.onChange(hub.pushDashboard)
+  startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)
   s.internet.onChange(hub.pushDashboard)
@@ -190,6 +164,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()
+      windowClose.stop()
       await s.cameras.stop()
       s.ticker.stop()
       await s.restream.stopAll()

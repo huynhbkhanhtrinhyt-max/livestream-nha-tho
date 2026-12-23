@@ -12,13 +12,20 @@ interface StatusDeps {
   getTicker: () => Ticker | null
   /** Bản phần mềm đang chạy (trang điều khiển chờ server bật lại sau khi cập nhật). */
   getVersion?: () => string | undefined
+  /** OBS đang mở mà không nối được (obsStatus 'error'). */
+  hasObsProblem?: () => boolean
 }
 
-export function createStatusService({ mediamtx, getStandby, getTicker, getVersion }: StatusDeps) {
+export function createStatusService({ mediamtx, getStandby, getTicker, getVersion, hasObsProblem }: StatusDeps) {
   return {
     /** GET /api/status */
     getStatus(): StatusResponse {
-      return { streamOnline: mediamtx.getState().online, standbyText: getStandby().look.text.text, version: getVersion?.() }
+      return {
+        streamOnline: mediamtx.getState().online,
+        standbyText: getStandby().look.text.text,
+        version: getVersion?.(),
+        obsProblem: hasObsProblem?.(),
+      }
     },
     /** Gửi cho máy xem ngay khi kết nối WebSocket. */
     getViewerState(): ViewerState {

@@ -165,6 +165,35 @@ describe('hub (WebSocket /ws)', () => {
     expect(hub.controlCount()).toBe(0)
   })
 
+  it('khung xem trước OBS (preview): cần đúng token, mở là báo để bắt đầu chụp, nhận ảnh nhị phân, bị thoát thì ngắt', async () => {
+    const stranger = connect('role=preview&token=sai')
+    expect(await stranger.closed).toBe(WS_CLOSE_INVALID_TOKEN)
+    const onOpen = vi.fn()
+    hub.onPreviewOpen(onOpen)
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?role=preview&token=token-dung`)
+    const pictures: string[] = []
+    ws.on('message', (raw, isBinary) => pictures.push(`${isBinary}:${raw.toString()}`))
+    const closed = new Promise<number>((resolve) => ws.once('close', (code) => resolve(code)))
+    await waitFor(() => hub.previews.count() === 1)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    hub.previews.push(Buffer.from('ảnh'), true)
+    await waitFor(() => pictures.length === 1)
+    expect(pictures).toEqual(['true:ảnh'])
+    hub.revokeControl('token-dung', 'kicked')
+    expect(await closed).toBe(WS_CLOSE_INVALID_TOKEN)
+    await waitFor(() => hub.previews.count() === 0)
+  })
+
+  it('hasControl: biết máy chính còn trang điều khiển nào đang mở', async () => {
+    expect(hub.hasControl((token) => token === 'token-dung')).toBe(false)
+    const control = connect('role=control&token=token-dung')
+    await waitFor(() => control.messages.length === 1)
+    expect(hub.hasControl((token) => token === 'token-dung')).toBe(true)
+    expect(hub.hasControl(() => false)).toBe(false)
+    control.ws.close()
+    await waitFor(() => !hub.hasControl(() => true))
+  })
+
   it('role lạ bị đóng', async () => {
     const stranger = connect('role=ai-do')
     expect(await stranger.closed).toBe(4000)
