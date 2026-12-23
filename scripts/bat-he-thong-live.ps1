@@ -29,7 +29,8 @@ function Find-Edge {
 }
 
 # 0. Dọn tiến trình cũ để bật lại cho sạch. Đang phát thì hỏi trước (bật lại sẽ dừng phát).
-if (Test-LiveStreaming) {
+$stopFirst = Test-LiveStreaming
+if ($stopFirst) {
     if (Test-LiveUi) {
         $answer = Read-LiveChoice 'Đang phát sóng' "Mở lại sẽ làm TV mất hình khoảng 1 phút.`nBạn vẫn muốn mở lại?" @('huy=Không, giữ nguyên', 'Y=Mở lại') 'huy'
     } else {
@@ -45,6 +46,7 @@ if (Test-LiveStreaming) {
 }
 Assert-LiveApps @('node', 'obs')
 Set-LiveStep 'don'
+if ($stopFirst) { Stop-LiveStream }
 Clear-LiveProcesses -IncludeObs
 Write-Host ''
 
@@ -61,6 +63,7 @@ $obsPath = Find-ObsExe
 if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) {
     Write-Ok 'OBS đang mở sẵn.'
 } elseif ($obsPath) {
+    Clear-ObsCrashMark
     Start-Process -FilePath $obsPath -ArgumentList '--disable-shutdown-check', '--minimize-to-tray' -WorkingDirectory (Split-Path $obsPath)
     Write-Ok 'Đã mở OBS (thu nhỏ ở góc dưới bên phải màn hình).'
 } else {

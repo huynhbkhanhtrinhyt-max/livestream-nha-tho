@@ -83,6 +83,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - `GetStats` (OBS 33): `outputSkippedFrames` = nén không kịp (OBS nhìn vẫn mượt, TV giật), `renderSkippedFrames` = vẽ không kịp. Camera USB `dshow_input`: `res_type` 1 = tự chọn cỡ, `frame_interval` tính bằng 100 ns (-1 = theo OBS, mặc định; 0 = cao nhất; 333333 = 30 hình/giây).
 - **Gọi thử với bản OBS đã cài để xác nhận tên.**
 - Cảnh có tên bắt đầu bằng `_` là cảnh phụ, **ẩn khỏi** nút chọn cảnh.
+- **OBS bị tắt ngang** (cúp điện, buộc tắt) thì lần mở sau hiện hộp "Safe Mode" và đứng chờ người bấm; OBS 33 bỏ qua `--disable-shutdown-check`. Trước khi mở OBS phải xoá file rỗng `%APPDATA%\obs-studio\.sentinel\run_*` (`lib/obsCrashMark.ts`, `Clear-ObsCrashMark`; 23/12).
 - Mở OBS: `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached: true})`. OBS phải chạy với cwd là thư mục chứa exe.
 
 ## Restream (ffmpeg) — `server/src/services/restreamService.ts`

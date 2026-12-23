@@ -68,6 +68,29 @@ public static class LiveObsWindow {
 '@
 }
 
+# Đang phát mà người dùng vẫn muốn mở lại: dừng phát tử tế trước, không thì OBS hiện hộp hỏi rồi bị buộc tắt.
+# Máy chính đăng nhập trang điều khiển không cần PIN. Không dừng được thì thôi, Stop-Obs vẫn đóng OBS như cũ.
+function Stop-LiveStream {
+    $api = "http://127.0.0.1:$(Get-WebPort)/api"
+    try {
+        Write-Step 'Đang dừng phát...'
+        $login = Invoke-RestMethod -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "$api/control/login" -ContentType 'application/json' -Body '{"deviceName":"Live Nha Tho"}'
+        Invoke-RestMethod -UseBasicParsing -TimeoutSec 15 -Method Post -Uri "$api/obs/stream/stop" -Headers @{ Authorization = "Bearer $($login.token)" } | Out-Null
+        Start-Sleep -Seconds 1
+    } catch { Write-LogLine 'WARN' "Chưa dừng phát được trước khi đóng OBS: $($_.Exception.Message)" }
+}
+
+# OBS bị tắt ngang để lại file rỗng .sentinel\run_…: lần mở sau OBS hiện hộp "Safe Mode" và đứng chờ người bấm (gặp 23/12).
+# OBS 33 đã bỏ --disable-shutdown-check nên xoá dấu đó trước khi mở (Daniel duyệt 23/12; server: lib/obsCrashMark.ts).
+function Clear-ObsCrashMark {
+    if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) { return }
+    Get-ChildItem -Path (Join-Path $env:APPDATA 'obs-studio\.sentinel') -Filter 'run_*' -File -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Length -eq 0 } | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+            Write-LogLine 'INFO' 'Lần trước OBS bị tắt ngang: đã xoá dấu để OBS không hiện hộp Safe Mode.'
+        }
+}
+
 # Đóng OBS như bấm nút X (OBS tự lưu cảnh). OBS hiện hộp hỏi thì người dùng trả lời trên OBS.
 # Sau 15 giây chưa tắt (OBS treo) thì buộc tắt.
 function Stop-Obs {

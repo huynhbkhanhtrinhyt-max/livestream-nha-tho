@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import path from 'node:path'
 import OBSWebSocket, { EventSubscription, RequestBatchExecutionType } from 'obs-websocket-js'
 import { z } from 'zod'
+import { clearObsCrashMarks } from '../lib/obsCrashMark'
 
 export interface ObsBatchRequest {
   requestType: string
@@ -74,8 +75,9 @@ export function waitForOutput(
   })
 }
 
-/** Mở OBS. OBS phải chạy với thư mục làm việc là thư mục chứa obs64.exe. */
+/** Mở OBS (gọi khi OBS chưa chạy). OBS phải chạy với thư mục làm việc là thư mục chứa obs64.exe. */
 export function spawnObs(obsPath: string, onError: (error: Error) => void): void {
+  clearObsCrashMarks()
   const child = spawn(obsPath, ['--disable-shutdown-check', '--minimize-to-tray'], {
     cwd: path.dirname(obsPath),
     detached: true,
