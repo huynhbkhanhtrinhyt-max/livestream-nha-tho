@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
-import { remoteBeatBodySchema, remoteJoinBodySchema, type RemoteBeat, type RemoteJoinBody, type RemoteJoined, type RemoteResolution } from '../../../shared/protocol'
+import { remoteBeatBodySchema, remoteJoinBodySchema, remoteLeaveBodySchema, type RemoteBeat, type RemoteJoinBody, type RemoteJoined, type RemoteResolution } from '../../../shared/protocol'
 import type { FailureLimiter } from '../lib/failureLimiter'
 import { log } from '../lib/log'
 import { validateBody } from '../middleware/validate'
@@ -77,6 +77,12 @@ export function createRemotePublicApp(deps: RemotePublicDeps) {
   app.post('/api/xem/:code/beat', knownCode, validateBody(remoteBeatBodySchema), (req, res) => {
     const seat = service.viewers.beat(req.body.token as string, req.body.quality ?? null)
     res.json({ seat, online: isOnline(), resolution: service.getResolution() } satisfies RemoteBeat)
+  })
+
+  app.post('/api/xem/:code/leave', knownCode, validateBody(remoteLeaveBodySchema), (req, res) => {
+    const name = service.viewers.leave(req.body.token as string)
+    if (name) log.info(`Xem từ xa: ${name} tự huỷ tham gia`)
+    res.status(204).end()
   })
 
   app.get('/xem-hls/:token/:file', async (req, res) => {

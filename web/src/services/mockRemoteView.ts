@@ -61,4 +61,5 @@ export const mockRemoteViewerService: RemoteViewerService = {
   async beat() {
     return { seat: Date.now() >= admittedAt ? 'watching' : 'waiting', online: true, resolution: '480' }
   },
+  async leave() {},
 }

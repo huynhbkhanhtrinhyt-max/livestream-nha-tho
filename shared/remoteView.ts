@@ -57,6 +57,8 @@ export const remoteSeatSchema = z.enum(['waiting', 'watching', 'full', 'removed'
 export const remoteJoinedSchema = z.object({ token: z.string(), seat: remoteSeatSchema })
 /** POST /api/xem/:code/beat */
 export const remoteBeatBodySchema = z.object({ token: z.string().max(80), quality: remoteQualitySchema.nullable().optional() })
+/** POST /api/xem/:code/leave: người xem tự huỷ / rời. */
+export const remoteLeaveBodySchema = z.object({ token: z.string().max(80) })
 export const remoteBeatSchema = z.object({ seat: remoteSeatSchema, online: z.boolean(), resolution: remoteResolutionSchema })
 
 export type RemoteView = z.infer<typeof remoteViewSchema>

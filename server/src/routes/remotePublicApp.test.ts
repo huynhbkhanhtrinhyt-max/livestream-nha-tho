@@ -84,6 +84,15 @@ describe('remotePublicApp', () => {
     expect((await join({ password: PASSWORD }, '9.9.9.9')).status).toBe(429)
   })
 
+  it('tự huỷ tham gia: biến khỏi danh sách chờ ngay, mã phiên cũ hết dùng', async () => {
+    const { token } = (await (await join({})).json()) as { token: string }
+    expect(viewers().waiting()).toHaveLength(1)
+    expect((await post(`/api/xem/${CODE}/leave`, { token })).status).toBe(204)
+    expect(viewers().waiting()).toEqual([])
+    expect(await (await post(`/api/xem/${CODE}/beat`, { token })).json()).toMatchObject({ seat: 'removed' })
+    expect((await post(`/api/xem/${CODE}/leave`, { token })).status).toBe(204)
+  })
+
   it('người vận hành đổi độ nét: hình lấy từ đường khác, máy người xem được báo', async () => {
     const { token } = (await (await join({ password: PASSWORD })).json()) as { token: string }
     for (const [next, hlsPath] of [['720', 'live-xa-720'], ['1080', 'live-aac']] as const) {

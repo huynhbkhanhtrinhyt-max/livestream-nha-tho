@@ -21,6 +21,8 @@ export function useRemoteSeat(code: string) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const quality = useRef<RemoteQuality | null>(null)
+  /** Mở lại link, đang dùng mã phiên của lần trước mà chưa biết còn chỗ không. */
+  const resuming = useRef(token !== null)
 
   const leave = useCallback(() => {
     sessionStorage.removeItem(seatKey(code))
@@ -29,6 +31,12 @@ export function useRemoteSeat(code: string) {
     setLost(false)
   }, [code])
 
+  /** [Huỷ tham gia]: về ô nhập tên ngay, báo nhà thờ sau. */
+  const cancel = () => {
+    if (token) void remoteViewerService.leave(code, token)
+    leave()
+  }
+
   const join = async (name: string, password: string) => {
     setBusy(true)
     setError(null)
@@ -36,6 +44,7 @@ export function useRemoteSeat(code: string) {
       const joined = await remoteViewerService.join(code, { name, device: guessDeviceName(navigator.userAgent), password: password || undefined })
       localStorage.setItem(STORAGE_KEYS.remoteName, name)
       sessionStorage.setItem(seatKey(code), joined.token)
+      resuming.current = false
       setSeat(joined.seat)
       setToken(joined.token)
     } catch (reason) {
@@ -55,6 +64,9 @@ export function useRemoteSeat(code: string) {
       missed = reply ? 0 : missed + 1
       setLost(missed >= LOST_AFTER)
       if (!reply) return
+      // Phiên lần trước đã hết: vào thẳng ô nhập tên, không báo "đã rời".
+      if (resuming.current && reply.seat === 'removed') return leave()
+      resuming.current = false
       setSeat(reply.seat)
       setOnline(reply.online)
       setResolution(reply.resolution)
@@ -71,8 +83,8 @@ export function useRemoteSeat(code: string) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [code, token])
+  }, [code, token, leave])
 
   const reportQuality = useCallback((next: RemoteQuality | null) => void (quality.current = next), [])
-  return { token, seat: token ? seat : null, online, resolution, lost, error, busy, join, leave, reportQuality }
+  return { token, seat: token ? seat : null, online, resolution, lost, error, busy, join, leave, cancel, reportQuality }
 }

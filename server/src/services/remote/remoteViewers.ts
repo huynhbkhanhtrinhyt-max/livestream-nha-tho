@@ -67,6 +67,14 @@ export function createRemoteViewers({ onChange, now = Date.now }: { onChange: ()
       }
       return person.seat === 'watching' ? 'watching' : 'waiting'
     },
+    /** Người xem tự bấm [Huỷ tham gia]: bỏ khỏi danh sách ngay. Trả tên, null = không còn trong danh sách. */
+    leave(token: string): string | null {
+      const person = people.get(token)
+      if (!person) return null
+      people.delete(token)
+      onChange()
+      return person.name
+    },
     canWatch(token: string): boolean {
       const person = people.get(token)
       if (person?.seat !== 'watching') return false

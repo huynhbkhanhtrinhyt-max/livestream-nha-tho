@@ -33,4 +33,11 @@ export const realRemoteViewerService: RemoteViewerService = {
       return null
     }
   },
+  async leave(code, token) {
+    try {
+      await apiRequest('POST', `/xem/${encodeURIComponent(code)}/leave`, { body: { token }, keepalive: true })
+    } catch {
+      // Mất mạng / link đã tắt: máy chính tự bỏ sau 25 giây
+    }
+  },
 }

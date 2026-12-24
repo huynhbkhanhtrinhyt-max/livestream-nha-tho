@@ -169,6 +169,8 @@ export interface RemoteViewerService {
   join(code: string, body: RemoteJoinBody): Promise<RemoteJoined>
   /** Hỏi thăm mỗi vài giây: còn chỗ không, nhà thờ đang phát không. `null` = mất kết nối với nhà thờ. */
   beat(code: string, token: string, quality: RemoteQuality | null): Promise<RemoteBeat | null>
+  /** Tự huỷ tham gia. Báo không được thì thôi: im lặng một lúc là máy chính tự bỏ. */
+  leave(code: string, token: string): Promise<void>
 }
 
 // ---------- Trang kiểm tra thiết bị ----------

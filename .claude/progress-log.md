@@ -11,7 +11,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - `liveMonitor.ts`: máy nhà thờ cập nhật xong là tự gửi nhật ký đã mã hoá qua ntfy.sh về máy Daniel. Đã thử thật gửi → nhận → giải mã. Trước đây nhật ký bị ghi đè mỗi lần bật lại.
 - `/init`: sửa chỗ CLAUDE.md, mock-strategy lệch với code. 706 test pass.
 
-- **Đợt 2, link xem từ xa** (tối đa 5 người, duyệt hoặc mật khẩu, cho thoát, đổi link) trong thẻ FB/YT. Đã thử thật qua internet bằng Edge + máy chủ hình riêng: có hình + tiếng, đổi 480p / 720p / 1080p giữa chừng được, từ internet không vào được `/dieu-khien` và API. Chưa thử iPhone/Android thật, chưa thử 5 người cùng lúc. 720 test pass.
+- **Đợt 2, link xem từ xa** (tối đa 5 người, duyệt hoặc mật khẩu, cho thoát, đổi link) trong thẻ FB/YT. Đã thử thật qua internet bằng Edge + máy chủ hình riêng: có hình + tiếng, đổi 480p / 720p / 1080p giữa chừng được, từ internet không vào được `/dieu-khien` và API. Chưa thử iPhone/Android thật, chưa thử 5 người cùng lúc. 721 test pass.
 
 **Trạng thái hiện tại từng phần:** giao diện máy dev dựng lại 13:36, server còn chạy bản `f840903` tới khi Daniel bấm biểu tượng. Nhật ký OBS máy dev 12:19–12:57 có ~200 lỗi giải mã camera USB (dây chập chờn như sáng nay).
 
