@@ -34,8 +34,12 @@ interface WatchCallbacks {
 
 /** Đã có khung hình nào chưa: chỉ có tiếng thì `currentTime` vẫn chạy nhưng khung hình 0×0 (TV LG 22/12). */
 const hasPicture = (video: HTMLVideoElement) => video.videoWidth !== 0
-/** Số khung hình đã nhận; trình duyệt không đếm được thì null. `currentTime` không đủ: hình đứng nó vẫn chạy theo tiếng. */
-const frameCount = (video: HTMLVideoElement) => video.getVideoPlaybackQuality?.().totalVideoFrames ?? null
+/**
+ * Số khung hình đã nhận; trình duyệt không đếm được thì null. `currentTime` không đủ: hình đứng nó vẫn chạy theo tiếng.
+ * Chrome dưới 80 (TV đời cũ) chưa có `getVideoPlaybackQuality`, chỉ có tên cũ `webkitDecodedFrameCount`.
+ */
+const frameCount = (video: HTMLVideoElement & { webkitDecodedFrameCount?: number }) =>
+  video.getVideoPlaybackQuality?.().totalVideoFrames ?? video.webkitDecodedFrameCount ?? null
 /** Tab đang ẩn: trình duyệt có thể không vẽ khung hình nào, không kết luận được gì. */
 const pageHidden = () => typeof document !== 'undefined' && document.hidden
 

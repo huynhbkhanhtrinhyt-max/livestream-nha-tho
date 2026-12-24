@@ -45,6 +45,7 @@ Mở OBS. Lần đầu OBS hiện **Auto-Configuration Wizard** (Trình hướng
    - Không có (máy không có card NVIDIA) mà có **QuickSync H.264** → chọn, làm bước 4.
    - Không có cả hai → **x264**, làm bước 5.
    - ⚠ Chỉ thấy NVENC **HEVC** hoặc **AV1**: không chọn (TV không xem được). Chọn bản **H.264**.
+   - Lỡ để **x264** trên máy có card NVIDIA: lần sau bấm đúp biểu tượng **Live Nhà Thờ**, phần mềm tự đổi sang NVENC H.264.
 3. NVENC H.264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **Preset** P4: Medium · **Tuning** Ultra Low Latency · **Multipass Mode** Disabled · **Profile** baseline · bỏ tick **Look-ahead** và **Psycho Visual Tuning** · **Max B-frames** 0.
 4. QuickSync H.264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **Profile** baseline · **Latency** Ultra-low · **B-frames** 0 (ô nào không có thì bỏ qua).
 5. x264: **Rate Control** CBR · **Bitrate** 3500 Kbps · **Keyframe Interval** 2 s · **CPU Usage Preset** veryfast · **Profile** baseline · **Tune** zerolatency · **x264 Options** để trống.

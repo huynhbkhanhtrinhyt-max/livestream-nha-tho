@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-25 (khuya) — T37: tự chọn card NVIDIA, Note thẻ Xem live, đưa lên `main`
+
+**Đã hoàn thành** (Daniel chốt qua hộp câu hỏi):
+- Bật hệ thống là tự cho OBS nén bằng card NVIDIA nếu đang nén bằng CPU (`lib/obs-nen-hinh.ps1`).
+- Thẻ Xem live: chỉ dòng link điện thoại là Note in nghiêng.
+- Kiểm đường TV với hình nén bằng card NVIDIA: 1 Smart TV thật xem 1080p tốt lúc 00:26; giả lập TV LG (HLS) và TCL (WebRTC) 30 hình/giây, 0 khựng. 704 test pass.
+
+**Trạng thái:** `dev` và `main` cùng bản. Máy nhà thờ vẫn ở bản đêm lễ cho tới khi có người bấm Cập nhật.
+
+**Bước tiếp theo:** cập nhật máy nhà thờ lúc không có lễ, thử TV LG và TV TCL thật. Hình lạ trên TV thì đặt `OBS_NVENC=0` trong `.env`, chọn lại x264 trong OBS. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
+
+**Quyết định quan trọng & lý do:** hỏi `obs-nvenc-test.exe` thay vì xét tên card, vì có card NVIDIA không nén được H.264, chọn bừa là không phát được.
+
 ### 2026-12-24 (khuya, sau lễ) — T37: sửa lỗi Daniel thấy trong đêm lễ, xem từ xa 50 người, TV đứng hình
 
 **Đã hoàn thành** (Daniel chốt qua hộp câu hỏi, chi tiết ở mục T37 của kế hoạch):
@@ -29,21 +42,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel duyệt mục C trong biên bản, ưu tiên C1–C3 (TV TCL). Hết ngày 25/12: hỏi Daniel rồi gỡ `liveMonitor` (cách gỡ ở đầu file đó).
 
 **Quyết định quan trọng & lý do:** nhật ký không thấy được lời qua HDMI và hình đứng trên TV, nên đừng kết luận 2 phần này chỉ từ nhật ký.
-
-### 2026-12-24 (trưa) — T35: cửa sổ điều khiển giống phần mềm, theo dõi buổi lễ, link xem từ xa
-
-**Đã hoàn thành** (Daniel chốt qua hộp câu hỏi):
-- Chặn phím tắt trình duyệt, chuột phải, Ctrl + lăn chuột, thả file ở `/dieu-khien`. Ctrl+W và thả nhầm file trước đây làm mất màn hình điều khiển (đang phát thì 10 giây sau tự dừng). Đã thử trên bản dựng bằng Edge riêng.
-- `liveMonitor.ts`: máy nhà thờ cập nhật xong là tự gửi nhật ký đã mã hoá qua ntfy.sh về máy Daniel. Đã thử thật gửi → nhận → giải mã. Trước đây nhật ký bị ghi đè mỗi lần bật lại.
-- `/init`: sửa chỗ CLAUDE.md, mock-strategy lệch với code. 706 test pass.
-
-- **Đợt 2, link xem từ xa** (tối đa 5 người, duyệt hoặc mật khẩu, cho thoát, đổi link) trong thẻ FB/YT. Đã thử thật qua internet bằng Edge + máy chủ hình riêng: có hình + tiếng, đổi 480p / 720p / 1080p giữa chừng được, từ internet không vào được `/dieu-khien` và API. Chưa thử iPhone/Android thật, chưa thử 5 người cùng lúc. 721 test pass.
-
-- Ô tên ở trang xem từ xa: ví dụ đổi từ "Cô Hoa" thành "Nguyễn Văn A" (Daniel yêu cầu 17:50).
-- **Chờ Daniel duyệt sau lễ:** TV TCL (trình duyệt BrowseHere) xem được, nhưng tự nhận là iPad nên bị coi là điện thoại và xem bản 480p. Tạm tránh bằng `/?quality=high`; sửa hẳn ở `detectDevice.ts` (nhận ra `tclwebkit` / `TCL/`).
-
-**Trạng thái hiện tại từng phần:** giao diện máy dev dựng lại 13:36, server còn chạy bản `f840903` tới khi Daniel bấm biểu tượng. Nhật ký OBS máy dev 12:19–12:57 có ~200 lỗi giải mã camera USB (dây chập chờn như sáng nay).
-
-**Bước tiếp theo:** thử link xem từ xa trên điện thoại thật; dựng lại PDF hướng dẫn sử dụng (mới sửa file .md, mục 3.0). Sau lễ: gỡ phần theo dõi (cách gỡ ở đầu `liveMonitor.ts`).
-
-**Quyết định quan trọng & lý do:** thấy lỗi thì báo Daniel lỗi gì trước, đồng ý mới sửa và đưa lên `main`; sau 18:45 ngày 24/12 không tự đẩy `main`. Kho code công khai nên nhật ký phải mã hoá bằng khoá công khai, không giấu được mã kênh trong code.

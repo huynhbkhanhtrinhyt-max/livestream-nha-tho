@@ -10,6 +10,7 @@ param([switch]$KhongMoTrang)
 . "$PSScriptRoot\lib\don-tien-trinh.ps1"
 . "$PSScriptRoot\lib\phan-mem.ps1"
 . "$PSScriptRoot\lib\cua-so.ps1"
+. "$PSScriptRoot\lib\obs-nen-hinh.ps1"
 Initialize-Log 'bat-he-thong-live'
 trap { Stop-WithError "Không bật được hệ thống live: $($_.Exception.Message)" }
 
@@ -51,6 +52,8 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 # 2. OBS: mở thu nhỏ, bỏ hộp hỏi "OBS bị tắt bất thường". OBS phải chạy từ đúng thư mục chứa obs64.exe.
 Write-Host ''
 Set-LiveStep 'obs'
+# Máy có card NVIDIA mà OBS đang nén bằng CPU thì tự chuyển sang card (Daniel chốt 25/12). Phải làm lúc OBS còn đóng.
+Set-ObsNvidiaEncoder
 $obsPath = Find-ObsExe
 if (Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) {
     Write-Ok 'OBS đang mở sẵn.'

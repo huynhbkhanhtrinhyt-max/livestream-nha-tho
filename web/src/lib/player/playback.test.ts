@@ -105,6 +105,20 @@ describe('watchPlayback', () => {
     expect(cb.onStall).not.toHaveBeenCalled()
   })
 
+  it('TV đời cũ (Chrome dưới 80) chỉ có bộ đếm tên cũ webkitDecodedFrameCount: vẫn nhận ra hình đứng', () => {
+    const video = fakeVideo() as HTMLVideoElement & { webkitDecodedFrameCount: number }
+    video.webkitDecodedFrameCount = 0
+    const cb = callbacks()
+    watchPlayback(video, cb)
+    for (let t = 0; t < 10_000; t += 500) {
+      video.webkitDecodedFrameCount += 15
+      play(video, 500)
+    }
+    expect(cb.onFrozen).not.toHaveBeenCalled()
+    play(video, FROZEN_MS + 500)
+    expect(cb.onFrozen).toHaveBeenCalledOnce()
+  })
+
   it('hình chậm nhưng còn chạy, hoặc trình duyệt không đếm được khung hình: không báo đứng', () => {
     const slow = countedVideo()
     const cb = callbacks()

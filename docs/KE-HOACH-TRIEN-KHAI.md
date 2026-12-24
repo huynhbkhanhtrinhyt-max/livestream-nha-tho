@@ -690,7 +690,10 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] **Mở từ thư mục code toàn gặp bản cũ** (Daniel báo 24/12): biểu tượng chỉ đưa cửa sổ đang mở lên và không ai dựng lại `web/dist`; biểu tượng Desktop máy dev thì trỏ vào bản cài thử `C:\LiveStream`. `lib/ban-moi.ps1`: máy ở nhánh khác `main`, code mới hơn thì bấm biểu tượng là tự dựng + bật lại (28 giây). Máy nhà thờ không đổi.
 - [x] **Xem từ xa bị giật** (Daniel thử 4G và cùng wifi khuya 24/12). Nguyên nhân: đợt 1 của T36 để dự trữ quá ít (đứng sau 3 giây, phát nhanh để bắt kịp) trong khi đoạn hình dài tới 2,67 giây; hình đi vòng Hồng Kông (106 ms mỗi lượt hỏi). Sửa: **nối thẳng bằng WebRTC** + đường dự phòng HLS đứng sau 5 giây. Thay cho đợt 2 của T36.
 - [x] **OBS máy dev nén bằng card NVIDIA** thay CPU (Daniel duyệt): máy bận không còn làm hình gốc giật, đoạn hình đều đúng 2 giây.
-- [x] Thẻ Xem live: 2 câu chữ rút gọn thành Note + link điều khiển bằng điện thoại.
+- [x] Thẻ Xem live: 2 câu chữ rút gọn + link điều khiển bằng điện thoại. Sửa lại 25/12: chỉ dòng link là Note in nghiêng, câu trên chữ thường.
+- [x] **Tự cho OBS nén bằng card NVIDIA** lúc bật hệ thống (Daniel chốt 25/12): `lib/obs-nen-hinh.ps1`, chỉ đổi khi đang nén bằng CPU và công cụ của OBS nói card làm được; có sao lưu, tắt bằng `.env` `OBS_NVENC=0`. Thử 8 tình huống trên bản sao cài đặt.
+- [x] Nhận ra hình đứng trên cả TV có Chrome dưới 80 (tên bộ đếm cũ).
+- [ ] TV LG thật (HLS) và TV TCL thật xem hình nén bằng card NVIDIA, mỗi TV 10 phút.
 - [ ] **Thử nối thẳng bằng 4G thật** (Fold 4 và 1 iPhone, 5 phút): danh sách phải ghi "Nối thẳng"; ghi lại nhà mạng nào không nối được.
 - [ ] Thử OBS thật: kéo lệch lớp Lời bài hát rồi bấm lại biểu tượng Live Nhà Thờ → lớp tự về vừa khung, có hình ổ khoá.
 - [ ] TV TCL thật: danh sách ghi "TV TCL" hoặc "Smart TV"; xem 30 phút.

@@ -31,7 +31,8 @@ interface Props {
 /**
  * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh,
  * chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
- * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này). Note dưới tiêu đề: Daniel chốt 24/12.
+ * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này). Dưới tiêu đề: câu nói hình này là gì (chữ thường), rồi Note in nghiêng có link
+ * điều khiển bằng điện thoại (Daniel chốt 25/12).
  */
 export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio, isMainPc, lanUrl, children }: Props) {
   const [muted, setMuted] = useState(true)
@@ -42,13 +43,13 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio,
     <Card>
       <CardHeader>
         <CardTitle>Xem live</CardTitle>
-        <CardDescription className="space-y-1 text-[13px] leading-snug italic">
+        <CardDescription className="space-y-1">
           <p>
-            Note: {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu.' : 'Chưa phát, TV đang ở màn chờ. Hình này chỉ máy điều khiển thấy.'}
+            {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu.' : 'Chưa phát, TV đang ở màn chờ. Hình này chỉ máy điều khiển thấy.'}
           </p>
           {controlUrl && (
-            <div className="flex flex-wrap items-center gap-x-2">
-              Điều khiển bằng điện thoại (cùng wifi, cần mã PIN) qua link:
+            <div className="flex flex-wrap items-center gap-x-2 text-[13px] leading-snug italic">
+              Note: Điều khiển bằng điện thoại (cùng wifi, cần mã PIN) qua link:
               <span className="break-all">{controlUrl}</span>
               <CopyButton text={controlUrl} small className="not-italic" />
             </div>
