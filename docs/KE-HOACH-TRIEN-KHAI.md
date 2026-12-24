@@ -43,6 +43,7 @@
 - [ ] T33: 24/12 sáng (Daniel chốt qua hộp câu hỏi): xoay hình từng nguồn (⟳ thêm 90° hoặc gõ số độ) · nút nguồn hiện điện thoại đang quay mức nào, người vận hành giảm độ nét, điện thoại báo người quay + khoá mức cao · báo "Lời bài hát đang về chậm" kèm lý do + nút sửa dưới khung Xem live. **Còn:** thử xoay camera USB trên OBS thật
 - [ ] T34: 24/12 sáng (Daniel chốt qua hộp câu hỏi): file gửi lời PowerPoint mở cửa sổ có logo thay cửa sổ đen, chỉ báo đã nối + người vận hành đang lấy lời hay slide. **Còn:** thử với PowerPoint thật trên laptop
 - [ ] T35: 24/12 trưa (Daniel chốt qua hộp câu hỏi): **đợt 1** cửa sổ điều khiển giống phần mềm (chặn F12, Ctrl+F, Ctrl+W, chuột phải, thả file…) + theo dõi từ xa tạm thời cho 24–25/12 (nhật ký mã hoá gửi về máy Daniel, gỡ sau lễ). Code xong. **Đợt 2:** link xem từ xa tối đa 5 người trong thẻ FB/YT, vào phải được duyệt hoặc có mật khẩu, cho thoát được. Code xong, đã thử thật qua internet. **Còn:** thử điện thoại thật, 5 người cùng lúc
+- [ ] T36: (Daniel yêu cầu 24/12, **làm sau lễ**) giảm độ trễ link xem từ xa, đang ~8–9 giây ở 480p: **đợt 1** rút đoạn hình còn 1 giây, tự bắt kịp (mục tiêu ~3–4 giây) · **đợt 2** nếu cần: gửi hình liên tục qua WebSocket (mục tiêu ~1–1,5 giây). Chi tiết ở mục T36.
 
 ## Thay đổi so với plan ban đầu
 
@@ -644,6 +645,37 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] **Lớp / cảnh phụ HDMI bị xoá trong OBS giữa buổi** (bug phát hiện thêm, Daniel chọn fix): tự dựng lại (`services/obsHdmiWatch.ts` → `hdmiService.refreshObs`, gom loạt sự kiện 300 ms).
 - [x] **Thứ tự cột phải giữ như cũ** (Link → Thiết bị trình chiếu → Thiết bị xem live → FB/YT): QA thấy laptop 1366×768 phải cuộn mới thấy Thiết bị xem live; đã thử đưa thẻ lên dưới Link (b201569) rồi Daniel đổi lại, chấp nhận phải cuộn (ghi trong design-system).
 - [ ] Thử với OBS thật: điện thoại gửi hình → nút "Điện thoại N (camera)" hiện trong Nguồn trong cảnh, bấm chiếu có hình; Tắt hệ thống → OBS không còn nguồn điện thoại / Chrome cho live; xoá lớp Lời bài hát / lớp `_HDMI …` trong OBS → tự có lại.
+
+### T36. Giảm độ trễ link xem từ xa (Daniel yêu cầu 24/12, làm sau lễ)
+
+**Đo ngày 24/12** (đang phát thật, trình phát cùng cấu hình với trang `/xem`, tính từ lúc hình tới máy chủ hình tới lúc chiếu):
+
+| Độ nét | Trễ ở máy chính | Vì sao |
+|---|---|---|
+| 480p (`live-xa`) | 7–8,3 giây (4 lần) | Đoạn hình 2 giây (`-g 60`) nhưng MediaMTX khai `TARGETDURATION:3`; hls.js đứng sau 2 × 3 = 6 giây, cộng đoạn đang ghi dở |
+| 1080p (`live-aac`) | ~3,5 giây (1 lần) | Cùng cách tính nhưng lần đo đó khai 2 giây |
+
+Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người xem thấy trễ **~8–9 giây (480p)**, **~4–5 giây (1080p)**. Lỡ khựng 1 lần là trễ thêm và không tự bắt kịp lại, vì `maxLiveSyncPlaybackRate` đang là 1.
+
+**Đợt 1: rút ngắn đoạn hình** (sửa ít, mục tiêu ~3–4 giây, chưa đo)
+- [ ] `mediamtx.yml`: `live-xa` và `live-xa-720` đổi `-g 60` → `-g 30` (đoạn 1 giây). Không đụng `live-aac`, `hlsVariant`, `hlsSegmentDuration` vì TV LG đang dùng chung.
+- [ ] `remoteHlsDriver` có cấu hình riêng: `liveSyncDuration: 2.5` (tính bằng giây, không phụ thuộc `TARGETDURATION`), `liveMaxLatencyDuration: 8`, `maxLiveSyncPlaybackRate: 1.1` (tụt lại thì phát nhanh hơn chút để bắt kịp). Driver của TV giữ `LIVE_SYNC_SEGMENTS`.
+- [ ] Trang `/xem`: sửa comment "chậm hơn nhà thờ khoảng 10 giây" theo số đo mới.
+- [ ] Tuỳ chọn, hỏi Daniel trước: OBS Keyframe Interval 2 s → 1 s để 1080p **và TV LG** cũng nhanh hơn. Phải thử lại TV LG, Facebook, YouTube.
+
+**Đợt 2: gửi hình liên tục qua WebSocket** (chỉ làm nếu ~3–4 giây vẫn chậm, mục tiêu ~1–1,5 giây, chưa đo)
+- [ ] Thử trước: WebSocket có đi qua link `trycloudflare.com` ổn định 10 phút không (tài liệu Cloudflare tra 24/12 không ghi rõ). Không được thì dừng ở đợt 1.
+- [ ] Server: đường `/xem-ws/<mã người xem>` **chỉ ở server riêng của link từ xa** (`remotePublicApp`), chỉ gửi hình, kiểm `canWatch`, cho thoát là đóng ngay. 1 ffmpeg `-c copy` ra fMP4 cho mỗi độ nét, chia cho tối đa 5 người. Người mạng yếu thì bỏ hình cũ, nhảy tới khung chính kế tiếp.
+- [ ] Web: driver MSE (iPhone dùng `ManagedMediaSource`, iOS 17.1+), giữ đệm ~0,8 giây, tụt quá 2 giây thì nhảy về hiện tại. Lỗi hoặc máy không hỗ trợ thì tự quay về HLS của đợt 1.
+- [ ] Daniel duyệt sửa luật mục 3 của `mandatory-rules.md`: thêm đường này vào danh sách được phép. `/ws` điều khiển vẫn cấm.
+
+**Không chọn:** WebRTC qua internet (~0,5 giây) vì đường hầm chỉ chở http, phải thuê máy chủ trung chuyển hoặc mở cổng router, trái luật mục 1. HLS trễ thấp (LL-HLS) vì `hlsVariant` dùng chung cho mọi TV, dễ làm TV đời cũ mất hình.
+
+**Kiểm xong khi:**
+- [ ] Đo lại 480p / 720p / 1080p, mỗi mức mở 3 lần, bằng MediaMTX riêng ở cổng khác (không đo nặng khi đang phát: 24/12 đo nặng thì OBS hụt 21% khung hình đúng lúc đó).
+- [ ] Fold 4 chạy 5G và 1 iPhone thật xem 5 phút, khựng tối đa 1 lần, tiếng khớp hình. Vỗ tay trước camera để đo bằng mắt.
+- [ ] 5 người xem cùng lúc: CPU máy chính không tăng rõ, TV trong nhà thờ vẫn mượt.
+- [ ] TV LG, TV TCL xem link trong nhà vẫn như cũ.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
