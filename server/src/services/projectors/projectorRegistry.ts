@@ -24,7 +24,7 @@ export interface ProjectorRegistryDeps {
   onOnline: (device: Device) => void
 }
 
-const pptId = (deviceName: string) => `ppt:${deviceName}`
+export const pptId = (deviceName: string) => `ppt:${deviceName}`
 const freeshowId = (host: string) => `${FREESHOW_PREFIX}${host}`
 
 export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRegistryDeps) {

@@ -2,6 +2,7 @@
 // Xem .claude/rules/mock-strategy.md
 import type {
   AudioPatch,
+  CameraQuality,
   CameraView,
   Dashboard,
   DeviceReport,
@@ -92,12 +93,16 @@ export interface ControlService {
   addCamera(): Promise<CameraView>
   /** Xoá điện thoại: link cũ hết dùng được, nguồn của nó trong OBS bị xoá. Đang lên sóng thì từ chối. */
   removeCamera(id: string): Promise<void>
+  /** Mức nét tối đa điện thoại này được gửi (null = bỏ giới hạn); điện thoại tự hạ, người quay thấy lời báo. */
+  limitCamera(id: string, max: CameraQuality | null): Promise<void>
   /** Phòng phát đang mở: nhận mức tiếng (~8 lần/giây) + ảnh nhỏ các cảnh (1 lần/giây). Trả hàm huỷ. */
   watchStudio(onMessage: (message: ServerToStudioMessage) => void): () => void
   /** Thêm lớp "Lời bài hát" vào mọi cảnh OBS; trả số cảnh vừa thêm. */
   addLyricsToObs(): Promise<number>
   /** Thẻ Xem live: chỉ chiếu nguồn `id` trong cảnh đang phát (ẩn các nguồn khác). */
   showSource(id: number): Promise<void>
+  /** Xoay hình nguồn `id` tới `degrees` độ (0–359); 0 = như lúc chưa xoay. */
+  rotateSource(id: number, degrees: number): Promise<void>
   /** Mở Chrome riêng cho live trên máy chính + tự thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
   openLiveChrome(): Promise<LiveChromeResult>
   /** Hình live giật do camera USB đặt nặng: đưa về 1080p 30 hình/giây. Trả tên các camera đã giảm. */
@@ -133,11 +138,13 @@ export interface UpdateService {
   serverVersion(): Promise<string | null>
 }
 
-// ---------- Trang /loi-bai-hat (Browser Source trong OBS) ----------
+// ---------- Trang /loi-bai-hat và /xem-camera (Browser Source trong OBS) ----------
 
 export interface OverlayService {
   /** Nhận thứ cần vẽ lên hình (lời 2 dòng / ảnh slide; null = không vẽ gì). Trả hàm huỷ. */
   subscribeDisplay(onDisplay: (display: OverlayDisplay | null) => void): () => void
+  /** Trang /xem-camera/<đường>: góc xoay người vận hành đặt cho điện thoại này. Trả hàm huỷ. */
+  subscribeCameraRotation(cameraPath: string, onRotation: (degrees: number) => void): () => void
 }
 
 // ---------- Trang kiểm tra thiết bị ----------

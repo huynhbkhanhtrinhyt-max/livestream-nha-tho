@@ -1,6 +1,6 @@
 // Mock bàn âm thanh (nút loa), điện thoại làm camera (cùng chữ ký với realControlService); mức tiếng
 // giả lên xuống như người đang nói (hàm sin, không random). Bàn âm thanh ban đầu: mocks/studioMock.ts.
-import { cameraSourceName, MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
+import { CAMERA_QUALITIES, cameraSourceName, MAX_CAMERAS, type AudioLevel, type CameraView, type StudioState } from '@shared/protocol'
 import { addMockSource, removeMockSource } from './mockObsSources'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
@@ -9,6 +9,7 @@ import { ServiceError, type ControlService } from './types'
 const CAMERA_SOURCE_ID_BASE = 30
 
 const LEVELS_MS = 125
+const MOCK_4K = { width: 3840, height: 2160, rate: 30 }
 
 function setStudio(change: (studio: StudioState) => StudioState): StudioState {
   update((d) => ({ ...d, studio: change(d.studio) }))
@@ -35,7 +36,7 @@ function patchCamera(id: string, patch: Partial<CameraView>) {
   setStudio((s) => ({ ...s, cameras: s.cameras.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
 }
 
-type StudioFeatures = Pick<ControlService, 'setAudio' | 'watchStudio' | 'addCamera' | 'removeCamera'>
+type StudioFeatures = Pick<ControlService, 'setAudio' | 'watchStudio' | 'addCamera' | 'removeCamera' | 'limitCamera'>
 
 export const mockStudio: StudioFeatures = {
   async setAudio(name, patch) {
@@ -56,12 +57,16 @@ export const mockStudio: StudioFeatures = {
       publishing: false,
       onAir: false,
       signal: 'idle',
+      mode: null,
+      qualities: [],
+      maxQuality: null,
+      rotation: 0,
     }
     setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
     if (getDashboard().sources.scene) {
-      addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false })
+      addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false, rotation: 0 })
     }
-    setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok' }), 3000)
+    setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok', mode: MOCK_4K, qualities: CAMERA_QUALITIES }), 3000)
     return camera
   },
 
@@ -73,6 +78,17 @@ export const mockStudio: StudioFeatures = {
     if (shown) throw new ServiceError('Điện thoại này đang lên sóng. Bấm nguồn hoặc cảnh khác để chiếu rồi mới xoá.')
     setStudio((s) => ({ ...s, cameras: s.cameras.filter((c) => c.id !== id) }))
     removeMockSource(cameraSourceName(camera.name))
+  },
+
+  /** Giảm xong 1 giây thì điện thoại gửi mức mới, lời hết chậm. */
+  async limitCamera(id, max) {
+    await delay()
+    patchCamera(id, { maxQuality: max })
+    const height = Number(max ?? '2160')
+    setTimeout(() => {
+      patchCamera(id, { mode: { width: (height * 16) / 9, height, rate: 30 } })
+      if (max) update((d) => ({ ...d, lyricsDelay: null }))
+    }, 1000)
   },
 
   watchStudio(onMessage) {

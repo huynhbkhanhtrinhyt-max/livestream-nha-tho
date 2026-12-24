@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import type { ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
+import type { LyricsDelay, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { LyricsDelayNote } from './LyricsDelayNote'
 import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SoundButton } from './SoundButton'
@@ -12,6 +13,8 @@ interface Props {
   obs: ObsState
   stream: StreamStats
   ticker: Ticker | null
+  /** Lời từ FreeShow về chậm + lý do. */
+  lyricsDelay: LyricsDelay | null
   /** Nguồn của cảnh đang phát (bấm 1 nguồn = chỉ chiếu nguồn đó). */
   sources: ObsSources
   /** Bàn âm thanh, điện thoại làm camera. */
@@ -27,7 +30,7 @@ interface Props {
  * chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
  * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này).
  */
-export function LivePreview({ obs, stream, ticker, sources, studio, isMainPc, children }: Props) {
+export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio, isMainPc, children }: Props) {
   const [muted, setMuted] = useState(true)
   const obsReady = obs.status === 'ready'
 
@@ -54,6 +57,7 @@ export function LivePreview({ obs, stream, ticker, sources, studio, isMainPc, ch
             className="mx-auto lg:max-w-[calc(36svh*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />
+          <LyricsDelayNote delay={lyricsDelay} online={stream.online} />
           {!muted && <EchoWarning />}
         </div>
         {children}

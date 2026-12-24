@@ -22,6 +22,7 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 - **Không gọi `Read-Host` trực tiếp** trong script có cửa sổ chờ: chạy ẩn thì không ai trả lời (`-NonInteractive` làm nó báo lỗi ngay thay vì treo). Dùng `if (Test-LiveUi) { Read-LiveChoice … } else { Read-Host … }`, chờ đóng thì `Wait-LiveEnter`.
 - Lúc cập nhật, cửa sổ và `cap-nhat.ps1` là **bản cũ** đang nằm trong bộ nhớ, còn các script nó gọi tiếp là **bản mới**: đổi định dạng tin phải để bản cũ vẫn hiểu.
 - Thiếu Git/Node.js/OBS (`lib/phan-mem.ps1`, `Assert-LiveApps`): đủ thì không hiện gì; thiếu thì có [CÀI TỰ ĐỘNG] (winget, Windows hỏi Yes) · [Mở trang tải]. Chỉ thiếu OBS thì cho [Bỏ qua].
+- **Laptop PowerPoint** (`Gui-loi-bai-hat.cmd`, Daniel chốt 24/12): cửa sổ logo chỉ báo đã nối + đang chiếu slide mấy + người vận hành đang lấy gì, **không có nút chọn lời/slide**. Server ghép `gui-loi-bai-hat.ps1` + mọi dòng `… 'x.ps1') # __GHEP__` thành 1 file. Chạy ẩn, cửa sổ WPF ở runspace riêng đọc bảng `$S` mỗi 0,2 giây (`gui-loi-bai-hat-cua-so.ps1`); không vẽ được thì tự mở lại kiểu cửa sổ đen (`LIVE_CUA_SO=den`). Laptop đang giữ file cũ vẫn chạy với server mới.
 - `cai-dat.ps1` phải chạy được khi đứng một mình (có bản rút gọn của các hàm trên, tải cửa sổ chờ từ GitHub `main`), nên dài hơn 200 dòng.
 
 ## Bắt buộc

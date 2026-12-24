@@ -8,6 +8,7 @@ import { isPng } from '../services/freeshow/freeshowJpeg'
 import type { HdmiService } from '../services/hdmiService'
 import type { LyricsService } from '../services/lyricsService'
 import type { ObsOverlay } from '../services/obsOverlay'
+import { senderStatus } from '../services/projectors/senderStatus'
 import { handle } from './handle'
 
 export interface LyricsControllerDeps {
@@ -32,10 +33,11 @@ export function createLyricsController({ lyrics, hdmi, lock, overlay, getScenes,
   const senderName = (token: unknown) => lock.session(String(token))?.deviceName ?? 'Laptop trình chiếu'
 
   return {
-    /** POST /api/lyrics/slide (Bearer của laptop PowerPoint) */
+    /** POST /api/lyrics/slide (Bearer của laptop PowerPoint) → người vận hành đang lấy gì từ laptop này. */
     slide: handle((req, res) => {
-      lyrics.pushSlide(senderName(res.locals.token), req.body as LyricsSlide)
-      res.status(204).end()
+      const name = senderName(res.locals.token)
+      lyrics.pushSlide(name, req.body as LyricsSlide)
+      res.json(senderStatus(lyrics.getState(), name))
     }),
     /** POST /api/lyrics/slide-image?index=N (image/jpeg) */
     slideImage: handle((req, res) => {

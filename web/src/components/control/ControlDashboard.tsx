@@ -105,6 +105,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 obs={dashboard.obs}
                 stream={dashboard.stream}
                 ticker={dashboard.ticker}
+                lyricsDelay={dashboard.lyricsDelay}
                 sources={dashboard.sources}
                 studio={dashboard.studio}
                 isMainPc={isMainPc}

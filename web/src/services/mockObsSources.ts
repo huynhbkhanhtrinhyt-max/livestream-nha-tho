@@ -1,6 +1,6 @@
 // Phần mock của danh sách nguồn trong thẻ Xem live (bấm 1 nguồn = chỉ chiếu nguồn đó) và nút "Mở Chrome cho live"
 // (cùng chữ ký với realControlService). Nút Chrome tự thêm nguồn "Chrome cho live" (đang ẩn) vào cảnh đang phát.
-import { LIVE_CHROME_SOURCE, type ObsSource } from '@shared/protocol'
+import { cameraSourceName, LIVE_CHROME_SOURCE, type ObsSource } from '@shared/protocol'
 import { drawMockPreview } from './mockPreview'
 import { delay, getDashboard, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
@@ -22,7 +22,7 @@ export function removeMockSource(name: string): void {
   update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.filter((item) => item.name !== name) } }))
 }
 
-export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome' | 'watchObsPreview' | 'lightenCameras'> = {
+export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' | 'openLiveChrome' | 'watchObsPreview' | 'lightenCameras'> = {
   watchObsPreview(onFrame) {
     const canvas = document.createElement('canvas')
     const timer = setInterval(() => {
@@ -40,6 +40,17 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome
     update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.id === id })) } }))
   },
 
+  async rotateSource(id, rotation) {
+    await delay(150)
+    const item = getDashboard().sources.items.find((source) => source.id === id)
+    if (!item) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
+    update((d) => ({
+      ...d,
+      sources: { ...d.sources, items: d.sources.items.map((source) => (source.id === id ? { ...source, rotation } : source)) },
+      studio: { ...d.studio, cameras: d.studio.cameras.map((c) => (cameraSourceName(c.name) === item.name ? { ...c, rotation } : c)) },
+    }))
+  },
+
   /** ?stream=lag: giảm camera xong thì hết giật. */
   async lightenCameras() {
     await delay(1500)
@@ -53,7 +64,7 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'openLiveChrome
     await delay()
     const { sources, obs } = getDashboard()
     if (obs.status !== 'ready' || !sources.scene) return { source: 'no-obs', scene: null }
-    const source = addMockSource({ id: CHROME_SOURCE_ID, name: LIVE_CHROME_SOURCE, kind: 'window', visible: false })
+    const source = addMockSource({ id: CHROME_SOURCE_ID, name: LIVE_CHROME_SOURCE, kind: 'window', visible: false, rotation: 0 })
     return { source, scene: sources.scene }
   },
 }

@@ -1,6 +1,8 @@
 // Route cho điện thoại làm camera (chạy trên cổng https). MediaMTX chỉ nhận hình từ máy chính, nên điện thoại
 // gửi WHIP tới đây, server kiểm token rồi chuyển tiếp tới MediaMTX ở 127.0.0.1. Hình/tiếng đi thẳng điện thoại ↔ MediaMTX.
 import express, { Router, type Request, type Response } from 'express'
+import { cameraReportSchema } from '../../../shared/protocol'
+import type { CameraControl } from '../services/cameraControl'
 import type { Camera, CameraService } from '../services/cameraService'
 import { createFailureLimiter, type FailureLimiter } from '../lib/failureLimiter'
 import { log } from '../lib/log'
@@ -14,6 +16,8 @@ export const CAMERA_WRONG_PER_MINUTE = 10
 export interface CameraRoutesDeps {
   cameras: Pick<CameraService, 'byToken' | 'setPublishing' | 'isPublishing'>
   isOnAir: (cameraId: string) => boolean
+  /** Mức nét tối đa người vận hành cho phép + nơi nhận tin điện thoại báo đang gửi mức nào. */
+  control: Pick<CameraControl, 'maxQuality' | 'report'>
   mediamtxWebrtcUrl?: string
   fetch?: typeof fetch
   /** Dùng chung cho cả 2 router (liveCameras tạo 1 cái). */
@@ -43,12 +47,24 @@ export function rewriteLocation(location: string, token: string): string {
   return `/whip/${token}/${session}`
 }
 
-export function createCameraApiRouter({ cameras, isOnAir, limiter = defaultLimiter() }: CameraRoutesDeps): Router {
+export function createCameraApiRouter({ cameras, isOnAir, control, limiter = defaultLimiter() }: CameraRoutesDeps): Router {
   const router = Router()
   router.get('/camera/:token', (req, res) => {
     const camera = findCamera(req, res, cameras, limiter)
     if (!camera) return
-    res.json({ id: camera.id, name: camera.name, onAir: isOnAir(camera.id), publishing: cameras.isPublishing(camera.id) })
+    const { id, name } = camera
+    res.json({ id, name, onAir: isOnAir(id), publishing: cameras.isPublishing(id), maxQuality: control.maxQuality(id) })
+  })
+  router.post('/camera/:token/status', (req, res) => {
+    const camera = findCamera(req, res, cameras, limiter)
+    if (!camera) return
+    const report = cameraReportSchema.safeParse(req.body)
+    if (!report.success) {
+      res.status(400).json({ error: 'Dữ liệu gửi lên không hợp lệ' })
+      return
+    }
+    control.report(camera.id, report.data)
+    res.status(204).end()
   })
   return router
 }

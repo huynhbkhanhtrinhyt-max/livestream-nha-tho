@@ -6,6 +6,7 @@
 import { z } from 'zod'
 import { hdmiStateSchema, slideSourceSchema } from './hdmi'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
+import { rotationSchema } from './rotation'
 
 export * from './hdmi'
 export * from './projectorModes'
@@ -105,11 +106,16 @@ export const lyricsStateSchema = z.object({
 
 /** POST /api/lyrics/obs: số cảnh OBS vừa được thêm lớp "Lời bài hát". */
 export const addToObsResultSchema = z.object({ added: z.number().int() })
+/** POST /api/lyrics/slide trả cho laptop PowerPoint: người vận hành đang lấy gì từ laptop này, và nó có đang trên hình không. */
+export const lyricsSenderStatusSchema = z.object({ use: z.enum(['none', 'off', 'lyrics', 'window', 'full', 'hdmi']), showing: z.boolean() })
 /** POST /api/lyrics/scan: số máy FreeShow đang thấy. */
 export const scanResultSchema = z.object({ found: z.number().int() })
 
-/** Trang /loi-bai-hat (role=overlay) chỉ nhận đúng 1 loại tin nhắn. */
-export const serverToOverlaySchema = z.object({ type: z.literal('lyrics'), display: overlayDisplaySchema.nullable() })
+/** role=overlay: trang /loi-bai-hat đọc `lyrics`, trang /xem-camera/<đường> đọc `cameras` (góc xoay theo đường camN). */
+export const serverToOverlaySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('lyrics'), display: overlayDisplaySchema.nullable() }),
+  z.object({ type: z.literal('cameras'), rotations: z.record(z.string(), rotationSchema) }),
+])
 
 export type ProjectorApp = z.infer<typeof projectorAppSchema>
 export type ProjectorSettings = z.infer<typeof projectorSettingsSchema>
@@ -118,6 +124,7 @@ export type SlideKind = z.infer<typeof slideKindSchema>
 export type LyricsSlide = z.infer<typeof lyricsSlideBodySchema>
 export type OverlayDisplay = z.infer<typeof overlayDisplaySchema>
 export type ProjectorView = z.infer<typeof projectorViewSchema>
+export type LyricsSenderStatus = z.infer<typeof lyricsSenderStatusSchema>
 export type LyricsState = z.infer<typeof lyricsStateSchema>
 export type ServerToOverlayMessage = z.infer<typeof serverToOverlaySchema>
 

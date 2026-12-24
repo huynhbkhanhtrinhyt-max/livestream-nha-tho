@@ -3,6 +3,10 @@
 // của khung Xem live. Mức tiếng đi qua WebSocket riêng `/ws?role=studio&token=…` (chỉ khi bảng âm thanh đang mở).
 // protocol.ts xuất lại.
 import { z } from 'zod'
+import { cameraModeSchema, cameraQualitySchema } from './cameraQuality'
+import { rotationSchema } from './rotation'
+
+export * from './cameraQuality'
 
 /** Thanh kéo âm lượng: thấp nhất / cao nhất (giới hạn +6 dB để khỏi rè). */
 export const AUDIO_MIN_DB = -60
@@ -38,6 +42,14 @@ export const cameraViewSchema = z.object({
   onAir: z.boolean(),
   /** Đường truyền: `idle` chưa gửi hình · `ok` tốt · `weak` mạng yếu · `lost` đang gửi thì ngừng kết nối. */
   signal: cameraSignalSchema,
+  /** Đang gửi mức nào (điện thoại tự báo); null = chưa gửi hoặc chưa biết. */
+  mode: cameraModeSchema.nullable(),
+  /** Các mức điện thoại này quay được, thấp → cao; trống = chưa biết. */
+  qualities: z.array(cameraQualitySchema),
+  /** Mức nét tối đa người vận hành cho phép; null = không giới hạn. */
+  maxQuality: cameraQualitySchema.nullable(),
+  /** Góc xoay trong trang /xem-camera. */
+  rotation: rotationSchema,
 })
 
 export const studioStateSchema = z.object({

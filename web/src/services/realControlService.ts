@@ -20,20 +20,14 @@ import {
   type RestreamTarget,
 } from '@shared/protocol'
 import { PREVIEW_REFUSED, unpackPreviewFrame } from '@shared/previewFrame'
-import { STORAGE_KEYS } from '@/config'
 import { ApiError, apiRequest } from '@/lib/api'
 import { connectWs } from '@/lib/wsClient'
-import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
+import { act, fetchAs, token } from './controlApi'
+import type { ControlService, LoginResult, RevokeReason } from './types'
 
 /** Giữ phiên điều khiển: server mất liên lạc quá 30 giây thì cho thoát. */
 const PING_MS = 10_000
 const WS_CLOSE_INVALID_TOKEN = 4001
-
-const token = {
-  get: () => sessionStorage.getItem(STORAGE_KEYS.token),
-  set: (value: string) => sessionStorage.setItem(STORAGE_KEYS.token, value),
-  clear: () => sessionStorage.removeItem(STORAGE_KEYS.token),
-}
 
 function loginFailure(error: unknown): LoginResult {
   if (!(error instanceof ApiError)) return { ok: false, reason: 'error', message: 'Có lỗi, hãy thử lại' }
@@ -46,18 +40,6 @@ function loginFailure(error: unknown): LoginResult {
   return { ok: false, reason: 'error', message: error.message }
 }
 
-/** Gọi 1 API điều khiển; lỗi thành ServiceError để UI hiện thẳng câu tiếng Việt. */
-async function call(method: string, path: string, body?: unknown): Promise<unknown> {
-  try {
-    return await apiRequest(method, path, { body, token: token.get() })
-  } catch (error) {
-    throw new ServiceError(error instanceof Error ? error.message : 'Có lỗi, hãy thử lại')
-  }
-}
-
-const act = async (method: string, path: string, body?: unknown): Promise<void> => void (await call(method, path, body))
-const fetchAs = async <T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown): Promise<T> =>
-  schema.parse(await call(method, path, body))
 const presetsSchema = tickerPresetSchema.array()
 
 export const realControlService: ControlService = {
@@ -156,6 +138,7 @@ export const realControlService: ControlService = {
   setAudio: (name, patch) => fetchAs(studioStateSchema, 'PUT', `/studio/audio/${encodeURIComponent(name)}`, patch),
   addCamera: async () => (await fetchAs(cameraCreatedSchema, 'POST', '/cameras')).camera,
   removeCamera: (id) => act('DELETE', `/cameras/${encodeURIComponent(id)}`),
+  limitCamera: (id, max) => act('PUT', `/cameras/${encodeURIComponent(id)}/quality`, { max }),
   // WebSocket riêng (role=studio) chỉ khi tab Phòng phát đang mở: mức tiếng + ảnh nhỏ, không kèm dashboard.
   watchStudio(onMessage) {
     const saved = token.get()
@@ -170,6 +153,7 @@ export const realControlService: ControlService = {
   },
   addLyricsToObs: async () => (await fetchAs(addToObsResultSchema, 'POST', '/lyrics/obs')).added,
   showSource: (id) => act('POST', `/obs/sources/${id}/show`),
+  rotateSource: (id, rotation) => act('PUT', `/obs/sources/${id}/rotation`, { rotation }),
   openLiveChrome: () => fetchAs(liveChromeResultSchema, 'POST', '/obs/youtube'),
   lightenCameras: async () => (await fetchAs(lightenResultSchema, 'POST', '/obs/cameras/lighten')).cameras,
   // Ảnh JPEG nhị phân qua WebSocket riêng (role=preview), máy chính đẩy theo nhịp vẽ của OBS.

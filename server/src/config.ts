@@ -12,6 +12,8 @@ export const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 export const DEVICE_REPORTS_FILE = path.join(DATA_DIR, 'device-reports.json')
 /** Máy trình chiếu đang lên hình + cách hiện của từng máy. */
 export const PROJECTORS_FILE = path.join(DATA_DIR, 'projectors.json')
+/** Vị trí trong OBS của các nguồn đang bị xoay, để về 0° là y như trước. */
+export const ROTATIONS_FILE = path.join(DATA_DIR, 'source-rotation.json')
 /** Điện thoại làm camera (mã bí mật của từng link). */
 export const CAMERAS_FILE = path.join(DATA_DIR, 'cameras.json')
 

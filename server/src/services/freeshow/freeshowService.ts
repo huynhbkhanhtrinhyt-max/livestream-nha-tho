@@ -4,6 +4,7 @@ import { log } from '../../lib/log'
 import { createFreeshowConnection } from './freeshowConnection'
 import type { FreeshowConnection, FreeshowSocket, FreeshowStatus } from './freeshowConnection'
 import { lanCandidates, scanHosts } from './freeshowScanner'
+import type { FreeshowLag } from './freeshowLag'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
 export type { FreeshowSocket, FreeshowStatus, FreeshowSlideInfo }
@@ -113,6 +114,7 @@ export function createFreeshowService(deps: FreeshowServiceDeps) {
     },
     scan,
     isScanning: (): boolean => running,
+    lagOf: (host: string): FreeshowLag => hosts.get(host)?.conn.getLag() ?? null,
     setFrames(host: string, on: boolean): void {
       const entry = hosts.get(host)
       if (!entry) return

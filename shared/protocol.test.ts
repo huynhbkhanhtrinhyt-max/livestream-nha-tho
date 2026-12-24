@@ -57,8 +57,25 @@ const dashboard: Dashboard = {
     source: 'network',
     hdmi: DEFAULT_HDMI_STATE,
   },
-  studio: { audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }], cameras: [] },
-  sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true }] },
+  lyricsDelay: { state: 'slow', machine: 'LAPTOP-CHIEU', cause: 'camera', camera: { id: 'dt1', name: 'Điện thoại 1', quality: '2160', reduceTo: '1080' } },
+  studio: {
+    audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }],
+    cameras: [
+      {
+        id: 'dt1',
+        name: 'Điện thoại 1',
+        link: 'https://192.168.1.10:8443/camera/abc234',
+        publishing: true,
+        onAir: false,
+        signal: 'ok',
+        mode: { width: 3840, height: 2160, rate: 30 },
+        qualities: ['720', '1080', '2160'],
+        maxQuality: null,
+        rotation: 90,
+      },
+    ],
+  },
+  sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0 }] },
 }
 
 describe('protocol', () => {

@@ -28,6 +28,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }),
   getStudio: () => ({ audio: [], cameras: [] }),
   getSources: () => EMPTY_OBS_SOURCES,
+  getLyricsDelay: () => null,
   getLag: () => null,
 })
 

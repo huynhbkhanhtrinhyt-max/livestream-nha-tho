@@ -1,7 +1,9 @@
 // Độ nét và số hình/giây khi điện thoại làm camera (Daniel yêu cầu 23/12: chọn được mức cao nhất của chính điện thoại đó, trước chỉ tới 1080p).
 // Trình duyệt cho biết cỡ hình lớn nhất của camera đang mở (`getCapabilities`), mỗi camera trước/sau một khác.
 
-export type Quality = '720' | '1080' | '1440' | '2160'
+import { CAMERA_QUALITIES, type CameraMode, type CameraQuality } from '@shared/protocol'
+
+export type Quality = CameraQuality
 
 interface Level {
   width: number
@@ -17,7 +19,7 @@ export const QUALITY_LEVELS: Record<Quality, Level> = {
   '1440': { width: 2560, height: 1440, bitrate: 9_000_000, label: '2K (rất tốn mạng)' },
   '2160': { width: 3840, height: 2160, bitrate: 16_000_000, label: '4K (cần wifi rất mạnh)' },
 }
-const ORDER: Quality[] = ['720', '1080', '1440', '2160']
+const ORDER = CAMERA_QUALITIES
 
 /** Số hình/giây (Daniel yêu cầu 24/12: chọn được tới 60). Chỉ lên sóng đủ 60 khi OBS cũng đặt 60. */
 export type FrameRate = 30 | 60
@@ -80,3 +82,35 @@ export function bitrateFor(size: FrameSize | null, wanted: Quality): number {
   const level = ORDER.find((q) => short <= QUALITY_LEVELS[q].height) ?? '2160'
   return QUALITY_LEVELS[level].bitrate * more
 }
+
+/** Mức đang chọn bị người vận hành giới hạn thì lấy mức giới hạn. */
+export const limitQuality = (wanted: Quality, max: Quality | null): Quality => (max && ORDER.indexOf(wanted) > ORDER.indexOf(max) ? max : wanted)
+
+export interface SendSettings {
+  maxBitrate: number
+  /** Thu nhỏ hình trước khi gửi (1 = giữ nguyên): giảm độ nét mà không phải mở lại camera, hình đang lên sóng không ngắt. */
+  scaleDown: number
+}
+
+/** Cách gửi khi camera đang mở cỡ `size` (null = chưa biết) và người vận hành giới hạn ở `max`. */
+export function sendSettings(size: FrameSize | null, wanted: Quality, max: Quality | null): SendSettings {
+  if (!size) return { maxBitrate: bitrateFor(null, limitQuality(wanted, max)), scaleDown: 1 }
+  const scaleDown = max ? Math.max(1, Math.min(size.width, size.height) / QUALITY_LEVELS[max].height) : 1
+  return { maxBitrate: bitrateFor(scaleSize(size, scaleDown), wanted), scaleDown }
+}
+
+export const scaleSize = (size: FrameSize, scaleDown: number): FrameSize => ({
+  ...size,
+  width: Math.round(size.width / scaleDown),
+  height: Math.round(size.height / scaleDown),
+})
+
+/** Số hình/giây đo được hay dao động 1–3 hình: làm tròn về 30 / 60 để máy chính không thấy số nhảy liên tục. */
+function steadyRate(rate: number | undefined): number | null {
+  if (!rate || rate < 1) return null
+  if (Math.abs(rate - 30) <= 3) return 30
+  return Math.abs(rate - 60) <= 4 ? 60 : Math.round(rate)
+}
+
+/** Mức đang gửi để báo máy chính. */
+export const toCameraMode = ({ width, height, rate }: FrameSize): CameraMode => ({ width, height, rate: steadyRate(rate) })

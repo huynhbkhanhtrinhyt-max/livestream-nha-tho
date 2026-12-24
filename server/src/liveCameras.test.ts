@@ -136,3 +136,28 @@ describe('liveCameras: mỗi buổi live bắt đầu sạch (Daniel chốt 22/1
     }
   })
 })
+
+describe('liveCameras: giảm độ nét + xoay (24/12)', () => {
+  it('giới hạn độ nét: hiện trong danh sách, báo thay đổi; điện thoại không có thì từ chối', async () => {
+    const { live } = setup({ online: ['cam1'] })
+    const changed = vi.fn()
+    live.onControlChange(changed)
+    await live.add()
+    expect(live.limit('dt1', '1080')).toMatchObject({ id: 'dt1', maxQuality: '1080' })
+    expect(live.limit('dt1', null)).toMatchObject({ maxQuality: null })
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(() => live.limit('dt5', '720')).toThrow(ServiceError)
+  })
+
+  it('xoay: chỉ nhận nguồn là điện thoại, góc theo đường camN; xoá điện thoại rồi thêm lại thì về 0', async () => {
+    const { live } = setup()
+    await live.add()
+    expect(live.rotateSource('Video Capture Device', 90)).toBe(false)
+    expect(live.rotateSource('Điện thoại 1 (camera)', 90)).toBe(true)
+    expect(live.rotations()).toEqual({ cam1: 90 })
+    expect(live.views()[0]).toMatchObject({ rotation: 90 })
+    await live.remove('dt1')
+    await live.add()
+    expect(live.rotations()).toEqual({ cam1: 0 })
+  })
+})

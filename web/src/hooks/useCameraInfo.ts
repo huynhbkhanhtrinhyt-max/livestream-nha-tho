@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { CameraQuality } from '@shared/protocol'
 import { linkStateOf, nextPollMs, type LinkState } from '@/lib/cameraRecovery'
 
 export interface CameraInfo {
@@ -6,6 +7,8 @@ export interface CameraInfo {
   name: string
   onAir: boolean
   publishing: boolean
+  /** Mức nét tối đa người vận hành cho phép; null = không giới hạn. */
+  maxQuality: CameraQuality | null
 }
 
 /** Máy chính không trả lời quá chừng này thì bỏ lần hỏi đó, hỏi lại (wifi rớt giữa chừng). */

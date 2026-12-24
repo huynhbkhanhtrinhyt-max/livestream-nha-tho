@@ -1,5 +1,6 @@
 // WHIP (WebRTC) gửi hình + tiếng từ điện thoại tới server qua https. Server kiểm link rồi chuyển tiếp tới MediaMTX.
 // Không STUN/TURN vì chỉ chạy trong mạng nội bộ. Non-trickle: chờ ICE tối đa 2 giây rồi gửi offer 1 lần.
+import type { SendSettings } from './cameraQuality'
 import { OFFER_MAX_MS, withTimeout } from './withTimeout'
 
 export class WhipError extends Error {
@@ -60,16 +61,24 @@ async function readError(res: Response): Promise<string | undefined> {
   return undefined
 }
 
-export interface WhipOptions {
-  /** Trần tốc độ gửi hình (bit/giây). */
-  maxBitrate?: number
+/** Đổi trần tốc độ + thu nhỏ hình của 1 đường gửi, kể cả khi đang gửi (không ngắt hình). Trình duyệt từ chối thì giữ như cũ. */
+async function applyToSender(sender: RTCRtpSender, { maxBitrate, scaleDown }: SendSettings): Promise<void> {
+  const parameters = sender.getParameters()
+  parameters.encodings = [{ ...(parameters.encodings[0] ?? {}), maxBitrate, scaleResolutionDownBy: scaleDown }]
+  await sender.setParameters(parameters).catch(() => undefined)
+}
+
+/** Người vận hành giảm / mở lại độ nét lúc đang gửi. */
+export async function applySendSettings(pc: RTCPeerConnection, settings: SendSettings): Promise<void> {
+  const sender = pc.getSenders().find((s) => s.track?.kind === 'video')
+  if (sender) await applyToSender(sender, settings)
 }
 
 /**
  * Bắt đầu gửi `stream` tới `url` (vd `/whip/<token>`). Ném `WhipError` khi máy chủ từ chối.
  * Sau khi nối, mất kết nối quá 5 giây (hoặc hỏng) thì gọi `onFail`.
  */
-export async function startWhip(url: string, stream: MediaStream, onFail: () => void, options: WhipOptions = {}): Promise<WhipSession> {
+export async function startWhip(url: string, stream: MediaStream, onFail: () => void, settings?: SendSettings): Promise<WhipSession> {
   const pc = new RTCPeerConnection({ iceServers: [] })
   let location: string | null = null
   let stopped = false
@@ -83,11 +92,7 @@ export async function startWhip(url: string, stream: MediaStream, onFail: () => 
     if (track.kind !== 'video') continue
     const capabilities = RTCRtpSender.getCapabilities?.('video')
     if (capabilities && transceiver.setCodecPreferences) transceiver.setCodecPreferences(preferH264(capabilities.codecs))
-    if (options.maxBitrate) {
-      const parameters = transceiver.sender.getParameters()
-      parameters.encodings = [{ ...(parameters.encodings[0] ?? {}), maxBitrate: options.maxBitrate }]
-      await transceiver.sender.setParameters(parameters).catch(() => undefined)
-    }
+    if (settings) await applyToSender(transceiver.sender, settings)
   }
 
   pc.onconnectionstatechange = () => {

@@ -2,6 +2,9 @@
 // chỉ chiếu nguồn đó (ẩn các nguồn khác trong cảnh). Lớp tự động của phần mềm (Lời bài hát, hình HDMI) và nguồn chỉ có
 // tiếng không nằm trong danh sách.
 import { z } from 'zod'
+import { rotationSchema } from './rotation'
+
+export * from './rotation'
 
 /** Loại nguồn để chọn biểu tượng: camera USB / card thu HDMI · cửa sổ · màn hình · trang web · ảnh · video · cảnh lồng. */
 export const obsSourceKindSchema = z.enum(['camera', 'window', 'screen', 'browser', 'image', 'media', 'scene', 'other'])
@@ -12,6 +15,8 @@ export const obsSourceSchema = z.object({
   name: z.string(),
   kind: obsSourceKindSchema,
   visible: z.boolean(),
+  /** Góc xoay trong OBS (điện thoại làm camera thì xem `CameraView.rotation`). */
+  rotation: rotationSchema,
 })
 
 export const obsSourcesSchema = z.object({

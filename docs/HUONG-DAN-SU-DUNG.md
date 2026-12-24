@@ -51,11 +51,16 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 
 ### 3.1 Nguồn trong cảnh và video YouTube
 Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống khung **Sources** (Nguồn) của OBS: các nguồn của cảnh đang phát.
-1. Bấm 1 nguồn → chỉ nguồn đó lên hình, các nguồn khác trong cảnh tạm ẩn.
+1. Bấm **tên** 1 nguồn → chỉ nguồn đó lên hình, các nguồn khác trong cảnh tạm ẩn.
    - ✓ Nguồn đang chiếu viền đỏ + chữ **ĐANG HIỆN**.
+2. Hình bị nằm ngang / lộn ngược: bấm nút **⟳** bên phải nguồn đó, mỗi lần xoay thêm 90°. Hình chỉ hơi nghiêng: gõ số độ vào ô bên cạnh (vd **5**) rồi bấm **Enter**. Gõ **0** là về như cũ.
+   - ✓ Khung **Xem live** xoay theo ngay. ⚠ Đang phát thì TV cũng thấy lúc xoay: nên xoay trước khi chiếu.
+   - Điện thoại làm camera bị nằm ngang: bật **Tự động xoay** trên điện thoại rồi cầm ngang là đẹp nhất. Không được thì bấm **⟳**.
+3. Điện thoại làm camera ghi thêm mức đang quay (vd **4K · 30 hình/giây**). Thấy **Dùng nhiều wifi**: ở hàng **Độ nét tối đa** bấm **1080p**.
+   - ✓ Khoảng 1 giây sau điện thoại tự hạ, hình không ngắt. Điện thoại báo cho người quay biết. Muốn mở lại: bấm mức cao nhất.
    - Không có trong danh sách (phần mềm tự quản): lớp `Lời bài hát (tự động)`, các cảnh ẩn `_HDMI …`, nguồn chỉ có tiếng.
    - Điện thoại: tab **Phát sóng**, dưới nút cảnh.
-   - Nguồn điện thoại làm camera (**Điện thoại N (camera)**) ghi thêm **Chưa gửi hình** / **Mạng yếu** / **Ngừng kết nối** khi có chuyện.
+   - Nguồn điện thoại làm camera (**Điện thoại N (camera)**) còn ghi **Chưa gửi hình** / **Mạng yếu** / **Ngừng kết nối** khi có chuyện.
    - Tên nguồn lấy từ OBS. Muốn tên dễ hiểu (vd "Camera bục giảng"): trong OBS chuột phải nguồn → **Rename** (Đổi tên).
 
 **Chiếu video YouTube.** Chrome thường ngừng vẽ khi bị cửa sổ khác che, nên quay về màn hình điều khiển là hình YouTube trên live đứng/đen. Luôn mở YouTube bằng nút riêng:
@@ -99,7 +104,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
   - **Zoom** trên trang của điện thoại: kéo thanh, hoặc bấm **Xa nhất** / **Gần nhất**. Muốn lấy cảnh rộng hơn nữa: ô **Camera** chọn **Sau: góc siêu rộng** (máy nào có mới hiện).
-  - **Độ nét:** để **720p** hoặc **1080p** là đủ, vì TV nhận hình 1080p. **2K / 4K** chỉ hiện khi điện thoại quay được, cần wifi rất mạnh. ⚠ Hình giật: hạ về 720p.
+  - **Độ nét:** để **720p** hoặc **1080p** là đủ, vì TV nhận hình 1080p. **2K / 4K** chỉ hiện khi điện thoại quay được, cần wifi rất mạnh. ⚠ Hình giật: hạ về 720p. Điện thoại báo **Người vận hành đã giảm độ nét…**: cứ quay tiếp bình thường, mức cao hơn đang bị khoá.
   - **Số hình/giây:** để **30**. **60** chỉ hiện khi điện thoại cho phép (nhiều máy Samsung chỉ cho phần mềm khác quay 30, mức 60 giữ riêng cho ứng dụng Camera), và chỉ mượt hơn khi OBS cũng đặt 60 (OBS đang đặt 30).
   - ✓ **Nguồn trong cảnh** có nút **Điện thoại N (camera)** (đang ẩn). Bấm nút đó = chiếu hình điện thoại. Máy không tạo cảnh "Điện thoại N" riêng nữa.
   - ⚠ Không thấy nút đó (lỡ xoá nguồn trong OBS, hoặc đã đổi sang cảnh khác): trên điện thoại bấm **DỪNG GỬI HÌNH** rồi **BẮT ĐẦU GỬI HÌNH**, máy tự thêm lại nguồn vào cảnh đang phát.
@@ -125,7 +130,8 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | TV LG / Samsung đời cũ mở link chỉ thấy màn hình trắng | Máy chính cập nhật phần mềm bản 21/12 trở lên (menu ☰ → **Cài đặt** → **Cập nhật phần mềm**) rồi mở lại link trên TV |
 | Facebook/YouTube "Mất kết nối, đang thử lại…" | Không cần làm gì (tự thử lại). Quá 1 phút: xem dòng **Internet**, gọi người kỹ thuật |
 | "Internet: Mất" | TV trong nhà thờ vẫn xem được. Gọi người kỹ thuật bật 4G dự phòng |
-| Laptop PowerPoint "Mất liên lạc" | Trên laptop bấm đúp **Gui-loi-bai-hat.cmd** (để cửa sổ đen mở) |
+| Dòng vàng **Lời bài hát đang về chậm** dưới khung Xem live | Làm theo lý do ghi trên dòng đó. Do điện thoại gửi nặng: bấm nút **Giảm Điện thoại N xuống 1080p**. Do wifi: cắm dây mạng cho máy FreeShow hoặc đưa máy lại gần cục phát wifi. Hết chậm thì dòng tự mất |
+| Laptop PowerPoint "Mất kết nối" | Trên laptop xem cửa sổ **Trình chiếu PowerPoint**: có mạng lại là tự nối. Lỡ đóng thì bấm đúp lại **Gui-loi-bai-hat.cmd** |
 | Không thấy máy FreeShow | Laptop cùng wifi, FreeShow đang mở, tab **Stage** có layout không mật khẩu → **Tìm máy FreeShow** |
 | "Chưa nhận được ảnh slide" (FreeShow) | Tạm chọn **Lời tự động**. Báo người kỹ thuật làm Bước 4 của hướng dẫn cài đặt |
 | Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → tắt hẳn FreeShow (nút X) rồi mở lại |

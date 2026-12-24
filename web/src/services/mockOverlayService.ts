@@ -32,4 +32,9 @@ export const mockOverlayService: OverlayService = {
     const timer = setInterval(show, 4000)
     return () => clearInterval(timer)
   },
+  /** ?xoay=90: đứng yên ở 1 góc. */
+  subscribeCameraRotation(_cameraPath, onRotation) {
+    onRotation(Number(new URLSearchParams(window.location.search).get('xoay') ?? 0))
+    return () => {}
+  },
 }

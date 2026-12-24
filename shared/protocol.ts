@@ -2,6 +2,7 @@
 // Sửa ở đây trước, rồi mới sửa server/web. Chi tiết: .claude/rules/ws-protocol.md
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
+import { lyricsDelaySchema } from './lyricsDelay'
 import { obsSourcesSchema } from './obsSources'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
@@ -10,6 +11,7 @@ import { studioStateSchema } from './studio'
 import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, streamVariantSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
 
 export * from './lyrics'
+export * from './lyricsDelay'
 export * from './obsSources'
 export * from './settings'
 export * from './slideKind'
@@ -27,7 +29,6 @@ export const tickerSchema = z.object({
   repeat: z.number().int().min(1).max(5),
   startedAt: z.number(),
 })
-
 
 /**
  * Kết nối tới OBS: `off` OBS chưa mở · `starting` đang mở / đang nối · `ready` sẵn sàng ·
@@ -84,6 +85,8 @@ export const dashboardSchema = z.object({
   /** Các máy đang điều khiển (nhiều máy cùng lúc). */
   controllers: z.array(controllerSchema),
   lyrics: lyricsStateSchema,
+  /** Lời từ FreeShow về chậm + lý do; null = bình thường. */
+  lyricsDelay: lyricsDelaySchema.nullable(),
   studio: studioStateSchema,
   /** Nguồn của cảnh đang phát (thẻ Xem live: bấm 1 nguồn = chỉ chiếu nguồn đó, 21/12). */
   sources: obsSourcesSchema,

@@ -5,15 +5,8 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
-import type {
-  Dashboard,
-  OverlayDisplay,
-  RevokeReason,
-  ServerToControlMessage,
-  ServerToOverlayMessage,
-  ServerToStudioMessage,
-  ServerToViewerMessage,
-} from '../../../shared/protocol'
+import type { Dashboard, OverlayDisplay, RevokeReason, ServerToControlMessage, ServerToOverlayMessage } from '../../../shared/protocol'
+import type { ServerToStudioMessage, ServerToViewerMessage } from '../../../shared/protocol'
 import { INTERVALS } from '../config'
 import { isLocalAddress } from '../lib/isLocalRequest'
 import { log } from '../lib/log'
@@ -34,6 +27,8 @@ export interface HubDeps {
   verifyControlToken(token: string): boolean
   /** Thứ đang vẽ lên hình (gửi ngay cho trang /loi-bai-hat vừa mở). */
   getOverlayDisplay?(): OverlayDisplay | null
+  /** Góc xoay của từng điện thoại làm camera (gửi ngay cho trang /xem-camera vừa mở). */
+  getCameraRotations?(): Record<string, number>
   /** Trang điều khiển còn sống (`control:ping` mỗi 10 giây, hoặc trả lời ping của server): giữ phiên điều khiển. */
   onControlPing?(token: string): void
   heartbeatMs?: number
@@ -117,10 +112,11 @@ export function createHub(server: Server, deps: HubDeps) {
     previewOpened()
   }
 
-  /** Trang /loi-bai-hat trong OBS: chỉ nhận chữ, không tính là thiết bị xem. */
+  /** Trang /loi-bai-hat và /xem-camera trong OBS: chỉ nhận chữ / góc xoay, không tính là thiết bị xem. */
   function acceptOverlay(ws: WebSocket) {
     overlays.add(ws)
     sendTo([ws], { type: 'lyrics', display: deps.getOverlayDisplay?.() ?? null })
+    if (deps.getCameraRotations) sendTo([ws], { type: 'cameras', rotations: deps.getCameraRotations() })
     ws.on('close', () => overlays.delete(ws))
   }
 

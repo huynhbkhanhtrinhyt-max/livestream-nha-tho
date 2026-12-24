@@ -40,6 +40,8 @@
 - [ ] T30: 24/12 sáng (Daniel chốt qua hộp câu hỏi): test diện rộng, sửa TV đời cũ đen hình mà có tiếng · màn hình điều khiển báo khi máy chính im, OBS treo, OBS tự nối lại · DỪNG PHÁT tắt luôn Facebook/YouTube · FreeShow wifi chớp không mất lời · 5 chỗ giao diện (QR đè link, nút phát ghim trên thanh tab điện thoại…). 650 test pass. **Còn:** thử TV LG thật ở nhà thờ chiều 24/12
 - [ ] T31: 24/12 sáng (Daniel báo lỗi lúc đang phát): thu nhỏ / che cửa sổ phần mềm hơn 1 phút không còn bị "Phiên điều khiển đã hết hạn"; mất kết nối lâu thì tự vào lại · hướng dẫn xử lý camera USB bị sọc hồng (dây USB chập chờn). **Còn:** đổi dây / cổng camera rồi phát thử
 - [x] T32: 24/12 sáng (Daniel yêu cầu): cửa sổ chờ lúc mở phần mềm không còn chữ nghe như đang quét máy cá nhân ("Dọn phần mềm cũ" → "Chuẩn bị khởi động"), sửa cả hướng dẫn + PDF
+- [ ] T33: 24/12 sáng (Daniel chốt qua hộp câu hỏi): xoay hình từng nguồn (⟳ thêm 90° hoặc gõ số độ) · nút nguồn hiện điện thoại đang quay mức nào, người vận hành giảm độ nét, điện thoại báo người quay + khoá mức cao · báo "Lời bài hát đang về chậm" kèm lý do + nút sửa dưới khung Xem live. **Còn:** thử xoay camera USB trên OBS thật
+- [ ] T34: 24/12 sáng (Daniel chốt qua hộp câu hỏi): file gửi lời PowerPoint mở cửa sổ có logo thay cửa sổ đen, chỉ báo đã nối + người vận hành đang lấy lời hay slide. **Còn:** thử với PowerPoint thật trên laptop
 
 ## Thay đổi so với plan ban đầu
 

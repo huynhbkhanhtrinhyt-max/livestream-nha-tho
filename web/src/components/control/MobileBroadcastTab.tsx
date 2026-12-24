@@ -5,6 +5,7 @@ import { useBroadcastView } from '@/hooks/useBroadcastView'
 import { cn } from '@/lib/utils'
 import { BroadcastActionButton } from './BroadcastActionButton'
 import { BroadcastStatus } from './BroadcastStatus'
+import { LyricsDelayNote } from './LyricsDelayNote'
 import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SceneButtons } from './SceneButtons'
@@ -38,6 +39,7 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
               active={active}
             />
             <StreamConnectionNote obs={dashboard.obs} stream={dashboard.stream} />
+            <LyricsDelayNote delay={dashboard.lyricsDelay} online={dashboard.stream.online} />
             {!muted && <EchoWarning />}
           </div>
           <SceneButtons

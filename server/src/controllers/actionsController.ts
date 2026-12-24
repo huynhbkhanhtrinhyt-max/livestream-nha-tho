@@ -5,6 +5,7 @@ import type { LightenResult, LiveChromeResult, RestreamTarget } from '../../../s
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
+import type { SourceRotation } from '../services/sourceRotation'
 import type { SystemService } from '../services/systemService'
 import type { TickerService } from '../services/tickerService'
 import type { UpdateService } from '../services/updateService'
@@ -17,6 +18,7 @@ export interface ActionsDeps {
   system: Pick<SystemService, 'shutdown'>
   update: Pick<UpdateService, 'check' | 'start'>
   sources: Pick<ObsSourcesService, 'show'>
+  rotation: Pick<SourceRotation, 'rotate'>
   restartTvs: () => void
   /** Mở Chrome riêng cho YouTube trên máy chính + tự thêm nguồn vào cảnh đang phát (chưa cài Chrome thì ném ServiceError). */
   openLiveChrome: () => Promise<LiveChromeResult>
@@ -29,7 +31,7 @@ export interface ActionsDeps {
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, restartTvs, openLiveChrome, windowClosing, lightenCameras } = deps
+  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -42,6 +44,11 @@ export function createActionsController(deps: ActionsDeps) {
     launchObs: handle(async (_req, res) => void res.json(await obs.launch())),
     /** POST /api/obs/sources/:id/show: chỉ chiếu nguồn này trong cảnh đang phát. */
     showSource: handle(async (_req, res) => void res.json(await sources.show((res.locals.params as { id: number }).id))),
+    /** PUT /api/obs/sources/:id/rotation {rotation}: xoay hình 1 nguồn (điện thoại xoay trong trang /xem-camera). */
+    rotateSource: handle(async (req, res) => {
+      const { id } = res.locals.params as { id: number }
+      res.json(await rotation.rotate(id, (req.body as { rotation: number }).rotation))
+    }),
     /** POST /api/obs/youtube: mở Chrome riêng cho live + thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
     /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */

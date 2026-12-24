@@ -1,6 +1,7 @@
 // Nối service (liveServices.ts) với route, Express và WebSocket hub thành 1 server. index.ts chỉ lo đọc .env, mở cổng và tắt.
 import { createServer } from 'node:http'
 import { createApp } from './app'
+import { ROTATIONS_FILE } from './config'
 import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
 import { createDeviceController } from './controllers/deviceController'
@@ -11,6 +12,7 @@ import { createStatusController } from './controllers/statusController'
 import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
+import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { log } from './lib/log'
 import { wireObsState } from './liveObsEvents'
 import { createLiveServices, type HubLink } from './liveServices'
@@ -23,6 +25,8 @@ import { createFeatureRoutes } from './routes/featureRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
+import { createLyricsDelay } from './services/lyricsDelay'
+import { createSourceRotation, storedRotationsSchema } from './services/sourceRotation'
 import { createWindowClose } from './services/windowClose'
 import { createHub } from './ws/hub'
 import { startPreviewPush } from './ws/previewPush'
@@ -32,6 +36,15 @@ export function createLiveServer(env: Env, lanUrl: string) {
   const link: HubLink = { hub: null }
   const s = createLiveServices(env, link)
   const requireControl = createRequireControl(s.lock)
+  const lyricsDelay = createLyricsDelay({ getLyrics: s.lyrics.getState, lagOf: s.freeshow.lagOf, getCameras: s.cameras.views })
+  const rotation = createSourceRotation({
+    request: s.obs.request,
+    getSources: s.obsSources.getState,
+    rotatePhone: s.cameras.rotateSource,
+    initial: readJsonFile(ROTATIONS_FILE, storedRotationsSchema, {}),
+    save: (stored) => writeJsonFile(ROTATIONS_FILE, stored),
+    refresh: s.obsSources.refresh,
+  })
 
   const dashboard = createDashboardService({
     lanUrl,
@@ -45,6 +58,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getStandby: s.standby.getState,
     getControllers: s.lock.list,
     getLyrics: s.lyrics.getState,
+    getLyricsDelay: lyricsDelay.get,
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
     getLag: s.obsHealth.getLag,
@@ -62,6 +76,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     system: s.system,
     update: s.update,
     sources: s.obsSources,
+    rotation,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
     openLiveChrome: async () => {
       const { source, scene } = await s.liveChrome.open()
@@ -100,6 +115,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     buildDashboard: dashboard.build,
     verifyControlToken: s.lock.verify,
     getOverlayDisplay: s.lyrics.currentDisplay,
+    getCameraRotations: s.cameras.rotations,
     onControlPing: (token) => void s.lock.touch(token),
   })
   link.hub = hub
@@ -138,6 +154,10 @@ export function createLiveServer(env: Env, lanUrl: string) {
   s.lyrics.onChange(hub.pushDashboard)
   s.studio.onChange(hub.pushDashboard)
   s.cameras.onChange(hub.pushDashboard)
+  s.cameras.onControlChange(() => {
+    hub.broadcastOverlays({ type: 'cameras', rotations: s.cameras.rotations() })
+    hub.pushDashboard()
+  })
   startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)

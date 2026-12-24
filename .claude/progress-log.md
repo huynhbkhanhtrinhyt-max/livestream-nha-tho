@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-24 (sáng, sau T32) — T33 + T34: xoay nguồn, giảm độ nét điện thoại, báo lời về chậm, cửa sổ logo cho laptop PowerPoint
+
+**Đã hoàn thành** (Daniel chốt giao diện qua hộp câu hỏi, dặn xong thì đẩy cả `dev` lẫn `main`):
+- **FreeShow nhận lời chậm** (Daniel báo 07:36, tưởng do Zalo): điện thoại làm camera gửi 4K (đo 16,7 Mbps) làm nghẽn wifi: máy FreeShow mất 52% gói, trễ 421 ms, rớt 9 lần từ 07:35:48 tới 07:39:11; điện thoại ngừng gửi 07:39:20 là mất 0%, hết rớt. Zalo ở máy chính chạy dây mạng nên không liên quan; chưa loại trừ Zalo trên chính laptop FreeShow.
+- Nút nguồn: mỗi nguồn 1 hàng, ⟳ + ô số độ; điện thoại hiện "4K · 30 hình/giây", "Dùng nhiều wifi", hàng Độ nét tối đa. Giảm độ nét thử bằng video thật (camera giả): 0,6 giây tới OBS, hình đứng lâu nhất 59 ms.
+- Dòng vàng "Lời bài hát đang về chậm" + lý do + nút giảm điện thoại.
+- `Gui-loi-bai-hat.cmd`: cửa sổ logo, ngừng gửi là lời tắt ngay (trước phải chờ 15 giây).
+
+**Trạng thái hiện tại từng phần:** chưa thử trên máy thật: xoay camera USB trong OBS (OBS máy dev đang phát, mật khẩu trong cấu hình OBS khác mật khẩu phần mềm đang dùng nên không đọc thử được), laptop với PowerPoint thật. Ảnh tổng quan trong PDF (`dk-san-sang`, `dk-dang-phat`) còn kiểu nút nguồn cũ.
+
+**Bước tiếp theo:** Daniel tắt/bật lại hệ thống trên máy dev bằng bản mới, cập nhật máy nhà thờ, tải lại file gửi lời trên laptop PowerPoint, cắm dây mạng cho máy FreeShow trước giờ lễ.
+
 ### 2026-12-24 (sáng, sau T30) — T31: màn hình điều khiển tự báo "Phiên điều khiển đã hết hạn" giữa buổi live; camera USB sọc hồng
 
 **Đã hoàn thành:**
@@ -37,19 +49,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel duyệt lên `main`, máy nhà thờ cập nhật trước giờ lễ, thử TV LG: màn chờ phải có logo + đồng hồ; thử thêm `?mode=webrtc` (có hình thì TV đó hết trễ 5 giây, sửa `playRoute.ts` sau lễ).
 
 **Quyết định quan trọng & lý do:** Daniel chọn sửa hết nhóm A + B trước 19:00; phần Facebook báo đúng trạng thái để sau lễ vì phải đổi cách theo dõi ffmpeg.
-
-### 2026-12-24 (rạng sáng) — T29: khung Xem live không trễ, biểu tượng đưa cửa sổ đang mở lên, tắt phần mềm là dừng phát, camera 60 hình/giây
-
-**Đã hoàn thành:**
-- Xem live: chưa phát trước chỉ ~8 hình/giây; đang phát trễ 0,41 giây vì đi vòng qua nén + MediaMTX (chỉnh bộ đệm WebRTC cũng chỉ còn 0,27). Nay lấy thẳng từ OBS: 30 hình/giây đều 31–35 ms, trễ ~0,12 giây, bấm phát / dừng phát không khựng. OBS không bỏ khung nào khi vừa phát vừa chụp (240/240), thêm ~9% CPU của OBS. OBS hụt khung thì tự về cách cũ.
-- Biểu tượng: 1,5 giây là cửa sổ đang mở lên trước; lỡ đóng 2,8 giây; máy chủ hình chết / đổi mạng thì khởi động lại 17 giây, vẫn 1 cửa sổ.
-- Tắt phần mềm = dừng phát: bấm X lúc đang phát thì 10 giây sau dừng + tắt; F5 hoặc mở lại kịp thì vẫn phát.
-- Điện thoại làm camera: 30/60 hình/giây tuỳ máy. Galaxy Z Fold4 của Daniel chỉ báo 30 cho trình duyệt: trang nay dò từng ống kính, mục "Chi tiết kỹ thuật" hiện số liệu máy báo (chờ Daniel gửi ảnh để biết ống kính nào được 60).
-- Chữ người dùng nhìn thấy: bỏ "web", "trang điều khiển", "Tải lại trang", gọi là "màn hình điều khiển" / "phần mềm" (mandatory-rules mục 8).
-- Agent code-reviewer nêu 4 lỗi, đã sửa hết (OBS treo làm kẹt việc tắt; tab trình duyệt thường bị tính là cửa sổ phần mềm; đóng cửa sổ lúc chưa phát vẫn hẹn giờ; OBS treo thì biểu tượng không chữa được).
-
-**Trạng thái hiện tại từng phần:** chưa thử máy nhà thờ, điện thoại thật quay 60. Máy nhà thờ yếu hơn thì hình xem trước tự thưa lại.
-
-**Bước tiếp theo:** đã lên `main` (Daniel duyệt). Cập nhật máy nhà thờ, thử mở / phát / tắt vài lần trước giờ lễ.
-
-**Quyết định quan trọng & lý do:** Daniel chọn bấm X lúc đang phát cũng dừng và tắt hết (em đã báo rủi ro lỡ tay). Đang phát thì chỉ máy chính lấy hình thẳng từ OBS, máy khác vẫn qua máy chủ hình để dành wifi cho TV. Bật tiếng thì dùng video cho khớp tiếng.

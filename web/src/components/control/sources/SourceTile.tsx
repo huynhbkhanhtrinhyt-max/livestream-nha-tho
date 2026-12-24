@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
+import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type ObsSource } from '@shared/protocol'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { ConnectionNote } from '../ConnectionNote'
+import { CameraQualityRow } from './CameraQualityRow'
+import { RotateControl } from './RotateControl'
+
+/** "4K · 30 hình/giây" */
+const describeMode = (mode: CameraMode) => `${CAMERA_QUALITY_NAME[qualityOf(mode)]}${mode.rate ? ` · ${mode.rate} hình/giây` : ''}`
+
+/** Dưới tên nguồn của 1 điện thoại: đang gửi mức nào + có gì cần chú ý. */
+function CameraNotes({ camera }: { camera: CameraView }): ReactNode {
+  if (camera.signal === 'lost') return <ConnectionNote tone="lost" compact>Ngừng kết nối: mở lại link trên điện thoại</ConnectionNote>
+  if (!camera.publishing) return <span className="text-xs font-normal text-muted-foreground">Chưa gửi hình</span>
+  return (
+    <>
+      {camera.mode && <span className="text-xs font-normal text-muted-foreground">{describeMode(camera.mode)}</span>}
+      {camera.signal === 'weak' && <ConnectionNote tone="weak" compact>Mạng yếu: đưa điện thoại gần wifi</ConnectionNote>}
+      {camera.mode && isHeavyMode(camera.mode) && <ConnectionNote tone="weak" compact>Dùng nhiều wifi</ConnectionNote>}
+    </>
+  )
+}
+
+interface Props {
+  source: ObsSource
+  icon: LucideIcon
+  /** Nguồn này là điện thoại làm camera. */
+  camera?: CameraView
+  disabled: boolean
+  onShow: () => void
+  onRotate: (degrees: number) => void
+  onLimit: (max: CameraQuality | null) => void
+}
+
+/** 1 nguồn (Daniel chốt 24/12): bấm vào tên = chiếu; bên phải xoay hình; điện thoại có thêm hàng giảm độ nét. */
+export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, onLimit }: Props) {
+  const Icon = camera ? Smartphone : icon
+  return (
+    <div className={cn('overflow-hidden rounded-md border bg-background', source.visible && 'border-2 border-red-600')}>
+      <div className="flex items-stretch">
+        <Button
+          variant="ghost"
+          aria-pressed={source.visible}
+          disabled={disabled}
+          className={cn(
+            'h-auto min-h-14 min-w-0 flex-1 justify-start gap-2 rounded-none py-2 text-left text-sm font-semibold whitespace-normal',
+            source.visible && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700',
+          )}
+          onClick={onShow}
+        >
+          <Icon className="size-4 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            {source.name}
+            {camera && <CameraNotes camera={camera} />}
+            {source.visible && <span className="text-xs font-bold">ĐANG HIỆN</span>}
+          </span>
+        </Button>
+        <div className="flex items-center border-l px-2">
+          <RotateControl name={source.name} rotation={camera?.rotation ?? source.rotation} disabled={disabled} onRotate={onRotate} />
+        </div>
+      </div>
+      {camera && <CameraQualityRow camera={camera} disabled={disabled} onLimit={onLimit} />}
+    </div>
+  )
+}

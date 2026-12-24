@@ -109,7 +109,9 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 ## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
 1. Trên màn hình điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
 2. Bấm đúp **Gui-loi-bai-hat.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
-3. ✓ Cửa sổ đen chạy. Chiếu PowerPoint như thường (F5): slide lên màn hình điều khiển trong khoảng 1 giây.
+3. ✓ Hiện cửa sổ **Trình chiếu PowerPoint** có logo, ghi **Đã kết nối máy người vận hành**. Cửa sổ này chỉ để biết đã nối; lấy lời hay lấy slide do người vận hành chọn ở máy chính.
+4. Chiếu PowerPoint như thường (F5). ✓ Cửa sổ ghi **PowerPoint đang chiếu slide …** và người vận hành đang lấy gì. Bấm **Thu nhỏ** cho gọn, đừng bấm **Ngừng gửi** khi chưa xong lễ.
+   - ⚠ Laptop còn file cũ (hiện cửa sổ đen): vẫn dùng được, nhưng nên tải lại file mới theo bước 1.
 
 ## Bước 6. Thử và đo độ trễ
 1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop → ✓ màn hình điều khiển mở thành cửa sổ riêng, OBS mở thu nhỏ ở góc dưới phải.

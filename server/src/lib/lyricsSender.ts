@@ -1,17 +1,21 @@
 // File "Gui-loi-bai-hat.cmd" cho laptop trình chiếu: 1 file duy nhất (đầu là lệnh cmd, thân là PowerShell
-// scripts/gui-loi-bai-hat.ps1) đã điền sẵn địa chỉ máy live. Laptop mở http://<IP máy live>/gui-loi-bai-hat.cmd để tải.
+// ghép từ scripts/gui-loi-bai-hat*.ps1) đã điền sẵn địa chỉ máy live. Laptop mở http://<IP máy live>/gui-loi-bai-hat.cmd để tải.
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ROOT_DIR } from '../config'
 
-const TEMPLATE = path.join(ROOT_DIR, 'scripts', 'gui-loi-bai-hat.ps1')
+const SCRIPTS_DIR = path.join(ROOT_DIR, 'scripts')
+const TEMPLATE = 'gui-loi-bai-hat.ps1'
+/** Dòng trong file mẫu nạp file khác: thay bằng chính nội dung file đó để laptop chỉ cần 1 file. */
+const INCLUDE_LINE = /^.*'([\w-]+\.ps1)'\) # __GHEP__\r?$/m
 
-/** cmd chạy 6 dòng đầu (PowerShell coi cả khối <# ... #> là chú thích) rồi giao cả file cho PowerShell. */
+/** cmd chạy các dòng đầu (PowerShell coi cả khối <# ... #> là chú thích) rồi giao cả file cho PowerShell. */
 const CMD_HEADER = [
   '<# : GUI LOI BAI HAT - bam dup de chay',
   '@echo off',
   'chcp 65001 >nul',
-  `powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([IO.File]::ReadAllText('%~f0', [Text.Encoding]::UTF8))"`,
+  'set "LIVE_FILE=%~f0"',
+  'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([IO.File]::ReadAllText($env:LIVE_FILE, [Text.Encoding]::UTF8))"',
   'if errorlevel 1 pause',
   'exit /b',
   '#>',
@@ -24,6 +28,13 @@ export function isSafeServerUrl(url: string): boolean {
 
 /** Nội dung file .cmd: CRLF, KHÔNG có BOM (cmd đọc BOM thành ký tự lạ ở dòng đầu). */
 export async function buildLyricsSenderCmd(serverUrl: string): Promise<string> {
-  const script = (await readFile(TEMPLATE, 'utf8')).replace(/^\uFEFF/, '').replace("'__SERVER_URL__'", `'${serverUrl}'`)
+  const read = async (name: string) => (await readFile(path.join(SCRIPTS_DIR, name), 'utf8')).replace(/^\uFEFF/, '')
+  let script = await read(TEMPLATE)
+  // Hàm thay (không phải chuỗi): nội dung PowerShell có nhiều dấu $ mà replace sẽ hiểu nhầm.
+  for (let include = INCLUDE_LINE.exec(script); include; include = INCLUDE_LINE.exec(script)) {
+    const part = await read(include[1])
+    script = script.replace(INCLUDE_LINE, () => part)
+  }
+  script = script.replace("'__SERVER_URL__'", () => `'${serverUrl}'`)
   return [...CMD_HEADER, script].join('\n').replace(/\r?\n/g, '\r\n')
 }

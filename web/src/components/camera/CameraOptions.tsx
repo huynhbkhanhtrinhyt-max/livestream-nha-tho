@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CameraChoice, CameraOption } from '@/lib/cameraLenses'
-import { formatFrameSize, QUALITY_LEVELS, RATE_LABELS, type FrameRate, type FrameSize, type Quality } from '@/lib/cameraQuality'
+import { formatFrameSize, limitQuality, QUALITY_LEVELS, RATE_LABELS, type FrameRate, type FrameSize, type Quality } from '@/lib/cameraQuality'
 
 interface Props {
   camera: CameraChoice
@@ -9,6 +9,8 @@ interface Props {
   quality: Quality
   /** Các mức camera này quay được (mức cuối = cao nhất của máy). */
   qualities: Quality[]
+  /** Người vận hành giới hạn: mức cao hơn bị khoá. */
+  maxQuality: Quality | null
   rate: FrameRate
   /** Số hình/giây camera này quay được. */
   rates: FrameRate[]
@@ -34,7 +36,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /** Chọn camera trước/sau, độ nét, số hình/giây, có gửi kèm tiếng không. */
 export function CameraOptions(props: Props) {
-  const { camera, cameras, quality, qualities, rate, rates, size, withAudio, onCamera, onQuality, onRate, onAudio } = props
+  const { camera, cameras, quality, qualities, maxQuality, rate, rates, size, withAudio, onCamera, onQuality, onRate, onAudio } = props
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-3">
@@ -59,11 +61,15 @@ export function CameraOptions(props: Props) {
       </div>
       <Field label="Độ nét">
         <select className={selectClass} value={quality} onChange={(e) => onQuality(e.target.value as Quality)}>
-          {qualities.map((q) => (
-            <option key={q} value={q}>
-              {QUALITY_LEVELS[q].label}
-            </option>
-          ))}
+          {qualities.map((q) => {
+            const locked = limitQuality(q, maxQuality) !== q
+            return (
+              <option key={q} value={q} disabled={locked}>
+                {QUALITY_LEVELS[q].label}
+                {locked && ' (đang khoá)'}
+              </option>
+            )
+          })}
         </select>
       </Field>
       {size && <p className="text-sm text-zinc-400">Đang quay: {formatFrameSize(size)}</p>}

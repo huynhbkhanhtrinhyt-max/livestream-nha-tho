@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { availableQualities, availableRates, bitrateFor, clampQuality, formatFrameSize, QUALITY_LEVELS, readFrameSize } from './cameraQuality'
+import { availableQualities, availableRates, bitrateFor, clampQuality, formatFrameSize, limitQuality, QUALITY_LEVELS, readFrameSize, sendSettings, toCameraMode } from './cameraQuality'
 
 const limits = (width: number, height: number) => ({ width: { max: width }, height: { max: height } })
 
@@ -61,5 +61,31 @@ describe('bitrateFor', () => {
   it('quay 60 hình/giây thật thì cho gửi nhiều hơn 1,5 lần', () => {
     expect(bitrateFor({ width: 1280, height: 720, rate: 60 }, '720')).toBe(QUALITY_LEVELS['720'].bitrate * 1.5)
     expect(bitrateFor({ width: 1280, height: 720, rate: 30 }, '720')).toBe(QUALITY_LEVELS['720'].bitrate)
+  })
+})
+
+describe('người vận hành giới hạn độ nét', () => {
+  const uhd = { width: 3840, height: 2160, rate: 30 }
+
+  it('mức chọn cao hơn giới hạn thì hạ, thấp hơn thì giữ', () => {
+    expect(limitQuality('2160', '1080')).toBe('1080')
+    expect(limitQuality('720', '1080')).toBe('720')
+    expect(limitQuality('2160', null)).toBe('2160')
+  })
+
+  it('đang quay 4K, giới hạn 1080p: thu nhỏ 2 lần lúc gửi + trần tốc độ của 1080p', () => {
+    expect(sendSettings(uhd, '2160', '1080')).toEqual({ scaleDown: 2, maxBitrate: QUALITY_LEVELS['1080'].bitrate })
+    expect(sendSettings({ width: 2160, height: 3840 }, '2160', '720')).toEqual({ scaleDown: 3, maxBitrate: QUALITY_LEVELS['720'].bitrate })
+  })
+
+  it('không giới hạn, hoặc đang quay thấp hơn giới hạn: giữ nguyên', () => {
+    expect(sendSettings(uhd, '2160', null)).toEqual({ scaleDown: 1, maxBitrate: QUALITY_LEVELS['2160'].bitrate })
+    expect(sendSettings({ width: 1280, height: 720 }, '720', '1080').scaleDown).toBe(1)
+    expect(sendSettings(null, '2160', '1080')).toEqual({ scaleDown: 1, maxBitrate: QUALITY_LEVELS['1080'].bitrate })
+  })
+
+  it('báo máy chính: số hình/giây dao động nhẹ thì làm tròn 30 / 60, chưa đo được thì null', () => {
+    expect([28, 31, 58, 15].map((rate) => toCameraMode({ ...uhd, rate }).rate)).toEqual([30, 30, 60, 15])
+    expect(toCameraMode({ ...uhd, rate: 0 }).rate).toBeNull()
   })
 })

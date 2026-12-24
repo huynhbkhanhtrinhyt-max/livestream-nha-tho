@@ -12,7 +12,7 @@ import {
 } from '@shared/protocol'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
 import { initialMockSources } from './sourcesMock'
-import { initialMockStudio, type MockCameraScenario } from './studioMock'
+import { initialMockStudio, mockLyricsDelay, type MockCameraScenario } from './studioMock'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
 export const MOCK_STANDBY: StandbyState = {
@@ -72,7 +72,9 @@ export interface MockScenario {
   noLyrics: boolean
   /** ?lyrics=noimage (chưa nhận được ảnh slide) | ?lyrics=offline (máy đang lên hình mất kết nối). */
   lyricsIssue: MockLyricsIssue | null
-  /** ?camera=lost|weak: điện thoại làm camera ngừng kết nối / mạng yếu. */
+  /** ?lyrics=slow: lời từ FreeShow về chậm (lý do: xem mockLyricsDelay). */
+  lyricsSlow: boolean
+  /** ?camera=lost|weak|4k: điện thoại làm camera ngừng kết nối / mạng yếu / đang gửi 4K. */
   camera: MockCameraScenario | null
   /** ?stream=weak: hình từ OBS về máy chủ bị rơi gói (Kết nối kém). */
   streamWeak: boolean
@@ -97,7 +99,7 @@ export const MOCK_LAG: StreamLag = {
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline ?camera=lost|weak ?stream=weak|lag
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?camera=lost|weak|4k ?stream=weak|lag
  * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
@@ -115,7 +117,8 @@ export function readScenario(search: string): MockScenario {
     facebookMissing: p.get('fb') === 'none',
     noLyrics: lyrics === 'none',
     lyricsIssue: lyrics === 'noimage' || lyrics === 'offline' ? lyrics : null,
-    camera: camera === 'lost' || camera === 'weak' ? camera : null,
+    lyricsSlow: lyrics === 'slow',
+    camera: camera === 'lost' || camera === 'weak' || camera === '4k' ? camera : null,
     streamWeak: p.get('stream') === 'weak',
     streamLag: p.get('stream') === 'lag',
     viewer: viewer === 'weak' || viewer === 'lost' ? viewer : null,
@@ -178,6 +181,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     standby: MOCK_STANDBY,
     controllers: initialControllers(me),
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
+    lyricsDelay: s.lyricsSlow ? mockLyricsDelay(s.camera) : null,
     studio: initialMockStudio(s.obs === 'ready', s.camera),
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),
   }

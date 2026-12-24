@@ -3,14 +3,16 @@ import { Video } from 'lucide-react'
 import { CameraLimits } from '@/components/camera/CameraLimits'
 import { CameraOptions } from '@/components/camera/CameraOptions'
 import { CameraPreview } from '@/components/camera/CameraPreview'
+import { LimitNotice } from '@/components/camera/LimitNotice'
 import { ZoomControl } from '@/components/camera/ZoomControl'
 import { useCameraInfo } from '@/hooks/useCameraInfo'
 import { useCameraList } from '@/hooks/useCameraList'
+import { useCameraReport } from '@/hooks/useCameraReport'
 import { useCameraSender, type SendState } from '@/hooks/useCameraSender'
 import { useCameraZoom } from '@/hooks/useCameraZoom'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { findFastLens, type CameraChoice } from '@/lib/cameraLenses'
-import { clampQuality, FAST_RATE, formatFrameSize, type FrameRate, type Quality } from '@/lib/cameraQuality'
+import { clampQuality, FAST_RATE, formatFrameSize, limitQuality, toCameraMode, type FrameRate, type Quality } from '@/lib/cameraQuality'
 import type { NetworkQuality } from '@/lib/whipPublisher'
 
 const STATE_TEXT: Record<SendState, string> = {
@@ -30,7 +32,8 @@ export default function CameraPage({ token }: { token: string }) {
   const [rate, setRate] = useState<FrameRate>(30)
   const [withAudio, setWithAudio] = useState(false)
   // Link đã bị xoá trên máy chính: thôi gửi (máy chính đã ngắt hình của điện thoại này).
-  const sender = useCameraSender(token, { camera, quality, rate, withAudio, linkGone: link === 'gone' })
+  const maxQuality = info?.maxQuality ?? null
+  const sender = useCameraSender(token, { camera, quality, rate, withAudio, maxQuality, linkGone: link === 'gone' })
   const { options: cameras, lenses } = useCameraList(sender.stream)
   // Ống kính đang mở chỉ quay được 30 mà ống kính khác cùng phía quay được 60: vẫn cho chọn 60, chọn thì chuyển sang ống kính đó.
   const fastLens = findFastLens(lenses, camera, FAST_RATE)
@@ -48,6 +51,10 @@ export default function CameraPage({ token }: { token: string }) {
   }, [info])
 
   const sending = sender.wantSend
+  const chosen = clampQuality(quality, sender.qualities)
+  const allowed = limitQuality(chosen, maxQuality)
+  const sentSize = sender.state === 'sending' ? (sender.sentSize ?? sender.size) : null
+  useCameraReport(token, { mode: sentSize && toCameraMode(sentSize), qualities: sender.qualities }, info !== null && link !== 'gone' && sender.stream !== null)
   const problem = infoError ?? sender.mediaError ?? sender.sendError
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-4 bg-zinc-950 p-4 text-white">
@@ -56,11 +63,13 @@ export default function CameraPage({ token }: { token: string }) {
         Camera: {info?.name ?? '…'}
       </h1>
       <CameraPreview stream={sender.stream} onAir={info?.onAir ?? false} />
+      <LimitNotice max={maxQuality} reduced={allowed !== chosen} />
       <CameraOptions
         camera={camera}
         cameras={cameras}
-        quality={clampQuality(quality, sender.qualities)}
+        quality={allowed}
         qualities={sender.qualities}
+        maxQuality={maxQuality}
         rate={canFast ? rate : 30}
         rates={canFast ? [30, 60] : [30]}
         size={sender.size}

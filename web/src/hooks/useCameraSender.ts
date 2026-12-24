@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { describeMediaError, describeSendError, NEED_HTTPS_MESSAGE } from '@/lib/cameraErrors'
 import { MUTED_GRACE_MS, reopenDelayMs, RETRY_MS, trackProblem, whipRetryMs } from '@/lib/cameraRecovery'
 import { cameraConstraint, type CameraChoice } from '@/lib/cameraLenses'
-import { availableQualities, availableRates, bitrateFor, QUALITY_LEVELS, readFrameSize, type FrameRate, type FrameSize, type Quality } from '@/lib/cameraQuality'
-import { rateNetwork, readRttMs, readSentSize, startWhip, type NetworkQuality, type WhipSession } from '@/lib/whipPublisher'
+import { availableQualities, availableRates, QUALITY_LEVELS, readFrameSize, scaleSize, sendSettings, type FrameRate, type Quality } from '@/lib/cameraQuality'
+import { applySendSettings, startWhip, type WhipSession } from '@/lib/whipPublisher'
+import { useSendStats } from './useSendStats'
 
 export type SendState = 'idle' | 'connecting' | 'sending' | 'retrying' | 'reopening'
 
@@ -16,6 +17,8 @@ export interface CameraSenderOptions {
   /** Số hình/giây muốn quay. */
   rate: FrameRate
   withAudio: boolean
+  /** Mức nét tối đa người vận hành cho phép: thu nhỏ ngay lúc gửi, không mở lại camera nên hình đang lên sóng không ngắt. */
+  maxQuality?: Quality | null
   /** Máy chính báo link đã bị xoá: thôi gửi, không thử lại. */
   linkGone?: boolean
 }
@@ -24,7 +27,7 @@ export interface CameraSenderOptions {
  * Mở camera (xem trước) và gửi hình tới máy chính khi `wantSend`. Mất kết nối thì tự thử lại mỗi 3 giây.
  * Camera bị hệ điều hành tắt (khoá màn hình, cuộc gọi, chuyển ứng dụng) thì quay lại trang là tự mở lại + gửi lại.
  */
-export function useCameraSender(token: string, { camera, quality, rate, withAudio, linkGone = false }: CameraSenderOptions) {
+export function useCameraSender(token: string, { camera, quality, rate, withAudio, maxQuality = null, linkGone = false }: CameraSenderOptions) {
   const [stream, setStream] = useState<MediaStream | null>(null)
   /** Các mức nét camera đang mở quay được (mỗi camera trước/sau một khác). */
   const [qualities, setQualities] = useState<Quality[]>(() => availableQualities(null))
@@ -33,13 +36,13 @@ export function useCameraSender(token: string, { camera, quality, rate, withAudi
   const [wantSend, setWantSend] = useState(false)
   const [state, setState] = useState<SendState>('idle')
   const [sendError, setSendError] = useState<string | null>(null)
-  const [network, setNetwork] = useState<NetworkQuality>('good')
-  const [sentSize, setSentSize] = useState<FrameSize | null>(null)
   const [attempt, setAttempt] = useState(0)
   /** Tăng = mở lại camera (track đã chết). */
   const [reopen, setReopen] = useState(0)
   const sessionRef = useRef<WhipSession | null>(null)
   const lastOpenRef = useRef(0)
+  const maxQualityRef = useRef(maxQuality)
+  const { network, sentSize } = useSendStats(sessionRef, state === 'sending')
 
   useEffect(() => {
     if (!HAS_CAMERA_API) return
@@ -120,9 +123,7 @@ export function useCameraSender(token: string, { camera, quality, rate, withAudi
     const connect = async () => {
       setState('connecting')
       try {
-        const session = await startWhip(`/whip/${encodeURIComponent(token)}`, stream, () => retry(RETRY_MS), {
-          maxBitrate: bitrateFor(readFrameSize(stream), quality),
-        })
+        const session = await startWhip(`/whip/${encodeURIComponent(token)}`, stream, () => retry(RETRY_MS), sendSettings(readFrameSize(stream), quality, maxQualityRef.current))
         if (cancelled) {
           session.stop()
           return
@@ -145,16 +146,12 @@ export function useCameraSender(token: string, { camera, quality, rate, withAudi
     }
   }, [wantSend, stream, token, quality, attempt, linkGone])
 
+  // Người vận hành giảm / mở lại độ nét: đổi ngay trên đường đang gửi.
   useEffect(() => {
-    if (state !== 'sending') return
-    const timer = setInterval(async () => {
-      const pc = sessionRef.current?.pc
-      if (!pc) return
-      setNetwork(rateNetwork(await readRttMs(pc).catch(() => null)))
-      setSentSize(await readSentSize(pc).catch(() => null))
-    }, 3000)
-    return () => clearInterval(timer)
-  }, [state])
+    maxQualityRef.current = maxQuality
+    const pc = sessionRef.current?.pc
+    if (state === 'sending' && pc) void applySendSettings(pc, sendSettings(readFrameSize(stream), quality, maxQuality))
+  }, [state, stream, quality, maxQuality])
 
   const start = useCallback(() => setWantSend(true), [])
   const stop = useCallback(() => {
@@ -166,14 +163,15 @@ export function useCameraSender(token: string, { camera, quality, rate, withAudi
   const active = sendOn && stream !== null
   // Đang gửi mà camera đang được mở lại (khoá màn hình xong, đổi camera/độ nét).
   const reopening = sendOn && stream === null && mediaError === null
+  const size = readFrameSize(stream)
   return {
     stream,
     qualities,
     rates,
-    /** Cỡ hình + số hình/giây thật đang quay (điện thoại có thể cho thấp hơn mức đã chọn). */
-    size: readFrameSize(stream),
+    /** Cỡ hình + số hình/giây thật (điện thoại có thể cho thấp hơn mức đã chọn; bị giới hạn thì là cỡ sau khi thu nhỏ). */
+    size: size && scaleSize(size, sendSettings(size, quality, maxQuality).scaleDown),
     /** Cỡ hình đang gửi thật (máy / mạng đuối thì trình duyệt tự thu nhỏ). */
-    sentSize: active && state === 'sending' ? sentSize : null,
+    sentSize: active ? sentSize : null,
     mediaError: HAS_CAMERA_API ? mediaError : NEED_HTTPS_MESSAGE,
     wantSend: sendOn,
     state: active ? state : reopening ? 'reopening' : 'idle',

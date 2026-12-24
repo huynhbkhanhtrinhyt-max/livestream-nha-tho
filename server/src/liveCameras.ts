@@ -4,7 +4,7 @@
 import type { Server } from 'node:https'
 import os from 'node:os'
 import path from 'node:path'
-import { cameraSourceName, type CameraSignal, type CameraView } from '../../shared/protocol'
+import { cameraSourceName, type CameraQuality, type CameraSignal, type CameraView } from '../../shared/protocol'
 import { CAMERAS_FILE, DATA_DIR } from './config'
 import type { Env } from './env'
 import { createCameraApiRouter, createCameraWhipRouter } from './https/cameraRoutes'
@@ -16,6 +16,7 @@ import { pickLanIp } from './lib/lanAddress'
 import { log } from './lib/log'
 import { ServiceError } from './lib/serviceError'
 import { CAMERA_WRONG_PER_MINUTE } from './https/cameraRoutes'
+import { createCameraControl } from './services/cameraControl'
 import { createCameraObs } from './services/cameraObs'
 import { createCameraService, storedCamerasSchema } from './services/cameraService'
 import { createMediamtxSessions } from './services/mediamtxSessions'
@@ -38,7 +39,8 @@ export interface LiveCamerasDeps {
   fetchFn?: typeof fetch
 }
 
-export function createLiveCameras({ env, request, currentScene, obsReady, sourceVisible, onlinePaths, weakPaths, fetchFn }: LiveCamerasDeps) {
+export function createLiveCameras(deps: LiveCamerasDeps) {
+  const { env, request, currentScene, obsReady, sourceVisible, onlinePaths, weakPaths, fetchFn } = deps
   // Daniel chốt 22/12 "xoá hẳn điện thoại": bật hệ thống là bắt đầu sạch, điện thoại của buổi trước bị xoá (link cũ hết dùng).
   // Tắt hệ thống bằng nút thì đã xoá rồi (sessionCleanup); đây là khi máy tắt ngang / bật lại bằng biểu tượng.
   const leftover = readJsonFile(CAMERAS_FILE, storedCamerasSchema, [])
@@ -46,6 +48,8 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
     writeJsonFile(CAMERAS_FILE, [])
     log.info(`Bật hệ thống: xoá ${leftover.length} điện thoại làm camera của buổi trước (link cũ hết dùng)`)
   }
+  let controlChanged = () => {}
+  const control = createCameraControl({ onChange: () => controlChanged() })
   const cameras = createCameraService({ initial: [], save: (list) => writeJsonFile(CAMERAS_FILE, list) })
   const webPort = env.PORT === 80 ? '' : `:${env.PORT}`
   const cameraObs = createCameraObs({ request, viewUrl: (p) => `http://127.0.0.1${webPort}/xem-camera/${p}` })
@@ -78,11 +82,20 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
       // Cảnh riêng kiểu cũ (bản 18/12) đang phát, hoặc nguồn của nó đang hiện trong cảnh đang phát.
       onAir: c.name === currentScene() || sourceVisible(cameraSourceName(c.name)),
       signal: signalOf(c.id, c.path),
+      ...control.view(c.id, publishing(c.id)),
     }))
+
+  function known(id: string) {
+    const camera = cameras.list().find((c) => c.id === id)
+    if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
+    return camera
+  }
 
   return {
     views,
     onChange: cameras.onChange,
+    /** Điện thoại báo mức đang gửi, người vận hành đổi mức nét tối đa / góc xoay. */
+    onControlChange: (listener: () => void): void => void (controlChanged = listener),
     /** OBS vừa nối: điện thoại nào chưa có nguồn trong OBS thì thêm (ẩn) vào cảnh đang phát. */
     ensureObs: () => cameraObs.ensureAll(cameras.list(), currentScene()),
 
@@ -102,6 +115,7 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
       const list = cameras.list()
       for (const camera of list) cameras.remove(camera.id)
       everSent.clear()
+      control.clear()
       return list.length
     },
 
@@ -116,28 +130,45 @@ export function createLiveCameras({ env, request, currentScene, obsReady, source
     },
     /** DELETE /api/cameras/:id: link cũ hết dùng được, ngắt hình nó đang gửi, xoá nguồn (và cảnh kiểu cũ) của nó trong OBS. */
     async remove(id: string): Promise<void> {
-      const camera = cameras.list().find((c) => c.id === id)
-      if (!camera) throw new ServiceError('bad-request', 'Không thấy điện thoại này. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
+      const camera = known(id)
       // Đang lên sóng mà xoá thì người xem thấy hình đen.
       if (views().some((v) => v.id === id && v.onAir)) throw new ServiceError('conflict', CAMERA_ON_AIR)
       cameras.remove(id)
       everSent.delete(id)
+      control.forget(id)
       // Link đã hết dùng được nên điện thoại không gửi lại được; không ngắt thì điện thoại thêm sau (dùng lại camN) hiện hình máy cũ.
       await sessions.kickPath(camera.path)
       await cameraObs.remove(camera)
       log.info(`Đã xoá ${camera.name}`)
     },
 
+    /** PUT /api/cameras/:id/quality: mức nét tối đa của điện thoại này (null = bỏ giới hạn). Điện thoại tự hạ trong ~1 giây. */
+    limit(id: string, max: CameraQuality | null): CameraView {
+      const camera = known(id)
+      control.limit(id, max)
+      log.info(`${camera.name}: ${max ? `giới hạn độ nét ${max}` : 'bỏ giới hạn độ nét'}`)
+      return views().find((v) => v.id === id) as CameraView
+    },
+    /** Nguồn OBS này là điện thoại làm camera thì xoay trong trang /xem-camera (sourceRotation), trả true. */
+    rotateSource(sourceName: string, degrees: number): boolean {
+      const camera = cameras.list().find((c) => cameraSourceName(c.name) === sourceName)
+      if (camera) control.rotate(camera.id, degrees)
+      return camera !== undefined
+    },
+    /** Góc xoay theo đường hình (cam1…cam8) cho trang /xem-camera. */
+    rotations: (): Record<string, number> => Object.fromEntries(cameras.list().map((c) => [c.path, control.rotation(c.id)])),
+
     /** Mở cổng https (chứng chỉ tự ký trong data/tls). Lỗi thì chỉ mất tính năng camera, phần còn lại vẫn chạy. */
     async start(): Promise<void> {
       try {
         const tls = await loadOrCreateCert({ dir: path.join(DATA_DIR, 'tls'), ips: [lanHost()] })
-        const deps = {
+        const routeDeps = {
           cameras: { ...cameras, isPublishing: publishing },
           isOnAir: (id: string) => views().some((v) => v.id === id && v.onAir),
+          control,
           limiter: createFailureLimiter({ max: CAMERA_WRONG_PER_MINUTE }),
         }
-        server = createCameraHttpsServer({ tls, apiRoutes: [createCameraApiRouter(deps)], rootRoutes: [createCameraWhipRouter(deps)] })
+        server = createCameraHttpsServer({ tls, apiRoutes: [createCameraApiRouter(routeDeps)], rootRoutes: [createCameraWhipRouter(routeDeps)] })
         server.on('error', (error) => log.warn(`Không mở được cổng ${env.HTTPS_PORT} cho điện thoại làm camera: ${error.message}`))
         server.listen(env.HTTPS_PORT, () => log.info(`Điện thoại làm camera: https cổng ${env.HTTPS_PORT}`))
       } catch (error) {

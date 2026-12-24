@@ -1,7 +1,7 @@
 // Nguồn của cảnh đang phát cho thẻ Xem live (Daniel chốt 21/12 "bấm 1 nguồn = chỉ chiếu nó"): đọc GetSceneItemList của
 // cảnh đang phát, nghe sự kiện OBS để danh sách đổi ngay khi người kỹ thuật thêm / ẩn / đổi tên nguồn trong OBS.
 import { z } from 'zod'
-import { EMPTY_OBS_SOURCES, type ObsSource, type ObsSourceKind, type ObsSources } from '../../../shared/obsSources'
+import { EMPTY_OBS_SOURCES, normalizeRotation, type ObsSource, type ObsSourceKind, type ObsSources } from '../../../shared/obsSources'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
@@ -15,6 +15,7 @@ const itemSchema = z.object({
   inputKind: z.string().nullable().optional(),
   isGroup: z.boolean().nullable().optional(),
   sceneItemEnabled: z.boolean(),
+  sceneItemTransform: z.object({ rotation: z.number() }).optional(),
 })
 const itemListSchema = z.object({ sceneItems: z.array(itemSchema) })
 const sceneEventSchema = z.object({ sceneName: z.string() })
@@ -46,6 +47,7 @@ export function listedSources(items: SceneItem[]): ObsSource[] {
       name: item.sourceName,
       kind: sourceKind(item.inputKind, item.isGroup),
       visible: item.sceneItemEnabled,
+      rotation: normalizeRotation(item.sceneItemTransform?.rotation ?? 0),
     }))
 }
 

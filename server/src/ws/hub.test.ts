@@ -52,6 +52,7 @@ beforeEach(async () => {
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
     getSources: () => EMPTY_OBS_SOURCES,
+    getLyricsDelay: () => null,
     getLag: () => null,
   })
   server = createServer()

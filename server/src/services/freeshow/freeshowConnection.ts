@@ -1,33 +1,20 @@
 // Kết nối tới cổng Stage (5511) của 1 máy FreeShow: chỉ ĐỌC slide đang chiếu và (tuỳ chọn) ảnh khung hình, không điều khiển.
-import { io } from 'socket.io-client'
 import { createHeartbeat } from './freeshowHeartbeat'
 import { createFreeshowImages } from './freeshowImages'
 export { FRAME_MAX_WAIT_MS, FRAME_QUIET_MS } from './freeshowFrames'
 import { layoutsSchema, messageSchema, outEntrySchema, showDataSchema } from './freeshowMessages'
+import { createLagMeter, type FreeshowLag } from './freeshowLag'
 import { createSlidePoll } from './freeshowPoll'
 import { emptySlideInfo, readCurrentSlide, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
-
+import { createRealSocket, type FreeshowSocket } from './freeshowSocket'
+export type { FreeshowSocket } from './freeshowSocket'
 export type FreeshowStatus = 'online' | 'offline' | 'locked'
-
-export interface FreeshowSocket { // phần tối thiểu của socket.io Socket mà ta dùng (test thay bằng socket giả)
-  id?: string
-  on(event: string, listener: (...args: unknown[]) => void): unknown
-  emit(event: string, ...args: unknown[]): unknown
-  close(): unknown
-  connect?(): unknown
-  disconnect?(): unknown
-}
 
 export const STAGE_PORT = 5511
 export const REJOIN_MS = 3_000 // FreeShow chủ động ngắt: socket.io không tự nối lại, mình tự nối (sửa 24/12)
 const SHOW_RETRY_MS = 3_000 // chưa có dữ liệu show: hỏi lại
 /** Đã có dữ liệu show: FreeShow gửi lại kèm mỗi OUT (thấy lời vừa sửa); quá chừng này không thấy mới tự hỏi. */
 const SHOW_REFRESH_MS = 60_000
-
-export function createRealSocket(url: string): FreeshowSocket {
-  // Nối lại nhanh (1–3 giây): đang chiếu mà mất lời lâu thì người xem thấy ngay.
-  return io(url, { transports: ['websocket'], reconnectionDelay: 1000, reconnectionDelayMax: 3000 }) as unknown as FreeshowSocket
-}
 
 export interface FreeshowConnectionDeps {
   host: string
@@ -59,8 +46,12 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     socket.emit('STAGE', { id: socket.id, channel, data })
   }
   const images = createFreeshowImages({ host, send, onFrame, now })
+  const lag = createLagMeter(now)
   const heartbeat = createHeartbeat({
-    ask: () => send('LAYOUTS', {}),
+    ask: () => {
+      lag.probed()
+      send('LAYOUTS', {})
+    },
     reconnect: () => {
       socket.disconnect?.()
       socket.connect?.()
@@ -69,7 +60,10 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   })
 
   const poll = createSlidePoll({
-    askProgress: () => send('REQUEST_PROGRESS', { outputId: outputId ?? undefined }),
+    askProgress: () => {
+      lag.asked()
+      send('REQUEST_PROGRESS', { outputId: outputId ?? undefined })
+    },
     askOut: () => send('OUT', {}),
     onIndex: (index) => {
       if (!outSlide || outSlide.id === 'temp') return
@@ -81,6 +75,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
 
   function setStatus(next: FreeshowStatus): void {
     if (next === status) return
+    if (status === 'online') lag.dropped()
+    if (next === 'online') lag.online()
     status = next
     onStatus(next)
   }
@@ -174,6 +170,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     if (!msg.success) return
     heartbeat.alive()
     const { channel, data } = msg.data
+    if (channel === 'LAYOUTS') lag.probeAnswered()
+    if (channel === 'REQUEST_PROGRESS') lag.answered()
     if (channel === 'LAYOUTS') handleLayouts(data)
     else if (channel === 'OUT') handleOut(data)
     else if (channel === 'SHOW_DATA') handleShowData(data)
@@ -184,6 +182,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
 
   return {
     getStatus: (): FreeshowStatus => status,
+    /** Máy này đang trả lời chậm / rớt liên tục / mất hẳn; null = bình thường. */
+    getLag: (): FreeshowLag => lag.state(),
     /** Cách lấy ảnh đang dùng: chụp từng tấm, hoặc nhận liên tục (FreeShow không hỗ trợ chụp). */
     getImageMode: images.getMode,
     setFrames: images.setOn,
