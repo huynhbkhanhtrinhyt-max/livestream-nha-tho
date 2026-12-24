@@ -1,15 +1,13 @@
 // Nhận slide qua dây HDMI (Daniel chốt 21/12): lưu lựa chọn (projectorStore → data/projectors.json), dựng lớp HDMI
-// trong OBS (obsHdmi), đọc chữ khi Lời tự động dùng cách "đọc chữ" (hdmiOcr), báo lyricsService tính lại thứ lên hình.
+// trong OBS (obsHdmi), báo lyricsService tính lại thứ lên hình. Lời tự động lấy chữ qua mạng (đọc chữ trên hình bỏ 24/12).
 import { z } from 'zod'
 import type { HdmiInput, HdmiSettingsPatch, HdmiState, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
-import { joinWrappedLines } from '../lib/ocrEngine'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
-import type { HdmiOcr } from './hdmiOcr'
 import type { HdmiPlan, ObsHdmi } from './obsHdmi'
 import { isAudioOnlyKind, isManagedSource } from './obsManaged'
-import type { DisplayRoute, ProjectorDevice } from './projectors/projectorDisplay'
+import type { DisplayRoute } from './projectors/projectorDisplay'
 import type { ProjectorStore } from './projectors/projectorStore'
 
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string(), inputKind: z.string() })) })
@@ -21,25 +19,19 @@ export interface HdmiServiceDeps {
   /** obsService.request; OBS chưa nối thì ném lỗi. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   layers: Pick<ObsHdmi, 'apply' | 'exists' | 'remove'>
-  ocr: Pick<HdmiOcr, 'start' | 'stop'>
   /** Cảnh hiện trên nút; OBS chưa nối = null. */
   getScenes: () => string[] | null
   /** Tính lại thứ lên hình (lyricsService.refreshDisplay). */
   onRoute: () => void
   /** Báo trang điều khiển. */
   onChange: () => void
-  now?: () => number
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createHdmiService({ store, request, layers, ocr, getScenes, onRoute, onChange, now = Date.now }: HdmiServiceDeps) {
+export function createHdmiService({ store, request, layers, getScenes, onRoute, onChange }: HdmiServiceDeps) {
   let inputs: HdmiInput[] = []
   let obsProblem: string | null = null
-  let ocrProblem: string | null = null
-  let ocrText: string | null = null
-  let ocrDevice: ProjectorDevice | null = null
-  let ocrCount = 0
 
   const settings = () => store.hdmi()
   const usingHdmi = () => store.source() === 'hdmi'
@@ -77,9 +69,10 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
         await layers.remove()
         log.info('OBS: gỡ các cảnh _HDMI (không dùng dây HDMI)')
       }
-      const name = settings().inputName
-      const missing = usingHdmi() && name !== null && !inputs.some((input) => input.name === name)
-      obsProblem = missing ? `Không thấy nguồn "${name}" trong OBS. Bấm "Chọn nguồn OBS" để chọn lại.` : null
+      // Lời tự động không cần hình HDMI: thiếu nguồn cũng không báo.
+      const { inputName: name, mode } = settings()
+      const missing = usingHdmi() && (mode === 'window' || mode === 'full') && name !== null && !inputs.some((input) => input.name === name)
+      obsProblem = missing ? `Không thấy nguồn "${name}" trong OBS. Chọn lại ở ô "Hình HDMI trong OBS".` : null
     } catch (error) {
       log.warn(`Lớp hình HDMI trong OBS lỗi: ${message(error)}`)
       obsProblem = OBS_FAILED
@@ -87,18 +80,7 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
     onChange()
   }
 
-  function syncOcr(): void {
-    const { mode, lyricsMethod, inputName } = settings()
-    if (usingHdmi() && mode === 'lyrics' && lyricsMethod === 'ocr' && inputName && getScenes()) {
-      ocr.start(inputName)
-      return
-    }
-    ocr.stop()
-    ocrText = ocrDevice = ocrProblem = null
-  }
-
   async function sync(): Promise<void> {
-    syncOcr()
     onRoute()
     onChange()
     await syncObs()
@@ -107,14 +89,12 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
   return {
     getState: (): { source: SlideSource; hdmi: HdmiState } => ({
       source: store.source(),
-      hdmi: { settings: settings(), inputs, problem: ocrProblem ?? obsProblem, ocrText },
+      hdmi: { settings: settings(), inputs, problem: obsProblem },
     }),
     /** Cho lyricsService: lớp "Lời bài hát" vẽ gì. */
     route: (): DisplayRoute => ({
       source: store.source(),
       hdmiMode: settings().mode,
-      method: settings().lyricsMethod,
-      ocr: ocrDevice,
     }),
 
     /** PUT /api/lyrics/source */
@@ -123,7 +103,7 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
       log.info(`Nhận slide qua: ${source === 'hdmi' ? 'dây HDMI' : 'mạng nội bộ'}`)
       await sync()
     },
-    /** PUT /api/lyrics/hdmi: chọn nguồn HDMI, cách hiện, cách lấy chữ. */
+    /** PUT /api/lyrics/hdmi: chọn nguồn HDMI, cách hiện. */
     async update(patch: HdmiSettingsPatch): Promise<void> {
       if (patch.inputName && inputs.length > 0 && !inputs.some((input) => input.name === patch.inputName)) {
         throw new ServiceError('bad-request', 'Không thấy nguồn này trong OBS. Bấm F5 (điện thoại: kéo màn hình xuống) rồi chọn lại.')
@@ -133,28 +113,10 @@ export function createHdmiService({ store, request, layers, ocr, getScenes, onRo
     },
 
     /** OBS vừa nối, danh sách cảnh đổi, hoặc lớp / cảnh phụ HDMI bị xoá trong OBS (obsHdmiWatch, 22/12). */
-    refreshObs: async (): Promise<void> => {
-      syncOcr()
-      await syncObs()
-    },
+    refreshObs: (): Promise<void> => syncObs(),
     markDisconnected(): void {
-      ocr.stop()
       inputs = []
       obsProblem = null
-      onChange()
-    },
-
-    /** hdmiOcr đọc được chữ của slide mới: coi như 1 máy trình chiếu ảo vừa đổi slide. */
-    receiveOcrText(raw: string): void {
-      const text = joinWrappedLines(raw)
-      ocrText = text
-      const slide = { text, index: ++ocrCount, total: null, ctx: { app: 'powerpoint' as const } }
-      ocrDevice = { id: 'hdmi:ocr', name: 'Hình HDMI', app: 'powerpoint', online: true, problem: null, slide, slideChangedAt: now(), image: null }
-      onRoute()
-      onChange()
-    },
-    receiveOcrProblem(problem: string | null): void {
-      ocrProblem = problem
       onChange()
     },
   }

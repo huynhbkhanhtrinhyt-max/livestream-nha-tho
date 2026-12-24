@@ -5,7 +5,6 @@ import { z } from 'zod'
 import {
   deviceReportBodySchema,
   hdmiSettingsPatchSchema,
-  hideSlideBodySchema,
   lyricsSlideBodySchema,
   projectorSettingsPatchSchema,
   selectProjectorBodySchema,
@@ -48,7 +47,6 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
   router.put('/lyrics/active', validateBody(selectProjectorBodySchema), c.lyrics.select)
   router.put('/lyrics/projectors/:id', validateParams(projectorParams), validateBody(projectorSettingsPatchSchema), c.lyrics.update)
   router.delete('/lyrics/projectors/:id', validateParams(projectorParams), c.lyrics.remove)
-  router.put('/lyrics/hidden', validateBody(hideSlideBodySchema), c.lyrics.hide)
   router.post('/lyrics/scan', c.lyrics.scan)
   router.post('/lyrics/obs', c.lyrics.addToObs)
   router.put('/lyrics/source', validateBody(slideSourceBodySchema), c.lyrics.source)

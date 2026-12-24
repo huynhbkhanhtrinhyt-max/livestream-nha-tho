@@ -6,6 +6,8 @@ export const STALL_MS = 6000
 export const FIRST_FRAME_MAX_MS = 15000
 /** Tiếng đã chạy mà chừng này chưa có khung hình nào: TV không giải mã được hình (keyframe tối đa 2 giây 1 lần). */
 export const NO_PICTURE_MS = 6000
+/** Đang xem mà hình đứng hẳn chừng này trong khi tiếng vẫn chạy: nối lại (đêm lễ 24/12 TV TCL đứng hình 45 phút không ai biết). */
+export const FROZEN_MS = 8000
 const CHECK_EVERY_MS = 500
 
 /**
@@ -26,31 +28,52 @@ interface WatchCallbacks {
   onStall(): void
   /** Có tiếng mà không có hình. */
   onNoPicture(): void
+  /** Đang xem thì hình đứng, tiếng vẫn chạy. */
+  onFrozen(): void
 }
 
 /** Đã có khung hình nào chưa: chỉ có tiếng thì `currentTime` vẫn chạy nhưng khung hình 0×0 (TV LG 22/12). */
 const hasPicture = (video: HTMLVideoElement) => video.videoWidth !== 0
+/** Số khung hình đã nhận; trình duyệt không đếm được thì null. `currentTime` không đủ: hình đứng nó vẫn chạy theo tiếng. */
+const frameCount = (video: HTMLVideoElement) => video.getVideoPlaybackQuality?.().totalVideoFrames ?? null
 /** Tab đang ẩn: trình duyệt có thể không vẽ khung hình nào, không kết luận được gì. */
 const pageHidden = () => typeof document !== 'undefined' && document.hidden
 
 /**
  * Theo dõi `video.currentTime` + khung hình: có hình và chạy lần đầu → `onPlaying`; đang chạy mà đứng yên 6 giây, hoặc
- * 15 giây chưa ra hình → `onStall`; tiếng chạy 6 giây mà không có hình → `onNoPicture`. Đang chờ người bấm phát (video
- * tạm dừng) thì không tính.
+ * 15 giây chưa ra hình → `onStall`; tiếng chạy 6 giây mà không có hình → `onNoPicture`; đang xem mà 8 giây không thêm khung
+ * hình nào → `onFrozen`. Đang chờ người bấm phát (video tạm dừng) thì không tính.
  */
-export function watchPlayback(video: HTMLVideoElement, { onPlaying, onStall, onNoPicture }: WatchCallbacks): () => void {
+export function watchPlayback(video: HTMLVideoElement, { onPlaying, onStall, onNoPicture, onFrozen }: WatchCallbacks): () => void {
   const startedAt = Date.now()
   let lastTime = video.currentTime
   let lastChange = startedAt
   let playing = false
   let reported = false
   let soundOnlySince: number | null = null
+  let frames: number | null = null
+  let framesChangedAt = startedAt
+  /** Bộ đếm của trình duyệt này có chạy thật: chưa thấy nhúc nhích thì không kết luận hình đứng. */
+  let framesCounted = false
+
+  function checkFrozen(now: number): void {
+    const next = frameCount(video)
+    if (next === null || next !== frames || pageHidden()) {
+      framesCounted ||= frames !== null && next !== null && next > frames
+      frames = next
+      framesChangedAt = now
+    } else if (framesCounted && !reported && now - framesChangedAt >= FROZEN_MS) {
+      reported = true
+      onFrozen()
+    }
+  }
 
   const timer = setInterval(() => {
     const now = Date.now()
     if (video.currentTime !== lastTime) {
       lastTime = video.currentTime
       lastChange = now
+      if (playing && !video.paused) checkFrozen(now)
       if (playing || video.paused) return
       if (hasPicture(video)) {
         playing = true

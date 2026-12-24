@@ -26,7 +26,7 @@ export interface LyricsServiceOptions {
   isScanning?: () => boolean
   /** Bật/tắt nhận ảnh khung hình của 1 máy FreeShow (chỉ máy đang lên hình ở chế độ ảnh). */
   setFrames?: (host: string, on: boolean) => void
-  /** Nhận slide qua mạng hay HDMI + chữ đọc được trên hình HDMI (hdmiService). */
+  /** Nhận slide qua mạng hay HDMI (hdmiService). */
   getRoute?: () => DisplayRoute
   getHdmi?: () => { source: SlideSource; hdmi: HdmiState }
   now?: () => number
@@ -37,7 +37,6 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE } = options
   const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }) } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
-  const hidden = new Set<string>()
   let shown: OverlayDisplay | null = null
   let framesHost: string | null = null
   let sweepTimer: NodeJS.Timeout | null = null
@@ -58,18 +57,12 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   })
   const { devices } = registry
 
-  /** Ẩn theo chữ (chữ y hệt lặp lại cũng ẩn); slide chỉ có ảnh thì ẩn theo số slide. */
-  const hiddenKey = (d: Device) => {
-    if (d.slide?.text) return `${d.id}|${d.slide.text}`
-    return d.slide?.index ? `${d.id}|#${d.slide.index}` : null
-  }
-  const isHidden = (d: Device) => hidden.has(hiddenKey(d) ?? '')
   const active = () => devices.get(store.activeId() ?? '') ?? null
 
   function refresh(): void {
     const device = active()
     const settings = device ? store.settingsOf(device.id) : DEFAULT_PROJECTOR_SETTINGS
-    const { display: next, wantsImages } = routedDisplay(getRoute(), device, settings, device ? isHidden(device) : false, now())
+    const { display: next, wantsImages } = routedDisplay(getRoute(), device, settings, now())
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
       shown = next
       events.emit('display', next)
@@ -95,7 +88,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   }
 
   function getState(): LyricsState {
-    const views = [...devices.values()].map((d) => toView(d, store.settingsOf(d.id), isHidden(d)))
+    const views = [...devices.values()].map((d) => toView(d, store.settingsOf(d.id)))
     views.sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, 'vi'))
     return { activeId: store.activeId(), projectors: views, display: shown, inObs: getInObs(), scanning: isScanning(), ...getHdmi() }
   }
@@ -131,16 +124,6 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
       refresh()
       return getState()
     },
-    /** Ẩn / hiện lại slide đang chiếu của máy đang lên hình (máy đoán sai). Chữ y hệt lặp lại sau cũng ẩn theo. */
-    setHidden(hide: boolean): LyricsState {
-      const device = active()
-      const key = device ? hiddenKey(device) : null
-      if (!key) throw new ServiceError('conflict', 'Máy đang lên hình chưa chiếu slide nào.')
-      if (hide) hidden.add(key)
-      else hidden.delete(key)
-      refresh()
-      return getState()
-    },
     /** Gỡ máy đã mất nối khỏi bảng (nối lại thì máy tự hiện lại, cách hiện về mặc định). */
     remove(id: string): LyricsState {
       if (known(id).online) {
@@ -153,7 +136,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     },
 
     getState,
-    /** Tính lại thứ lên hình (hdmiService đổi cách nhận slide / đọc được chữ mới). */
+    /** Tính lại thứ lên hình (hdmiService đổi cách nhận slide). */
     refreshDisplay: (): void => refresh(),
     /** Báo trang điều khiển (vd bắt đầu / xong lượt tìm máy FreeShow). */
     notifyChange: (): void => void events.emit('change'),

@@ -18,15 +18,17 @@ const upstream = vi.fn(async (_url: unknown) => new Response('#EXTM3U', { header
 const viewers = () => room
 let room: ReturnType<typeof createRemoteViewers>
 let resolution: RemoteResolution = '480'
+let approval = true
 
 beforeEach(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   upstream.mockClear()
   resolution = '480'
+  approval = true
   dir = mkdtempSync(path.join(os.tmpdir(), 'xem-xa-'))
   writeFileSync(path.join(dir, 'index.html'), '<html>trang xem</html>')
-  room = createRemoteViewers({ onChange: () => {} })
+  room = createRemoteViewers({ onChange: () => {}, needsApproval: () => approval })
   server = createServer(createRemotePublicApp({
     service: { isCode: (value) => value === CODE, viewers: room, getResolution: () => resolution },
     checkPassword: (password) => password === PASSWORD,
@@ -74,6 +76,13 @@ describe('remotePublicApp', () => {
     viewers().admit(viewers().waiting()[0].id)
     expect(await (await post(`/api/xem/${CODE}/beat`, { token: outside.token })).json()).toEqual({ seat: 'watching', online: true, resolution: '480' })
     expect((await fetch(`${base}/xem-hls/${outside.token}/index.m3u8`)).status).toBe(200)
+  })
+
+  it('tắt duyệt (mặc định): không cần mật khẩu, bấm vào là lấy được hình ngay', async () => {
+    approval = false
+    const { token, seat } = (await (await join({})).json()) as { token: string; seat: string }
+    expect(seat).toBe('watching')
+    expect((await fetch(`${base}/xem-hls/${token}/index.m3u8`)).status).toBe(200)
   })
 
   it('dò mật khẩu: 5 lần sai thì chặn cả khi sau đó đúng; nhiều địa chỉ cùng dò cũng bị chặn', async () => {

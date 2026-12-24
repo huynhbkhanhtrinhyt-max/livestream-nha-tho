@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createFallbackPolicy, MAX_DOWNGRADES, WEBRTC_RETRY_MS } from './fallbackPolicy'
+import { createFallbackPolicy, MAX_DOWNGRADES, WEAK_RETRY_MS, WEBRTC_RETRY_MS } from './fallbackPolicy'
 
 /** WebRTC hỏng thật 2 lần liền → chuyển HLS. */
 function downgrade(policy: ReturnType<typeof createFallbackPolicy>) {
@@ -60,6 +60,25 @@ describe('fallbackPolicy', () => {
     const policy = createFallbackPolicy(true)
     expect(policy.fail('late-picture')).toBe(true)
     expect(policy.webrtcRetryMs()).toBe(WEBRTC_RETRY_MS[0])
+  })
+
+  it('hình đứng mà tiếng vẫn chạy (TV TCL 24/12): lần đầu nối lại, lần 2 trong buổi thì ở HLS luôn, dù giữa 2 lần xem tốt', () => {
+    const policy = createFallbackPolicy(true)
+    expect(policy.fail('frozen')).toBe(false)
+    policy.playing()
+    expect(policy.fail('frozen')).toBe(true)
+    expect(policy.webrtcRetryMs()).toBeNull()
+    const noHls = createFallbackPolicy(false)
+    for (let i = 0; i < 5; i += 1) expect(noHls.fail('frozen')).toBe(false)
+  })
+
+  it('bản nhẹ mà vẫn yếu: sang HLS, 5 phút sau thử lại WebRTC 1 lần, yếu lại thì ở HLS luôn', () => {
+    const policy = createFallbackPolicy(true)
+    expect(policy.weak()).toBe(true)
+    expect(policy.webrtcRetryMs()).toBe(WEAK_RETRY_MS)
+    expect(policy.weak()).toBe(true)
+    expect(policy.webrtcRetryMs()).toBeNull()
+    expect(createFallbackPolicy(false).weak()).toBe(false)
   })
 
   it('sau khi chuyển HLS, quay lại WebRTC phải hỏng đủ 2 lần mới chuyển tiếp', () => {

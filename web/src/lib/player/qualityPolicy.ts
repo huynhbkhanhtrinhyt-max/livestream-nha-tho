@@ -1,9 +1,12 @@
 // Máy xem nào nhận bản nhẹ 480p (path MediaMTX `live-low`), Daniel chọn 22/12: điện thoại mặc định bản nhẹ, TV/laptop
-// bản đầy đủ; mạng yếu kéo dài thì tự chuyển bản nhẹ. Chỉ áp dụng khi xem bằng WebRTC (HLS luôn là bản đầy đủ).
+// bản đầy đủ; mạng yếu kéo dài thì tự chuyển bản nhẹ. Chỉ chấm khi xem bằng WebRTC. TV / laptop xem bản nhẹ mà vẫn yếu mãi thì
+// `stuckWeak` báo để đổi sang HLS (24/12, TV TCL đêm lễ).
 import type { DeviceKind, StreamVariant, ViewerQuality } from '@shared/protocol'
 
 /** Đang xem bản đầy đủ mà kết nối kém liên tục chừng này thì chuyển bản nhẹ. */
 export const WEAK_MS_TO_LOW = 8_000
+/** TV / laptop đang xem bản nhẹ mà vẫn yếu liên tục chừng này: đổi sang HLS (trễ hơn nhưng chịu được mạng yếu). */
+export const WEAK_MS_TO_HLS = 20_000
 /** Đã chuyển bản nhẹ vì mạng yếu: tốt liên tục chừng này thì thử lại bản đầy đủ (chỉ 1 lần, yếu lại thì ở bản nhẹ). */
 export const GOOD_MS_TO_RETRY_HIGH = 5 * 60_000
 /** Bản nhẹ không mở được (chưa ra hình): xem bản đầy đủ, lần 1 sau 1 phút, từ lần 2 sau 5 phút mới thử lại bản nhẹ. */
@@ -25,6 +28,8 @@ export interface QualityPolicy {
   current(now: number): StreamVariant
   /** 1 lần chấm chất lượng khi đang xem bản `variant` (WebRTC). Trả bản mới nếu nên đổi, không thì null. */
   sample(variant: StreamVariant, quality: ViewerQuality, now: number): StreamVariant | null
+  /** Cùng lần chấm đó: đang xem bản nhẹ mà yếu mãi, nên đổi hẳn cách phát. Điện thoại thì không (cần trễ thấp khi đi kiểm tra). */
+  stuckWeak(variant: StreamVariant, quality: ViewerQuality, now: number): boolean
   /** Bản nhẹ không mở được (máy chủ báo lỗi / hết giờ chờ trước khi ra hình). */
   lowFailed(now: number): void
   /** Bản nhẹ đã ra hình: xoá đếm lỗi. */
@@ -36,6 +41,7 @@ export function createQualityPolicy(kind: DeviceKind, forced: StreamVariant | nu
   let preferred: StreamVariant = forced ?? defaultVariant(kind)
   let weakSince: number | null = null
   let goodSince: number | null = null
+  let lowWeakSince: number | null = null
   /** Số lần đã chuyển bản đầy đủ → bản nhẹ vì mạng yếu. */
   let weakSwitches = 0
   let lowFailures = 0
@@ -78,6 +84,17 @@ export function createQualityPolicy(kind: DeviceKind, forced: StreamVariant | nu
       goodSince = null
       preferred = 'high'
       return 'high'
+    },
+
+    stuckWeak(variant, quality, now) {
+      if (forced || kind === 'mobile' || variant !== 'low' || quality !== 'weak') {
+        lowWeakSince = null
+        return false
+      }
+      lowWeakSince ??= now
+      if (now - lowWeakSince < WEAK_MS_TO_HLS) return false
+      lowWeakSince = null
+      return true
     },
 
     lowFailed(now) {

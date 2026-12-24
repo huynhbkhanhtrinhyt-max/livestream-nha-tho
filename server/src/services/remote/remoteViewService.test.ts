@@ -67,6 +67,22 @@ describe('remoteViewService', () => {
     expect(t.service.getState()).toMatchObject({ state: 'error', link: null, viewers: [] })
   })
 
+  it('mặc định 1080p + có link là vào ngay; bật duyệt thì người mới phải chờ, tắt lại thì được vào luôn', async () => {
+    const t = setup()
+    t.service.start()
+    t.finish()
+    await t.settle()
+    const enter = (name: string) => t.service.viewers.join({ name, device: 'iPhone', withPassword: false })?.seat
+    expect(t.service.getState()).toMatchObject({ resolution: '1080', approval: false })
+    expect(enter('Nam')).toBe('watching')
+    t.service.setApproval(true)
+    expect(enter('Hoa')).toBe('waiting')
+    expect(t.service.getState()).toMatchObject({ approval: true, viewers: [{ name: 'Nam' }], waiting: [{ name: 'Hoa' }] })
+    t.service.setApproval(false)
+    expect(t.service.getState().viewers.map((v) => v.name)).toEqual(['Nam', 'Hoa'])
+    t.service.stop()
+  })
+
   it('đổi link: mã cũ hết dùng, người đang xem ra hết', async () => {
     const t = setup()
     t.service.start()

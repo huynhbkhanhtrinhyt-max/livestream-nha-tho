@@ -24,12 +24,8 @@ export const MOCK_HDMI_INPUTS: HdmiInput[] = [
   { name: 'Image Slide Show', kind: 'slideshow_v2' },
 ]
 
-/** Chữ giả của cách "đọc chữ trên hình HDMI". */
-export const MOCK_OCR_TEXT = 'Đêm thánh vô cùng, giây phút tưng bừng\nMuôn ánh sao đêm chiếu xuống trần gian'
-
 export const initialMockHdmi = (obsReady: boolean): HdmiState => ({
   settings: { ...DEFAULT_HDMI_SETTINGS },
   inputs: obsReady ? MOCK_HDMI_INPUTS : [],
   problem: null,
-  ocrText: null,
 })

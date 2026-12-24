@@ -1,5 +1,5 @@
 // Phần mock của "Thiết bị trình chiếu" (cùng chữ ký với realControlService): chọn máy lên hình, đổi cách hiện,
-// ẩn slide, gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Tính thứ lên hình giống lyricsService của server (bản rút gọn).
+// gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Tính thứ lên hình giống lyricsService của server (bản rút gọn).
 import { layoutLyrics, parseTitle, type LyricsState, type OverlayDisplay } from '@shared/protocol'
 import {
   freeshowContext,
@@ -9,7 +9,6 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
-import { MOCK_OCR_TEXT } from '@/mocks/sourcesMock'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
@@ -21,20 +20,18 @@ function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide
   return null
 }
 
-/** Qua HDMI: hình do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng hoặc chữ đọc được). */
+/** Qua HDMI: hình do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng). */
 function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
-  const { mode, lyricsMethod } = lyrics.hdmi.settings
-  if (mode !== 'lyrics') return null
-  if (lyricsMethod === 'ocr') return lyrics.hdmi.ocrText ? { kind: 'lyrics', lines: layoutLyrics(lyrics.hdmi.ocrText) } : null
+  if (lyrics.hdmi.settings.mode !== 'lyrics') return null
   const slide = lyrics.projectors.find((p) => p.id === lyrics.activeId && p.online)?.slide
-  return slide && !slide.hidden ? textDisplay(slide) : null
+  return slide ? textDisplay(slide) : null
 }
 
 function displayOf(lyrics: LyricsState): OverlayDisplay | null {
   if (lyrics.source === 'hdmi') return hdmiDisplay(lyrics)
   const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)
   const slide = device?.online ? device.slide : null
-  if (!device || !slide || slide.hidden || device.settings.mode === 'off') return null
+  if (!device || !slide || device.settings.mode === 'off') return null
   const { mode, corner, size, chroma } = device.settings
   if (mode === 'window' || mode === 'full') return { kind: 'slide', size: mode, corner, scale: size, chroma, version: imageVersion }
   return textDisplay(slide)
@@ -66,7 +63,7 @@ export const mockLyricsDemo = {
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT
           const hasImage = !(scenario.lyricsIssue === 'noimage' && p.id === MOCK_FREESHOW_ID)
-          return p.online ? { ...p, slide: mockSlide(slides, index, ctx, false, hasImage) } : p
+          return p.online ? { ...p, slide: mockSlide(slides, index, ctx, hasImage) } : p
         }),
       }))
     }, 5000)
@@ -82,7 +79,6 @@ type ProjectorFeatures = Pick<
   | 'selectProjector'
   | 'updateProjector'
   | 'removeProjector'
-  | 'hideCurrentSlide'
   | 'scanFreeshow'
   | 'addLyricsToObs'
   | 'setSlideSource'
@@ -111,14 +107,6 @@ export const mockProjectors: ProjectorFeatures = {
     }))
   },
 
-  async hideCurrentSlide(hidden) {
-    await delay(150)
-    const { activeId, projectors } = getDashboard().lyrics
-    const device = projectors.find((p) => p.id === activeId)
-    if (!device?.slide) throw new ServiceError('Máy đang lên hình chưa chiếu slide nào có chữ.')
-    return patchDevice(device.id, (p) => ({ ...p, slide: p.slide && { ...p.slide, hidden } }))
-  },
-
   async scanFreeshow() {
     setLyrics((l) => ({ ...l, scanning: true }))
     await delay(1500)
@@ -138,13 +126,8 @@ export const mockProjectors: ProjectorFeatures = {
     return setLyrics((l) => ({ ...l, source }))
   },
 
-  /** Chọn cách "đọc chữ" thì giả như vừa đọc được 1 slide lời bài hát. */
   async updateHdmi(patch) {
     await delay(150)
-    return setLyrics((l) => {
-      const settings = { ...l.hdmi.settings, ...patch }
-      const reading = settings.mode === 'lyrics' && settings.lyricsMethod === 'ocr' && settings.inputName !== null
-      return { ...l, hdmi: { ...l.hdmi, settings, ocrText: reading ? MOCK_OCR_TEXT : null } }
-    })
+    return setLyrics((l) => ({ ...l, hdmi: { ...l.hdmi, settings: { ...l.hdmi.settings, ...patch } } }))
   },
 }

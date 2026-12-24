@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import type { ProjectorSettings, ProjectorSettingsPatch } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ interface Props {
   disabled: boolean
   /** `done`: câu báo khi xong (toast). */
   onChange: (patch: ProjectorSettingsPatch, done?: string) => void
+  /** Chỉ hiện khi Cửa sổ nhỏ / Toàn màn hình, ngay dưới các nút cách hiện (ô chọn nguồn HDMI). */
+  children?: ReactNode
 }
 
 const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white')
@@ -17,7 +20,7 @@ const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-zinc-900 text-whi
  * Cách hiện của máy đang lên hình (mỗi máy nhớ riêng): Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình;
  * xoá nền xanh (khi hiện ảnh slide); vị trí + cỡ cửa sổ nhỏ. Giải thích từng cách nằm trong dấu ? của thẻ.
  */
-export function ProjectorOptions({ settings, disabled, onChange }: Props) {
+export function ProjectorOptions({ settings, disabled, onChange, children }: Props) {
   const { mode, chroma, corner, size } = settings
   const imageMode = mode === 'window' || mode === 'full'
 
@@ -39,6 +42,7 @@ export function ProjectorOptions({ settings, disabled, onChange }: Props) {
         ))}
       </div>
 
+      {imageMode && children}
       {imageMode && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button

@@ -54,10 +54,10 @@ export function describeOnAir(lyrics: LyricsState): string {
   if (!active) return 'Chưa chọn máy nào lên hình: bấm 1 dòng trong bảng.'
   if (active.problem) return active.problem
   if (!active.online) return 'Máy này đang mất kết nối nên trên hình chỉ có camera.'
-  const { mode } = active.settings
+  // Qua dây HDMI thì cách hiện chọn chung cho hình HDMI, không theo từng máy.
+  const { mode } = lyrics.source === 'hdmi' ? lyrics.hdmi.settings : active.settings
   if (mode === 'off') return 'Đang Tắt: trên hình chỉ có camera.'
   if (!active.slide) return 'Máy này chưa chiếu slide nào.'
-  if (active.slide.hidden) return 'Đã ẩn slide này: trên hình chỉ có camera.'
   if (lyrics.display) return mode === 'lyrics' ? `Máy nhận ra: ${KIND_LABEL[active.slide.kind]}.` : ''
   if (mode !== 'lyrics') return 'Đang chờ ảnh slide từ máy trình chiếu…'
   return `Máy nhận ra: ${KIND_LABEL[active.slide.kind]}, nên ẩn (chỉ thấy camera).`
@@ -72,7 +72,7 @@ export function isMissingSlideImage(p: ProjectorView): boolean {
 const NO_IMAGE_HINT: Record<ProjectorView['app'], string> = {
   freeshow:
     'Trong FreeShow: mở Stage, thêm mục Output window vào trang Stage (bấm nút tròn +), rồi để FreeShow mở. Tạm thời chọn Lời tự động.',
-  powerpoint: 'Chạy lại file Gửi lời bài hát trên máy PowerPoint.',
+  powerpoint: 'Chạy lại file Live PowerPoint trên máy PowerPoint.',
 }
 
 export interface ProjectorNote {

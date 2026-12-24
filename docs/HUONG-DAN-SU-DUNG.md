@@ -42,24 +42,25 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ dòng đó ghi **Đang chọn**) → chọn cách hiện (✓ chọn khác **Tắt** thì đổi thành chữ đỏ **LÊN HÌNH**):
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
    - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
-   - Hiện sai slide: bấm **Ẩn slide này**.
+   - Hiện sai slide: bấm **Tắt**, qua slide đó thì bấm lại **Lời tự động**.
+   - Chiếu bằng PowerPoint: mở thêm **Live PowerPoint** trên laptop trình chiếu (link tải ở cuối thẻ). FreeShow thì không cần.
    - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
 5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
    - Bấm **DỪNG PHÁT** là Facebook/YouTube tắt luôn. Phát lại thì bấm lại 2 nút này (phát thử không bị lên mạng).
 6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Màn hình báo "Sắp rè" thì kéo nhỏ lại.
    - Muốn nghe trên máy đang cầm: bấm **Bật tiếng** trong bảng, đeo tai nghe để tránh tiếng vọng.
 
-### 3.0 Cho người ở xa xem (qua internet, tối đa 5 người)
+### 3.0 Cho người ở xa xem (qua internet, tối đa 50 người)
 
 1. Thẻ **Facebook / YouTube** → khung **Xem từ xa** → bấm **Bật link**.
    - ✓ Khoảng 1 phút sau hiện link và chữ **Đang mở**. Lần đầu lâu hơn vì máy phải tải thêm 56 MB.
    - ⚠ **Chưa mở được**: kiểm tra internet của máy chính rồi bấm lại **Bật link**.
 2. Bấm **Sao chép** → gửi link qua Zalo cho người cần xem (hoặc đưa **Mã QR**).
-3. Có người bấm link thì hiện khung vàng **Đang chờ vào** (điện thoại: chấm vàng ở tab **FB/YT**) → bấm **Cho vào** hoặc **Từ chối**.
-   - ✓ Người đó xuống danh sách **Đang xem**. Hình ở xa chậm hơn nhà thờ khoảng 10 giây.
-4. Cần bớt người: bấm **Cho thoát**. Muốn mọi người ra hết và dùng link khác: **Đổi link**.
-5. **Độ nét người ở xa xem:** chọn **480p**, **720p** hoặc **1080p**, áp dụng cho mọi người ở xa. Đang xem thì hình tự mở lại sau vài giây.
-   - ⚠ Người ở xa báo giật: chọn mức thấp hơn. 1080p tốn gấp hơn 3 lần mạng tải lên so với 480p.
+3. Ai có link cũng vào xem ngay. ✓ Tên hiện ở danh sách **Đang xem**. Hình ở xa chậm hơn nhà thờ khoảng 4–5 giây.
+   - Muốn tự chọn người được xem: **Duyệt người xem** → **Bật**. Người mới nằm ở khung vàng **Đang chờ vào** (điện thoại: chấm vàng ở tab **FB/YT**) → bấm **Cho vào** hoặc **Từ chối**.
+4. Cần bớt người: bấm **Cho thoát**. Đang tắt duyệt thì người đó bấm lại link là vào lại được: muốn chặn hẳn thì bật duyệt trước. Muốn mọi người ra hết và dùng link khác: **Đổi link**.
+5. **Độ nét người ở xa xem:** có sẵn **1080p**, đổi được xuống **720p** hoặc **480p**, áp dụng cho mọi người ở xa. Đang xem thì hình tự mở lại sau vài giây.
+   - ⚠ Nhiều người ở xa cùng báo giật: chọn mức thấp hơn. Mỗi người xem 1080p tốn khoảng 3,7 Mbps mạng tải lên (20 người là 74 Mbps), 480p chỉ 1,1 Mbps.
 6. Facebook/YouTube bị giật vì internet yếu: bấm **Tắt** ở khung **Xem từ xa** trước. TV trong nhà thờ không bị ảnh hưởng.
 
 ### 3.1 Nguồn trong cảnh và video YouTube
@@ -92,11 +93,11 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
 ### 3.2 Slide qua dây HDMI
 Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây vào **card thu HDMI** cắm máy chính. Người kỹ thuật nối dây và thêm card thu vào OBS 1 lần (Hướng dẫn cài đặt mục 3.5). Hình slide vào live gần như không trễ.
 1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
-2. **Hình HDMI trong OBS:** bấm ô **Chọn nguồn OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
-3. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. Cửa sổ nhỏ / Toàn màn hình có thêm **Xoá nền xanh lá** (slide làm nền xanh lá). ✓ Khung **Xem live** đổi gần như ngay.
-4. Chọn **Lời tự động** thì chọn thêm cách lấy chữ ở ô **Lấy chữ bằng**. Có FreeShow/PowerPoint cùng mạng thì luôn dùng cách đầu:
-   - **Chữ qua mạng:** chữ vẫn lấy từ FreeShow/PowerPoint qua mạng như trước, nhưng chỉ lấy chữ (rất nhẹ). Laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
-   - **Đọc chữ trên hình:** máy live tự đọc chữ trong hình HDMI, khoảng 1–2 giây sau khi đổi slide. Slide nền video cũng đọc được, nền không lọt lên live; có thể sai dấu vài chữ. ✓ Thẻ hiện **Chữ đọc được: …**
+2. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. ✓ Khung **Xem live** đổi gần như ngay.
+3. **Cửa sổ nhỏ** / **Toàn màn hình:** bấm ô **Hình HDMI trong OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Slide làm nền xanh lá thì bấm thêm **Xoá nền xanh lá**.
+   - ⚠ Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
+4. **Lời tự động:** chữ lấy từ FreeShow/PowerPoint qua **mạng nội bộ**, nên laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
+   - Chiếu bằng PowerPoint: mở thêm **Live PowerPoint** trên laptop đó (link tải ở cuối thẻ).
 - ⚠ Phần mềm tự tạo trong OBS cảnh ẩn `_HDMI hình (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Bấm **Mạng nội bộ** thì phần mềm tự gỡ hết.
 - Quên cách làm: rê chuột vào dấu **?** cạnh tên thẻ (điện thoại: chạm vào). ✓ Hiện từng bước của kiểu đang chọn.
 - Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
@@ -144,7 +145,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | Facebook/YouTube "Mất kết nối, đang thử lại…" | Không cần làm gì (tự thử lại). Quá 1 phút: xem dòng **Internet**, gọi người kỹ thuật |
 | "Internet: Mất" | TV trong nhà thờ vẫn xem được. Gọi người kỹ thuật bật 4G dự phòng |
 | Dòng vàng **Lời bài hát đang về chậm** dưới khung Xem live | Làm theo lý do ghi trên dòng đó. Do điện thoại gửi nặng: bấm nút **Giảm Điện thoại N xuống 1080p**. Do wifi: cắm dây mạng cho máy FreeShow hoặc đưa máy lại gần cục phát wifi. Hết chậm thì dòng tự mất |
-| Laptop PowerPoint "Mất kết nối" | Trên laptop xem cửa sổ **Trình chiếu PowerPoint**: có mạng lại là tự nối. Lỡ đóng thì bấm đúp lại **Gui-loi-bai-hat.cmd** |
+| Laptop PowerPoint "Mất kết nối" | Trên laptop xem cửa sổ **Trình chiếu PowerPoint**: có mạng lại là tự nối. Lỡ đóng thì bấm đúp lại **Live-PowerPoint.cmd** |
 | Không thấy máy FreeShow | Laptop cùng wifi, FreeShow đang mở, tab **Stage** có layout không mật khẩu → **Tìm máy FreeShow** |
 | "Chưa nhận được ảnh slide" (FreeShow) | Tạm chọn **Lời tự động**. Báo người kỹ thuật làm Bước 4 của hướng dẫn cài đặt |
 | Máy chiếu HDMI đen khi dùng FreeShow | FreeShow → Settings → Other → bật **Disable hardware acceleration** → tắt hẳn FreeShow (nút X) rồi mở lại |
@@ -163,6 +164,5 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 | Điện thoại xem live hình hơi mờ | Đó là **bản nhẹ** cho đỡ tốn wifi. Cần nét: thêm `?quality=high` vào cuối link xem live |
 | Danh sách **Hình HDMI trong OBS** trống hoặc mờ | OBS chưa mở: bấm **Mở OBS**. Vẫn trống: người kỹ thuật thêm card thu vào OBS (Hướng dẫn cài đặt mục 3.5) |
 | Chữ đỏ "Không thấy nguồn … trong OBS" | Bấm ô **Hình HDMI trong OBS** → chọn lại nguồn card thu (thường do nguồn vừa bị đổi tên hoặc xoá trong OBS) |
-| Chữ đỏ "Chưa đọc được chữ trên hình HDMI" | Kiểm laptop trình chiếu còn hình, dây HDMI vào card thu còn chắc. Tạm chọn **Chữ qua mạng** |
 | Dòng vàng "Hình đang giật: máy chính xử lý không kịp" | Có nút **Giảm camera xuống 30** thì bấm (hình camera chớp 1–2 giây). Không có nút: làm theo dòng chữ đó |
 | TV có tiếng mà màn hình đen | Máy chính cập nhật bản 24/12 trở lên rồi mở lại link trên TV. Vẫn đen thì chờ khoảng 5 giây: TV tự đổi cách phát rồi có hình, lần sau vào là có ngay. Hình trên TV đó chậm khoảng 5 giây. Vẫn đen: thêm `?mode=hls` vào cuối link xem live |

@@ -78,7 +78,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ✓ Khung hình OBS thấy màn hình laptop trình chiếu.
    - ⚠ Khung đen: kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô **Device**.
 3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên màn hình điều khiển.
-4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
+4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → bấm **Cửa sổ nhỏ** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
    - ✓ OBS có thêm cảnh `_HDMI hình (tự động)`; mọi cảnh có thêm lớp cùng tên ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**. Chuyển sang **Mạng nội bộ** thì phần mềm tự gỡ hết.
    - Cách hiện và 2 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 
@@ -107,8 +107,8 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ⚠ Dòng máy ghi "Cần mở khoá": bỏ Password của layout Stage.
 
 ## Bước 5. PowerPoint (laptop trình chiếu, nếu dùng)
-1. Trên màn hình điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/gui-loi-bai-hat.cmd` trên laptop → tải về.
-2. Bấm đúp **Gui-loi-bai-hat.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
+1. Trên màn hình điều khiển, thẻ **Thiết bị trình chiếu** → bấm **Mạng nội bộ** → rê chuột vào dấu **?** cạnh tên thẻ → **PowerPoint** → mở link `http://<IP máy chính>/live-powerpoint.cmd` trên laptop → tải về.
+2. Bấm đúp **Live-PowerPoint.cmd** (⚠ "Windows protected your PC" → **More info** → **Run anyway**). Lần đầu nhập mã PIN.
 3. ✓ Hiện cửa sổ **Trình chiếu PowerPoint** có logo, ghi **Đã kết nối máy người vận hành**. Cửa sổ này chỉ để biết đã nối; lấy lời hay lấy slide do người vận hành chọn ở máy chính.
 4. Chiếu PowerPoint như thường (F5). ✓ Cửa sổ ghi **PowerPoint đang chiếu slide …** và người vận hành đang lấy gì. Bấm **Thu nhỏ** cho gọn, đừng bấm **Ngừng gửi** khi chưa xong lễ.
    - ⚠ Laptop còn file cũ (hiện cửa sổ đen): vẫn dùng được, nhưng nên tải lại file mới theo bước 1.

@@ -6,6 +6,11 @@ paths:
   - "server/src/services/*stream*"
   - "server/src/services/*mediamtx*"
   - "server/src/services/*obs*"
+  - "server/src/services/{cameraObs,cameraControl,studioService,sessionCleanup}.ts"
+  - "server/src/services/{hdmi,liveChrome,source}*.ts"
+  - "server/src/live*.ts"
+  - "server/src/lib/obs*.ts"
+  - "server/src/ws/preview*.ts"
   - "scripts/test-stream.ps1"
 ---
 # Đường đi tín hiệu (streaming pipeline)
@@ -36,7 +41,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - `authInternalUsers`: publish/api/metrics/pprof chỉ từ `127.0.0.1`/`::1`; read/playback cho mọi IP.
 - `paths`: `live`, `live-aac`, `live-low` và `~^cam[1-8]$` (điện thoại làm camera, 18/12; publisher là server Node chuyển tiếp WHIP từ 127.0.0.1) (bỏ `all_others`). Hook là **`runOnAvailable`** + `runOnAvailableRestart: true` (file mặc định v1.22 không còn `runOnReady`).
 - `live-low`: `runOnDemand` + `runOnDemandRestart: true`, `runOnDemandStartTimeout: 10s`, `runOnDemandCloseAfter: 15s`. Đã thử 22/12 (MediaMTX riêng ở cổng khác + luồng thử, Edge headless xem WHEP): có hình **854×480 ~30 khung/giây + tiếng Opus**, trả lời WHEP sau ~1–4 s (khởi động ffmpeg + chờ keyframe), không còn ai xem thì ~15 s sau ffmpeg tự tắt ("not needed by anyone"). **Chưa phát** (`live` không có hình) mà xin `live-low` thì MediaMTX chờ hết 10 s rồi trả **400** "source of path 'live-low' has timed out" (không phải 404 như `live`) → web chỉ xin bản nhẹ khi luồng chính đang có hình. MediaMTX tự nạp lại yml khi file đổi.
-- `live-xa` / `live-xa-720` (24/12, người xem từ xa): `runOnDemand` đọc `live-aac` → 480p 900 kbps / 720p 2000 kbps + copy AAC, chỉ phát HLS. Người vận hành chọn 1080p thì lấy thẳng `live-aac`, không nén lại. Đi qua đường hầm Cloudflare được vì là http; WebRTC thì không. MediaMTX v1.22 cần mã phiên cho mỗi máy xem HLS: gọi `index.m3u8` không cookie thì nó gắn `?session=…` vào playlist con, server chỉ việc chuyển tiếp tham số đó.
+- `live-xa` / `live-xa-720` (24/12, người xem từ xa; `live-xa` cả cho TV mạng yếu): `runOnDemand` đọc `live-aac` → 480p 900 kbps / 720p 2000 kbps + copy AAC, chỉ phát HLS, khung chính mỗi 1 giây (`-g 30`) cho đỡ trễ. Người vận hành chọn 1080p thì lấy thẳng `live-aac`, không nén lại. Đi qua đường hầm Cloudflare được vì là http; WebRTC thì không. MediaMTX v1.22 cần mã phiên cho mỗi máy xem HLS: gọi `index.m3u8` không cookie thì nó gắn `?session=…` vào playlist con, server chỉ việc chuyển tiếp tham số đó.
 - IP LAN được bơm qua biến môi trường `MTX_WEBRTCADDITIONALHOSTS` lúc khởi động (`start-all.ps1`), không ghi cứng trong yml. Biến `MTX_<TÊN KHOÁ VIẾT HOA>` ghi đè được mọi khoá.
 - **API `GET /v3/paths/list` (đã curl với v1.22.1):** mỗi item có `name`, `online` (đang có hình), `available`, `inboundBytes`, `outboundBytes`, `readerCount`, `tracks2`. Trường cũ `ready`, `bytesReceived`, `readers`, `tracks` vẫn còn nhưng đã lỗi thời: `mediamtxService` đọc trường mới, thiếu mới dùng trường cũ.
 - **HLS v1.22:** lần đầu gọi `.../index.m3u8` trả **302** sang `?cookieCheck=1` rồi mới 200 (lần đầu ~3s để tạo muxer). hls.js và trình duyệt tự theo redirect; kiểm lại trên TV thật ở T9.
@@ -46,9 +51,11 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 ## Trình duyệt (web/src/lib)
 - **URL luôn dựng từ `location.hostname`** (cùng 1 bản build chạy với mọi IP):
   - WHEP: `http://${location.hostname}:8889/live/whep` (bản nhẹ: `.../live-low/whep`, `whepUrl(host, 'low')`)
-  - HLS: `http://${location.hostname}:8888/live-aac/index.m3u8`
+  - HLS: `http://${location.hostname}:8888/live-aac/index.m3u8` (bản nhẹ: `.../live-xa/...`, `hlsUrl(host, 'low')`)
   - Hằng số cổng/path nằm trong `web/src/config.ts`.
-- **Bản nhẹ / bản đầy đủ** (`lib/player/qualityPolicy.ts` + test, 22/12), chỉ cho máy xem live (`usePlayer(..., { adaptive: true })` ở `ViewerScreen`); khung Xem live của trang điều khiển và HLS luôn bản đầy đủ:
+- **Bản nhẹ / bản đầy đủ** (`lib/player/qualityPolicy.ts` + test, 22/12), chỉ cho máy xem live (`usePlayer(..., { adaptive: true })` ở `ViewerScreen`); khung Xem live của trang điều khiển và HLS có sẵn của TV luôn bản đầy đủ:
+  - TV / laptop ở bản nhẹ mà vẫn `weak` liên tục 20 s (`stuckWeak`, 24/12) → HLS 480p (`live-xa`, trễ hơn nhưng chịu được mất gói); 5 phút sau thử lại WebRTC 1 lần. Điện thoại thì không (cần trễ thấp khi đi kiểm tra).
+  - Loại máy lấy bằng `currentKind()`: tự nhận là điện thoại mà `maxTouchPoints` = 0 thì là TV (BrowseHere của TV TCL giả làm iPad / Android).
   - Mặc định: điện thoại (`DeviceKind` `mobile`) bản nhẹ, TV/laptop bản đầy đủ. `?quality=low|high` ép 1 bản, không tự đổi.
   - Bản đầy đủ mà `quality` = `weak` liên tục 8 s → bản nhẹ (trong trang, không reload). Ở bản nhẹ tốt 5 phút → thử lại bản đầy đủ **1 lần**; yếu lại thì ở bản nhẹ tới khi tải lại trang.
   - Bản nhẹ **chưa ra hình** mà lỗi (400/404/hết giờ/WebRTC hỏng, trừ mất mạng) → xem ngay bản đầy đủ, chặn bản nhẹ 1 phút (lần 2 trở đi 5 phút). Lỗi bản nhẹ **không** tính vào đếm lỗi chuyển HLS. Bản nhẹ đang xem mà rớt thì thử lại bản nhẹ như thường.
@@ -61,10 +68,11 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - Chờ ICE gathering xong (tối đa 2s) rồi `POST` SDP (`Content-Type: application/sdp`). `404` nghĩa là chưa phát (không phải lỗi).
   - Lưu header `Location` để `DELETE` khi dừng.
   - Báo lỗi khi `failed`/`closed`, hoặc `disconnected` quá 5s.
-- **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát.
+- **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát. Người xem từ xa dùng `REMOTE_LIVE` (đứng sau 3 giây, tụt lại thì phát nhanh 10%): đo 24/12 bằng Edge, 1080p từ 5,3 còn 3,9 giây, mạng kiểu 4G (40 Mbps, trễ 80 ms) từ 5,8 còn 4,1, không khựng; 2,5 giây chỉ nhanh thêm 0,5 mà dễ khựng hơn.
 - **`usePlayer.ts`** (state `idle|connecting|playing|offline|error|unsupported`):
   - Có WebRTC thì dùng WHEP. WHEP lỗi thật (HTTP khác 404, ICE/kết nối hỏng, hình đứng) **2 lần liền** thì chuyển HLS. Mất mạng chốc lát (`fetch` lỗi, `WhepNetworkError` → `'network'`) **không tính**. Bị chuyển sang HLS thì 60 giây sau thử lại WebRTC, lần sau 5 phút, bị chuyển 3 lần thì ở HLS tới khi tải lại trang (`lib/player/fallbackPolicy.ts`, 20/12: TV ở HLS trễ ~5 giây gây vọng tiếng với loa trong phòng). `?mode=hls` ép HLS, không thử lại WebRTC.
   - **Có tiếng mà màn hình đen** (TV LG 65UP7550PTC, 22/12; `lib/player/playRoute.ts`): trình duyệt không giải mã được H264 qua WebRTC thì MediaMTX chỉ gửi tiếng, `currentTime` vẫn chạy. `whepDriver` thấy phiên không có luồng hình → `'no-picture'` ngay; `watchPlayback` chỉ coi là đang phát khi `videoWidth > 0`, có tiếng 6 giây mà không có hình thì báo `'late-picture'` (có thể chỉ do wifi yếu: đổi tạm sang HLS, sau thử lại WebRTC). `'no-picture'` thì đổi WebRTC → HLS (hls.js) → HLS có sẵn của TV, **không quay lại WebRTC**, và ra hình được thì TV nhớ cách đó (`localStorage livestream.route`). TV LG tới Chrome 87 vào thẳng HLS. `?mode=webrtc` / `?mode=hls` ép để thử.
+  - **Hình đứng mà tiếng vẫn chạy** (TV TCL đêm lễ 24/12, tái hiện được bằng luồng ngừng gửi hình): `currentTime` vẫn chạy, máy vẫn báo `playing` + `weak`. `watchPlayback` đếm `totalVideoFrames`, 8 giây không thêm khung nào thì báo `'frozen'` → nối lại; lần 2 trong buổi → HLS tới khi tải lại trang. Trình duyệt không đếm được khung hình thì bỏ qua.
   - Bộ đo tiếng (`AudioContext`, `createLazyAudioMeter`) chỉ tạo khi cần số đo (`wantsAudioLevel`, tức điện thoại đang mở "Kiểm tra nhanh"); tạo lỗi thì bỏ qua, vẫn phát.
   - Thử lại sau 2 → 4 → 8 → 10s (giữ 10s). Nhận `stream:status {online:true}` thì thử lại ngay.
   - Watchdog: đang `playing` mà `video.currentTime` đứng yên 6s, hoặc nối được mà 15s chưa ra hình, thì khởi động lại player. Video đang tạm dừng (chờ người bấm) thì không tính.

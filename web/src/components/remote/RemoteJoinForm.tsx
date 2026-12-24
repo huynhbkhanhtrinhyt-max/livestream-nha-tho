@@ -17,7 +17,7 @@ interface Props {
 }
 
 /**
- * Người ở xa xin vào xem: chỉ có ô tên, bấm XEM LIVE rồi chờ nhà thờ cho vào. Ô mật khẩu (vào thẳng) được giấu: bấm 3 lần vào chữ
+ * Người ở xa vào xem: chỉ có ô tên, bấm XEM LIVE là xem (nhà thờ bật duyệt thì phải chờ). Ô mật khẩu (khỏi chờ) được giấu: bấm 3 lần vào chữ
  * "Live Nhà Thờ" mới hiện (Daniel chốt 24/12).
  */
 export function RemoteJoinForm({ busy, error, onJoin }: Props) {

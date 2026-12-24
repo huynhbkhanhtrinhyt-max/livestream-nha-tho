@@ -10,12 +10,12 @@ describe('hdmiLayout', () => {
     expect(pictureBox('lyrics', 'top-right', 'medium', HD)).toBeNull()
   })
 
-  it('Cửa sổ nhỏ giống lớp trình chiếu qua mạng: rộng 34%, cách mép 2,5%, góc trên chừa chữ chạy', () => {
+  it('Cửa sổ nhỏ giống lớp trình chiếu qua mạng: rộng 34%, cả 4 góc cách mép 1,2%', () => {
     const box = pictureBox('window', 'top-right', 'medium', HD)
-    expect(box).toEqual({ x: 1920 - 653 - 48, y: 119, width: 653, height: 367 })
+    expect(box).toEqual({ x: 1920 - 653 - 23, y: 23, width: 653, height: 367 })
     const bottomLeft = pictureBox('window', 'bottom-left', 'small', HD)
-    expect(bottomLeft).toMatchObject({ x: 48, width: 461 })
-    expect(bottomLeft!.y + bottomLeft!.height).toBe(1080 - 48)
+    expect(bottomLeft).toMatchObject({ x: 23, width: 461 })
+    expect(bottomLeft!.y + bottomLeft!.height).toBe(1080 - 23)
   })
 
   it('đặt vào khung: giữ tỉ lệ, không cắt', () => {

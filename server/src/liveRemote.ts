@@ -56,7 +56,8 @@ export function createLiveRemote({ env, isOnline, onChange, hlsBase = HLS_BASE, 
     checkPassword: (password) => timingSafeEqual(Buffer.from(sha256Hex(password), 'hex'), pinHash),
     wrongPerIp: createFailureLimiter({ max: 5, windowMs: TEN_MINUTES }),
     wrongTotal: createFailureLimiter({ max: 15, windowMs: TEN_MINUTES }),
-    joins: createFailureLimiter({ max: 20 }),
+    // Nhiều người dùng chung 1 địa chỉ (mạng 4G, wifi gia đình): đừng chặn nhầm lúc cả nhóm vào cùng lúc.
+    joins: createFailureLimiter({ max: 60 }),
     hlsBase,
     webDistDir,
   })

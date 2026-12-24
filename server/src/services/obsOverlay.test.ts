@@ -22,6 +22,8 @@ function fakeObs(initial: Record<string, string[]> = {}, refuse = false) {
       case 'GetSceneItemId':
         if (items.includes(String(data.sourceName))) return { sceneItemId: itemId(String(data.sourceName)) }
         throw Object.assign(new Error('No source was found'), { code: 600 })
+      case 'GetSceneItemTransform':
+        return { sceneItemTransform: { positionX: 55, positionY: -96, width: 1885, height: 1060 } }
       case 'GetSceneItemList':
         return { sceneItems: items.map((sourceName, i) => ({ sourceName, sceneItemIndex: i, sceneItemId: itemId(sourceName) })) }
       case 'SetSceneItemIndex': {
@@ -85,6 +87,17 @@ describe('obsOverlay', () => {
     expect(obs.scenes.get('Scene')).toEqual(['Video Capture Device', L])
     expect(overlay.inObs()).toBe(true)
     expect(obs.request).toHaveBeenCalledWith('SetInputSettings', { inputName: L, inputSettings: expect.objectContaining({ url: URL }) })
+  })
+
+  it('refresh: lớp bị kéo lệch trong OBS (đêm lễ 24/12) thì đặt lại vừa khung và khoá, ở mọi cảnh', async () => {
+    const obs = fakeObs({ 'Camera 1': [L], 'Màn chờ': [L] })
+    const overlay = createObsOverlay({ request: obs.request, url: URL })
+    await overlay.refresh(['Camera 1', 'Màn chờ'])
+    for (const sceneName of ['Camera 1', 'Màn chờ']) {
+      const fit = expect.objectContaining({ positionX: 0, positionY: 0, boundsWidth: 1920, boundsHeight: 1080 })
+      expect(obs.request).toHaveBeenCalledWith('SetSceneItemTransform', expect.objectContaining({ sceneName, sceneItemTransform: fit }))
+      expect(obs.request).toHaveBeenCalledWith('SetSceneItemLocked', expect.objectContaining({ sceneName, sceneItemLocked: true }))
+    }
   })
 
   it('refresh: lớp bị nguồn khác che thì đưa lên trên cùng', async () => {

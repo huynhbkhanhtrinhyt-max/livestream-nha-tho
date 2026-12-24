@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-24 (khuya, sau lễ) — T37: sửa lỗi Daniel thấy trong đêm lễ, xem từ xa 50 người, TV đứng hình
+
+**Đã hoàn thành** (Daniel chốt qua hộp câu hỏi, chi tiết ở mục T37 của kế hoạch):
+- Lớp trình chiếu trong OBS luôn vừa khung + khoá; cửa sổ nhỏ sát 4 góc; bỏ đọc chữ trên hình và nút Ẩn slide này; note FreeShow / PowerPoint; file đổi tên `live-powerpoint.cmd`.
+- Xem từ xa 50 người, 1080p, bật/tắt duyệt (mặc định vào thẳng), trễ còn ~4 giây.
+- TV TCL: tái hiện được cảnh hình đứng mà tiếng vẫn chạy; giờ tự nối lại sau 8 giây (C1–C3).
+- `/init`: CLAUDE.md thêm phần xem từ xa, bỏ hạn chót, luật OBS tự nạp theo glob.
+
+**Trạng thái hiện tại từng phần:** hệ thống live trên máy dev vẫn chạy bản cũ (`web/dist` chưa dựng lại vì đang mở). Chưa thử với OBS thật, TV TCL thật, link qua internet thật.
+
+**Bước tiếp theo:** Daniel tắt hệ thống live → `npm run build` → bật lại, thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
+
+**Quyết định quan trọng & lý do:** xem từ xa luôn mặc định 1080p dù 50 người cần ~185 Mbps tải lên (Daniel chọn, đã được báo trước); đông quá thì người vận hành tự hạ độ nét.
+
 ### 2026-12-24 (tối) — Đêm lễ: phát 18:16–21:08 không mất hình, ghi biên bản lỗi
 
 **Đã hoàn thành:** theo dõi cả buổi bằng nhật ký; biên bản lỗi ở `docs/NHAT-KY-LOI-2026-12-24.md` (10 lỗi máy chính, 5 lỗi máy thử, 9 đề nghị sửa); đo độ trễ link xem từ xa và lập kế hoạch T36.
@@ -31,15 +45,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** thử link xem từ xa trên điện thoại thật; dựng lại PDF hướng dẫn sử dụng (mới sửa file .md, mục 3.0). Sau lễ: gỡ phần theo dõi (cách gỡ ở đầu `liveMonitor.ts`).
 
 **Quyết định quan trọng & lý do:** thấy lỗi thì báo Daniel lỗi gì trước, đồng ý mới sửa và đưa lên `main`; sau 18:45 ngày 24/12 không tự đẩy `main`. Kho code công khai nên nhật ký phải mã hoá bằng khoá công khai, không giấu được mã kênh trong code.
-
-### 2026-12-24 (sáng, sau T32) — T33 + T34: xoay nguồn, giảm độ nét điện thoại, báo lời về chậm, cửa sổ logo cho laptop PowerPoint
-
-**Đã hoàn thành** (Daniel chốt giao diện qua hộp câu hỏi, dặn xong thì đẩy cả `dev` lẫn `main`):
-- **FreeShow nhận lời chậm** (Daniel báo 07:36, tưởng do Zalo): điện thoại làm camera gửi 4K (đo 16,7 Mbps) làm nghẽn wifi: máy FreeShow mất 52% gói, trễ 421 ms, rớt 9 lần từ 07:35:48 tới 07:39:11; điện thoại ngừng gửi 07:39:20 là mất 0%, hết rớt. Zalo ở máy chính chạy dây mạng nên không liên quan; chưa loại trừ Zalo trên chính laptop FreeShow.
-- Nút nguồn: mỗi nguồn 1 hàng, ⟳ + ô số độ; điện thoại hiện "4K · 30 hình/giây", "Dùng nhiều wifi", hàng Độ nét tối đa. Giảm độ nét thử bằng video thật (camera giả): 0,6 giây tới OBS, hình đứng lâu nhất 59 ms.
-- Dòng vàng "Lời bài hát đang về chậm" + lý do + nút giảm điện thoại.
-- `Gui-loi-bai-hat.cmd`: cửa sổ logo, ngừng gửi là lời tắt ngay (trước phải chờ 15 giây).
-
-**Trạng thái hiện tại từng phần:** chưa thử trên máy thật: xoay camera USB trong OBS (OBS máy dev đang phát, mật khẩu trong cấu hình OBS khác mật khẩu phần mềm đang dùng nên không đọc thử được), laptop với PowerPoint thật. Ảnh tổng quan trong PDF (`dk-san-sang`, `dk-dang-phat`) còn kiểu nút nguồn cũ.
-
-**Bước tiếp theo:** Daniel tắt/bật lại hệ thống trên máy dev bằng bản mới, cập nhật máy nhà thờ, tải lại file gửi lời trên laptop PowerPoint, cắm dây mạng cho máy FreeShow trước giờ lễ.

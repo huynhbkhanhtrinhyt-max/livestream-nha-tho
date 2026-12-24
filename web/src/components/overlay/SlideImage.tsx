@@ -5,12 +5,12 @@ import { cn } from '@/lib/utils'
 
 /** Bề ngang cửa sổ nhỏ theo cỡ (% bề ngang khung). */
 const WINDOW_WIDTH: Record<WindowSize, string> = { small: 'w-[24cqw]', medium: 'w-[34cqw]', large: 'w-[46cqw]' }
-/** Góc trên chừa chỗ chữ chạy của TV (5% mép trên), góc dưới sát mép. */
+/** Sát cả 4 góc (Daniel chốt 24/12): chữ chạy của TV đi ngang qua cửa sổ ở góc trên. Số đo giống server/src/services/hdmiLayout.ts. */
 const WINDOW_CORNER: Record<WindowCorner, string> = {
-  'top-left': 'top-[6.2cqw] left-[2.5cqw]',
-  'top-right': 'top-[6.2cqw] right-[2.5cqw]',
-  'bottom-left': 'bottom-[2.5cqw] left-[2.5cqw]',
-  'bottom-right': 'bottom-[2.5cqw] right-[2.5cqw]',
+  'top-left': 'top-[1.2cqw] left-[1.2cqw]',
+  'top-right': 'top-[1.2cqw] right-[1.2cqw]',
+  'bottom-left': 'bottom-[1.2cqw] left-[1.2cqw]',
+  'bottom-right': 'bottom-[1.2cqw] right-[1.2cqw]',
 }
 
 interface Props {

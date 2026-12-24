@@ -29,6 +29,8 @@ export const MEDIA = {
   hlsPath: 'live-aac',
   /** Bản nhẹ 480p cho điện thoại / mạng yếu (22/12): máy chính chỉ chuyển khi có máy xem path này. */
   lowPath: 'live-low',
+  /** Bản nhẹ 480p kiểu HLS (tiếng AAC): TV mạng yếu, dùng chung với người xem từ xa. */
+  hlsLowPath: 'live-xa',
 } as const
 
 /** Địa chỉ WHEP (WebRTC) để xem luồng, theo máy đang mở trang. `low` = bản nhẹ 480p. */
@@ -36,9 +38,9 @@ export function whepUrl(host = window.location.hostname, variant: 'high' | 'low'
   return `http://${host}:${MEDIA.webrtcPort}/${variant === 'low' ? MEDIA.lowPath : MEDIA.streamPath}/whep`
 }
 
-/** Địa chỉ HLS dự phòng (tiếng AAC, trễ ~5 giây). */
-export function hlsUrl(host = window.location.hostname): string {
-  return `http://${host}:${MEDIA.hlsPort}/${MEDIA.hlsPath}/index.m3u8`
+/** Địa chỉ HLS dự phòng (tiếng AAC, trễ ~5 giây). `low` = bản nhẹ 480p. */
+export function hlsUrl(host = window.location.hostname, variant: 'high' | 'low' = 'high'): string {
+  return `http://${host}:${MEDIA.hlsPort}/${variant === 'low' ? MEDIA.hlsLowPath : MEDIA.hlsPath}/index.m3u8`
 }
 
 /** Trang player có sẵn của MediaMTX, dùng khi web của mình lỗi. */

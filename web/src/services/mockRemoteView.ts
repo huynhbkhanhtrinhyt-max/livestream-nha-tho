@@ -1,12 +1,19 @@
-// Xem từ xa, dữ liệu giả. Màn hình điều khiển: Bật link → 2 giây sau có link + 1 người đang xem, 3 giây nữa có người chờ duyệt.
-// Trang /xem/<mã>: mật khẩu 4–8 số bất kỳ vào thẳng (1111 = sai), không mật khẩu thì 3 giây sau được duyệt.
-import { REMOTE_VIEW_OFF, type RemoteView } from '@shared/protocol'
+// Xem từ xa, dữ liệu giả. Màn hình điều khiển: Bật link → 2 giây sau có link + 2 người đang xem, 3 giây nữa có thêm 1 người (đang bật
+// duyệt thì nằm ở khung chờ). Trang /xem/<mã>: vào thẳng; ?duyet=1 thì chờ 3 giây, mật khẩu bất kỳ vào thẳng (1111 = sai).
+import { DEFAULT_REMOTE_RESOLUTION, REMOTE_VIEW_OFF, type RemoteView } from '@shared/protocol'
 import { delay, getDashboard, update } from './mockStore'
 import type { RemoteControls } from './realRemoteView'
 import { ServiceError, type RemoteViewerService } from './types'
 
 const setRemote = (change: (remote: RemoteView) => RemoteView) => update((d) => ({ ...d, remoteView: change(d.remoteView) }))
 const link = (code: string) => `https://vi-du-link-xem-tu-xa.trycloudflare.com/xem/${code}`
+
+/** Đang tắt duyệt: người chờ vào xem luôn. */
+function enter(r: RemoteView): RemoteView {
+  if (r.approval) return r
+  const admitted = r.waiting.map((person) => ({ ...person, since: Date.now(), withPassword: false, quality: 'good' as const }))
+  return { ...r, waiting: [], viewers: [...r.viewers, ...admitted] }
+}
 
 export const mockRemoteControls: RemoteControls = {
   async startRemoteView() {
@@ -21,12 +28,13 @@ export const mockRemoteControls: RemoteControls = {
       setRemote((r) => ({ ...r, state: 'on', note: null, link: link('k7m2pq'), viewers, waiting: [] }))
     }, 2000)
     setTimeout(() => {
-      setRemote((r) => (r.state === 'on' ? { ...r, waiting: [{ id: 'xa-3', name: 'Cô Hoa', device: 'Máy tính Windows', since: Date.now() }] } : r))
+      const person = { id: 'xa-3', name: 'Cô Hoa', device: 'Máy tính Windows', since: Date.now() }
+      setRemote((r) => (r.state === 'on' ? enter({ ...r, waiting: [person] }) : r))
     }, 5000)
   },
   async stopRemoteView() {
     await delay()
-    setRemote((r) => ({ ...REMOTE_VIEW_OFF, resolution: r.resolution }))
+    setRemote((r) => ({ ...REMOTE_VIEW_OFF, resolution: r.resolution, approval: r.approval }))
   },
   async newRemoteLink() {
     await delay()
@@ -35,6 +43,10 @@ export const mockRemoteControls: RemoteControls = {
   async setRemoteResolution(resolution) {
     await delay()
     setRemote((r) => ({ ...r, resolution }))
+  },
+  async setRemoteApproval(approval) {
+    await delay()
+    setRemote((r) => enter({ ...r, approval }))
   },
   async admitRemote(id) {
     await delay()
@@ -55,11 +67,12 @@ export const mockRemoteViewerService: RemoteViewerService = {
   async join(_code, { password }) {
     await delay()
     if (password === '1111') throw new ServiceError('Sai mật khẩu.')
-    admittedAt = Date.now() + (password ? 0 : 3000)
-    return { token: 'mock-xa', seat: password ? 'watching' : 'waiting' }
+    const waits = !password && new URLSearchParams(location.search).get('duyet') === '1'
+    admittedAt = Date.now() + (waits ? 3000 : 0)
+    return { token: 'mock-xa', seat: waits ? 'waiting' : 'watching' }
   },
   async beat() {
-    return { seat: Date.now() >= admittedAt ? 'watching' : 'waiting', online: true, resolution: '480' }
+    return { seat: Date.now() >= admittedAt ? 'watching' : 'waiting', online: true, resolution: DEFAULT_REMOTE_RESOLUTION }
   },
   async leave() {},
 }

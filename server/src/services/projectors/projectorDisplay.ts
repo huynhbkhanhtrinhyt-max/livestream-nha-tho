@@ -4,7 +4,6 @@ import {
   classifySlide,
   layoutLyrics,
   parseTitle,
-  type HdmiLyricsMethod,
   type OverlayDisplay,
   type ProjectionMode,
   type ProjectorApp,
@@ -56,11 +55,10 @@ function freshImage(device: ProjectorDevice, now: number): ProjectorImage | null
 export function computeDisplay(
   device: ProjectorDevice | null,
   settings: ProjectorSettings,
-  hidden: boolean,
   now: number,
 ): OverlayDisplay | null {
   const slide = device?.online ? device.slide : null
-  if (!device || !slide || slide.index === null || settings.mode === 'off' || hidden) return null
+  if (!device || !slide || slide.index === null || settings.mode === 'off') return null
   if (settings.mode === 'window' || settings.mode === 'full') {
     const image = freshImage(device, now)
     if (!image) return null
@@ -73,39 +71,34 @@ export function computeDisplay(
   return null
 }
 
-/** Nhận slide qua mạng hay HDMI (21/12) + chữ đọc được trên hình HDMI (OCR) như 1 máy trình chiếu ảo. */
+/** Nhận slide qua mạng hay HDMI (21/12). */
 export interface DisplayRoute {
   source: SlideSource
   hdmiMode: ProjectionMode
-  method: HdmiLyricsMethod
-  ocr: ProjectorDevice | null
 }
 
-export const NETWORK_ROUTE: DisplayRoute = { source: 'network', hdmiMode: 'off', method: 'network', ocr: null }
+export const NETWORK_ROUTE: DisplayRoute = { source: 'network', hdmiMode: 'off' }
 
 /**
  * Thứ lớp "Lời bài hát" vẽ + có cần ảnh khung hình FreeShow không. Qua HDMI: hình (Cửa sổ nhỏ / Toàn màn hình) do OBS vẽ;
- * lớp này chỉ vẽ Lời tự động lấy chữ qua mạng (máy đang chọn) hoặc chữ đọc được (OCR).
+ * lớp này chỉ vẽ Lời tự động, luôn lấy chữ qua mạng từ máy đang chọn (Daniel chốt 24/12).
  */
 export function routedDisplay(
   route: DisplayRoute,
   device: ProjectorDevice | null,
   settings: ProjectorSettings,
-  hidden: boolean,
   now: number,
 ): { display: OverlayDisplay | null; wantsImages: boolean } {
   if (route.source === 'network') {
-    const display = computeDisplay(device, settings, hidden, now)
+    const display = computeDisplay(device, settings, now)
     return { display, wantsImages: settings.mode === 'window' || settings.mode === 'full' }
   }
   if (route.hdmiMode !== 'lyrics') return { display: null, wantsImages: false }
-  const lyricsOnly = { ...settings, mode: 'lyrics' as const }
-  if (route.method === 'ocr') return { display: computeDisplay(route.ocr, lyricsOnly, false, now), wantsImages: false }
-  return { display: computeDisplay(device, lyricsOnly, hidden, now), wantsImages: false }
+  return { display: computeDisplay(device, { ...settings, mode: 'lyrics' }, now), wantsImages: false }
 }
 
 /** Một dòng trong bảng "Thiết bị trình chiếu". */
-export function toView(device: ProjectorDevice, settings: ProjectorSettings, hidden: boolean): ProjectorView {
+export function toView(device: ProjectorDevice, settings: ProjectorSettings): ProjectorView {
   const slide = device.online && device.slide?.index ? device.slide : null
   return {
     id: device.id,
@@ -122,7 +115,6 @@ export function toView(device: ProjectorDevice, settings: ProjectorSettings, hid
           kind: classifySlide(slide.text, slide.ctx),
           showName: slide.ctx.showName ?? null,
           hasImage: device.image !== null && device.image.index === slide.index && device.image.takenAt >= device.slideChangedAt,
-          hidden,
         }
       : null,
   }

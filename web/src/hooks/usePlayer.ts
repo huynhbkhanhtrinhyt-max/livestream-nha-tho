@@ -1,26 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { PlaybackMode, PlayerState, StreamVariant, ViewerQuality } from '@shared/protocol'
-import { detectKind, getFeatures } from '@/lib/detectDevice'
+import { currentKind, getFeatures } from '@/lib/detectDevice'
+import { pickDriver } from '@/lib/player/drivers'
 import { createFallbackPolicy } from '@/lib/player/fallbackPolicy'
-import { hlsDriver, hlsNativeDriver } from '@/lib/player/hlsDriver'
-import { mockDriver } from '@/lib/player/mockDriver'
 import { playVideo } from '@/lib/player/playback'
 import { forgetRoute, initialRoute, nextRoute, rememberRoute, type PlayRoute } from '@/lib/player/playRoute'
 import { createQualityPolicy, readForcedVariant } from '@/lib/player/qualityPolicy'
-import type { FailReason, PlayerDriver, PlayerStats } from '@/lib/player/types'
+import type { FailReason, PlayerStats } from '@/lib/player/types'
 import { createQualityTracker } from '@/lib/player/viewerQuality'
-import { whepDriver, whepLowDriver } from '@/lib/player/whepDriver'
-import { USE_MOCK } from '@/services/serviceFactory'
 
 /** Thử lại sau 2 → 4 → 8 → 10 giây (giữ 10 giây). */
 const BACKOFF_MS = [2000, 4000, 8000, 10000]
-
-function pickDriver(route: PlayRoute, variant: StreamVariant): PlayerDriver {
-  if (USE_MOCK) return mockDriver
-  if (route === 'hls') return hlsDriver
-  if (route === 'hls-native') return hlsNativeDriver
-  return variant === 'low' ? whepLowDriver : whepDriver
-}
 
 interface Options {
   enabled: boolean
@@ -36,7 +26,8 @@ interface Options {
  * Điều khiển việc phát: chọn cách phát, kết nối, tự thử lại, tự chuyển HLS khi WebRTC lỗi liên tục
  * (mất mạng chốc lát không tính) rồi một lúc sau thử lại WebRTC (xem `fallbackPolicy.ts`).
  * Máy xem live (`adaptive`) còn tự chọn bản nhẹ 480p cho điện thoại / mạng yếu; bản nhẹ lỗi thì xem bản đầy đủ, không
- * tính vào đếm lỗi chuyển HLS. Có tiếng mà không có hình thì đổi cách phát ngay và TV nhớ cách đó (`playRoute.ts`).
+ * tính vào đếm lỗi chuyển HLS. Có tiếng mà không có hình thì đổi cách phát ngay và TV nhớ cách đó (`playRoute.ts`). Đang xem mà
+ * hình đứng (tiếng vẫn chạy) thì nối lại, đứng lần 2 hoặc TV xem bản nhẹ vẫn yếu mãi thì sang HLS (24/12).
  * `restartSignal` đổi giá trị (lệnh "Kết nối lại các thiết bị") thì khởi động lại trong trang, không tải lại trang.
  */
 export function usePlayer(
@@ -48,7 +39,7 @@ export function usePlayer(
     return {
       firstRoute: initialRoute(found, navigator.userAgent, window.location.search),
       features: found,
-      kind: detectKind(navigator.userAgent).kind,
+      kind: currentKind().kind,
       forcedVariant: readForcedVariant(window.location.search),
     }
   }, [])
@@ -80,7 +71,8 @@ export function usePlayer(
     let played = false
     let stop: (() => void) | null = null
     const tracker = createQualityTracker()
-    const low = adaptive && mode === 'webrtc' && variant === 'low'
+    const low = adaptive && route !== 'hls-native' && variant === 'low'
+    const toHls = () => setRoute(nextRoute('webrtc', features) ?? 'webrtc')
     const fail = (reason: FailReason) => {
       if (cancelled) return
       // WebRTC mà hình tới muộn thì để fallbackPolicy lo (đổi tạm). Còn lại: cách này không ra hình trên máy này.
@@ -93,7 +85,9 @@ export function usePlayer(
         return
       }
       if (route === 'hls-native') forgetRoute()
-      if (low && !played && reason !== 'network') {
+      if (reason === 'frozen') {
+        if (mode === 'webrtc' && policy.fail(reason)) toHls()
+      } else if (low && !played && reason !== 'network') {
         // Bản nhẹ chưa ra hình mà lỗi (máy chính chưa chuyển được): xem ngay bản đầy đủ, không đếm vào lỗi chuyển HLS.
         variantPolicy.lowFailed(Date.now())
         const next = variantPolicy.current(Date.now())
@@ -101,7 +95,7 @@ export function usePlayer(
           setVariant(next)
           return
         }
-      } else if (!low && mode === 'webrtc' && policy.fail(reason)) setRoute(nextRoute('webrtc', features) ?? 'webrtc')
+      } else if (!low && mode === 'webrtc' && policy.fail(reason)) toHls()
       setOutcome(reason === 'offline' ? 'offline' : 'error')
       setFailures((n) => n + 1)
     }
@@ -123,8 +117,10 @@ export function usePlayer(
             const level = tracker.push(next)
             setQuality(level)
             if (withStatsRef.current) setStats(next)
-            const change = adaptive && mode === 'webrtc' ? variantPolicy.sample(variant, level, Date.now()) : null
+            if (!adaptive || mode !== 'webrtc') return
+            const change = variantPolicy.sample(variant, level, Date.now())
             if (change) setVariant(change)
+            else if (variantPolicy.stuckWeak(variant, level, Date.now()) && policy.weak()) toHls()
           },
           // Chỉ tạo bộ đo tiếng khi đang cần số đo (TV không tạo AudioContext).
           wantsAudioLevel: () => withStatsRef.current,
@@ -178,8 +174,8 @@ export function usePlayer(
   else if (mode === 'none') state = 'unsupported'
   else if (!streamOnline) state = 'offline'
   else state = outcome ?? 'connecting'
-  // Chỉ WebRTC mới có bản nhẹ (HLS luôn là bản đầy đủ).
-  const shownVariant: StreamVariant = adaptive && mode === 'webrtc' ? variant : 'high'
+  // HLS có sẵn của TV luôn là bản đầy đủ.
+  const shownVariant: StreamVariant = adaptive && route !== 'hls-native' ? variant : 'high'
 
   return {
     state,

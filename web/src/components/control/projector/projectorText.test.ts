@@ -9,7 +9,7 @@ const device = (patch: Partial<ProjectorView> = {}): ProjectorView => ({
   online: true,
   problem: null,
   settings: { ...DEFAULT_PROJECTOR_SETTINGS, mode: 'lyrics' },
-  slide: { text: 'Trang chương trình', index: 1, total: 12, kind: 'home', showName: 'Chúa đến', hasImage: false, hidden: false },
+  slide: { text: 'Trang chương trình', index: 1, total: 12, kind: 'home', showName: 'Chúa đến', hasImage: false },
   ...patch,
 })
 const state = (p: ProjectorView, display: LyricsState['display'] = null): LyricsState => ({
@@ -41,7 +41,11 @@ describe('projectorText', () => {
     expect(describeOnAir(state(device()))).toBe('Máy nhận ra: trang home, nên ẩn (chỉ thấy camera).')
     const title = device({ slide: { ...device().slide!, text: 'CHÚA ĐẾN', kind: 'title' } })
     expect(describeOnAir(state(title, { kind: 'title', title: 'CHÚA ĐẾN', subtitle: null }))).toBe('Máy nhận ra: tựa đề bài hát.')
-    expect(describeOnAir(state(device({ settings: DEFAULT_PROJECTOR_SETTINGS })))).toMatch(/Đang Tắt/)
+    const off = state(device({ settings: DEFAULT_PROJECTOR_SETTINGS }))
+    expect(describeOnAir(off)).toMatch(/Đang Tắt/)
+    // Dây HDMI + Lời tự động: tính theo cách hiện của HDMI, dù máy đó đang để Tắt ở kiểu mạng.
+    const hdmi = { ...DEFAULT_HDMI_STATE, settings: { ...DEFAULT_HDMI_STATE.settings, mode: 'lyrics' as const } }
+    expect(describeOnAir({ ...off, source: 'hdmi', hdmi })).toBe('Máy nhận ra: trang home, nên ẩn (chỉ thấy camera).')
   })
 })
 
@@ -67,9 +71,9 @@ describe('describeProjectorNote', () => {
     expect(note?.text).toContain('Output window')
   })
 
-  it('PowerPoint thì nhắc chạy lại file Gửi lời bài hát', () => {
+  it('PowerPoint thì nhắc chạy lại file Live PowerPoint', () => {
     const p = device({ app: 'powerpoint', name: 'MAY-CHIEU', settings: windowMode })
-    expect(describeProjectorNote(p, true)?.text).toContain('Gửi lời bài hát')
+    expect(describeProjectorNote(p, true)?.text).toContain('Live PowerPoint')
   })
 
   it('không cần ảnh (Tắt / Lời tự động), có ảnh rồi, hoặc chưa chiếu slide nào thì không báo', () => {

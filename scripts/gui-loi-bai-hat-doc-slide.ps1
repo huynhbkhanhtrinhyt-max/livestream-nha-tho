@@ -1,4 +1,4 @@
-﻿# Đọc slide PowerPoint đang chiếu (chữ + ảnh) cho gui-loi-bai-hat.ps1. Server ghép file này vào Gui-loi-bai-hat.cmd
+﻿# Đọc slide PowerPoint đang chiếu (chữ + ảnh) cho gui-loi-bai-hat.ps1. Server ghép file này vào Live-PowerPoint.cmd
 # (server/src/lib/lyricsSender.ts). Dùng $Server, $ImageHeight, $ImageFile, Write-Status của file chính.
 
 # Chữ trong 1 hình (kể cả hình nằm trong nhóm). Bỏ số trang, chân trang, ngày tháng.

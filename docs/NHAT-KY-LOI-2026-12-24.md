@@ -39,7 +39,11 @@ Các dòng iPhone / điện thoại "đang xem thì mất kết nối" là ngư�
 
 Laptop B1 chỉ nên làm máy trình chiếu hoặc máy xem, **không làm máy phát**.
 
-## C. Đề nghị sửa phần mềm (chưa làm, chờ Daniel duyệt)
+## C. Đề nghị sửa phần mềm
+
+**Đã sửa tối 24/12 (T37):** C1, C2, C3 và C9 (đợt 1). Còn lại chờ Daniel duyệt.
+
+C3 đã tái hiện được bằng luồng thử ngừng gửi hình mà vẫn gửi tiếng: bản cũ báo "đang xem, mạng yếu" mãi, đúng như nhật ký A1 (45 phút không ngắt). Vì vậy A1 nhiều khả năng là **hình đứng hẳn**, không chỉ là mạng yếu. Chưa thử trên TV TCL thật.
 
 | # | Việc | Vì sao | Ưu tiên |
 |---|---|---|---|
@@ -59,7 +63,7 @@ Laptop B1 chỉ nên làm máy trình chiếu hoặc máy xem, **không làm má
 2. Mở máy chính và thử tiếng **trước 1 tiếng**, đứng cạnh TV nghe thử.
 3. Mỗi TV đặt tên riêng khi vào xem ("TV TCL", "TV LG") để nhận ra trong danh sách.
 4. Chỉ **một máy** mở phần mềm phát, vì mỗi máy có link khác nhau.
-5. TV TCL: tạm dùng link có thêm `/?mode=hls` ở cuối cho tới khi sửa xong C1–C3.
+5. TV TCL: máy chính cập nhật bản mới (có C1–C3) là dùng link bình thường. Vẫn đứng hình thì thêm `/?mode=hls` ở cuối link.
 
 ## E. Điều nhật ký không cho biết
 

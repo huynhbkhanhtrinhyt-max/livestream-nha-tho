@@ -2,7 +2,7 @@
 // Luật dựa trên slide thật của hội thánh (FreeShow + PowerPoint): tựa đề có dòng "Trình bày: …", lời 1–4 dòng câu,
 // trang home có "Chương trình / Mục sư / Hội Thánh Tin Lành", câu hỏi giao lưu có "Câu 1 / Đáp án". Mục chương trình
 // ("Cầu Nguyện Khai Lễ", "Đọc Kinh Thánh: Giăng 1: 1-14") hiện dải tên mục như tựa đề (Daniel chốt 23/12, trước đó ẩn).
-// Sai thì người vận hành bấm "Ẩn slide này".
+// Sai thì người vận hành bấm Tắt.
 import { splitLyricLines, type ProjectorApp, type SlideKind } from './lyrics'
 
 export interface SlideContext {

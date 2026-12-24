@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
+import { Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import type { LyricsState, ProjectorSettingsPatch } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { ProjectorList } from './projector/ProjectorList'
 import { ProjectorHelp } from './projector/ProjectorHelp'
 import { ProjectorOptions } from './projector/ProjectorOptions'
 import { describeOnAir } from './projector/projectorText'
+import { SlideAppNote } from './projector/SlideAppNote'
 import { SlideSourceSwitch } from './projector/SlideSourceSwitch'
 
 interface Props {
@@ -24,16 +25,17 @@ interface Props {
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
  * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
  * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (nút chuyển ở đầu thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
- * Mọi hướng dẫn nằm trong dấu ? cạnh tên thẻ (Daniel chốt 22/12), trên thẻ chỉ còn nút và tình trạng.
+ * Hướng dẫn từng bước nằm trong dấu ? cạnh tên thẻ (Daniel chốt 22/12); trên thẻ chỉ có nút, tình trạng và 1 note cuối thẻ
+ * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
-  const note = describeOnAir(lyrics)
   /** Đang cần máy gửi slide / chữ qua mạng: mới hiện nút tìm máy và bảng máy. */
-  const usesNetwork = source === 'network' || (lyrics.hdmi.settings.mode === 'lyrics' && lyrics.hdmi.settings.lyricsMethod === 'network')
-  const canHide = active?.online && active.slide && (source === 'hdmi' || active.settings.mode !== 'off')
+  const usesNetwork = source === 'network' || lyrics.hdmi.settings.mode === 'lyrics'
+  /** Qua dây HDMI chỉ cần chữ của máy này: không báo thiếu ảnh slide dù máy đó đang để Cửa sổ nhỏ ở kiểu mạng. */
+  const checked = active && source === 'hdmi' ? { ...active, settings: { ...active.settings, mode: 'lyrics' as const } } : active
 
   const change = (patch: ProjectorSettingsPatch, done?: string) => {
     if (active) void run('settings', async () => void (await controlService.updateProjector(active.id, patch)), done)
@@ -51,19 +53,8 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
       onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
     />
   )
-  const hideButton = canHide && (
-    <Button
-      variant="outline"
-      className="h-10"
-      disabled={busy !== null}
-      onClick={() => {
-        const hidden = !active.slide?.hidden
-        void run('hide', async () => void (await controlService.hideCurrentSlide(hidden)), hidden ? 'Đã ẩn slide này' : 'Đã hiện lại slide này')
-      }}
-    >
-      {active.slide?.hidden ? <Eye /> : <EyeOff />} {active.slide?.hidden ? 'Hiện lại slide này' : 'Ẩn slide này'}
-    </Button>
-  )
+  const connection = checked && <ProjectorConnectionNote projector={checked} />
+  const onAirNote = active && <p className="text-sm text-muted-foreground">{describeOnAir(lyrics)}</p>
 
   return (
     <Card data-guide="lyrics">
@@ -128,24 +119,20 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
             networkText={
               <div className="space-y-2">
                 {projectorList}
-                {active && <ProjectorConnectionNote projector={active} />}
-                {hideButton}
+                {connection}
+                {onAirNote}
               </div>
             }
           />
         ) : (
           <>
             {projectorList}
-            {active && <ProjectorConnectionNote projector={active} />}
+            {connection}
             {active && <ProjectorOptions settings={active.settings} disabled={busy !== null} onChange={change} />}
-            {active && (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="flex-1 text-sm text-muted-foreground">{note}</p>
-                {hideButton}
-              </div>
-            )}
+            {onAirNote}
           </>
         )}
+        <SlideAppNote lanUrl={lanUrl} />
       </CardContent>
     </Card>
   )

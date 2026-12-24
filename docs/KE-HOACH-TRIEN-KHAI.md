@@ -43,7 +43,8 @@
 - [ ] T33: 24/12 sáng (Daniel chốt qua hộp câu hỏi): xoay hình từng nguồn (⟳ thêm 90° hoặc gõ số độ) · nút nguồn hiện điện thoại đang quay mức nào, người vận hành giảm độ nét, điện thoại báo người quay + khoá mức cao · báo "Lời bài hát đang về chậm" kèm lý do + nút sửa dưới khung Xem live. **Còn:** thử xoay camera USB trên OBS thật
 - [ ] T34: 24/12 sáng (Daniel chốt qua hộp câu hỏi): file gửi lời PowerPoint mở cửa sổ có logo thay cửa sổ đen, chỉ báo đã nối + người vận hành đang lấy lời hay slide. **Còn:** thử với PowerPoint thật trên laptop
 - [ ] T35: 24/12 trưa (Daniel chốt qua hộp câu hỏi): **đợt 1** cửa sổ điều khiển giống phần mềm (chặn F12, Ctrl+F, Ctrl+W, chuột phải, thả file…) + theo dõi từ xa tạm thời cho 24–25/12 (nhật ký mã hoá gửi về máy Daniel, gỡ sau lễ). Code xong. **Đợt 2:** link xem từ xa tối đa 5 người trong thẻ FB/YT, vào phải được duyệt hoặc có mật khẩu, cho thoát được. Code xong, đã thử thật qua internet. **Còn:** thử điện thoại thật, 5 người cùng lúc
-- [ ] T36: (Daniel yêu cầu 24/12, **làm sau lễ**) giảm độ trễ link xem từ xa, đang ~8–9 giây ở 480p: **đợt 1** rút đoạn hình còn 1 giây, tự bắt kịp (mục tiêu ~3–4 giây) · **đợt 2** nếu cần: gửi hình liên tục qua WebSocket (mục tiêu ~1–1,5 giây). Chi tiết ở mục T36.
+- [ ] T36: (Daniel yêu cầu 24/12) giảm độ trễ link xem từ xa: **đợt 1 xong tối 24/12** (1080p 5,3 → 3,9 giây, 480p còn 2,4 giây, đo ở máy chính) · **đợt 2** chỉ làm nếu vẫn chậm: gửi hình liên tục qua WebSocket. Chi tiết ở mục T36.
+- [ ] T37: 24/12 khuya (Daniel báo sau lễ, chốt qua hộp câu hỏi): lớp trình chiếu luôn vừa khung OBS + khoá · cửa sổ nhỏ sát 4 góc · bỏ đọc chữ trên hình, bỏ nút Ẩn slide này · note FreeShow / PowerPoint + đổi tên file thành `live-powerpoint.cmd` · xem từ xa 50 người, 1080p, bật/tắt duyệt · TV đứng hình tự nối lại (C1–C3). Code xong. **Còn:** thử OBS thật, TV TCL thật, đo mạng tải lên của nhà thờ
 
 ## Thay đổi so với plan ban đầu
 
@@ -646,7 +647,7 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 - [x] **Thứ tự cột phải giữ như cũ** (Link → Thiết bị trình chiếu → Thiết bị xem live → FB/YT): QA thấy laptop 1366×768 phải cuộn mới thấy Thiết bị xem live; đã thử đưa thẻ lên dưới Link (b201569) rồi Daniel đổi lại, chấp nhận phải cuộn (ghi trong design-system).
 - [ ] Thử với OBS thật: điện thoại gửi hình → nút "Điện thoại N (camera)" hiện trong Nguồn trong cảnh, bấm chiếu có hình; Tắt hệ thống → OBS không còn nguồn điện thoại / Chrome cho live; xoá lớp Lời bài hát / lớp `_HDMI …` trong OBS → tự có lại.
 
-### T36. Giảm độ trễ link xem từ xa (Daniel yêu cầu 24/12, làm sau lễ)
+### T36. Giảm độ trễ link xem từ xa (Daniel yêu cầu 24/12, đợt 1 xong tối 24/12)
 
 **Đo ngày 24/12** (đang phát thật, trình phát cùng cấu hình với trang `/xem`, tính từ lúc hình tới máy chủ hình tới lúc chiếu):
 
@@ -657,10 +658,10 @@ Mọi script: PowerShell 5.1, chạy lại nhiều lần không hỏng, ghi log 
 
 Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người xem thấy trễ **~8–9 giây (480p)**, **~4–5 giây (1080p)**. Lỡ khựng 1 lần là trễ thêm và không tự bắt kịp lại, vì `maxLiveSyncPlaybackRate` đang là 1.
 
-**Đợt 1: rút ngắn đoạn hình** (sửa ít, mục tiêu ~3–4 giây, chưa đo)
-- [ ] `mediamtx.yml`: `live-xa` và `live-xa-720` đổi `-g 60` → `-g 30` (đoạn 1 giây). Không đụng `live-aac`, `hlsVariant`, `hlsSegmentDuration` vì TV LG đang dùng chung.
-- [ ] `remoteHlsDriver` có cấu hình riêng: `liveSyncDuration: 2.5` (tính bằng giây, không phụ thuộc `TARGETDURATION`), `liveMaxLatencyDuration: 8`, `maxLiveSyncPlaybackRate: 1.1` (tụt lại thì phát nhanh hơn chút để bắt kịp). Driver của TV giữ `LIVE_SYNC_SEGMENTS`.
-- [ ] Trang `/xem`: sửa comment "chậm hơn nhà thờ khoảng 10 giây" theo số đo mới.
+**Đợt 1: rút ngắn đoạn hình** (xong tối 24/12; đo bằng Edge + MediaMTX riêng, 40 giây mỗi cấu hình, không khựng lần nào: 1080p 5,3 → 3,9 giây, qua mạng kiểu 4G 5,8 → 4,1, 480p kiểu mới 2,4)
+- [x] `mediamtx.yml`: `live-xa` và `live-xa-720` đổi `-g 60` → `-g 30` (đoạn 1 giây). Không đụng `live-aac`, `hlsVariant`, `hlsSegmentDuration` vì TV LG đang dùng chung.
+- [x] `remoteHlsDriver` có cấu hình riêng: `liveSyncDuration: 3` (chọn 3 thay vì 2,5: chỉ chậm hơn 0,5 giây mà ít khựng hơn) (tính bằng giây, không phụ thuộc `TARGETDURATION`), `liveMaxLatencyDuration: 8`, `maxLiveSyncPlaybackRate: 1.1` (tụt lại thì phát nhanh hơn chút để bắt kịp). Driver của TV giữ `LIVE_SYNC_SEGMENTS`.
+- [x] Trang `/xem`: sửa comment "chậm hơn nhà thờ khoảng 10 giây" theo số đo mới.
 - [ ] Tuỳ chọn, hỏi Daniel trước: OBS Keyframe Interval 2 s → 1 s để 1080p **và TV LG** cũng nhanh hơn. Phải thử lại TV LG, Facebook, YouTube.
 
 **Đợt 2: gửi hình liên tục qua WebSocket** (chỉ làm nếu ~3–4 giây vẫn chậm, mục tiêu ~1–1,5 giây, chưa đo)
@@ -674,8 +675,21 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 **Kiểm xong khi:**
 - [ ] Đo lại 480p / 720p / 1080p, mỗi mức mở 3 lần, bằng MediaMTX riêng ở cổng khác (không đo nặng khi đang phát: 24/12 đo nặng thì OBS hụt 21% khung hình đúng lúc đó).
 - [ ] Fold 4 chạy 5G và 1 iPhone thật xem 5 phút, khựng tối đa 1 lần, tiếng khớp hình. Vỗ tay trước camera để đo bằng mắt.
-- [ ] 5 người xem cùng lúc: CPU máy chính không tăng rõ, TV trong nhà thờ vẫn mượt.
+- [x] 50 người xem 1080p cùng lúc (giả lập ngay trên máy, tối 24/12): 200 Mbps, server tốn 38% của 1 nhân CPU, 168 MB RAM, tải 1 đoạn 10–29 ms, không lỗi. Chưa thử qua đường hầm thật.
 - [ ] TV LG, TV TCL xem link trong nhà vẫn như cũ.
+
+### T37. Sửa sau đêm lễ (Daniel báo tối 24/12, chốt qua hộp câu hỏi)
+
+- [x] **Cửa sổ trình chiếu to quá khung OBS:** lớp tự động không khoá, phủ kín và nằm trên cùng nên dễ bị kéo trúng, mà phần mềm chỉ đặt vị trí 1 lần. `services/obsPin.ts` đặt lại vừa khung + khoá mỗi lần OBS vừa nối / đổi danh sách cảnh.
+- [x] **Cửa sổ nhỏ sát cả 4 góc** (cách mép 1,2%), chữ chạy trên TV đi ngang qua cửa sổ góc trên.
+- [x] **Bỏ đọc chữ trên hình (OCR):** Lời tự động luôn lấy chữ qua mạng nội bộ. Ô "Hình HDMI trong OBS" chỉ hiện khi Cửa sổ nhỏ / Toàn màn hình. Gỡ code, ảnh mẫu, 2 thư viện tesseract (~50 MB).
+- [x] **Bỏ nút "Ẩn slide này"** và API của nó.
+- [x] **Note** cuối thẻ ở cả 2 kiểu + đổi tên file thành `/live-powerpoint.cmd` (link cũ vẫn chạy).
+- [x] **Xem từ xa:** 50 người, mặc định 1080p, nút Duyệt người xem [Tắt] [Bật], mặc định Tắt.
+- [x] **TV đứng hình mà tiếng vẫn chạy** (TV TCL): phát hiện sau 8 giây, nối lại; lần 2 thì đổi sang HLS. TV yếu mãi ở bản nhẹ thì sang HLS 480p. Nhận ra TV giả làm điện thoại nhờ không có cảm ứng.
+- [ ] Thử OBS thật: kéo lệch lớp Lời bài hát rồi bấm lại biểu tượng Live Nhà Thờ → lớp tự về vừa khung, có hình ổ khoá.
+- [ ] TV TCL thật: danh sách ghi "TV TCL" hoặc "Smart TV"; xem 30 phút.
+- [ ] Đo mạng tải lên của nhà thờ. 1080p cần ~3,7 Mbps mỗi người.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

@@ -22,9 +22,10 @@ export interface PlayerStats {
  * 'network' = máy này không tới được máy chủ (mất wifi, máy chủ đang tắt): không phải WebRTC hỏng;
  * 'error' = WebRTC/HLS hỏng thật (mã lỗi HTTP khác 404, nối hình thất bại, hình đứng);
  * 'no-picture' = chắc chắn trình duyệt không giải mã được hình theo cách này (máy chủ chỉ gửi tiếng): đổi hẳn cách phát;
- * 'late-picture' = tiếng chạy một lúc mà chưa có hình (wifi yếu, hoặc TV không giải mã được): đổi tạm, sau thử lại.
+ * 'late-picture' = tiếng chạy một lúc mà chưa có hình (wifi yếu, hoặc TV không giải mã được): đổi tạm, sau thử lại;
+ * 'frozen' = đang xem thì hình đứng hẳn mà tiếng vẫn chạy (TV TCL 24/12): nối lại, đứng lần 2 thì đổi cách phát.
  */
-export type FailReason = 'offline' | 'network' | 'error' | 'no-picture' | 'late-picture'
+export type FailReason = 'offline' | 'network' | 'error' | 'no-picture' | 'late-picture' | 'frozen'
 
 export interface PlayerCallbacks {
   onPlaying(): void

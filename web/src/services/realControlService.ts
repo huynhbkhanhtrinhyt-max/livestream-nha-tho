@@ -134,7 +134,6 @@ export const realControlService: ControlService = {
   selectProjector: (id) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/active', { id }),
   updateProjector: (id, patch) => fetchAs(lyricsStateSchema, 'PUT', `/lyrics/projectors/${encodeURIComponent(id)}`, patch),
   removeProjector: (id) => fetchAs(lyricsStateSchema, 'DELETE', `/lyrics/projectors/${encodeURIComponent(id)}`),
-  hideCurrentSlide: (hidden) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hidden', { hidden }),
   scanFreeshow: async () => (await fetchAs(scanResultSchema, 'POST', '/lyrics/scan')).found,
   setAudio: (name, patch) => fetchAs(studioStateSchema, 'PUT', `/studio/audio/${encodeURIComponent(name)}`, patch),
   addCamera: async () => (await fetchAs(cameraCreatedSchema, 'POST', '/cameras')).camera,

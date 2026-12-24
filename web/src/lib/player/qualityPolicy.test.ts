@@ -5,6 +5,7 @@ import {
   GOOD_MS_TO_RETRY_HIGH,
   LOW_RETRY_MS,
   readForcedVariant,
+  WEAK_MS_TO_HLS,
   WEAK_MS_TO_LOW,
 } from './qualityPolicy'
 import type { QualityPolicy } from './qualityPolicy'
@@ -18,6 +19,24 @@ function feed(policy: QualityPolicy, variant: StreamVariant, quality: ViewerQual
   }
   return null
 }
+
+describe('bản nhẹ mà vẫn yếu', () => {
+  const stuckAt = (policy: QualityPolicy, qualities: ViewerQuality[]) => qualities.findIndex((q, i) => policy.stuckWeak('low', q, i * 1000))
+  const weak = (seconds: number) => Array<ViewerQuality>(seconds).fill('weak')
+
+  it('TV yếu liên tục 20 giây thì đổi cách phát; có lúc tốt thì đếm lại', () => {
+    const seconds = WEAK_MS_TO_HLS / 1000
+    expect(stuckAt(createQualityPolicy('smart-tv'), weak(60))).toBe(seconds)
+    expect(stuckAt(createQualityPolicy('smart-tv'), [...weak(15), 'good', ...weak(15)])).toBe(-1)
+  })
+
+  it('điện thoại, bản đầy đủ, hoặc ép bằng ?quality= thì không đổi', () => {
+    expect(stuckAt(createQualityPolicy('mobile'), weak(60))).toBe(-1)
+    expect(stuckAt(createQualityPolicy('smart-tv', 'low'), weak(60))).toBe(-1)
+    const policy = createQualityPolicy('smart-tv')
+    for (let t = 0; t < 60_000; t += 1000) expect(policy.stuckWeak('high', 'weak', t)).toBe(false)
+  })
+})
 
 describe('chọn bản mặc định', () => {
   it('điện thoại xem bản nhẹ, TV và máy tính xem bản đầy đủ', () => {

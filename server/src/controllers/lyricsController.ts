@@ -1,5 +1,5 @@
 // Thiết bị trình chiếu: laptop PowerPoint gửi chữ + ảnh slide; người điều khiển chọn máy lên hình, đổi cách hiện từng
-// máy, ẩn slide máy đoán sai, tìm máy FreeShow, thêm lớp vào OBS; ảnh slide cho lớp trong OBS.
+// máy, tìm máy FreeShow, thêm lớp vào OBS; ảnh slide cho lớp trong OBS.
 // Body đã kiểm bằng zod ở route (ảnh: express.raw + kiểm đầu file JPEG ở đây).
 import { z } from 'zod'
 import type { HdmiSettingsPatch, LyricsSlide, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
@@ -14,7 +14,7 @@ import { handle } from './handle'
 export interface LyricsControllerDeps {
   lyrics: Pick<
     LyricsService,
-    'pushSlide' | 'pushImage' | 'imageData' | 'select' | 'updateSettings' | 'setHidden' | 'remove' | 'notifyChange' | 'getState'
+    'pushSlide' | 'pushImage' | 'imageData' | 'select' | 'updateSettings' | 'remove' | 'notifyChange' | 'getState'
   >
   /** Nhận slide qua HDMI (21/12). */
   hdmi: Pick<HdmiService, 'setSource' | 'update'>
@@ -66,8 +66,6 @@ export function createLyricsController({ lyrics, hdmi, lock, overlay, getScenes,
     update: handle((req, res) => void res.json(lyrics.updateSettings(String(req.params.id), req.body as ProjectorSettingsPatch))),
     /** DELETE /api/lyrics/projectors/:id */
     remove: handle((req, res) => void res.json(lyrics.remove(String(req.params.id)))),
-    /** PUT /api/lyrics/hidden {hidden} */
-    hide: handle((req, res) => void res.json(lyrics.setHidden((req.body as { hidden: boolean }).hidden))),
     /** POST /api/lyrics/scan: tìm máy FreeShow ngay. */
     scan: handle(async (_req, res) => {
       const pending = scanFreeshow()
@@ -81,7 +79,7 @@ export function createLyricsController({ lyrics, hdmi, lock, overlay, getScenes,
       await hdmi.setSource((req.body as { source: SlideSource }).source)
       res.json(lyrics.getState())
     }),
-    /** PUT /api/lyrics/hdmi {inputName?, mode?, chroma?, corner?, size?, lyricsMethod?} */
+    /** PUT /api/lyrics/hdmi {inputName?, mode?, chroma?, corner?, size?} */
     hdmi: handle(async (req, res) => {
       await hdmi.update(req.body as HdmiSettingsPatch)
       res.json(lyrics.getState())

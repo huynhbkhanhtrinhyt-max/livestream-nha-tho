@@ -8,7 +8,7 @@ import { log } from './lib/log'
 export interface AppDeps {
   /** Các nhóm route gắn dưới /api (status, control, obs, ticker...). */
   apiRoutes: Router[]
-  /** Route ngoài /api (vd tải Gui-loi-bai-hat.cmd), xét trước giao diện web. */
+  /** Route ngoài /api (vd tải Live-PowerPoint.cmd), xét trước giao diện web. */
   rootRoutes?: Router[]
   /** Thư mục web đã build; test truyền thư mục khác. */
   webDistDir?: string

@@ -5,7 +5,7 @@ import { PHONE_PORTRAIT_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePlayer } from '@/hooks/usePlayer'
 import type { TvSelection } from '@/hooks/useTvSelection'
 import { useViewerConnection } from '@/hooks/useViewerConnection'
-import { detectKind } from '@/lib/detectDevice'
+import { currentKind } from '@/lib/detectDevice'
 import { enterStageFullscreen } from '@/lib/fullscreen'
 import { cn } from '@/lib/utils'
 import { mockViewerControls, USE_MOCK } from '@/services/serviceFactory'
@@ -41,7 +41,7 @@ export function ViewerScreen({ tv, onLeave }: Props) {
   // Mở trên điện thoại dọc thì mặc định tắt tiếng (đi kiểm tra giữa lễ); TV/laptop luôn có tiếng.
   const [muted, setMuted] = useState(() => window.matchMedia(PHONE_PORTRAIT_QUERY).matches)
   const clean = useMemo(() => new URLSearchParams(window.location.search).get('clean') === '1', [])
-  const { label: deviceLabel, kind: deviceKind } = useMemo(() => detectKind(navigator.userAgent), [])
+  const { label: deviceLabel, kind: deviceKind } = useMemo(() => currentKind(), [])
   // Điện thoại chỉ hiện ảnh chụp từ video nền: nhẹ wifi khi nhiều người cùng mở.
   const standbyContent = deviceKind === 'mobile' && standby.content.image ? { ...standby.content, video: null } : standby.content
   useIdleCursor()

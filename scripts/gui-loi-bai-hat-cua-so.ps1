@@ -1,6 +1,6 @@
 ﻿# Cửa sổ có logo của file gửi lời PowerPoint (Daniel chốt 24/12, thay cửa sổ đen): chỉ để người ngồi laptop biết đã nối máy
 # người vận hành chưa, PowerPoint đang chiếu slide nào, người vận hành đang lấy lời hay slide. Không có nút chọn lời / slide.
-# Server ghép file này vào Gui-loi-bai-hat.cmd (server/src/lib/lyricsSender.ts). Cửa sổ chạy ở luồng riêng, đọc $S (bảng dùng
+# Server ghép file này vào Live-PowerPoint.cmd (server/src/lib/lyricsSender.ts). Cửa sổ chạy ở luồng riêng, đọc $S (bảng dùng
 # chung) mỗi 0,2 giây; phần gửi (gui-loi-bai-hat.ps1) chỉ ghi vào $S nên gửi chậm thì cửa sổ vẫn không đứng.
 $WindowXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

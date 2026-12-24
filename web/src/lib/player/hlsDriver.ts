@@ -1,11 +1,17 @@
 // Cách phát dự phòng: HLS (tiếng AAC, trễ ~5 giây) cho TV không có WebRTC hoặc WebRTC lỗi liên tục.
 // hls.js (bản nhẹ) chỉ được tải khi cần: máy xem bằng WebRTC không phải tải. hls.js mà không ra hình thì dùng HLS có sẵn của
 // TV (`hlsNativeDriver`, chọn ở playRoute.ts).
+import type { HlsConfig } from 'hls.js'
 import { hlsUrl } from '@/config'
 import { playVideo, watchPlayback } from './playback'
 import type { FailReason, Level, PlayerDriver, PlayerStats } from './types'
 
 const LIVE_SYNC_SEGMENTS = 2
+/**
+ * Người xem từ xa (T36, 24/12): đứng sau hiện tại từng này giây, tụt lại thì phát nhanh hơn 10% để bắt kịp, tụt quá xa thì nhảy tới.
+ * Tính bằng giây chứ không theo đoạn vì máy chủ khai đoạn dài hơn thật (3 giây), theo đoạn thì trễ 6 giây.
+ */
+const REMOTE_LIVE: Partial<HlsConfig> = { liveSyncDuration: 3, liveMaxLatencyDuration: 8, maxLiveSyncPlaybackRate: 1.1 }
 const STATS_EVERY_MS = 1000
 
 /** Tỉ lệ khung hình bị bỏ (0..1) → hình mượt hay giật. */
@@ -39,7 +45,9 @@ function watchHlsStats(
   return () => clearInterval(timer)
 }
 
-const createHlsDriver = (native: boolean, address: () => string = hlsUrl): PlayerDriver => ({
+const TV_LIVE: Partial<HlsConfig> = { liveSyncDurationCount: LIVE_SYNC_SEGMENTS }
+
+const createHlsDriver = (native: boolean, address: () => string = () => hlsUrl(), live = TV_LIVE): PlayerDriver => ({
   async start(video, callbacks) {
     let failed = false
     const fail = (reason: FailReason) => {
@@ -53,7 +61,7 @@ const createHlsDriver = (native: boolean, address: () => string = hlsUrl): Playe
 
     const Hls = native ? null : (await import('hls.js/light')).default
     if (Hls?.isSupported()) {
-      const hls = new Hls({ liveSyncDurationCount: LIVE_SYNC_SEGMENTS })
+      const hls = new Hls(live)
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return
         const notFound = data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR && data.response?.code === 404
@@ -80,7 +88,12 @@ const createHlsDriver = (native: boolean, address: () => string = hlsUrl): Playe
       return () => {}
     }
 
-    const stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error'), onNoPicture: () => fail('late-picture') })
+    const stopWatch = watchPlayback(video, {
+      onPlaying: callbacks.onPlaying,
+      onStall: () => fail('error'),
+      onNoPicture: () => fail('late-picture'),
+      onFrozen: () => fail('frozen'),
+    })
     const stopStats = callbacks.onStats ? watchHlsStats(video, callbacks.onStats, readLatency) : () => {}
     return () => {
       failed = true
@@ -92,7 +105,9 @@ const createHlsDriver = (native: boolean, address: () => string = hlsUrl): Playe
 })
 
 export const hlsDriver = createHlsDriver(false)
+/** Bản nhẹ 480p: TV mạng yếu tới mức bản nhẹ WebRTC cũng giật (24/12), điện thoại không xem được WebRTC. */
+export const hlsLowDriver = createHlsDriver(false, () => hlsUrl(undefined, 'low'))
 /** HLS có sẵn của TV / Safari, không qua hls.js. */
 export const hlsNativeDriver = createHlsDriver(true)
-/** Người xem từ xa (24/12): hình 480p đi qua link internet của máy chính, mỗi người 1 đường riêng. */
-export const remoteHlsDriver = (token: string): PlayerDriver => createHlsDriver(false, () => `/xem-hls/${token}/index.m3u8`)
+/** Người xem từ xa (24/12): hình đi qua link internet của máy chính, mỗi người 1 đường riêng. */
+export const remoteHlsDriver = (token: string): PlayerDriver => createHlsDriver(false, () => `/xem-hls/${token}/index.m3u8`, REMOTE_LIVE)

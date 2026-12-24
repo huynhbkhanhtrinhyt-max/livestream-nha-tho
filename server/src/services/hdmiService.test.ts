@@ -20,10 +20,9 @@ function setup(scenes: string[] | null = ['Scene']) {
   })
   const plans: HdmiPlan[] = []
   const layers = { exists: vi.fn(async () => false), apply: vi.fn(async (plan: HdmiPlan) => void plans.push(plan)), remove: vi.fn(async () => {}) }
-  const ocr = { start: vi.fn(), stop: vi.fn() }
   const onRoute = vi.fn()
-  const hdmi = createHdmiService({ store, request, layers, ocr, getScenes: () => scenes, onRoute, onChange: vi.fn(), now: () => 5 })
-  return { store, hdmi, layers, ocr, plans, onRoute }
+  const hdmi = createHdmiService({ store, request, layers, getScenes: () => scenes, onRoute, onChange: vi.fn() })
+  return { store, hdmi, layers, plans, onRoute }
 }
 
 describe('hdmiService', () => {
@@ -58,10 +57,12 @@ describe('hdmiService', () => {
     expect(layers.apply).not.toHaveBeenCalled()
   })
 
-  it('file cũ đang chọn "lọc chữ trắng" (đã bỏ 23/12): đổi sang đọc chữ, giữ các lựa chọn khác', () => {
-    const hdmi = { inputName: 'USB Video', mode: 'lyrics', lyricsMethod: 'luma', chroma: false, corner: 'top-left', size: 'large' }
-    const parsed = storedProjectorsSchema.parse({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi })
-    expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi: { ...hdmi, lyricsMethod: 'ocr' } })
+  it('file ghi trước 24/12 còn cách lấy chữ đã bỏ (lọc chữ trắng, đọc chữ): bỏ qua, giữ các lựa chọn khác', () => {
+    const hdmi = { inputName: 'USB Video', mode: 'lyrics', chroma: false, corner: 'top-left', size: 'large' }
+    for (const lyricsMethod of ['luma', 'ocr', 'network']) {
+      const parsed = storedProjectorsSchema.parse({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi: { ...hdmi, lyricsMethod } })
+      expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi })
+    }
   })
 
   it('chọn HDMI + Toàn màn hình: OBS hiện hình HDMI phủ kín; Lời tự động: hình HDMI ẩn hẳn (không lộ nền)', async () => {
@@ -70,24 +71,20 @@ describe('hdmiService', () => {
     await hdmi.setSource('hdmi')
     await hdmi.update({ inputName: 'Video Capture Device 2', mode: 'full' })
     expect(plans.at(-1)).toMatchObject({ inputName: 'Video Capture Device 2', picture: { x: 0, y: 0, width: 1920, height: 1080 } })
-    for (const lyricsMethod of ['network', 'ocr'] as const) {
-      await hdmi.update({ mode: 'lyrics', lyricsMethod })
-      expect(plans.at(-1)).toMatchObject({ picture: null })
-    }
+    await hdmi.update({ mode: 'lyrics' })
+    expect(plans.at(-1)).toMatchObject({ picture: null })
   })
 
-  it('đọc chữ: bật OCR đúng nguồn; chữ đọc được thành 1 slide cho lớp Lời bài hát', async () => {
-    const { hdmi, ocr, onRoute } = setup()
+  it('nguồn đã chọn không còn trong OBS: chỉ báo khi cần hình; Lời tự động lấy chữ qua mạng nên không báo', async () => {
+    const { store, hdmi, onRoute } = setup()
+    store.setSource('hdmi')
+    store.updateHdmi({ inputName: 'USB Video', mode: 'window' })
     await hdmi.refreshObs()
-    await hdmi.setSource('hdmi')
-    await hdmi.update({ inputName: 'Video Capture Device 2', mode: 'lyrics', lyricsMethod: 'ocr' })
-    expect(ocr.start).toHaveBeenLastCalledWith('Video Capture Device 2')
-    hdmi.receiveOcrText('Đêm thánh vô cùng')
-    expect(hdmi.route()).toMatchObject({ source: 'hdmi', method: 'ocr', ocr: { slide: { text: 'Đêm thánh vô cùng', index: 1 } } })
+    expect(hdmi.getState().hdmi.problem).toMatch(/Không thấy nguồn "USB Video"/)
+    await hdmi.update({ mode: 'lyrics' })
+    expect(hdmi.getState().hdmi.problem).toBeNull()
+    expect(hdmi.route()).toEqual({ source: 'hdmi', hdmiMode: 'lyrics' })
     expect(onRoute).toHaveBeenCalled()
-    await hdmi.setSource('network')
-    expect(ocr.stop).toHaveBeenCalled()
-    expect(hdmi.route().ocr).toBeNull()
   })
 
   it('chọn nguồn không có trong OBS thì báo lỗi', async () => {

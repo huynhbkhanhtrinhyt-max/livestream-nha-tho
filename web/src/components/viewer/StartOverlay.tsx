@@ -4,7 +4,7 @@ import { BrandIcon } from '@/components/BrandIcon'
 import { APP_NAME } from '@/config'
 import { useArrowNav } from '@/hooks/useArrowNav'
 import { DEVICE_NAME_MAX } from '@/hooks/useTvSelection'
-import { detectKind, isTvKind } from '@/lib/detectDevice'
+import { currentKind, isTvKind } from '@/lib/detectDevice'
 import { cn } from '@/lib/utils'
 import { tvButton, tvFocus, tvPrimary } from './tvStyles'
 
@@ -24,7 +24,7 @@ export function StartOverlay({ defaultName, guessed = false, onStart }: Props) {
   useArrowNav()
   const [name, setName] = useState(defaultName)
   const [edited, setEdited] = useState(false)
-  const isTv = isTvKind(detectKind(navigator.userAgent).kind)
+  const isTv = isTvKind(currentKind().kind)
   const trimmed = name.trim()
   const submit = () => {
     if (trimmed) onStart(trimmed)

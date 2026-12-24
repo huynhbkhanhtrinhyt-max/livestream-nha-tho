@@ -36,7 +36,7 @@ export const freeshowContext = (index: number): SlideContext => ({
 export const PPT_CONTEXT: SlideContext = { app: 'powerpoint' }
 
 /** Dòng slide trong bảng máy, cho slide thứ `index` (1-based) của danh sách. */
-export function mockSlide(slides: string[], index: number, ctx: SlideContext, hidden = false, hasImage = true): ProjectorView['slide'] {
+export function mockSlide(slides: string[], index: number, ctx: SlideContext, hasImage = true): ProjectorView['slide'] {
   const text = slides[index - 1]
   return {
     text,
@@ -45,7 +45,6 @@ export function mockSlide(slides: string[], index: number, ctx: SlideContext, hi
     kind: classifySlide(text, ctx),
     showName: ctx.showName ?? null,
     hasImage,
-    hidden,
   }
 }
 
@@ -61,7 +60,7 @@ export function initialMockLyrics(noLyrics: boolean, obsReady: boolean, issue: M
           online: issue !== 'offline',
           problem: null,
           settings: { ...DEFAULT_PROJECTOR_SETTINGS, mode: issue === 'noimage' ? 'window' : 'off' },
-          slide: issue === 'offline' ? null : mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2), false, issue !== 'noimage'),
+          slide: issue === 'offline' ? null : mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2), issue !== 'noimage'),
         },
         {
           id: MOCK_PPT_ID,

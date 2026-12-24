@@ -7,7 +7,6 @@ import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { log } from './lib/log'
-import { createOcrEngine } from './lib/ocrEngine'
 import { createLiveCameras } from './liveCameras'
 import { createSupportServices } from './liveSupport'
 import { readObsPassword } from './lib/obsConfig'
@@ -15,7 +14,6 @@ import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
 import { createFreeshowService } from './services/freeshow/freeshowService'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
-import { createHdmiOcr } from './services/hdmiOcr'
 import { createHdmiService } from './services/hdmiService'
 import { createInternetService } from './services/internetService'
 import { createLiveChrome } from './services/liveChrome'
@@ -114,7 +112,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     getRoute: () => hdmi.route(),
     getHdmi: () => hdmi.getState(),
   })
-  // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS + đọc chữ trên hình.
+  // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS.
   const sourceFade = createSourceFade({ request: obs.request, batch: obs.batch })
   const obsSources = createObsSources({
     request: obs.request,
@@ -122,17 +120,10 @@ export function createLiveServices(env: Env, link: HubLink) {
     getFade: () => (settings.transition() === 'fade' ? sourceFade : null),
   })
   const obsHdmi = createObsHdmi({ request: obs.request, onRemoved: () => void hdmi.refreshObs() })
-  const hdmiOcr = createHdmiOcr({
-    request: obs.request,
-    engine: createOcrEngine(path.join(DATA_DIR, 'ocr')),
-    onText: (text) => hdmi.receiveOcrText(text),
-    onProblem: (problem) => hdmi.receiveOcrProblem(problem),
-  })
   const hdmi = createHdmiService({
     store: projectorStore,
     request: obs.request,
     layers: obsHdmi,
-    ocr: hdmiOcr,
     getScenes: () => (obs.getState().status === 'ready' ? obs.getState().scenes : null),
     onRoute: () => lyrics.refreshDisplay(),
     onChange: () => lyrics.notifyChange(),

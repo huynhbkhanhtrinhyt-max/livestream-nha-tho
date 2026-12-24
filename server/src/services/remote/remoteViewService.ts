@@ -21,7 +21,9 @@ export interface RemoteViewDeps {
 type Phase = { state: 'off' } | { state: 'preparing'; note: string } | { state: 'on'; tunnel: Tunnel } | { state: 'error'; note: string }
 
 export function createRemoteViewService({ open, onChange, now }: RemoteViewDeps) {
-  const viewers = createRemoteViewers({ onChange, now })
+  /** Mặc định tắt duyệt: có link là vào xem ngay (Daniel chốt 24/12). */
+  let approval = false
+  const viewers = createRemoteViewers({ onChange, needsApproval: () => approval, now })
   let phase: Phase = { state: 'off' }
   let code = newCode()
   let resolution: RemoteResolution = DEFAULT_REMOTE_RESOLUTION
@@ -72,6 +74,7 @@ export function createRemoteViewService({ open, onChange, now }: RemoteViewDeps)
       note: 'note' in phase ? phase.note : null,
       link: link(),
       resolution,
+      approval,
       viewers: viewers.viewers(),
       waiting: viewers.waiting(),
     }),
@@ -82,6 +85,14 @@ export function createRemoteViewService({ open, onChange, now }: RemoteViewDeps)
       resolution = next
       onChange()
       log.info(`Xem từ xa: đổi độ nét ${next}p`)
+    },
+    /** Bật / tắt duyệt người xem. Tắt thì người đang chờ được vào luôn; người đang xem không bị ảnh hưởng. */
+    setApproval(next: boolean): void {
+      if (next === approval) return
+      approval = next
+      if (next) onChange()
+      else viewers.admitAll()
+      log.info(`Xem từ xa: ${next ? 'bật' : 'tắt'} duyệt người xem`)
     },
     isCode: (value: string): boolean => phase.state === 'on' && value === code,
     /** Trả lời ngay, link hiện sau (dashboard báo tiến độ). */

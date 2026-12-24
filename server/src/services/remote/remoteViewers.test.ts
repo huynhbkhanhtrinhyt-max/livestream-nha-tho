@@ -5,9 +5,10 @@ import { createRemoteViewers, MAX_WAITING, REMOTE_AWAY_MS } from './remoteViewer
 function setup() {
   let time = 0
   const onChange = vi.fn()
-  const room = createRemoteViewers({ onChange, now: () => time })
+  const rule = { approval: true }
+  const room = createRemoteViewers({ onChange, needsApproval: () => rule.approval, now: () => time })
   const enter = (name: string, withPassword = false) => room.join({ name, device: 'iPhone', withPassword })
-  return { room, enter, onChange, wait: (ms: number) => void (time += ms) }
+  return { room, rule, enter, onChange, wait: (ms: number) => void (time += ms) }
 }
 
 describe('remoteViewers', () => {
@@ -23,12 +24,27 @@ describe('remoteViewers', () => {
     expect(room.viewers().map((v) => [v.name, v.withPassword, v.quality])).toEqual([['Anh A', true, null], ['Cô B', false, 'weak']])
   })
 
-  it('đủ 5 người: mật khẩu cũng không vào thêm được, duyệt thêm thì báo lỗi', () => {
+  it('tắt duyệt: vào thẳng tới khi đủ chỗ; người chờ từ trước được cho vào hết, hết chỗ thì vào khi có người ra', () => {
+    const { room, rule, enter } = setup()
+    enter('Chờ 1')
+    const last = enter('Chờ 2')!
+    for (let i = 0; i < MAX_REMOTE_VIEWERS - 1; i++) enter(`Người ${i}`, true)
+    rule.approval = false
+    room.admitAll()
+    expect(room.viewers()).toHaveLength(MAX_REMOTE_VIEWERS)
+    expect(room.waiting().map((w) => w.name)).toEqual(['Chờ 2'])
+    expect(enter('Thêm')).toBeNull()
+    expect(room.beat(last.token, null)).toBe('waiting')
+    room.remove(room.viewers()[0].id)
+    expect(room.beat(last.token, null)).toBe('watching')
+  })
+
+  it('đủ người: mật khẩu cũng không vào thêm được, duyệt thêm thì báo lỗi', () => {
     const { room, enter } = setup()
     for (let i = 0; i < MAX_REMOTE_VIEWERS; i++) enter(`Người ${i}`, true)
-    expect(enter('Người 6', true)).toBeNull()
-    enter('Người 7')
-    expect(() => room.admit(room.waiting()[0].id)).toThrow('Đã đủ 5 người xem')
+    expect(enter('Người nữa', true)).toBeNull()
+    enter('Người chờ')
+    expect(() => room.admit(room.waiting()[0].id)).toThrow(`Đã đủ ${MAX_REMOTE_VIEWERS} người xem`)
     room.remove(room.viewers()[0].id)
     room.admit(room.waiting()[0].id)
     expect(room.viewers()).toHaveLength(MAX_REMOTE_VIEWERS)

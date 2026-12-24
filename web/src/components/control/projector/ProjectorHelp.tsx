@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { SlideSource } from '@shared/protocol'
+import { POWERPOINT_FILE_PATH, type SlideSource } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '../CopyButton'
 import { HoverHelp } from '../HoverHelp'
@@ -45,16 +45,10 @@ function HdmiSteps() {
         <p>Xong bấm hình con mắt để ẩn nguồn đó, không thì nó che camera.</p>
         <p>Đừng chọn webcam. Đừng dùng Image Slide Show: nó không nhận hình HDMI.</p>
       </Step>
-      <Step n={3} title="Chọn nguồn vừa thêm">
-        <p>Bấm ô "Hình HDMI trong OBS" trên thẻ này. Các cảnh "_HDMI …" trong OBS do phần mềm tự thêm, không cần đụng tới.</p>
-      </Step>
-      <Step n={4} title="Chọn cách hiện lên hình">
+      <Step n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />
-        <p>Lời tự động lấy chữ bằng:</p>
-        <ul className="list-disc space-y-0.5 pl-4">
-          <li>Chữ qua mạng: lấy từ FreeShow / PowerPoint, laptop slide phải cùng wifi (bấm Mạng nội bộ rồi xem lại dấu ? để biết cách nối).</li>
-          <li>Đọc chữ trên hình: dùng khi không nối mạng được; chậm khoảng 1 giây, có thể sai dấu vài chữ.</li>
-        </ul>
+        <p>Cửa sổ nhỏ / Toàn màn hình: chọn nguồn vừa thêm ở ô "Hình HDMI trong OBS". Các cảnh "_HDMI …" trong OBS do phần mềm tự thêm, không cần đụng tới.</p>
+        <p>Lời tự động: chữ lấy qua mạng nội bộ nên laptop slide phải cùng wifi (bấm Mạng nội bộ rồi xem lại dấu ? để biết cách nối).</p>
       </Step>
     </ol>
   )
@@ -62,7 +56,7 @@ function HdmiSteps() {
 
 function NetworkSteps({ lanUrl }: { lanUrl: string }) {
   const [app, setApp] = useState<SlideApp>('freeshow')
-  const downloadUrl = `${lanUrl}/gui-loi-bai-hat.cmd`
+  const downloadUrl = `${lanUrl}${POWERPOINT_FILE_PATH}`
 
   return (
     <ol className="space-y-3">
@@ -81,7 +75,7 @@ function NetworkSteps({ lanUrl }: { lanUrl: string }) {
           </>
         ) : (
           <>
-            <p>Mở link này trên laptop slide, tải về rồi bấm đúp file vừa tải. Lần đầu nhập mã PIN.</p>
+            <p>Mở link này trên laptop slide, tải về rồi bấm đúp Live-PowerPoint.cmd. Lần đầu nhập mã PIN.</p>
             <div className="flex items-center gap-2">
               <code className="min-w-0 flex-1 rounded bg-muted px-2 py-1 text-xs break-all">{downloadUrl}</code>
               <CopyButton text={downloadUrl} small />

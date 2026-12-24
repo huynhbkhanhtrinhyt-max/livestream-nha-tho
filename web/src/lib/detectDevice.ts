@@ -12,12 +12,18 @@ const KIND_RULES: Array<{ test: RegExp; kind: DeviceKind; label: string }> = [
   { test: /AFT[A-Z]/, kind: 'fire-tv', label: 'Fire TV' },
   { test: /Android TV|GoogleTV|BRAVIA|SHIELD/i, kind: 'android-tv', label: 'Android TV' },
   { test: /SMART-TV|SmartTV|HbbTV/i, kind: 'smart-tv', label: 'Smart TV' },
+  // Trình duyệt BrowseHere của TV TCL tự nhận là iPad / điện thoại Android.
+  { test: /tclwebkit|TCL\/|BrowseHere/i, kind: 'smart-tv', label: 'TV TCL' },
   { test: /Mobi|Android/i, kind: 'mobile', label: 'Điện thoại' },
 ]
 
-/** Đoán loại thiết bị từ User-Agent. Hàm thuần để test được. */
-export function detectKind(ua: string): { kind: DeviceKind; label: string } {
+/**
+ * Đoán loại thiết bị từ User-Agent. Hàm thuần để test được. `maxTouchPoints` = 0 mà tự nhận là điện thoại thì là TV: điện thoại nào
+ * cũng có cảm ứng, còn trình duyệt trên TV hay giả làm điện thoại (TV TCL đêm lễ 24/12 bị ép xem bản 480p). Bỏ trống = không biết.
+ */
+export function detectKind(ua: string, maxTouchPoints?: number): { kind: DeviceKind; label: string } {
   const rule = KIND_RULES.find((r) => r.test.test(ua))
+  if (rule?.kind === 'mobile' && maxTouchPoints === 0) return { kind: 'smart-tv', label: 'Smart TV' }
   if (rule) return { kind: rule.kind, label: rule.label }
   return { kind: 'desktop', label: /Windows|Macintosh|Linux/i.test(ua) ? 'Máy tính' : 'Thiết bị khác' }
 }
@@ -32,15 +38,18 @@ export function getFeatures(): DeviceFeatures {
   }
 }
 
-export function detectDevice(ua: string, features: DeviceFeatures, screen: string): DeviceInfo {
-  const { kind, label } = detectKind(ua)
+/** Loại của chính máy đang mở trang. */
+export const currentKind = () => detectKind(navigator.userAgent, navigator.maxTouchPoints)
+
+export function detectDevice(ua: string, features: DeviceFeatures, screen: string, maxTouchPoints?: number): DeviceInfo {
+  const { kind, label } = detectKind(ua, maxTouchPoints)
   return { kind, label, ...features, ua: ua.slice(0, 300), screen: screen.slice(0, 20) }
 }
 
 /** Thông tin thiết bị đang mở trang. */
 export function currentDevice(): DeviceInfo {
   const screen = `${window.screen.width}x${window.screen.height}`
-  return detectDevice(navigator.userAgent, getFeatures(), screen)
+  return detectDevice(navigator.userAgent, getFeatures(), screen, navigator.maxTouchPoints)
 }
 
 export type PlaybackPlan = 'webrtc' | 'hls' | 'none'
@@ -87,11 +96,11 @@ function androidName(ua: string): string {
  * Trình duyệt không cho biết hãng laptop hay đời iPhone nên không đoán những thứ đó.
  * `maxTouchPoints`: iPadOS 13+ tự báo là Macintosh, chỉ phân biệt được nhờ màn hình cảm ứng.
  */
-export function guessDeviceName(ua: string, maxTouchPoints = 0): string {
-  const { kind, label } = detectKind(ua)
+export function guessDeviceName(ua: string, maxTouchPoints?: number): string {
+  const { kind, label } = detectKind(ua, maxTouchPoints)
   if (isTvKind(kind)) return label
   if (/iPhone/i.test(ua)) return 'iPhone'
-  if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1)) return 'iPad'
+  if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && (maxTouchPoints ?? 0) > 1)) return 'iPad'
   if (/Android/i.test(ua)) return androidName(ua)
   if (/Windows/i.test(ua)) return 'Máy tính Windows'
   if (/Macintosh/i.test(ua)) return 'Máy Mac'

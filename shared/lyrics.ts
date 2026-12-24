@@ -1,5 +1,5 @@
 // Thiết bị trình chiếu (Daniel chốt 16/12, mở rộng 18/12): 1 hoặc nhiều máy chiếu slide (PowerPoint gửi qua
-// Gui-loi-bai-hat.cmd, FreeShow được máy chủ tự tìm qua cổng Stage 5511). Người điều khiển chọn máy nào lên hình
+// Live-PowerPoint.cmd, FreeShow được máy chủ tự tìm qua cổng Stage 5511). Người điều khiển chọn máy nào lên hình
 // live; mỗi máy nhớ cách hiện riêng: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình (+ xoá nền xanh, vị trí, cỡ).
 // Trang /loi-bai-hat (Browser Source trong OBS) vẽ theo `display`, nên TV lẫn Facebook/YouTube đều thấy.
 // protocol.ts xuất lại mọi thứ ở đây.
@@ -10,6 +10,9 @@ import { rotationSchema } from './rotation'
 
 export * from './hdmi'
 export * from './projectorModes'
+
+/** File cho laptop PowerPoint tải từ máy live (Daniel đổi tên 24/12, link cũ /gui-loi-bai-hat.cmd vẫn tải được). */
+export const POWERPOINT_FILE_PATH = '/live-powerpoint.cmd'
 
 /** Số dòng lời tối đa trên hình (Daniel chọn "dải mờ, 2 dòng"). */
 export const LYRICS_MAX_LINES = 2
@@ -48,8 +51,6 @@ export const lyricsSlideBodySchema = z.object({
 
 /** PUT /api/lyrics/active: chọn máy lên hình (null = không máy nào). */
 export const selectProjectorBodySchema = z.object({ id: z.string().min(1).max(120).nullable() })
-/** PUT /api/lyrics/hidden: ẩn / hiện lại slide đang chiếu của máy đang lên hình (khi máy đoán sai). */
-export const hideSlideBodySchema = z.object({ hidden: z.boolean() })
 
 /** Thứ đang vẽ lên hình. `version` của ảnh slide đổi mỗi lần có ảnh mới. */
 export const overlayDisplaySchema = z.discriminatedUnion('kind', [
@@ -84,7 +85,6 @@ export const projectorViewSchema = z.object({
       /** Tên show FreeShow (thường là tên bài hát). */
       showName: z.string().nullable(),
       hasImage: z.boolean(),
-      hidden: z.boolean(),
     })
     .nullable(),
 })

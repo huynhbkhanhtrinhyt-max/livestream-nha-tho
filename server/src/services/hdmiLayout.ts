@@ -1,6 +1,6 @@
 // Vị trí các lớp HDMI trong OBS (hàm thuần, test được). Số đo giống lớp trình chiếu qua mạng
-// (web/src/components/overlay/SlideImage.tsx): cửa sổ nhỏ rộng 24/34/46% khung, cách mép 2,5% bề ngang,
-// góc trên chừa chỗ chữ chạy của TV.
+// (web/src/components/overlay/SlideImage.tsx): cửa sổ nhỏ rộng 24/34/46% khung, sát 4 góc (cách
+// mép 1,2% bề ngang, Daniel chốt 24/12; chữ chạy của TV đi ngang qua cửa sổ góc trên, không chừa chỗ nữa).
 import type { ProjectionMode, WindowCorner, WindowSize } from '../../../shared/protocol'
 
 export interface Canvas {
@@ -15,8 +15,7 @@ export interface Box {
 }
 
 export const WINDOW_WIDTH: Record<WindowSize, number> = { small: 0.24, medium: 0.34, large: 0.46 }
-const EDGE = 0.025
-const TOP_EDGE = 0.062
+const EDGE = 0.012
 
 /** Khung của hình HDMI: Toàn màn hình phủ kín; Cửa sổ nhỏ ở góc, tỉ lệ 16:9. Chế độ khác thì không hiện (null). */
 export function pictureBox(mode: ProjectionMode, corner: WindowCorner, size: WindowSize, canvas: Canvas): Box | null {
@@ -25,11 +24,12 @@ export function pictureBox(mode: ProjectionMode, corner: WindowCorner, size: Win
   if (mode !== 'window') return null
   const width = Math.round(W * WINDOW_WIDTH[size])
   const height = Math.round((width * 9) / 16)
+  const edge = Math.round(W * EDGE)
   const left = corner.endsWith('left')
   const top = corner.startsWith('top')
   return {
-    x: left ? Math.round(W * EDGE) : W - width - Math.round(W * EDGE),
-    y: top ? Math.round(W * TOP_EDGE) : H - height - Math.round(W * EDGE),
+    x: left ? edge : W - width - edge,
+    y: top ? edge : H - height - edge,
     width,
     height,
   }

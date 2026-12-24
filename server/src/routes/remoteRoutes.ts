@@ -1,7 +1,7 @@
-// API điều khiển của link xem từ xa (đều qua requireControl): bật, tắt, đổi link, đổi độ nét, cho vào, cho thoát / từ chối.
+// API điều khiển của link xem từ xa (đều qua requireControl): bật, tắt, đổi link, đổi độ nét, bật / tắt duyệt, cho vào, cho thoát / từ chối.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { remoteResolutionBodySchema } from '../../../shared/protocol'
+import { remoteApprovalBodySchema, remoteResolutionBodySchema } from '../../../shared/protocol'
 import { handle } from '../controllers/handle'
 import { log } from '../lib/log'
 import { validateBody, validateParams } from '../middleware/validate'
@@ -21,6 +21,10 @@ export function createRemoteRoutes(service: RemoteViewService, requireControl: R
   router.post('/remote-view/new-link', act(service.newLink))
   router.put('/remote-view/resolution', validateBody(remoteResolutionBodySchema), handle((req, res) => {
     service.setResolution(req.body.resolution)
+    res.status(204).end()
+  }))
+  router.put('/remote-view/approval', validateBody(remoteApprovalBodySchema), handle((req, res) => {
+    service.setApproval(req.body.approval)
     res.status(204).end()
   }))
   router.post('/remote-view/people/:id/admit', validateParams(personParams), handle((_req, res) => {

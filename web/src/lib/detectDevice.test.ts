@@ -27,6 +27,16 @@ describe('detectKind', () => {
     expect(detectKind(UA.phone).kind).toBe('mobile')
     expect(detectKind(UA.iphone).kind).toBe('mobile')
   })
+  it('TV TCL (BrowseHere) giả làm iPad / điện thoại Android vẫn nhận ra là TV; điện thoại thật thì không nhầm', () => {
+    const fakeIpad = 'Mozilla/5.0 (iPad; CPU OS 13_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 tclwebkit1.0.2'
+    expect(detectKind(fakeIpad)).toEqual({ kind: 'smart-tv', label: 'TV TCL' })
+    const fakePhone = 'Mozilla/5.0 (Linux; Android 11; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+    expect(detectKind(fakePhone, 0).kind).toBe('smart-tv')
+    expect(detectKind(fakePhone, 5).kind).toBe('mobile')
+    expect(detectKind(fakePhone).kind).toBe('mobile') // không biết có cảm ứng không: giữ như cũ
+    expect(detectKind(UA.windows, 0).kind).toBe('desktop')
+    expect(guessDeviceName(fakePhone, 0)).toBe('Smart TV')
+  })
   it('máy Windows là desktop', () => {
     expect(detectKind(UA.windows)).toEqual({ kind: 'desktop', label: 'Máy tính' })
   })

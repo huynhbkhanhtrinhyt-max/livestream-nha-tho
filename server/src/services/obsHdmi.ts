@@ -11,6 +11,7 @@ import { obsErrorCode, type ObsClient } from './obsClient'
 import { removeHdmiLayers } from './obsHdmiRemove'
 import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
+import { pinToCanvas } from './obsPin'
 
 export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
 /** Của dải "lọc chữ trắng" bản cũ, chỉ để gỡ (cảnh chứa cảnh khác trước). */
@@ -69,9 +70,8 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     return sourceName && id === null ? create(sceneName, sourceName, false) : id
   }
 
-  async function ensureItem(sceneName: string, sourceName: string): Promise<number> {
-    const found = (await items(sceneName)).find((item) => item.sourceName === sourceName)
-    return found ? found.sceneItemId : create(sceneName, sourceName, true)
+  async function ensureItem(sceneName: string, sourceName: string): Promise<void> {
+    if (!(await items(sceneName)).some((item) => item.sourceName === sourceName)) await create(sceneName, sourceName, true)
   }
 
   async function setItem(sceneName: string, sceneItemId: number, transform: Record<string, unknown>, enabled: boolean) {
@@ -118,6 +118,7 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
 
     for (const sceneName of scenes) {
       await ensureItem(sceneName, HDMI_PICTURE_SCENE)
+      await pinToCanvas(request, { sceneName, sourceName: HDMI_PICTURE_SCENE, canvas })
       await place(sceneName)
       placed.add(sceneName)
     }

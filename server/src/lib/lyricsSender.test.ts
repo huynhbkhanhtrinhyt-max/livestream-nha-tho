@@ -4,7 +4,7 @@ import { buildLyricsSenderCmd, isSafeServerUrl } from './lyricsSender'
 describe('lyricsSender', () => {
   it('1 file .cmd đủ cả phần cửa sổ, đã điền địa chỉ, CRLF, không BOM', async () => {
     const cmd = await buildLyricsSenderCmd('http://192.168.1.10')
-    expect(cmd.startsWith('<# : GUI LOI BAI HAT')).toBe(true)
+    expect(cmd.startsWith('<# : LIVE POWERPOINT')).toBe(true)
     expect(cmd).toContain("$Server = 'http://192.168.1.10'")
     expect(cmd).toContain('function Start-SenderWindow')
     expect(cmd).toContain('function Get-CurrentSlide')

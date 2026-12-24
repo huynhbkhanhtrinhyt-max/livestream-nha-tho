@@ -3,10 +3,12 @@
 // mà khung "Thêm vào OBS" nằm khuất nên slide không lên live): OBS vừa nối hoặc có cảnh mới thì tự thêm; có nguồn mới
 // hoặc đổi thứ tự nguồn trong cảnh thì tự đưa lớp lên trên cùng. Nút "Thêm vào OBS" chỉ hiện khi OBS từ chối.
 // Lớp bị xoá trong OBS giữa buổi (Daniel chốt 22/12 "Fix luôn"; trước đó phải chờ OBS nối lại) thì tự thêm lại.
+// Mỗi lần kiểm đều đặt lại vừa khung hình + khoá (obsPin, 24/12).
 import { z } from 'zod'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { obsErrorCode, type ObsClient } from './obsClient'
+import { pinToCanvas } from './obsPin'
 
 export const LYRICS_INPUT_NAME = 'Lời bài hát (tự động)'
 /** obs-websocket: không tìm thấy (vd cảnh chưa có nguồn này). */
@@ -103,7 +105,11 @@ export function createObsOverlay({ request, url, onChange = () => {}, readdDelay
     }
     // Đã có từ trước: cập nhật địa chỉ + kích thước (đổi cổng, đổi độ phân giải).
     await request('SetInputSettings', { inputName: LYRICS_INPUT_NAME, inputSettings })
-    for (const sceneName of scenes) await keepOnTop(sceneName)
+    const canvas = { width: video.baseWidth, height: video.baseHeight }
+    for (const sceneName of scenes) {
+      await keepOnTop(sceneName)
+      await pinToCanvas(request, { sceneName, sourceName: LYRICS_INPUT_NAME, canvas })
+    }
     if (added > 0) log.info(`Lớp trình chiếu trong OBS: thêm vào ${added} cảnh`)
     return added
   }

@@ -1,5 +1,5 @@
-// File "Gui-loi-bai-hat.cmd" cho laptop trình chiếu: 1 file duy nhất (đầu là lệnh cmd, thân là PowerShell
-// ghép từ scripts/gui-loi-bai-hat*.ps1) đã điền sẵn địa chỉ máy live. Laptop mở http://<IP máy live>/gui-loi-bai-hat.cmd để tải.
+// File "Live-PowerPoint.cmd" (tên cũ Gui-loi-bai-hat.cmd, Daniel đổi 24/12) cho laptop trình chiếu: 1 file duy nhất (đầu là lệnh cmd, thân là PowerShell
+// ghép từ scripts/gui-loi-bai-hat*.ps1) đã điền sẵn địa chỉ máy live. Laptop mở http://<IP máy live>/live-powerpoint.cmd để tải.
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ROOT_DIR } from '../config'
@@ -11,7 +11,7 @@ const INCLUDE_LINE = /^.*'([\w-]+\.ps1)'\) # __GHEP__\r?$/m
 
 /** cmd chạy các dòng đầu (PowerShell coi cả khối <# ... #> là chú thích) rồi giao cả file cho PowerShell. */
 const CMD_HEADER = [
-  '<# : GUI LOI BAI HAT - bam dup de chay',
+  '<# : LIVE POWERPOINT - bam dup de chay',
   '@echo off',
   'chcp 65001 >nul',
   'set "LIVE_FILE=%~f0"',

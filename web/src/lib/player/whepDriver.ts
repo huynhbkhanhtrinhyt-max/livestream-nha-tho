@@ -51,7 +51,12 @@ export function createWhepDriver(variant: StreamVariant): PlayerDriver {
 
       try {
         video.srcObject = opened.stream
-        stopWatch = watchPlayback(video, { onPlaying: callbacks.onPlaying, onStall: () => fail('error'), onNoPicture: () => fail('late-picture') })
+        stopWatch = watchPlayback(video, {
+          onPlaying: callbacks.onPlaying,
+          onStall: () => fail('error'),
+          onNoPicture: () => fail('late-picture'),
+          onFrozen: () => fail('frozen'),
+        })
         if (callbacks.onStats) stopStats = watchWhepStats(opened.pc, callbacks.onStats, meter.level)
         void playVideo(video, callbacks.onBlocked)
       } catch (error) {

@@ -1,8 +1,8 @@
-﻿# GỬI LỜI BÀI HÁT: chạy trên LAPTOP TRÌNH CHIẾU (Windows + PowerPoint), không phải máy live.
+﻿# LIVE POWERPOINT (tên cũ "Gửi lời bài hát"): chạy trên LAPTOP TRÌNH CHIẾU (Windows + PowerPoint), không phải máy live.
 # Đọc chữ + chụp ảnh slide PowerPoint đang chiếu, gửi qua wifi sang máy live. Người vận hành máy live chọn lấy lời hay slide;
 # laptop chỉ hiện cửa sổ có logo báo đã nối chưa, đang chiếu gì, người vận hành đang lấy gì (Daniel chốt 24/12).
 # Chạy ẩn, cửa sổ ở gui-loi-bai-hat-cua-so.ps1; máy không vẽ được cửa sổ thì mở cửa sổ đen như trước (LIVE_CUA_SO = 'den').
-# Laptop tải file này từ http://<IP máy live>/gui-loi-bai-hat.cmd (server tự điền địa chỉ vào dòng $Server).
+# Laptop tải file này từ http://<IP máy live>/live-powerpoint.cmd (server tự điền địa chỉ vào dòng $Server).
 # Chạy thử trên chính máy live: powershell -ExecutionPolicy Bypass -File scripts\gui-loi-bai-hat.ps1
 $Server = '__SERVER_URL__'
 if ($Server -notmatch '^https?://') { $Server = 'http://127.0.0.1' }
@@ -46,7 +46,7 @@ if (-not $Black -and -not (Start-SenderWindow $S $showEvent)) {
     Restart-Self 'den' 'Normal'
     [Environment]::Exit(0)
 }
-if ($Black) { $Host.UI.RawUI.WindowTitle = 'GỬI LỜI BÀI HÁT' }
+if ($Black) { $Host.UI.RawUI.WindowTitle = 'LIVE POWERPOINT' }
 
 function Write-Status([string]$Text, [string]$Color = 'Gray') {
     if (-not $Black) { return }

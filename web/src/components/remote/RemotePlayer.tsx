@@ -18,7 +18,7 @@ interface Props {
   onQuality: (quality: RemoteQuality | null) => void
 }
 
-/** Khung xem của người ở xa: hình 480p qua internet, chậm hơn nhà thờ khoảng 10 giây. Rớt thì tự nối lại. */
+/** Khung xem của người ở xa qua internet, chậm hơn nhà thờ vài giây. Rớt thì tự nối lại. */
 export function RemotePlayer({ token, online, lost, onQuality }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)

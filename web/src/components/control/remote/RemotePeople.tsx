@@ -14,7 +14,7 @@ function watchedFor(ms: number): string {
 }
 
 /** Người ở xa: khung vàng = đang chờ duyệt, bên dưới = đang xem (tên · máy · xem được bao lâu). */
-export function RemotePeople({ viewers, waiting }: Pick<RemoteView, 'viewers' | 'waiting'>) {
+export function RemotePeople({ viewers, waiting, approval }: Pick<RemoteView, 'viewers' | 'waiting' | 'approval'>) {
   const { busy, run } = useRunAction()
   const now = useNow(15_000)
   const full = viewers.length >= MAX_REMOTE_VIEWERS
@@ -26,6 +26,7 @@ export function RemotePeople({ viewers, waiting }: Pick<RemoteView, 'viewers' | 
           <p className="text-sm font-semibold text-amber-900">
             Đang chờ vào ({waiting.length}){full && ' · đã đủ người, cho bớt 1 người thoát trước'}
           </p>
+          <div className="max-h-72 space-y-2 overflow-y-auto">
           {waiting.map(({ id, name, device }) => (
             <div key={id} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
@@ -40,6 +41,7 @@ export function RemotePeople({ viewers, waiting }: Pick<RemoteView, 'viewers' | 
               </Button>
             </div>
           ))}
+          </div>
         </div>
       )}
       <div>
@@ -47,7 +49,7 @@ export function RemotePeople({ viewers, waiting }: Pick<RemoteView, 'viewers' | 
           Đang xem: {viewers.length}/{MAX_REMOTE_VIEWERS} người
         </p>
         {viewers.length === 0 && <p className="text-sm text-muted-foreground">Chưa có ai xem từ xa. Gửi link cho người cần xem.</p>}
-        <ul className="divide-y">
+        <ul className="max-h-80 divide-y overflow-y-auto">
           {viewers.map(({ id, name, device, since, withPassword, quality }) => (
             <li key={id} className="flex items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
@@ -60,7 +62,11 @@ export function RemotePeople({ viewers, waiting }: Pick<RemoteView, 'viewers' | 
               </div>
               <ConfirmAction
                 title={`Cho "${name}" thoát?`}
-                description="Người này bấm lại link thì xin vào lại được."
+                description={
+                  approval
+                    ? 'Người này bấm lại link thì phải chờ bạn cho vào.'
+                    : 'Người này bấm lại link là vào lại được. Muốn chặn hẳn thì bật Duyệt người xem trước.'
+                }
                 confirmLabel="Cho thoát"
                 destructive
                 onConfirm={() => void run(id, () => controlService.removeRemote(id), `Đã cho ${name} thoát`)}

@@ -4,13 +4,14 @@ import { ApiError, apiRequest } from '@/lib/api'
 import { act } from './controlApi'
 import { ServiceError, type ControlService, type RemoteViewerService } from './types'
 
-export type RemoteControls = Pick<ControlService, 'startRemoteView' | 'stopRemoteView' | 'newRemoteLink' | 'setRemoteResolution' | 'admitRemote' | 'removeRemote'>
+export type RemoteControls = Pick<ControlService, 'startRemoteView' | 'stopRemoteView' | 'newRemoteLink' | 'setRemoteResolution' | 'setRemoteApproval' | 'admitRemote' | 'removeRemote'>
 
 export const realRemoteControls: RemoteControls = {
   startRemoteView: () => act('POST', '/remote-view/start'),
   stopRemoteView: () => act('POST', '/remote-view/stop'),
   newRemoteLink: () => act('POST', '/remote-view/new-link'),
   setRemoteResolution: (resolution) => act('PUT', '/remote-view/resolution', { resolution }),
+  setRemoteApproval: (approval) => act('PUT', '/remote-view/approval', { approval }),
   admitRemote: (id) => act('POST', `/remote-view/people/${encodeURIComponent(id)}/admit`),
   removeRemote: (id) => act('DELETE', `/remote-view/people/${encodeURIComponent(id)}`),
 }

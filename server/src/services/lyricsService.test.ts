@@ -46,7 +46,7 @@ describe('lyricsService: 1 laptop PowerPoint', () => {
     const state = lyrics.getState()
     expect(state.activeId).toBe(PPT)
     expect(state.projectors[0]).toMatchObject({ id: PPT, app: 'powerpoint', online: true, settings: { mode: 'off' } })
-    expect(state.projectors[0].slide).toMatchObject({ index: 2, kind: 'lyrics', hidden: false })
+    expect(state.projectors[0].slide).toMatchObject({ index: 2, kind: 'lyrics' })
   })
 
   it('Lời tự động: tựa đề → bảng tựa đề, lời → 2 dòng, trang home / slide khác → ẩn', () => {
@@ -61,18 +61,6 @@ describe('lyricsService: 1 laptop PowerPoint', () => {
       lines('Đời con hôm nay dâng lên Chúa Thánh.', 'Duy danh Cha con vẫn khát khao.'),
       null,
     ])
-  })
-
-  it('Ẩn slide này: ẩn ngay, chữ y hệt lặp lại cũng ẩn; hiện lại được', () => {
-    const { lyrics, shown } = setup()
-    lyrics.pushSlide(LAPTOP, slide('Lòng con khiêm cung trước Chúa, ngợi khen Chúa.', 2))
-    lyrics.updateSettings(PPT, { mode: 'lyrics' })
-    lyrics.setHidden(true)
-    lyrics.pushSlide(LAPTOP, slide('Gần bên Chúa càng hơn,', 3))
-    lyrics.pushSlide(LAPTOP, slide('Lòng con khiêm cung trước Chúa, ngợi khen Chúa.', 5))
-    expect(lyrics.getState().projectors[0].slide?.hidden).toBe(true)
-    lyrics.setHidden(false)
-    expect(shown.at(-1)).toEqual(lines('Lòng con khiêm cung trước Chúa, ngợi khen Chúa.'))
   })
 
   it('Cửa sổ nhỏ / Toàn màn hình: vẽ ảnh slide kèm vị trí, cỡ, xoá nền xanh; ảnh mới thì đổi version', () => {
@@ -181,15 +169,8 @@ describe('lyricsService: nhiều máy + FreeShow', () => {
     expect(lyrics.getState().activeId).toBe(FS)
   })
 
-  it('ẩn được slide chỉ có ảnh (không chữ)', () => {
-    const { lyrics } = setup()
-    lyrics.pushSlide(LAPTOP, slide('', 4))
-    expect(lyrics.setHidden(true).projectors[0].slide?.hidden).toBe(true)
-  })
-
   it('chọn máy không có trong bảng → lỗi dễ hiểu', () => {
     const { lyrics } = setup()
     expect(() => lyrics.select('ppt:khong-co')).toThrow(/Không thấy máy/)
-    expect(() => lyrics.setHidden(true)).toThrow(/chưa chiếu slide/)
   })
 })

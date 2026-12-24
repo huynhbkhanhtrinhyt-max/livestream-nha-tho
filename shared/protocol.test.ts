@@ -48,7 +48,7 @@ const dashboard: Dashboard = {
         online: true,
         problem: null,
         settings: { mode: 'lyrics', chroma: false, corner: 'top-right', size: 'medium' },
-        slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', showName: 'Chúc Tôn', hasImage: true, hidden: false },
+        slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', showName: 'Chúc Tôn', hasImage: true },
       },
     ],
     display: { kind: 'lyrics', lines: ['Chúc Tôn Chúa'] },
@@ -76,7 +76,7 @@ const dashboard: Dashboard = {
     ],
   },
   sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0 }] },
-  remoteView: { state: 'off', note: null, link: null, resolution: '480', viewers: [], waiting: [] },
+  remoteView: { state: 'off', note: null, link: null, resolution: '480', approval: false, viewers: [], waiting: [] },
 }
 
 describe('protocol', () => {

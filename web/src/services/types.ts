@@ -88,8 +88,6 @@ export interface ControlService {
   updateProjector(id: string, patch: ProjectorSettingsPatch): Promise<LyricsState>
   /** Gỡ máy đã mất nối khỏi bảng. */
   removeProjector(id: string): Promise<LyricsState>
-  /** Ẩn / hiện lại slide đang chiếu của máy đang lên hình (máy đoán sai). */
-  hideCurrentSlide(hidden: boolean): Promise<LyricsState>
   /** Tìm máy FreeShow trong wifi ngay; trả số máy đang thấy. */
   scanFreeshow(): Promise<number>
   /** Phòng phát: kéo âm lượng / tắt tiếng 1 nguồn tiếng trong OBS. */
@@ -132,13 +130,15 @@ export interface ControlService {
   newRemoteLink(): Promise<void>
   /** Độ nét cho mọi người xem từ xa; đang xem thì hình tự mở lại ở độ nét mới. */
   setRemoteResolution(resolution: RemoteResolution): Promise<void>
+  /** Bật / tắt duyệt: tắt thì ai có link cũng vào xem ngay, người đang chờ được vào luôn. */
+  setRemoteApproval(approval: boolean): Promise<void>
   /** Cho người đang chờ vào xem. */
   admitRemote(id: string): Promise<void>
   /** Từ chối người đang chờ, hoặc cho người đang xem thoát (họ xin vào lại được). */
   removeRemote(id: string): Promise<void>
   /** Nhận slide qua mạng nội bộ hay dây HDMI. */
   setSlideSource(source: SlideSource): Promise<LyricsState>
-  /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện, cách lấy chữ cho Lời tự động. */
+  /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện. */
   updateHdmi(patch: HdmiSettingsPatch): Promise<LyricsState>
 }
 

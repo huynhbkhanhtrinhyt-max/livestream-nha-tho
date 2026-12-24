@@ -1,4 +1,4 @@
-// Danh sách máy trình chiếu và slide/ảnh mỗi máy gửi tới: PowerPoint qua REST (Gui-loi-bai-hat.cmd), FreeShow qua
+// Danh sách máy trình chiếu và slide/ảnh mỗi máy gửi tới: PowerPoint qua REST (Live-PowerPoint.cmd), FreeShow qua
 // freeshowService (cổng Stage). Không biết gì về cách hiện: báo `onUpdate` để lyricsService tính lại thứ lên hình.
 import { log } from '../../lib/log'
 import type { LyricsSlide } from '../../../../shared/protocol'

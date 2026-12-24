@@ -1,4 +1,4 @@
-// Danh sách người xem từ xa: chờ duyệt, đang xem (tối đa 5), tạm vắng (khoá màn hình điện thoại: nhường chỗ, quay lại thì khỏi
+// Danh sách người xem từ xa: chờ duyệt (chỉ khi bật duyệt), đang xem (tối đa 50), tạm vắng (khoá màn hình điện thoại: nhường chỗ, quay lại thì khỏi
 // duyệt lại nếu còn chỗ), đã cho ra. Không đụng mạng nên test được.
 import { randomBytes, randomUUID } from 'node:crypto'
 import { MAX_REMOTE_VIEWERS, type RemoteQuality, type RemoteSeat, type RemoteViewer, type RemoteWaiting } from '../../../../shared/protocol'
@@ -9,7 +9,7 @@ export const REMOTE_AWAY_MS = 25_000
 /** Được duyệt rồi mà vắng quá lâu thì phải xin lại. */
 export const REMOTE_FORGET_MS = 30 * 60_000
 /** Người lạ có link cũng không làm đầy danh sách chờ được. */
-export const MAX_WAITING = 10
+export const MAX_WAITING = 50
 
 interface Person {
   id: string
@@ -23,7 +23,14 @@ interface Person {
   quality: RemoteQuality | null
 }
 
-export function createRemoteViewers({ onChange, now = Date.now }: { onChange: () => void; now?: () => number }) {
+export interface RemoteViewersDeps {
+  onChange: () => void
+  /** Đang bật duyệt: người mới phải chờ bấm [Cho vào]. */
+  needsApproval: () => boolean
+  now?: () => number
+}
+
+export function createRemoteViewers({ onChange, needsApproval, now = Date.now }: RemoteViewersDeps) {
   const people = new Map<string, Person>()
   const bySeat = (seat: Person['seat']) => [...people.values()].filter((person) => person.seat === seat)
   const isFull = () => bySeat('watching').length >= MAX_REMOTE_VIEWERS
@@ -41,14 +48,15 @@ export function createRemoteViewers({ onChange, now = Date.now }: { onChange: ()
   return {
     /** Đủ chỗ thì trả null (không thêm vào danh sách). */
     join(input: { name: string; device: string; withPassword: boolean }): { token: string; seat: 'waiting' | 'watching' } | null {
-      if (input.withPassword ? isFull() : bySeat('waiting').length >= MAX_WAITING) return null
+      const direct = input.withPassword || !needsApproval()
+      if (direct ? isFull() : bySeat('waiting').length >= MAX_WAITING) return null
       const person: Person = {
         ...input, id: randomUUID(), token: randomBytes(18).toString('hex'), since: now(), lastSeen: now(), seat: 'waiting', quality: null,
       }
-      if (input.withPassword) sit(person)
+      if (direct) sit(person)
       people.set(person.token, person)
       onChange()
-      return { token: person.token, seat: input.withPassword ? 'watching' : 'waiting' }
+      return { token: person.token, seat: direct ? 'watching' : 'waiting' }
     },
 
     /** Người xem hỏi thăm: trả chỗ hiện tại của họ. */
@@ -58,6 +66,11 @@ export function createRemoteViewers({ onChange, now = Date.now }: { onChange: ()
       person.lastSeen = now()
       if (person.seat === 'away') {
         if (isFull()) return 'full'
+        sit(person)
+        onChange()
+      }
+      // Vừa tắt duyệt mà hết chỗ nên còn phải chờ: có chỗ trống là vào.
+      if (person.seat === 'waiting' && !needsApproval() && !isFull()) {
         sit(person)
         onChange()
       }
@@ -89,6 +102,14 @@ export function createRemoteViewers({ onChange, now = Date.now }: { onChange: ()
       person.lastSeen = now()
       onChange()
       return person.name
+    },
+    /** Vừa tắt duyệt: ai đang chờ thì cho vào hết, tới khi đủ chỗ. */
+    admitAll(): void {
+      for (const person of bySeat('waiting')) {
+        if (isFull()) break
+        sit(person)
+      }
+      onChange()
     },
     /** Từ chối người đang chờ hoặc cho người đang xem thoát. Họ bấm lại link thì xin vào lại được (Daniel chốt 24/12). */
     remove(id: string): string {
