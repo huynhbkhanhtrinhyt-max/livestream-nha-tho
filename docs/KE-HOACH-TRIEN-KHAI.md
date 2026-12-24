@@ -42,6 +42,7 @@
 - [x] T32: 24/12 sáng (Daniel yêu cầu): cửa sổ chờ lúc mở phần mềm không còn chữ nghe như đang quét máy cá nhân ("Dọn phần mềm cũ" → "Chuẩn bị khởi động"), sửa cả hướng dẫn + PDF
 - [ ] T33: 24/12 sáng (Daniel chốt qua hộp câu hỏi): xoay hình từng nguồn (⟳ thêm 90° hoặc gõ số độ) · nút nguồn hiện điện thoại đang quay mức nào, người vận hành giảm độ nét, điện thoại báo người quay + khoá mức cao · báo "Lời bài hát đang về chậm" kèm lý do + nút sửa dưới khung Xem live. **Còn:** thử xoay camera USB trên OBS thật
 - [ ] T34: 24/12 sáng (Daniel chốt qua hộp câu hỏi): file gửi lời PowerPoint mở cửa sổ có logo thay cửa sổ đen, chỉ báo đã nối + người vận hành đang lấy lời hay slide. **Còn:** thử với PowerPoint thật trên laptop
+- [ ] T35: 24/12 trưa (Daniel chốt qua hộp câu hỏi): **đợt 1** cửa sổ điều khiển giống phần mềm (chặn F12, Ctrl+F, Ctrl+W, chuột phải, thả file…) + theo dõi từ xa tạm thời cho 24–25/12 (nhật ký mã hoá gửi về máy Daniel, gỡ sau lễ). Code xong. **Đợt 2:** link xem từ xa tối đa 5 người trong thẻ FB/YT, vào phải được duyệt hoặc có mật khẩu, cho thoát được, lên `main` trước 18:45 nếu thử đạt
 
 ## Thay đổi so với plan ban đầu
 

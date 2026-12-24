@@ -14,6 +14,7 @@ import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { log } from './lib/log'
+import { createLiveMonitor } from './liveMonitor'
 import { wireObsState } from './liveObsEvents'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
@@ -159,6 +160,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     hub.pushDashboard()
   })
   startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
+  const monitor = createLiveMonitor({ buildDashboard: dashboard.build, levels: s.studio.levels })
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
   s.restream.onChange(hub.pushDashboard)
   s.internet.onChange(hub.pushDashboard)
@@ -173,9 +175,11 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lyrics.start()
       s.freeshow.start()
       s.obsHealth.start()
+      monitor.start()
       void s.cameras.start()
     },
     async stop(): Promise<void> {
+      await monitor.stop()
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()

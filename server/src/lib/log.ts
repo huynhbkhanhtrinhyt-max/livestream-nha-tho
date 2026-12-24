@@ -2,15 +2,28 @@
 
 const time = () => new Date().toLocaleTimeString('vi-VN', { hour12: false })
 
+type LineListener = (line: string) => void
+const listeners = new Set<LineListener>()
+/** Nghe từng dòng nhật ký (theo dõi buổi lễ: services/monitor). Trả hàm huỷ. */
+export function onLogLine(listener: LineListener): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+function write(print: (line: string) => void, text: string): void {
+  const line = `[${time()}] ${text}`
+  print(line)
+  for (const listener of listeners) listener(line)
+}
+
 export const log = {
   info(message: string): void {
-    console.log(`[${time()}] ${message}`)
+    write(console.log, message)
   },
   warn(message: string): void {
-    console.warn(`[${time()}] CẢNH BÁO: ${message}`)
+    write(console.warn, `CẢNH BÁO: ${message}`)
   },
   error(message: string, error?: unknown): void {
     const detail = error instanceof Error ? ` (${error.message})` : ''
-    console.error(`[${time()}] LỖI: ${message}${detail}`)
+    write(console.error, `LỖI: ${message}${detail}`)
   },
 }

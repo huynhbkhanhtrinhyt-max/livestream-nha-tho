@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { ControlDashboard } from '@/components/control/ControlDashboard'
 import { PinLogin, SessionMessage } from '@/components/control/SessionScreens'
 import { CONTROL_CLOSED_TITLE, CONTROL_TITLE } from '@/config'
+import { useAppWindow } from '@/hooks/useAppWindow'
 import { useControlSession } from '@/hooks/useControlSession'
 
 /** Trang không còn điều khiển được nữa (đã thoát, hết hạn, hệ thống đã tắt). */
@@ -12,6 +13,7 @@ const CLOSED = ['revoked', 'logged-out', 'shutdown']
 export default function ControlPage() {
   const { session, loginWithPin, retry, logout, onRevoked, markShutdown } = useControlSession()
   const closed = CLOSED.includes(session.status)
+  useAppWindow()
 
   useEffect(() => {
     document.title = closed ? CONTROL_CLOSED_TITLE : CONTROL_TITLE

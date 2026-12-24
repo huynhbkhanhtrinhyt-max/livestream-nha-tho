@@ -6,6 +6,7 @@
 - **Không thêm** Supabase, Vercel, Firebase, CDN hay dịch vụ cloud nào cho lúc chạy. Web phải chạy được khi nhà thờ **mất internet**.
 - Mọi tài nguyên (font, icon, thư viện JS/CSS) phải **đóng gói** vào bản build. Không dùng Google Fonts hay link CDN. Font dùng `@fontsource/be-vietnam-pro`.
 - Internet chỉ dùng cho 3 việc: cài đặt/cập nhật, đẩy luồng Facebook/YouTube, và kiểm tra "Internet: Tốt/Chậm/Mất" (`internetService`).
+  - Ngoại lệ tạm (Daniel chốt 24/12): `liveMonitor.ts` gửi nhật ký đã mã hoá qua ntfy.sh tới hết ngày 25/12/2026, sau lễ gỡ. Không gửi stream key, PIN, link camera.
 
 ## 2. Không đổi cổng
 80 (web/API/WS), 8443 (https: điện thoại làm camera, Daniel duyệt 18/12), 8889/tcp + 8189/udp (WebRTC), 8888 (HLS), 8554 (RTSP nội bộ), 9997 (API MediaMTX, chỉ localhost), 4455 (OBS WebSocket). Firewall, script, tài liệu và dấu trang trên TV đều phụ thuộc vào các cổng này. Riêng cổng 80 bị chiếm thì cho đổi qua `.env` `PORT=3000`, nhưng không đổi mặc định.
