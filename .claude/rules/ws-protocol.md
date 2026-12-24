@@ -23,7 +23,7 @@ paths:
 |---|---|---|
 | Viewer → Server | `viewer:hello` | `{tvId, tvName, device: DeviceInfo}` |
 | Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported', quality?: 'good'\|'weak'\|null, variant?: 'high'\|'low'}` (`quality` máy tự chấm, `lib/player/viewerQuality.ts`; `variant` = bản đầy đủ / bản nhẹ 480p `live-low`, 22/12, thiếu = `high`) |
-| Control → Server | `control:ping` | `{}`, mỗi 10s (giữ khoá điều khiển) |
+| Control → Server | `control:ping` | `{}`, mỗi 10s (giữ khoá điều khiển; cửa sổ bị khuất thì nhờ `pong`) |
 | Server → Viewer | `state` | `{streamOnline, standbyText, standbyImage?, standby?: StandbyView, ticker: Ticker\|null}`, gửi **ngay khi kết nối** và khi sửa màn chờ. `StandbyView = {look, image, video, logo, countdownTo, serverNow}` (`shared/standby.ts`; địa chỉ file có `?v=`, null = mặc định; đếm ngược theo giờ máy chính). `standbyText`/`standbyImage` chỉ để TV còn mở trang bản cũ đọc được |
 | Server → Viewer | `stream:status` | `{online}` |
 | Server → Viewer | `ticker:show` | `{ticker: Ticker}` |
@@ -119,6 +119,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 ## Phiên điều khiển (nhiều máy cùng lúc, Daniel chốt 16/12)
 - Mỗi phiên = `{id, token, deviceName, isMainPc, since, lastSeen}`. Còn hiệu lực khi `now - lastSeen ≤ 30s`. Không giới hạn số máy. Code: `server/src/services/controlLock.ts` (+ test).
 - `id` công khai (danh sách máy trong dashboard, "Cho thoát"); `token` chỉ máy đó biết.
-- `lastSeen` được cập nhật khi có `control:ping` hoặc gọi REST có Bearer hợp lệ.
+- `lastSeen` được cập nhật khi có `control:ping`, gọi REST có Bearer hợp lệ, hoặc trình duyệt trả lời ping 15 giây của server (`pong`, 24/12). Đừng bỏ phần `pong`: cửa sổ bị che / thu nhỏ thì Edge ghìm đồng hồ của trang, `control:ping` giãn ra 60 giây một lần nên phiên hết hạn giữa buổi live.
+- Hết hạn thật (`expired`: máy ngủ, mất wifi > 30 giây, server bật lại) thì trang tự vào lại 1 lần (`lib/sessionReentry.ts`; máy khác dùng PIN vừa nhập, không có thì về ô nhập PIN). Vừa vào lại chưa tới 10 giây đã hết hạn, hoặc bị cho thoát, thì hiện thông báo.
 - Hết hạn hoặc bị máy chính cho thoát: server gửi `control:revoked` rồi đóng WS của máy đó.
 - PIN so bằng `sha256(pin)` với hash đang dùng, qua `crypto.timingSafeEqual`.

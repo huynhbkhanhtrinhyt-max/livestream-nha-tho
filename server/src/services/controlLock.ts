@@ -1,10 +1,10 @@
 // Phiên điều khiển: máy nào có PIN cũng vào điều khiển được, NHIỀU MÁY CÙNG LÚC (Daniel chốt 16/12: máy chính
 // + điện thoại song song, không còn "giành quyền"). Máy chính vào không cần PIN và được "Cho thoát" máy khác.
-// Máy im lặng (không ping/REST) quá 30 giây thì phiên hết hạn.
+// Máy im lặng (không ping/pong/REST) quá 30 giây thì phiên hết hạn.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { Controller, RevokeReason } from '../../../shared/protocol'
 
-/** Máy không liên lạc (ping/REST) quá lâu thì phiên hết hạn. */
+/** Máy không liên lạc (ping/pong/REST) quá lâu thì phiên hết hạn. Phải dài hơn nhịp ping của hub (15 giây). */
 export const LOCK_TTL_MS = 30_000
 const SWEEP_EVERY_MS = 5_000
 

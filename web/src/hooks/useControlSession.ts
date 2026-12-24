@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { guessDeviceName } from '@/lib/detectDevice'
+import { shouldReenter } from '@/lib/sessionReentry'
 import { controlService } from '@/services/serviceFactory'
 import type { LoginResult, RevokeReason } from '@/services/types'
 
@@ -79,9 +80,17 @@ export function useControlSession() {
     setSession({ status: 'logged-out' })
   }, [])
 
-  const onRevoked = useCallback((reason: RevokeReason) => {
-    setSession(reason === 'shutdown' ? { status: 'shutdown' } : { status: 'revoked', reason })
-  }, [])
+  const reenteredAt = useRef<number | null>(null)
+  const onRevoked = useCallback(
+    (reason: RevokeReason) => {
+      if (reason === 'shutdown') return setSession({ status: 'shutdown' })
+      const now = performance.now()
+      if (!shouldReenter(reason, reenteredAt.current, now)) return setSession({ status: 'revoked', reason })
+      reenteredAt.current = now
+      void retry()
+    },
+    [retry],
+  )
 
   const markShutdown = useCallback(() => setSession({ status: 'shutdown' }), [])
 

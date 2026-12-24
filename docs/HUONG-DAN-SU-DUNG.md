@@ -137,6 +137,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 
 | Nếu | Thì |
 |---|---|
+| Hình camera USB bị sọc, nửa dưới hồng/tím hoặc vỡ ô | Dây USB của camera chập chờn. Đang phát: bấm nguồn khác trong **Nguồn trong cảnh** để che tạm → rút dây camera, cắm lại **đúng cổng cũ** cho chặt (cắm thẳng vào máy, không qua bộ chia), đừng để dây căng → bấm lại nguồn camera. Vẫn bị: đổi dây hoặc cổng USB khác. Đổi cổng xong mà camera đen: OBS → bấm đúp nguồn camera → **Device (Thiết bị)** → chọn lại camera → **OK** |
 | Hình YouTube đứng/đen khi quay về màn hình điều khiển | Dùng nút **Mở Chrome cho live** (thẻ Xem live), mở video trong cửa sổ đó, đóng Chrome thường, không thu nhỏ cửa sổ (mục 3.1) |
 | "Máy chính chưa cài Google Chrome" | Nhờ người kỹ thuật cài Chrome (https://www.google.com/chrome) rồi bấm lại |
 | Bấm **Mở Chrome cho live** mà không có nút **Chrome cho live** trong Nguồn trong cảnh | Màn hình báo "OBS chưa sẵn sàng": chờ dòng **OBS đã sẵn sàng** rồi bấm lại |

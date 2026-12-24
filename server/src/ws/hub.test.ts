@@ -194,6 +194,26 @@ describe('hub (WebSocket /ws)', () => {
     await waitFor(() => !hub.hasControl(() => true))
   })
 
+  it('cửa sổ bị che, trang không gửi control:ping: trả lời ping của server vẫn giữ được phiên', async () => {
+    const onControlPing = vi.fn()
+    const quiet = createServer()
+    const quietHub = createHub(quiet, {
+      presence,
+      getViewerState: () => ({ streamOnline: false, standbyText: '', ticker: null }),
+      buildDashboard: vi.fn(),
+      verifyControlToken: () => true,
+      onControlPing,
+      heartbeatMs: 20,
+    })
+    await new Promise<void>((resolve) => quiet.listen(0, '127.0.0.1', resolve))
+    const ws = new WebSocket(`ws://127.0.0.1:${(quiet.address() as AddressInfo).port}/ws?role=control&token=may-chinh`)
+    await waitFor(() => onControlPing.mock.calls.length >= 3)
+    expect(onControlPing).toHaveBeenCalledWith('may-chinh')
+    ws.close()
+    quietHub.close()
+    await new Promise((resolve) => quiet.close(resolve))
+  })
+
   it('role lạ bị đóng', async () => {
     const stranger = connect('role=ai-do')
     expect(await stranger.closed).toBe(4000)

@@ -34,7 +34,7 @@ export interface HubDeps {
   verifyControlToken(token: string): boolean
   /** Thứ đang vẽ lên hình (gửi ngay cho trang /loi-bai-hat vừa mở). */
   getOverlayDisplay?(): OverlayDisplay | null
-  /** `control:ping` mỗi 10 giây: giữ phiên điều khiển. */
+  /** Trang điều khiển còn sống (`control:ping` mỗi 10 giây, hoặc trả lời ping của server): giữ phiên điều khiển. */
   onControlPing?(token: string): void
   heartbeatMs?: number
   dashboardMs?: number
@@ -97,6 +97,8 @@ export function createHub(server: Server, deps: HubDeps) {
     ws.on('message', (raw) => {
       if (parseClientMessage(raw)?.type === 'control:ping') deps.onControlPing?.(token)
     })
+    // Cửa sổ bị che / thu nhỏ thì Edge ghìm đồng hồ, `control:ping` 1 phút mới có 1 lần; pong thì trình duyệt luôn tự trả lời (24/12).
+    ws.on('pong', () => deps.onControlPing?.(token))
     ws.on('close', () => controls.delete(ws))
   }
 

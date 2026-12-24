@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-24 (sáng, sau T30) — T31: màn hình điều khiển tự báo "Phiên điều khiển đã hết hạn" giữa buổi live; camera USB sọc hồng
+
+**Đã hoàn thành:**
+- **Hết hạn giữa buổi live** (Daniel gặp 06:48 trên máy dev, đang phát): cửa sổ phần mềm bị thu nhỏ / che thì Edge ghìm đồng hồ của trang. Đo trên Edge thật của máy: ~70 giây sau khi thu nhỏ, `control:ping` giãn từ 10 lên 45–60 giây, quá hạn 30 giây của server. Trước T29 khung Xem live dùng video WebRTC lúc đang phát nên được Edge miễn; nay lấy hình thẳng từ OBS nên không còn (suy ra từ luật của Chromium, chưa đo riêng).
+- Sửa: server coi `pong` (trình duyệt tự trả lời ping 15 giây, không bị ghìm) là máy còn sống (`ws/hub.ts`). Hết hạn thật (máy ngủ, mất wifi, server bật lại) thì trang tự vào lại 1 lần (`lib/sessionReentry.ts`).
+- Đã thử bằng màn hình điều khiển thật trong Edge: khuất 80 giây vẫn còn phiên, hết hạn thì tự vào lại, bị cho thoát thì không.
+- **Camera USB nửa dưới hồng/tím:** không phải lỗi phần mềm. Nhật ký OBS có hơn 2.000 lỗi giải nén MJPEG từ 06:45 tới 06:50 (các lần trước 0–6), cài đặt camera không đổi, 07:01 hình lại sạch: dây / đầu cắm USB chập chờn. Đã thêm cách xử lý vào hướng dẫn sử dụng + PDF.
+
+**Trạng thái hiện tại từng phần:** hệ thống live trên máy dev đang chạy bản cũ, phải tắt → `npm run build` → bật lại mới có bản sửa.
+
+**Bước tiếp theo:** Daniel đổi dây / cổng camera rồi phát thử 10 phút. Duyệt lên `main` để máy nhà thờ cập nhật trước giờ lễ.
+
 ### 2026-12-24 (sáng) — T30: test diện rộng trước đêm lễ, sửa TV đời cũ đen hình + 6 lỗi live + 5 chỗ giao diện
 
 **Đã hoàn thành** (Daniel chốt phạm vi qua hộp câu hỏi):
@@ -20,7 +32,6 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - iPhone thoát toàn màn hình thì video tạm dừng, không tự chạy lại (`playback.ts`). Camera điện thoại bị cuộc gọi chiếm, mở lại lỗi 1 lần là thôi gửi tới khi tải lại trang (`useCameraSender.ts`).
 - FreeShow đặt mật khẩu Stage rồi bỏ: phải tắt mở FreeShow. Đổi sang bài cùng số slide + cùng tên phần: lời bài cũ có thể hiện ~1 giây.
 - Facebook ghi "Đang phát" sau 5 giây dù ffmpeg chưa chắc đã đẩy lên. OBS từ chối đổi nguồn thì báo "Máy chủ bị lỗi". Bàn âm thanh có thể còn tên nguồn vừa gỡ.
-- Điện thoại khoá máy > 30 giây phải bấm "Vào lại".
 
 **Bước tiếp theo:** Daniel duyệt lên `main`, máy nhà thờ cập nhật trước giờ lễ, thử TV LG: màn chờ phải có logo + đồng hồ; thử thêm `?mode=webrtc` (có hình thì TV đó hết trễ 5 giây, sửa `playRoute.ts` sau lễ).
 
@@ -41,21 +52,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** đã lên `main` (Daniel duyệt). Cập nhật máy nhà thờ, thử mở / phát / tắt vài lần trước giờ lễ.
 
 **Quyết định quan trọng & lý do:** Daniel chọn bấm X lúc đang phát cũng dừng và tắt hết (em đã báo rủi ro lỡ tay). Đang phát thì chỉ máy chính lấy hình thẳng từ OBS, máy khác vẫn qua máy chủ hình để dành wifi cho TV. Bật tiếng thì dùng video cho khớp tiếng.
-
-### 2026-12-23 (khuya) — T28: cửa sổ chờ thay cmd, hướng dẫn người mới, xem trước mượt, camera điện thoại 4K + zoom, toast mới
-
-**Đã hoàn thành:**
-- "Xem live giật mà OBS không sao" trên máy dev: do **chưa phát**, khung xem trước chỉ chụp 1 hình/giây. Lúc phát đo được 30 hình/giây, không rớt (450/450 khung trong 15 giây). Sửa: máy chính ~8 hình/giây (đo thật 7,8), dòng chữ dưới "Xem live" nói rõ TV đang ở màn chờ.
-- Cửa sổ chờ WPF (`scripts/man-hinh-cho*.ps1`, `lib/giao-dien.ps1`, `lib/phan-mem.ps1`): script cũ chạy ẩn, báo từng bước; hỏng thì về cửa sổ đen.
-- Hướng dẫn 7 bước (`components/control/guide/`), điện thoại làm camera (độ nét theo máy tới 4K, zoom, ống kính, hiện cỡ đang gửi thật).
-- Toast: chữ dính viền là lỗi chỉ có ở bản dựng (gỡ `@layer` làm `padding:0` thắng CSS sonner tự chèn), vẽ lại bằng lớp Tailwind.
-- OBS bị tắt ngang thì lần sau đứng chờ hộp Safe Mode (OBS 33 bỏ `--disable-shutdown-check`; tối nay chờ hơn 5 phút): xoá dấu `.sentinel\run_*` trước khi mở OBS; bấm Mở lại lúc đang phát thì dừng phát trước (24 → 10 giây, OBS đóng êm).
-- Thử thật ở `C:\LiveStream`: cài lần đầu 76 giây; mở 15 giây; cập nhật từ bản 43c43c2 (cách cũ) và từ bản mới ~80 giây; bấm mở / cập nhật lúc đang phát không mất sóng.
-
-**Trạng thái hiện tại từng phần:**
-- Chưa thử: điện thoại thật (zoom, 4K, iPhone), nút CÀI TỰ ĐỘNG trên máy thiếu phần mềm thật, máy nhà thờ.
-- Chưa kết luận được vụ giật ở nhà thờ 22/12.
-
-**Bước tiếp theo:** đã lên `main` (Daniel duyệt). Cập nhật máy nhà thờ, mở / tắt thử vài lần trước giờ lễ 24/12.
-
-**Quyết định quan trọng & lý do:** Daniel chốt: cửa sổ có từng bước cho cả mở, cập nhật, cài · chỉ báo phần mềm khi thiếu · hướng dẫn chỉ thẳng vào nút, chữ đơn giản · lên máy nhà thờ trước đêm 24. Chỉ thiếu OBS thì cho Bỏ qua, để trang điều khiển và TV vẫn mở được như trước.
