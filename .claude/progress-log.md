@@ -12,9 +12,9 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Đã thử bằng màn hình điều khiển thật trong Edge: khuất 80 giây vẫn còn phiên, hết hạn thì tự vào lại, bị cho thoát thì không.
 - **Camera USB nửa dưới hồng/tím:** không phải lỗi phần mềm. Nhật ký OBS có hơn 2.000 lỗi giải nén MJPEG từ 06:45 tới 06:50 (các lần trước 0–6), cài đặt camera không đổi, 07:01 hình lại sạch: dây / đầu cắm USB chập chờn. Đã thêm cách xử lý vào hướng dẫn sử dụng + PDF.
 
-**Trạng thái hiện tại từng phần:** hệ thống live trên máy dev đang chạy bản cũ, phải tắt → `npm run build` → bật lại mới có bản sửa.
+**Trạng thái hiện tại từng phần:** đã lên `main` (Daniel duyệt), máy dev đã bật lại bằng bản mới lúc 07:12. Thử trên hệ thống thật: thu nhỏ cửa sổ 135 giây vẫn còn phiên; trên Edge thật `control:ping` giãn 60 giây, `pong` đều 15–16 giây. Camera sau khi bật lại chưa có lỗi nào (mới ~3 phút).
 
-**Bước tiếp theo:** Daniel đổi dây / cổng camera rồi phát thử 10 phút. Duyệt lên `main` để máy nhà thờ cập nhật trước giờ lễ.
+**Bước tiếp theo:** Daniel cắm lại / đổi dây camera rồi phát thử 10 phút. Máy nhà thờ cập nhật trước giờ lễ.
 
 ### 2026-12-24 (sáng) — T30: test diện rộng trước đêm lễ, sửa TV đời cũ đen hình + 6 lỗi live + 5 chỗ giao diện
 
