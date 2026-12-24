@@ -50,7 +50,7 @@ export function RemoteJoinForm({ busy, error, onJoin }: Props) {
           <label htmlFor="remote-name" className="text-sm text-zinc-300">
             Tên của bạn
           </label>
-          <input id="remote-name" autoComplete="name" maxLength={40} value={name} placeholder="Ví dụ: Cô Hoa" onChange={(e) => setName(e.target.value)} className={FIELD} />
+          <input id="remote-name" autoComplete="name" maxLength={40} value={name} placeholder="Ví dụ: Nguyễn Văn A" onChange={(e) => setName(e.target.value)} className={FIELD} />
         </div>
         {secret && (
           <div className="flex w-full flex-col gap-1.5">
