@@ -13,6 +13,10 @@ import type {
   PlaybackMode,
   PlayerState,
   ProjectorSettingsPatch,
+  RemoteBeat,
+  RemoteJoinBody,
+  RemoteJoined,
+  RemoteQuality,
   RestreamTarget,
   RevokeReason,
   ServerToStudioMessage,
@@ -121,6 +125,14 @@ export interface ControlService {
   removeStandbyLogo(): Promise<void>
   /** Màn chờ quay về nền mặc định (bỏ cả ảnh lẫn video). */
   removeStandbyImage(): Promise<void>
+  /** Link xem từ xa (thẻ FB/YT): bật (link hiện sau khoảng 1 phút), tắt, đổi link (mọi người ra hết). */
+  startRemoteView(): Promise<void>
+  stopRemoteView(): Promise<void>
+  newRemoteLink(): Promise<void>
+  /** Cho người đang chờ vào xem. */
+  admitRemote(id: string): Promise<void>
+  /** Từ chối người đang chờ, hoặc cho người đang xem thoát (họ xin vào lại được). */
+  removeRemote(id: string): Promise<void>
   /** Nhận slide qua mạng nội bộ hay dây HDMI. */
   setSlideSource(source: SlideSource): Promise<LyricsState>
   /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện, cách lấy chữ cho Lời tự động. */
@@ -145,6 +157,15 @@ export interface OverlayService {
   subscribeDisplay(onDisplay: (display: OverlayDisplay | null) => void): () => void
   /** Trang /xem-camera/<đường>: góc xoay người vận hành đặt cho điện thoại này. Trả hàm huỷ. */
   subscribeCameraRotation(cameraPath: string, onRotation: (degrees: number) => void): () => void
+}
+
+// ---------- Trang /xem/<mã> (người ở xa xem qua internet) ----------
+
+export interface RemoteViewerService {
+  /** Xin vào xem. Sai mật khẩu, đủ người, link cũ → ném ServiceError có câu tiếng Việt. */
+  join(code: string, body: RemoteJoinBody): Promise<RemoteJoined>
+  /** Hỏi thăm mỗi vài giây: còn chỗ không, nhà thờ đang phát không. `null` = mất kết nối với nhà thờ. */
+  beat(code: string, token: string, quality: RemoteQuality | null): Promise<RemoteBeat | null>
 }
 
 // ---------- Trang kiểm tra thiết bị ----------

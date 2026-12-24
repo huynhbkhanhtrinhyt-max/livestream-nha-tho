@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
 import { createDashboardService } from './dashboardService'
 import type { MediamtxState } from './mediamtxService'
 import { createPresenceService } from './presenceService'
@@ -30,6 +30,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getSources: () => EMPTY_OBS_SOURCES,
   getLyricsDelay: () => null,
   getLag: () => null,
+  getRemoteView: () => REMOTE_VIEW_OFF,
 })
 
 describe('dashboardService', () => {

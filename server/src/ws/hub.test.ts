@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
 import { createDashboardService } from '../services/dashboardService'
 import { createPresenceService, type PresenceService } from '../services/presenceService'
 import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
@@ -54,6 +54,7 @@ beforeEach(async () => {
     getSources: () => EMPTY_OBS_SOURCES,
     getLyricsDelay: () => null,
     getLag: () => null,
+    getRemoteView: () => REMOTE_VIEW_OFF,
   })
   server = createServer()
   hub = createHub(server, {

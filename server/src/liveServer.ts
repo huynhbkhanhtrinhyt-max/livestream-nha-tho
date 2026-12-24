@@ -13,9 +13,10 @@ import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
-import { log } from './lib/log'
+import { wireHubEvents } from './liveHubEvents'
 import { createLiveMonitor } from './liveMonitor'
 import { wireObsState } from './liveObsEvents'
+import { createLiveRemote } from './liveRemote'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
@@ -23,6 +24,7 @@ import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
+import { createRemoteRoutes } from './routes/remoteRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
@@ -47,6 +49,8 @@ export function createLiveServer(env: Env, lanUrl: string) {
     refresh: s.obsSources.refresh,
   })
 
+  const remote = createLiveRemote({ env, isOnline: () => s.mediamtx.getState().online, onChange: () => link.hub?.pushDashboard() })
+
   const dashboard = createDashboardService({
     lanUrl,
     mediamtx: s.mediamtx,
@@ -63,6 +67,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
     getLag: s.obsHealth.getLag,
+    getRemoteView: remote.service.getState,
   })
   // Đang phát mà đóng cửa sổ điều khiển trên máy chính: dừng phát + tắt hệ thống (Daniel chốt 24/12).
   const windowClose = createWindowClose({
@@ -106,6 +111,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
+      createRemoteRoutes(remote.service, requireControl),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
   })
@@ -121,49 +127,11 @@ export function createLiveServer(env: Env, lanUrl: string) {
   })
   link.hub = hub
 
-  s.mediamtx.onOnline((online) => {
-    hub.broadcastViewers({ type: 'stream:status', online })
-    log.info(online ? 'Có hình: TV các tầng bắt đầu phát' : 'Mất hình: TV chuyển về màn hình chờ')
-  })
-  s.mediamtx.onChange((next, previous) => {
-    if (next.mediamtxUp !== previous.mediamtxUp) {
-      if (next.mediamtxUp) log.info('Đã nối được MediaMTX')
-      else log.warn('Không nối được MediaMTX (đã bật chưa?). TV sẽ không xem được.')
-    }
-    // Điện thoại vừa bắt đầu gửi hình: bảo đảm cảnh đang phát có nguồn của nó (sửa lỗi 22/12).
-    void s.cameras.syncObs()
-    hub.pushDashboard()
-  })
-  s.ticker.onChange((current) => {
-    hub.broadcastViewers(current ? { type: 'ticker:show', ticker: current } : { type: 'ticker:hide' })
-    hub.pushDashboard()
-  })
-  s.settings.onChange((change) => {
-    // Sửa màn chờ: TV đang ở màn chờ thấy ngay. Đổi mật khẩu OBS: nối lại OBS bằng mật khẩu mới.
-    if (change === 'standby') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
-    if (change === 'obsPassword') void s.obs.reconnect()
-    if (change === 'transition' && s.obs.getState().status === 'ready') void s.studio.applyTransition(s.settings.transition())
-    hub.pushDashboard()
-  })
-  // Đổi nền / logo màn chờ: TV đang ở màn chờ đổi ngay. Tiến độ chuyển video chỉ trang điều khiển cần.
-  s.standby.onChange((change) => {
-    if (change === 'view') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
-    hub.pushDashboard()
-  })
+  wireHubEvents(s, hub)
   wireObsState(s, hub.pushDashboard)
-  s.lyrics.onDisplay((display) => hub.broadcastOverlays({ type: 'lyrics', display }))
-  s.lyrics.onChange(hub.pushDashboard)
-  s.studio.onChange(hub.pushDashboard)
-  s.cameras.onChange(hub.pushDashboard)
-  s.cameras.onControlChange(() => {
-    hub.broadcastOverlays({ type: 'cameras', rotations: s.cameras.rotations() })
-    hub.pushDashboard()
-  })
   startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
   const monitor = createLiveMonitor({ buildDashboard: dashboard.build, levels: s.studio.levels })
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
-  s.restream.onChange(hub.pushDashboard)
-  s.internet.onChange(hub.pushDashboard)
 
   return {
     server,
@@ -180,6 +148,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     },
     async stop(): Promise<void> {
       await monitor.stop()
+      remote.stop()
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()

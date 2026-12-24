@@ -1,0 +1,107 @@
+// Ứng dụng web RIÊNG cho người xem từ xa (chỉ nghe 127.0.0.1, đường hầm cloudflared nối vào đây). Tuyệt đối không gắn route điều
+// khiển hay /ws vào đây: mọi yêu cầu từ internet đều đi tới từ 127.0.0.1, nên ở server chính sẽ bị coi là máy chính, khỏi cần PIN.
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
+import { remoteBeatBodySchema, remoteJoinBodySchema, type RemoteBeat, type RemoteJoinBody, type RemoteJoined } from '../../../shared/protocol'
+import type { FailureLimiter } from '../lib/failureLimiter'
+import { log } from '../lib/log'
+import { validateBody } from '../middleware/validate'
+import type { RemoteViewService } from '../services/remote/remoteViewService'
+
+export const LINK_GONE = 'Link này không còn dùng được. Xin nhà thờ gửi link mới.'
+export const WRONG_PASSWORD = 'Sai mật khẩu.'
+export const PASSWORD_BLOCKED = 'Nhập sai mật khẩu nhiều lần. Để trống mật khẩu rồi chờ nhà thờ cho vào.'
+export const ROOM_FULL = 'Đã đủ người xem. Thử lại sau ít phút.'
+const TOO_FAST = 'Bấm quá nhiều lần. Chờ 1 phút rồi thử lại.'
+const HLS_FILE = /^[\w-]+\.(m3u8|ts)$/
+const HLS_SESSION = /^[\w-]{1,64}$/
+
+export interface RemotePublicDeps {
+  service: Pick<RemoteViewService, 'isCode' | 'viewers'>
+  checkPassword: (password: string) => boolean
+  isOnline: () => boolean
+  /** Sai mật khẩu theo từng địa chỉ, và của mọi địa chỉ gộp lại (mật khẩu chính là PIN điều khiển). */
+  wrongPerIp: FailureLimiter
+  wrongTotal: FailureLimiter
+  joins: FailureLimiter
+  hlsBase: string
+  webDistDir: string
+  fetchFn?: typeof fetch
+}
+
+/** Địa chỉ người xem do Cloudflare ghi (chỉ cloudflared trên máy này mới nối được vào đây nên tin được). */
+const visitor = (req: Request) => req.header('cf-connecting-ip') ?? req.socket.remoteAddress ?? 'unknown'
+
+export function createRemotePublicApp(deps: RemotePublicDeps) {
+  const { service, checkPassword, isOnline, wrongPerIp, wrongTotal, joins, hlsBase, webDistDir, fetchFn = fetch } = deps
+  const app = express()
+  app.disable('x-powered-by')
+  app.use(express.json({ limit: '4kb' }))
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    next()
+  })
+
+  const knownCode: RequestHandler = (req, res, next) => {
+    if (service.isCode(req.params.code as string)) return next()
+    res.status(404).json({ error: LINK_GONE })
+  }
+
+  app.post('/api/xem/:code/join', knownCode, validateBody(remoteJoinBodySchema), (req, res) => {
+    const { name, device, password } = req.body as RemoteJoinBody
+    const ip = visitor(req)
+    if (joins.isBlocked(ip)) return void res.status(429).json({ error: TOO_FAST })
+    joins.fail(ip)
+    const typed = password?.trim() ?? ''
+    if (typed) {
+      if (wrongPerIp.isBlocked(ip) || wrongTotal.isBlocked('all')) return void res.status(429).json({ error: PASSWORD_BLOCKED })
+      if (!checkPassword(typed)) {
+        wrongPerIp.fail(ip)
+        wrongTotal.fail('all')
+        log.warn(`Xem từ xa: "${name}" nhập sai mật khẩu`)
+        return void res.status(401).json({ error: WRONG_PASSWORD })
+      }
+    }
+    const joined = service.viewers.join({ name, device, withPassword: Boolean(typed) })
+    if (!joined) return void res.status(409).json({ error: ROOM_FULL })
+    log.info(`Xem từ xa: ${name} (${device}) ${joined.seat === 'watching' ? 'vào bằng mật khẩu' : 'xin vào, đang chờ duyệt'}`)
+    res.json(joined satisfies RemoteJoined)
+  })
+
+  app.post('/api/xem/:code/beat', knownCode, validateBody(remoteBeatBodySchema), (req, res) => {
+    const seat = service.viewers.beat(req.body.token as string, req.body.quality ?? null)
+    res.json({ seat, online: isOnline() } satisfies RemoteBeat)
+  })
+
+  app.get('/xem-hls/:token/:file', async (req, res) => {
+    const { token, file } = req.params
+    if (!service.viewers.canWatch(token)) return void res.status(403).end()
+    if (!HLS_FILE.test(file)) return void res.status(404).end()
+    const session = typeof req.query.session === 'string' && HLS_SESSION.test(req.query.session) ? `?session=${req.query.session}` : ''
+    try {
+      const upstream = await fetchFn(`${hlsBase}/${file}${session}`, { signal: AbortSignal.timeout(15_000) })
+      const body = Buffer.from(await upstream.arrayBuffer())
+      res.status(upstream.status)
+      res.setHeader('Cache-Control', 'no-store')
+      res.type(upstream.headers.get('content-type') ?? 'application/octet-stream')
+      res.send(body)
+    } catch {
+      res.status(502).end()
+    }
+  })
+
+  app.use(express.static(webDistDir, { index: false }))
+  app.get('/xem/:code', (_req, res) => {
+    const page = path.join(webDistDir, 'index.html')
+    if (!existsSync(page)) return void res.status(503).end()
+    res.setHeader('Cache-Control', 'no-cache')
+    res.sendFile(page)
+  })
+  app.use((_req, res) => void res.status(404).type('text/plain; charset=utf-8').send(LINK_GONE))
+  app.use((_error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    res.status(400).json({ error: 'Dữ liệu gửi lên không hợp lệ' })
+  })
+  return app
+}

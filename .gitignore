@@ -6,6 +6,8 @@ web/.env.*.local
 mediamtx/*.exe
 mediamtx/*.zip
 ffmpeg/
+# Phần mở link xem từ xa (tự tải lần đầu bấm Bật link)
+cloudflared/
 data/
 logs/
 *.log

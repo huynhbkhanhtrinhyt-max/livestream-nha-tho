@@ -39,7 +39,7 @@ function watchHlsStats(
   return () => clearInterval(timer)
 }
 
-const createHlsDriver = (native: boolean): PlayerDriver => ({
+const createHlsDriver = (native: boolean, address: () => string = hlsUrl): PlayerDriver => ({
   async start(video, callbacks) {
     let failed = false
     const fail = (reason: FailReason) => {
@@ -47,7 +47,7 @@ const createHlsDriver = (native: boolean): PlayerDriver => ({
       failed = true
       callbacks.onFail(reason)
     }
-    const url = hlsUrl()
+    const url = address()
     let cleanupSource: () => void
     let readLatency = () => null as number | null
 
@@ -94,3 +94,5 @@ const createHlsDriver = (native: boolean): PlayerDriver => ({
 export const hlsDriver = createHlsDriver(false)
 /** HLS có sẵn của TV / Safari, không qua hls.js. */
 export const hlsNativeDriver = createHlsDriver(true)
+/** Người xem từ xa (24/12): hình 480p đi qua link internet của máy chính, mỗi người 1 đường riêng. */
+export const remoteHlsDriver = (token: string): PlayerDriver => createHlsDriver(false, () => `/xem-hls/${token}/index.m3u8`)

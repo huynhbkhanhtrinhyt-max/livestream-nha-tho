@@ -2,6 +2,7 @@
 import {
   DEFAULT_STANDBY_LOOK,
   DEFAULT_TICKER_PRESETS,
+  REMOTE_VIEW_OFF,
   type Dashboard,
   type DeviceInfo,
   type InternetState,
@@ -184,5 +185,6 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     lyricsDelay: s.lyricsSlow ? mockLyricsDelay(s.camera) : null,
     studio: initialMockStudio(s.obs === 'ready', s.camera),
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),
+    remoteView: REMOTE_VIEW_OFF,
   }
 }

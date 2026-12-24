@@ -1,0 +1,72 @@
+// Link xem live từ xa (Daniel chốt 24/12): mở 1 server nội bộ riêng chỉ có hình live rồi cho cloudflared nối vào. Người ở xa xem
+// path "live-xa" (480p, ~1 Mbps mỗi người; ffmpeg chỉ chạy khi có người xem).
+import { timingSafeEqual } from 'node:crypto'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import path from 'node:path'
+import { DEFAULT_PIN_SHA256, ROOT_DIR, WEB_DIST_DIR } from './config'
+import type { Env } from './env'
+import { createFailureLimiter } from './lib/failureLimiter'
+import { createRemotePublicApp } from './routes/remotePublicApp'
+import { sha256Hex } from './services/controlLock'
+import { createRemoteViewService } from './services/remote/remoteViewService'
+import { ensureCloudflared, openTunnel } from './services/remote/tunnel'
+
+const TEN_MINUTES = 10 * 60_000
+const HLS_BASE = 'http://127.0.0.1:8888/live-xa'
+
+export interface LiveRemoteDeps {
+  env: Pick<Env, 'CONTROL_PIN'>
+  isOnline: () => boolean
+  onChange: () => void
+  /** Thử nghiệm với máy chủ hình / bản web khác. */
+  hlsBase?: string
+  webDistDir?: string
+}
+
+export function createLiveRemote({ env, isOnline, onChange, hlsBase = HLS_BASE, webDistDir = WEB_DIST_DIR }: LiveRemoteDeps) {
+  // Mật khẩu vào thẳng = PIN điều khiển (Daniel chốt 24/12).
+  const pinHash = Buffer.from(env.CONTROL_PIN ? sha256Hex(env.CONTROL_PIN) : DEFAULT_PIN_SHA256, 'hex')
+  let server: Server | null = null
+
+  /** Cổng tự chọn, chỉ máy này nối được: không phải mở tường lửa. */
+  async function listen(): Promise<number> {
+    if (!server) {
+      const created = createServer(app)
+      await new Promise<void>((resolve, reject) => {
+        created.once('error', reject)
+        created.listen(0, '127.0.0.1', resolve)
+      })
+      server = created
+    }
+    return (server.address() as AddressInfo).port
+  }
+
+  const service = createRemoteViewService({
+    onChange,
+    async open(onNote, onClosed) {
+      const exe = await ensureCloudflared(path.join(ROOT_DIR, 'cloudflared'), () => onNote('Lần đầu: đang tải phần mở link (56 MB)…'))
+      onNote('Đang mở link, chờ khoảng 1 phút…')
+      return openTunnel(exe, await listen(), onClosed)
+    },
+  })
+  const app = createRemotePublicApp({
+    service,
+    isOnline,
+    checkPassword: (password) => timingSafeEqual(Buffer.from(sha256Hex(password), 'hex'), pinHash),
+    wrongPerIp: createFailureLimiter({ max: 5, windowMs: TEN_MINUTES }),
+    wrongTotal: createFailureLimiter({ max: 15, windowMs: TEN_MINUTES }),
+    joins: createFailureLimiter({ max: 20 }),
+    hlsBase,
+    webDistDir,
+  })
+
+  return {
+    service,
+    stop(): void {
+      service.stop()
+      server?.close()
+      server = null
+    },
+  }
+}

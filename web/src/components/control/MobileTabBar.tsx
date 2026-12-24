@@ -17,10 +17,12 @@ interface Props {
   live: boolean
   /** Số thiết bị đang xem, hiện trên tab "Thiết bị". */
   watching: number
+  /** Có người ở xa đang chờ duyệt: chấm vàng trên tab "FB/YT". */
+  knocking: boolean
 }
 
 /** Thanh tab dưới cùng (điện thoại), giống Zalo/Facebook. */
-export function MobileTabBar({ tab, onChange, live, watching }: Props) {
+export function MobileTabBar({ tab, onChange, live, watching, knocking }: Props) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="grid grid-cols-4">
@@ -43,6 +45,9 @@ export function MobileTabBar({ tab, onChange, live, watching }: Props) {
                 <Icon className={cn('size-6', active && 'stroke-[2.5]')} />
                 {id === 'broadcast' && live && (
                   <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-red-600 ring-2 ring-background" />
+                )}
+                {id === 'restream' && knocking && (
+                  <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-amber-500 ring-2 ring-background" />
                 )}
                 {id === 'devices' && watching > 0 && (
                   <span className="absolute -top-1.5 -right-3 min-w-5 rounded-full bg-green-600 px-1 text-[11px] leading-5 font-semibold text-white">

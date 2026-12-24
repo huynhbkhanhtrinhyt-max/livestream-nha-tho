@@ -123,6 +123,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 restream={dashboard.restream}
                 internet={dashboard.internet}
                 streaming={dashboard.obs.streaming}
+                remoteView={dashboard.remoteView}
                 onOpenSettings={openSettings}
               />
             </div>

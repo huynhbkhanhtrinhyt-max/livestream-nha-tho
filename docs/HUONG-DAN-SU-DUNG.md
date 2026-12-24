@@ -49,6 +49,17 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Màn hình báo "Sắp rè" thì kéo nhỏ lại.
    - Muốn nghe trên máy đang cầm: bấm **Bật tiếng** trong bảng, đeo tai nghe để tránh tiếng vọng.
 
+### 3.0 Cho người ở xa xem (qua internet, tối đa 5 người)
+
+1. Thẻ **Facebook / YouTube** → khung **Xem từ xa** → bấm **Bật link**.
+   - ✓ Khoảng 1 phút sau hiện link và chữ **Đang mở**. Lần đầu lâu hơn vì máy phải tải thêm 56 MB.
+   - ⚠ **Chưa mở được**: kiểm tra internet của máy chính rồi bấm lại **Bật link**.
+2. Bấm **Sao chép** → gửi link qua Zalo cho người cần xem (hoặc đưa **Mã QR**).
+3. Có người bấm link thì hiện khung vàng **Đang chờ vào** (điện thoại: chấm vàng ở tab **FB/YT**) → bấm **Cho vào** hoặc **Từ chối**.
+   - ✓ Người đó xuống danh sách **Đang xem**. Hình ở xa chậm hơn nhà thờ khoảng 10 giây.
+4. Cần bớt người: bấm **Cho thoát**. Muốn mọi người ra hết và dùng link khác: **Đổi link**.
+5. Facebook/YouTube bị giật vì internet yếu: bấm **Tắt** ở khung **Xem từ xa** trước. TV trong nhà thờ không bị ảnh hưởng.
+
 ### 3.1 Nguồn trong cảnh và video YouTube
 Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống khung **Sources** (Nguồn) của OBS: các nguồn của cảnh đang phát.
 1. Bấm **tên** 1 nguồn → chỉ nguồn đó lên hình, các nguồn khác trong cảnh tạm ẩn.

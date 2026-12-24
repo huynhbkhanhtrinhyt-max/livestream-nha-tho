@@ -1,5 +1,5 @@
 // Dashboard mẫu cho test của phần theo dõi: mọi thứ đang tốt, đang phát.
-import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, type Dashboard, type TvPresence } from '../../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, type Dashboard, type TvPresence } from '../../../../shared/protocol'
 
 const stopped = { configured: true, state: 'stopped' as const, since: null, lastError: null }
 
@@ -30,5 +30,6 @@ export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   lyricsDelay: null,
   studio: { audio: [{ name: 'Mixer', volumeDb: 0, muted: false }], cameras: [] },
   sources: EMPTY_OBS_SOURCES,
+  remoteView: REMOTE_VIEW_OFF,
   ...patch,
 })

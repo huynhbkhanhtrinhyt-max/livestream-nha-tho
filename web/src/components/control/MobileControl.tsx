@@ -42,6 +42,7 @@ export function MobileControl({ dashboard, tab, onTab, onOpenSettings }: Props) 
             restream={dashboard.restream}
             internet={dashboard.internet}
             streaming={dashboard.obs.streaming}
+            remoteView={dashboard.remoteView}
             onOpenSettings={onOpenSettings}
           />
         </div>
@@ -51,7 +52,7 @@ export function MobileControl({ dashboard, tab, onTab, onOpenSettings }: Props) 
           <TechDetails dashboard={dashboard} />
         </div>
       </main>
-      <MobileTabBar tab={tab} onChange={onTab} live={live} watching={watching} />
+      <MobileTabBar tab={tab} onChange={onTab} live={live} watching={watching} knocking={dashboard.remoteView.waiting.length > 0} />
     </>
   )
 }

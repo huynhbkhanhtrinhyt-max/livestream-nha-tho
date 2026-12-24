@@ -1,0 +1,55 @@
+// Xem live từ xa qua internet (Daniel chốt 24/12): link riêng, tối đa 5 người, người có mật khẩu (= PIN điều khiển) vào thẳng,
+// người khác chờ người vận hành bấm [Cho vào]. Chỉ có hình live, không có API điều khiển. protocol.ts xuất lại.
+import { z } from 'zod'
+
+export const MAX_REMOTE_VIEWERS = 5
+/** Trang người xem hỏi thăm máy chủ mỗi chừng này; im quá REMOTE_AWAY_MS thì nhường chỗ. */
+export const REMOTE_BEAT_MS = 4_000
+
+export const remoteNameSchema = z.string().trim().min(1).max(40)
+export const remoteQualitySchema = z.enum(['good', 'weak'])
+
+export const remoteWaitingSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** "iPhone", "Máy tính Windows"… (trình duyệt tự đoán). */
+  device: z.string(),
+  since: z.number(),
+})
+export const remoteViewerSchema = remoteWaitingSchema.extend({
+  /** Vào bằng mật khẩu, không phải chờ duyệt. */
+  withPassword: z.boolean(),
+  quality: remoteQualitySchema.nullable(),
+})
+
+export const remoteViewSchema = z.object({
+  /** `preparing` = đang tải phần mở link (lần đầu) hoặc đang mở link, thường dưới 1 phút. */
+  state: z.enum(['off', 'preparing', 'on', 'error']),
+  /** Câu cho người vận hành khi `preparing` / `error`. */
+  note: z.string().nullable(),
+  link: z.string().nullable(),
+  viewers: z.array(remoteViewerSchema),
+  waiting: z.array(remoteWaitingSchema),
+})
+export const REMOTE_VIEW_OFF: RemoteView = { state: 'off', note: null, link: null, viewers: [], waiting: [] }
+
+/** POST /api/xem/:code/join (công khai, qua đường hầm). */
+export const remoteJoinBodySchema = z.object({
+  name: remoteNameSchema,
+  device: z.string().max(40).default('Thiết bị khác'),
+  password: z.string().max(40).optional(),
+})
+export const remoteSeatSchema = z.enum(['waiting', 'watching', 'full', 'removed'])
+export const remoteJoinedSchema = z.object({ token: z.string(), seat: remoteSeatSchema })
+/** POST /api/xem/:code/beat */
+export const remoteBeatBodySchema = z.object({ token: z.string().max(80), quality: remoteQualitySchema.nullable().optional() })
+export const remoteBeatSchema = z.object({ seat: remoteSeatSchema, online: z.boolean() })
+
+export type RemoteView = z.infer<typeof remoteViewSchema>
+export type RemoteViewer = z.infer<typeof remoteViewerSchema>
+export type RemoteWaiting = z.infer<typeof remoteWaitingSchema>
+export type RemoteQuality = z.infer<typeof remoteQualitySchema>
+export type RemoteSeat = z.infer<typeof remoteSeatSchema>
+export type RemoteJoinBody = z.infer<typeof remoteJoinBodySchema>
+export type RemoteJoined = z.infer<typeof remoteJoinedSchema>
+export type RemoteBeat = z.infer<typeof remoteBeatSchema>

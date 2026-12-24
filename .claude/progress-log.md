@@ -4,16 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
-### 2026-12-24 (trưa) — T35 đợt 1: cửa sổ điều khiển giống phần mềm, theo dõi buổi lễ từ xa
+### 2026-12-24 (trưa) — T35: cửa sổ điều khiển giống phần mềm, theo dõi buổi lễ, link xem từ xa
 
 **Đã hoàn thành** (Daniel chốt qua hộp câu hỏi):
 - Chặn phím tắt trình duyệt, chuột phải, Ctrl + lăn chuột, thả file ở `/dieu-khien`. Ctrl+W và thả nhầm file trước đây làm mất màn hình điều khiển (đang phát thì 10 giây sau tự dừng). Đã thử trên bản dựng bằng Edge riêng.
 - `liveMonitor.ts`: máy nhà thờ cập nhật xong là tự gửi nhật ký đã mã hoá qua ntfy.sh về máy Daniel. Đã thử thật gửi → nhận → giải mã. Trước đây nhật ký bị ghi đè mỗi lần bật lại.
 - `/init`: sửa chỗ CLAUDE.md, mock-strategy lệch với code. 706 test pass.
 
+- **Đợt 2, link xem từ xa** (tối đa 5 người, duyệt hoặc mật khẩu, cho thoát, đổi link) trong thẻ FB/YT. Đã thử thật qua internet bằng Edge + máy chủ hình riêng: có hình 854×480 + tiếng, từ internet không vào được `/dieu-khien` và API. Chưa thử iPhone/Android thật, chưa thử 5 người cùng lúc. 719 test pass.
+
 **Trạng thái hiện tại từng phần:** máy dev chạy server `f840903` với giao diện dựng lúc 07:12 (thiếu nút của T33/T34), chờ Daniel cho dựng lại. Nhật ký OBS máy dev 12:19–12:57 có ~200 lỗi giải mã camera USB (dây chập chờn như sáng nay).
 
-**Bước tiếp theo:** đợt 2 (link xem từ xa). Sau lễ: gỡ phần theo dõi (cách gỡ ở đầu `liveMonitor.ts`).
+**Bước tiếp theo:** thử link xem từ xa trên điện thoại thật; dựng lại PDF hướng dẫn sử dụng (mới sửa file .md, mục 3.0). Sau lễ: gỡ phần theo dõi (cách gỡ ở đầu `liveMonitor.ts`).
 
 **Quyết định quan trọng & lý do:** thấy lỗi thì báo Daniel lỗi gì trước, đồng ý mới sửa và đưa lên `main`; sau 18:45 ngày 24/12 không tự đẩy `main`. Kho code công khai nên nhật ký phải mã hoá bằng khoá công khai, không giấu được mã kênh trong code.
 

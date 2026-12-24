@@ -76,6 +76,7 @@ const dashboard: Dashboard = {
     ],
   },
   sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0 }] },
+  remoteView: { state: 'off', note: null, link: null, viewers: [], waiting: [] },
 }
 
 describe('protocol', () => {

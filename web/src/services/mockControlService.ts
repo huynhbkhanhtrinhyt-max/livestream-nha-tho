@@ -7,6 +7,7 @@ import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockLyricsDemo } from './mockProjectors'
+import { mockRemoteControls } from './mockRemoteView'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
@@ -179,4 +180,5 @@ export const mockControlService: ControlService = {
   windowClosing() {},
 
   ...mockControlFeatures,
+  ...mockRemoteControls,
 }

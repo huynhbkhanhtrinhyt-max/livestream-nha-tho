@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { lyricsDelaySchema } from './lyricsDelay'
 import { obsSourcesSchema } from './obsSources'
+import { REMOTE_VIEW_OFF, remoteViewSchema } from './remoteView'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
 import { streamLagSchema } from './streamHealth'
@@ -13,6 +14,7 @@ import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSche
 export * from './lyrics'
 export * from './lyricsDelay'
 export * from './obsSources'
+export * from './remoteView'
 export * from './settings'
 export * from './slideKind'
 export * from './standby'
@@ -90,6 +92,8 @@ export const dashboardSchema = z.object({
   studio: studioStateSchema,
   /** Nguồn của cảnh đang phát (thẻ Xem live: bấm 1 nguồn = chỉ chiếu nguồn đó, 21/12). */
   sources: obsSourcesSchema,
+  /** Link xem từ xa (24/12); server bản cũ không gửi thì coi như đang tắt. */
+  remoteView: remoteViewSchema.default(REMOTE_VIEW_OFF),
 })
 
 // ---------- WebSocket: trình duyệt → server ----------

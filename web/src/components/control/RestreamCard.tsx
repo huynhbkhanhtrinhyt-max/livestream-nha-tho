@@ -1,5 +1,5 @@
 import { KeyRound, WifiOff } from 'lucide-react'
-import type { InternetState, RestreamStatus, RestreamTarget } from '@shared/protocol'
+import type { InternetState, RemoteView, RestreamStatus, RestreamTarget } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useNow } from '@/hooks/useNow'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from './ConfirmAction'
 import { ConnectionNote } from './ConnectionNote'
+import { RemoteViewSection } from './remote/RemoteViewSection'
 import { describeRestreamNote } from './restreamNote'
 import { StatusDot } from './StatusDot'
 import { TONE_TEXT, type Tone } from './tone'
@@ -29,12 +30,13 @@ interface Props {
   restream: Record<RestreamTarget, RestreamStatus>
   internet: InternetState
   streaming: boolean
+  remoteView: RemoteView
   /** Mở hộp Cài đặt để dán stream key. */
   onOpenSettings: () => void
 }
 
 /** Phát lại luồng đang chiếu lên Facebook/YouTube (cần internet). */
-export function RestreamCard({ restream, internet, streaming, onOpenSettings }: Props) {
+export function RestreamCard({ restream, internet, streaming, remoteView, onOpenSettings }: Props) {
   const net = INTERNET[internet]
   return (
     <Card>
@@ -61,6 +63,7 @@ export function RestreamCard({ restream, internet, streaming, onOpenSettings }: 
             onOpenSettings={onOpenSettings}
           />
         ))}
+        <RemoteViewSection remote={remoteView} internet={internet} />
       </CardContent>
     </Card>
   )

@@ -23,6 +23,7 @@ import { PREVIEW_REFUSED, unpackPreviewFrame } from '@shared/previewFrame'
 import { ApiError, apiRequest } from '@/lib/api'
 import { connectWs } from '@/lib/wsClient'
 import { act, fetchAs, token } from './controlApi'
+import { realRemoteControls } from './realRemoteView'
 import type { ControlService, LoginResult, RevokeReason } from './types'
 
 /** Giữ phiên điều khiển: server mất liên lạc quá 30 giây thì cho thoát. */
@@ -182,4 +183,5 @@ export const realControlService: ControlService = {
   removeStandbyLogo: () => act('DELETE', '/standby-logo'),
   setSlideSource: (source) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/source', { source }),
   updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
+  ...realRemoteControls,
 }
