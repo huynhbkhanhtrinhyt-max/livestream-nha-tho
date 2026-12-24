@@ -39,6 +39,7 @@
 - [ ] T29: 24/12 (Daniel chốt qua hộp câu hỏi): khung Xem live lấy hình thẳng từ OBS, 30 hình/giây, trễ ~0,1 giây cả lúc chưa phát lẫn đang phát (máy chính) · bấm biểu tượng khi đang mở sẵn thì đưa cửa sổ lên, hỏng mới khởi động lại · tắt phần mềm (nút Tắt hệ thống live, hoặc bấm X lúc đang phát) thì tự dừng phát · điện thoại làm camera chọn 30/60 hình/giây · chữ "web" / "trang điều khiển" đổi thành "màn hình điều khiển". Đã thử thật ở `C:\LiveStream` trên máy dev, đã lên `main`. **Còn:** thử trên máy nhà thờ, điện thoại thật quay 60 hình/giây
 - [ ] T30: 24/12 sáng (Daniel chốt qua hộp câu hỏi): test diện rộng, sửa TV đời cũ đen hình mà có tiếng · màn hình điều khiển báo khi máy chính im, OBS treo, OBS tự nối lại · DỪNG PHÁT tắt luôn Facebook/YouTube · FreeShow wifi chớp không mất lời · 5 chỗ giao diện (QR đè link, nút phát ghim trên thanh tab điện thoại…). 650 test pass. **Còn:** thử TV LG thật ở nhà thờ chiều 24/12
 - [ ] T31: 24/12 sáng (Daniel báo lỗi lúc đang phát): thu nhỏ / che cửa sổ phần mềm hơn 1 phút không còn bị "Phiên điều khiển đã hết hạn"; mất kết nối lâu thì tự vào lại · hướng dẫn xử lý camera USB bị sọc hồng (dây USB chập chờn). **Còn:** đổi dây / cổng camera rồi phát thử
+- [x] T32: 24/12 sáng (Daniel yêu cầu): cửa sổ chờ lúc mở phần mềm không còn chữ nghe như đang quét máy cá nhân ("Dọn phần mềm cũ" → "Chuẩn bị khởi động"), sửa cả hướng dẫn + PDF
 
 ## Thay đổi so với plan ban đầu
 

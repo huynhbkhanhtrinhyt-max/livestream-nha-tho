@@ -14,7 +14,8 @@ foreach ($target in $targets) {
         & taskkill.exe /PID $process.Id /T /F | Out-Null
         Write-Ok "Đã tắt $($target.Label)."
     } else {
-        Write-Step "Không thấy $($target.Label) đang chạy."
+        # Chỉ ghi nhật ký: câu này hiện ở cửa sổ chờ thì người dùng tưởng phần mềm đang dò máy của họ (Daniel 24/12).
+        Write-LogLine 'INFO' "$($target.Label) không chạy sẵn."
     }
     Remove-PidFile $target.Name
 }

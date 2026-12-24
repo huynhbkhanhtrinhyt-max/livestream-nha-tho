@@ -9,7 +9,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 3. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ, tên cũ: BẬT HỆ THỐNG LIVE) trên Desktop (mất biểu tượng: mở thư mục `C:\LiveStream`, bấm đúp biểu tượng cùng tên trong đó).
    - ✓ Hiện cửa sổ có logo nhà thờ, ghi từng bước đang mở (khoảng 20–30 giây), xong thì tự đóng.
    - ⚠ Cửa sổ ghi **Máy đang thiếu phần mềm**: bấm **CÀI TỰ ĐỘNG**, Windows hỏi thì bấm **Yes**.
-   - Máy tự đóng OBS và các phần mềm cũ còn chạy rồi mở lại cho sạch. Nếu một phần mềm hỏi lưu thì chọn **Lưu**.
+   - OBS đang mở thì máy tự đóng rồi mở lại. Phần mềm khác đang chiếm chỗ của Live Nhà Thờ thì máy hỏi trước khi đóng; nó hỏi lưu thì chọn **Lưu**.
    - Phần mềm **đang mở sẵn** thì bấm biểu tượng chỉ đưa cửa sổ đang có lên trước, không tắt/bật lại gì. Phần mềm bị hỏng thì máy tự khởi động lại.
    - ✓ Cửa sổ "Live Nhà Thờ" tự mở. Chờ dòng **"Chưa phát sóng · OBS đã sẵn sàng"** (khoảng 10 giây).
    - ✓ Khung **Xem live** hiện hình OBS kèm nhãn **XEM TRƯỚC · CHƯA PHÁT**: kiểm camera, cảnh trước khi phát. TV vẫn ở màn chờ.

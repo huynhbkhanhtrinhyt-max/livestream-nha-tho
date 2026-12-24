@@ -96,7 +96,7 @@ function Clear-ObsCrashMark {
 function Stop-Obs {
     $obs = @(Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue)
     if ($obs.Count -eq 0) { return }
-    Write-Step 'OBS đang mở: đang đóng OBS để mở lại cho sạch (nếu OBS hỏi gì thì trả lời trên OBS)...'
+    Write-Step 'Đang đóng OBS để mở lại (nếu OBS hỏi gì thì trả lời trên OBS)...'
     foreach ($process in $obs) {
         if ($process.MainWindowHandle -ne [IntPtr]::Zero) { [void]$process.CloseMainWindow() }
         else { [void][LiveObsWindow]::Close([uint32]$process.Id) } # OBS đang ở khay

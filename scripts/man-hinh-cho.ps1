@@ -14,7 +14,7 @@ if ($An) {
 $updateSteps = @('kiem=Tìm bản mới', 'tai=Tải bản mới', 'caidat=Cài đặt', 'web=Chuẩn bị màn hình điều khiển')
 $jobs = @{
     'mo'           = @{ File = 'bat-he-thong-live.ps1'; Args = ''; Title = 'Live Nhà Thờ'; Text = 'Đang mở phần mềm, đợi khoảng nửa phút.'; Fail = 'Chưa mở được'
-        Steps = @('don=Dọn phần mềm cũ', 'maychu=Bật máy chủ hình', 'obs=Mở OBS', 'trang=Mở màn hình điều khiển') }
+        Steps = @('don=Chuẩn bị khởi động', 'maychu=Bật máy chủ hình', 'obs=Mở OBS', 'trang=Mở màn hình điều khiển') }
     'cap-nhat'     = @{ File = 'cap-nhat.ps1'; Args = ''; Title = 'Cập nhật Live Nhà Thờ'; Text = 'Mất 2–5 phút. Đừng tắt máy.'; Fail = 'Chưa cập nhật được'; Steps = $updateSteps }
     'cap-nhat-web' = @{ File = 'cap-nhat.ps1'; Args = '-TuWeb'; Title = 'Cập nhật Live Nhà Thờ'; Text = 'Mất 2–5 phút. Đừng tắt máy.'; Fail = 'Chưa cập nhật được'
         Steps = $updateSteps + 'batlai=Bật lại hệ thống live' }

@@ -11,6 +11,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Sửa: server coi `pong` (trình duyệt tự trả lời ping 15 giây, không bị ghìm) là máy còn sống (`ws/hub.ts`). Hết hạn thật (máy ngủ, mất wifi, server bật lại) thì trang tự vào lại 1 lần (`lib/sessionReentry.ts`).
 - Đã thử bằng màn hình điều khiển thật trong Edge: khuất 80 giây vẫn còn phiên, hết hạn thì tự vào lại, bị cho thoát thì không.
 - **Camera USB nửa dưới hồng/tím:** không phải lỗi phần mềm. Nhật ký OBS có hơn 2.000 lỗi giải nén MJPEG từ 06:45 tới 06:50 (các lần trước 0–6), cài đặt camera không đổi, 07:01 hình lại sạch: dây / đầu cắm USB chập chờn. Đã thêm cách xử lý vào hướng dẫn sử dụng + PDF.
+- **T32, cửa sổ chờ lúc mở phần mềm** (Daniel: chữ "Dọn phần mềm cũ" nghe như đang quét máy cá nhân): bước đầu đổi thành "Chuẩn bị khởi động"; câu "Không thấy … đang chạy" (`stop-all.ps1`) chỉ còn ghi nhật ký; bỏ "cho sạch"; sửa cả hướng dẫn sử dụng + PDF; thêm luật chữ vào mandatory-rules mục 8. Việc script làm không đổi. T32 mới ở `dev`.
 
 **Trạng thái hiện tại từng phần:** đã lên `main` (Daniel duyệt), máy dev đã bật lại bằng bản mới lúc 07:12. Thử trên hệ thống thật: thu nhỏ cửa sổ 135 giây vẫn còn phiên; trên Edge thật `control:ping` giãn 60 giây, `pong` đều 15–16 giây. Camera sau khi bật lại chưa có lỗi nào (mới ~3 phút).
 
