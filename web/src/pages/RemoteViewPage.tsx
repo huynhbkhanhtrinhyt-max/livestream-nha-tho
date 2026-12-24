@@ -6,12 +6,12 @@ import { useRemoteSeat } from '@/hooks/useRemoteSeat'
 
 /** Trang "/xem/<mã>": người ở xa xem live qua internet (Daniel chốt 24/12). Chỉ có hình, không điều khiển được gì. */
 export default function RemoteViewPage({ code }: { code: string }) {
-  const { token, seat, online, lost, error, busy, join, leave, reportQuality } = useRemoteSeat(code)
+  const { token, seat, online, resolution, lost, error, busy, join, leave, reportQuality } = useRemoteSeat(code)
 
   if (!token) return <RemoteJoinForm busy={busy} error={error} onJoin={(name, password) => void join(name, password)} />
   switch (seat) {
     case 'watching':
-      return <RemotePlayer token={token} online={online} lost={lost} onQuality={reportQuality} />
+      return <RemotePlayer key={resolution} token={token} online={online} lost={lost} onQuality={reportQuality} />
     case 'waiting':
       return (
         <RemoteMessage title="Đang chờ nhà thờ cho vào xem…" text="Cứ để trang này mở. Được cho vào là hình tự hiện.">

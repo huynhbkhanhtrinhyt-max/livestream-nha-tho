@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFailureLimiter } from '../lib/failureLimiter'
 import { createRemoteViewers } from '../services/remote/remoteViewers'
+import type { RemoteResolution } from '../../../shared/protocol'
 import { createRemotePublicApp } from './remotePublicApp'
 
 const CODE = 'abc234'
@@ -16,22 +17,24 @@ let dir = ''
 const upstream = vi.fn(async (_url: unknown) => new Response('#EXTM3U', { headers: { 'content-type': 'application/vnd.apple.mpegurl' } }))
 const viewers = () => room
 let room: ReturnType<typeof createRemoteViewers>
+let resolution: RemoteResolution = '480'
 
 beforeEach(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   upstream.mockClear()
+  resolution = '480'
   dir = mkdtempSync(path.join(os.tmpdir(), 'xem-xa-'))
   writeFileSync(path.join(dir, 'index.html'), '<html>trang xem</html>')
   room = createRemoteViewers({ onChange: () => {} })
   server = createServer(createRemotePublicApp({
-    service: { isCode: (value) => value === CODE, viewers: room },
+    service: { isCode: (value) => value === CODE, viewers: room, getResolution: () => resolution },
     checkPassword: (password) => password === PASSWORD,
     isOnline: () => true,
     wrongPerIp: createFailureLimiter({ max: 5 }),
     wrongTotal: createFailureLimiter({ max: 15 }),
     joins: createFailureLimiter({ max: 20 }),
-    hlsBase: 'http://127.0.0.1:8888/live-xa',
+    hlsBase: 'http://127.0.0.1:8888',
     webDistDir: dir,
     fetchFn: upstream as unknown as typeof fetch,
   }))
@@ -69,7 +72,7 @@ describe('remotePublicApp', () => {
     expect(outside.seat).toBe('waiting')
     expect((await fetch(`${base}/xem-hls/${outside.token}/index.m3u8`)).status).toBe(403)
     viewers().admit(viewers().waiting()[0].id)
-    expect(await (await post(`/api/xem/${CODE}/beat`, { token: outside.token })).json()).toEqual({ seat: 'watching', online: true })
+    expect(await (await post(`/api/xem/${CODE}/beat`, { token: outside.token })).json()).toEqual({ seat: 'watching', online: true, resolution: '480' })
     expect((await fetch(`${base}/xem-hls/${outside.token}/index.m3u8`)).status).toBe(200)
   })
 
@@ -79,6 +82,16 @@ describe('remotePublicApp', () => {
     expect((await join({})).status).toBe(200)
     for (let i = 0; i < 10; i++) expect((await join({ password: '0000' }, `2.2.2.${i}`)).status).toBe(401)
     expect((await join({ password: PASSWORD }, '9.9.9.9')).status).toBe(429)
+  })
+
+  it('người vận hành đổi độ nét: hình lấy từ đường khác, máy người xem được báo', async () => {
+    const { token } = (await (await join({ password: PASSWORD })).json()) as { token: string }
+    for (const [next, hlsPath] of [['720', 'live-xa-720'], ['1080', 'live-aac']] as const) {
+      resolution = next
+      expect(await (await post(`/api/xem/${CODE}/beat`, { token })).json()).toMatchObject({ resolution: next })
+      await fetch(`${base}/xem-hls/${token}/index.m3u8`)
+      expect(upstream).toHaveBeenLastCalledWith(`http://127.0.0.1:8888/${hlsPath}/index.m3u8`, expect.anything())
+    }
   })
 
   it('mã link sai → 404; chỉ chuyển tiếp đúng file HLS', async () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { REMOTE_BEAT_MS, type RemoteQuality, type RemoteSeat } from '@shared/protocol'
+import { DEFAULT_REMOTE_RESOLUTION, REMOTE_BEAT_MS, type RemoteQuality, type RemoteResolution, type RemoteSeat } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
 import { guessDeviceName } from '@/lib/detectDevice'
 import { remoteViewerService } from '@/services/serviceFactory'
@@ -16,6 +16,7 @@ export function useRemoteSeat(code: string) {
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem(seatKey(code)))
   const [seat, setSeat] = useState<RemoteSeat | null>(null)
   const [online, setOnline] = useState(false)
+  const [resolution, setResolution] = useState<RemoteResolution>(DEFAULT_REMOTE_RESOLUTION)
   const [lost, setLost] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,6 +57,7 @@ export function useRemoteSeat(code: string) {
       if (!reply) return
       setSeat(reply.seat)
       setOnline(reply.online)
+      setResolution(reply.resolution)
     }
     void beat()
     const timer = setInterval(() => void beat(), REMOTE_BEAT_MS)
@@ -72,5 +74,5 @@ export function useRemoteSeat(code: string) {
   }, [code, token])
 
   const reportQuality = useCallback((next: RemoteQuality | null) => void (quality.current = next), [])
-  return { token, seat: token ? seat : null, online, lost, error, busy, join, leave, reportQuality }
+  return { token, seat: token ? seat : null, online, resolution, lost, error, busy, join, leave, reportQuality }
 }

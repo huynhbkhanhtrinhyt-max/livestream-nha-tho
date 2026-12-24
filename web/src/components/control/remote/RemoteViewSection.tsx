@@ -10,6 +10,7 @@ import { StatusDot } from '../StatusDot'
 import { TONE_TEXT, type Tone } from '../tone'
 import { RemotePeople } from './RemotePeople'
 import { RemoteQrButton } from './RemoteQrButton'
+import { RemoteResolutionField } from './RemoteResolutionField'
 
 const STATUS: Record<RemoteView['state'], { tone: Tone; text: string }> = {
   off: { tone: 'off', text: 'Đang tắt' },
@@ -24,7 +25,7 @@ const STATUS: Record<RemoteView['state'], { tone: Tone; text: string }> = {
  */
 export function RemoteViewSection({ remote, internet }: { remote: RemoteView; internet: InternetState }) {
   const { busy, run } = useRunAction()
-  const { state, note, link, viewers, waiting } = remote
+  const { state, note, link, resolution, viewers, waiting } = remote
   const { tone, text } = STATUS[state]
   const running = state === 'on' || state === 'preparing'
   const stop = () => void run('stop', () => controlService.stopRemoteView(), 'Đã tắt link xem từ xa')
@@ -88,6 +89,7 @@ export function RemoteViewSection({ remote, internet }: { remote: RemoteView; in
               </Button>
             </ConfirmAction>
           </div>
+          <RemoteResolutionField value={resolution} watching={viewers.length} />
           <RemotePeople viewers={viewers} waiting={waiting} />
         </>
       )}

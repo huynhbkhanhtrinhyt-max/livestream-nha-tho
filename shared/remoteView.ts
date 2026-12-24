@@ -6,6 +6,19 @@ export const MAX_REMOTE_VIEWERS = 5
 /** Trang người xem hỏi thăm máy chủ mỗi chừng này; im quá REMOTE_AWAY_MS thì nhường chỗ. */
 export const REMOTE_BEAT_MS = 4_000
 
+/**
+ * Độ nét người vận hành chọn cho MỌI người xem từ xa (Daniel yêu cầu 24/12). `1080` = đúng hình đang phát cho TV, máy chính không phải
+ * nén lại; 480 / 720 thì nén thêm 1 bản (chỉ khi có người xem).
+ */
+export const REMOTE_RESOLUTIONS = ['480', '720', '1080'] as const
+export const remoteResolutionSchema = z.enum(REMOTE_RESOLUTIONS)
+export type RemoteResolution = z.infer<typeof remoteResolutionSchema>
+export const DEFAULT_REMOTE_RESOLUTION: RemoteResolution = '480'
+/** Mạng tải lên của nhà thờ tốn cho mỗi người xem (Mbps, cả tiếng). */
+export const REMOTE_MBPS: Record<RemoteResolution, number> = { '480': 1.1, '720': 2.2, '1080': 3.7 }
+/** PUT /api/remote-view/resolution */
+export const remoteResolutionBodySchema = z.object({ resolution: remoteResolutionSchema })
+
 export const remoteNameSchema = z.string().trim().min(1).max(40)
 export const remoteQualitySchema = z.enum(['good', 'weak'])
 
@@ -28,10 +41,11 @@ export const remoteViewSchema = z.object({
   /** Câu cho người vận hành khi `preparing` / `error`. */
   note: z.string().nullable(),
   link: z.string().nullable(),
+  resolution: remoteResolutionSchema,
   viewers: z.array(remoteViewerSchema),
   waiting: z.array(remoteWaitingSchema),
 })
-export const REMOTE_VIEW_OFF: RemoteView = { state: 'off', note: null, link: null, viewers: [], waiting: [] }
+export const REMOTE_VIEW_OFF: RemoteView = { state: 'off', note: null, link: null, resolution: DEFAULT_REMOTE_RESOLUTION, viewers: [], waiting: [] }
 
 /** POST /api/xem/:code/join (công khai, qua đường hầm). */
 export const remoteJoinBodySchema = z.object({
@@ -43,7 +57,7 @@ export const remoteSeatSchema = z.enum(['waiting', 'watching', 'full', 'removed'
 export const remoteJoinedSchema = z.object({ token: z.string(), seat: remoteSeatSchema })
 /** POST /api/xem/:code/beat */
 export const remoteBeatBodySchema = z.object({ token: z.string().max(80), quality: remoteQualitySchema.nullable().optional() })
-export const remoteBeatSchema = z.object({ seat: remoteSeatSchema, online: z.boolean() })
+export const remoteBeatSchema = z.object({ seat: remoteSeatSchema, online: z.boolean(), resolution: remoteResolutionSchema })
 
 export type RemoteView = z.infer<typeof remoteViewSchema>
 export type RemoteViewer = z.infer<typeof remoteViewerSchema>

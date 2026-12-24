@@ -58,7 +58,9 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 3. Có người bấm link thì hiện khung vàng **Đang chờ vào** (điện thoại: chấm vàng ở tab **FB/YT**) → bấm **Cho vào** hoặc **Từ chối**.
    - ✓ Người đó xuống danh sách **Đang xem**. Hình ở xa chậm hơn nhà thờ khoảng 10 giây.
 4. Cần bớt người: bấm **Cho thoát**. Muốn mọi người ra hết và dùng link khác: **Đổi link**.
-5. Facebook/YouTube bị giật vì internet yếu: bấm **Tắt** ở khung **Xem từ xa** trước. TV trong nhà thờ không bị ảnh hưởng.
+5. **Độ nét người ở xa xem:** chọn **480p**, **720p** hoặc **1080p**, áp dụng cho mọi người ở xa. Đang xem thì hình tự mở lại sau vài giây.
+   - ⚠ Người ở xa báo giật: chọn mức thấp hơn. 1080p tốn gấp hơn 3 lần mạng tải lên so với 480p.
+6. Facebook/YouTube bị giật vì internet yếu: bấm **Tắt** ở khung **Xem từ xa** trước. TV trong nhà thờ không bị ảnh hưởng.
 
 ### 3.1 Nguồn trong cảnh và video YouTube
 Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống khung **Sources** (Nguồn) của OBS: các nguồn của cảnh đang phát.

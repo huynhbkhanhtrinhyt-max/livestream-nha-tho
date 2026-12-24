@@ -17,6 +17,7 @@ import type {
   RemoteJoinBody,
   RemoteJoined,
   RemoteQuality,
+  RemoteResolution,
   RestreamTarget,
   RevokeReason,
   ServerToStudioMessage,
@@ -129,6 +130,8 @@ export interface ControlService {
   startRemoteView(): Promise<void>
   stopRemoteView(): Promise<void>
   newRemoteLink(): Promise<void>
+  /** Độ nét cho mọi người xem từ xa; đang xem thì hình tự mở lại ở độ nét mới. */
+  setRemoteResolution(resolution: RemoteResolution): Promise<void>
   /** Cho người đang chờ vào xem. */
   admitRemote(id: string): Promise<void>
   /** Từ chối người đang chờ, hoặc cho người đang xem thoát (họ xin vào lại được). */

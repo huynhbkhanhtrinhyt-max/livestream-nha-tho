@@ -1,5 +1,5 @@
-// Link xem live từ xa (Daniel chốt 24/12): mở 1 server nội bộ riêng chỉ có hình live rồi cho cloudflared nối vào. Người ở xa xem
-// path "live-xa" (480p, ~1 Mbps mỗi người; ffmpeg chỉ chạy khi có người xem).
+// Link xem live từ xa (Daniel chốt 24/12): mở 1 server nội bộ riêng chỉ có hình live rồi cho cloudflared nối vào. Người vận
+// hành chọn độ nét 480p / 720p / 1080p cho mọi người ở xa (~1,1 / 2,2 / 3,7 Mbps tải lên mỗi người).
 import { timingSafeEqual } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -13,7 +13,7 @@ import { createRemoteViewService } from './services/remote/remoteViewService'
 import { ensureCloudflared, openTunnel } from './services/remote/tunnel'
 
 const TEN_MINUTES = 10 * 60_000
-const HLS_BASE = 'http://127.0.0.1:8888/live-xa'
+const HLS_BASE = 'http://127.0.0.1:8888'
 
 export interface LiveRemoteDeps {
   env: Pick<Env, 'CONTROL_PIN'>

@@ -1,6 +1,6 @@
 // Bật / tắt link xem live từ xa (Daniel chốt 24/12). Link = địa chỉ đường hầm + mã 6 ký tự; [Đổi link] chỉ đổi mã nên có ngay.
 import { randomInt } from 'node:crypto'
-import type { RemoteView } from '../../../../shared/protocol'
+import { DEFAULT_REMOTE_RESOLUTION, type RemoteResolution, type RemoteView } from '../../../../shared/protocol'
 import { log } from '../../lib/log'
 import { ServiceError } from '../../lib/serviceError'
 import { createRemoteViewers } from './remoteViewers'
@@ -24,6 +24,7 @@ export function createRemoteViewService({ open, onChange, now }: RemoteViewDeps)
   const viewers = createRemoteViewers({ onChange, now })
   let phase: Phase = { state: 'off' }
   let code = newCode()
+  let resolution: RemoteResolution = DEFAULT_REMOTE_RESOLUTION
   /** Tăng mỗi lần bật / tắt: bấm Tắt lúc đang mở dở thì lần mở đó bị bỏ. */
   let round = 0
   let timer: NodeJS.Timeout | null = null
@@ -70,9 +71,18 @@ export function createRemoteViewService({ open, onChange, now }: RemoteViewDeps)
       state: phase.state,
       note: 'note' in phase ? phase.note : null,
       link: link(),
+      resolution,
       viewers: viewers.viewers(),
       waiting: viewers.waiting(),
     }),
+    getResolution: (): RemoteResolution => resolution,
+    /** Đổi giữa chừng được: máy người xem thấy độ nét mới ở lần hỏi thăm kế tiếp rồi tự mở lại hình. */
+    setResolution(next: RemoteResolution): void {
+      if (next === resolution) return
+      resolution = next
+      onChange()
+      log.info(`Xem từ xa: đổi độ nét ${next}p`)
+    },
     isCode: (value: string): boolean => phase.state === 'on' && value === code,
     /** Trả lời ngay, link hiện sau (dashboard báo tiến độ). */
     start(): void {

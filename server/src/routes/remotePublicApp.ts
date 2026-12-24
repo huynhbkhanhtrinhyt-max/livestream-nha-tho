@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
-import { remoteBeatBodySchema, remoteJoinBodySchema, type RemoteBeat, type RemoteJoinBody, type RemoteJoined } from '../../../shared/protocol'
+import { remoteBeatBodySchema, remoteJoinBodySchema, type RemoteBeat, type RemoteJoinBody, type RemoteJoined, type RemoteResolution } from '../../../shared/protocol'
 import type { FailureLimiter } from '../lib/failureLimiter'
 import { log } from '../lib/log'
 import { validateBody } from '../middleware/validate'
@@ -17,14 +17,18 @@ const TOO_FAST = 'Bấm quá nhiều lần. Chờ 1 phút rồi thử lại.'
 const HLS_FILE = /^[\w-]+\.(m3u8|ts)$/
 const HLS_SESSION = /^[\w-]{1,64}$/
 
+/** Đường hình trong mediamtx.yml theo độ nét. `live-aac` = hình OBS gửi nguyên bản + tiếng AAC. */
+const HLS_PATH: Record<RemoteResolution, string> = { '480': 'live-xa', '720': 'live-xa-720', '1080': 'live-aac' }
+
 export interface RemotePublicDeps {
-  service: Pick<RemoteViewService, 'isCode' | 'viewers'>
+  service: Pick<RemoteViewService, 'isCode' | 'viewers' | 'getResolution'>
   checkPassword: (password: string) => boolean
   isOnline: () => boolean
   /** Sai mật khẩu theo từng địa chỉ, và của mọi địa chỉ gộp lại (mật khẩu chính là PIN điều khiển). */
   wrongPerIp: FailureLimiter
   wrongTotal: FailureLimiter
   joins: FailureLimiter
+  /** Địa chỉ HLS của máy chủ hình, vd http://127.0.0.1:8888 */
   hlsBase: string
   webDistDir: string
   fetchFn?: typeof fetch
@@ -72,7 +76,7 @@ export function createRemotePublicApp(deps: RemotePublicDeps) {
 
   app.post('/api/xem/:code/beat', knownCode, validateBody(remoteBeatBodySchema), (req, res) => {
     const seat = service.viewers.beat(req.body.token as string, req.body.quality ?? null)
-    res.json({ seat, online: isOnline() } satisfies RemoteBeat)
+    res.json({ seat, online: isOnline(), resolution: service.getResolution() } satisfies RemoteBeat)
   })
 
   app.get('/xem-hls/:token/:file', async (req, res) => {
@@ -81,7 +85,7 @@ export function createRemotePublicApp(deps: RemotePublicDeps) {
     if (!HLS_FILE.test(file)) return void res.status(404).end()
     const session = typeof req.query.session === 'string' && HLS_SESSION.test(req.query.session) ? `?session=${req.query.session}` : ''
     try {
-      const upstream = await fetchFn(`${hlsBase}/${file}${session}`, { signal: AbortSignal.timeout(15_000) })
+      const upstream = await fetchFn(`${hlsBase}/${HLS_PATH[service.getResolution()]}/${file}${session}`, { signal: AbortSignal.timeout(15_000) })
       const body = Buffer.from(await upstream.arrayBuffer())
       res.status(upstream.status)
       res.setHeader('Cache-Control', 'no-store')

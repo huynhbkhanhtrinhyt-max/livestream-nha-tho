@@ -1,6 +1,6 @@
 // Xem từ xa, dữ liệu giả. Màn hình điều khiển: Bật link → 2 giây sau có link + 1 người đang xem, 3 giây nữa có người chờ duyệt.
 // Trang /xem/<mã>: mật khẩu 4–8 số bất kỳ vào thẳng (1111 = sai), không mật khẩu thì 3 giây sau được duyệt.
-import type { RemoteView } from '@shared/protocol'
+import { REMOTE_VIEW_OFF, type RemoteView } from '@shared/protocol'
 import { delay, getDashboard, update } from './mockStore'
 import type { RemoteControls } from './realRemoteView'
 import { ServiceError, type RemoteViewerService } from './types'
@@ -18,7 +18,7 @@ export const mockRemoteControls: RemoteControls = {
         { id: 'xa-1', name: 'Anh Tuấn', device: 'iPhone', since: Date.now() - 12 * 60_000, withPassword: true, quality: 'good' },
         { id: 'xa-2', name: 'Nam', device: 'Điện thoại Samsung', since: Date.now() - 60_000, withPassword: false, quality: 'weak' },
       ]
-      setRemote(() => ({ state: 'on', note: null, link: link('k7m2pq'), viewers, waiting: [] }))
+      setRemote((r) => ({ ...r, state: 'on', note: null, link: link('k7m2pq'), viewers, waiting: [] }))
     }, 2000)
     setTimeout(() => {
       setRemote((r) => (r.state === 'on' ? { ...r, waiting: [{ id: 'xa-3', name: 'Cô Hoa', device: 'Máy tính Windows', since: Date.now() }] } : r))
@@ -26,11 +26,15 @@ export const mockRemoteControls: RemoteControls = {
   },
   async stopRemoteView() {
     await delay()
-    setRemote(() => ({ state: 'off', note: null, link: null, viewers: [], waiting: [] }))
+    setRemote((r) => ({ ...REMOTE_VIEW_OFF, resolution: r.resolution }))
   },
   async newRemoteLink() {
     await delay()
     setRemote((r) => ({ ...r, link: link('t4x9wz'), viewers: [], waiting: [] }))
+  },
+  async setRemoteResolution(resolution) {
+    await delay()
+    setRemote((r) => ({ ...r, resolution }))
   },
   async admitRemote(id) {
     await delay()
@@ -55,6 +59,6 @@ export const mockRemoteViewerService: RemoteViewerService = {
     return { token: 'mock-xa', seat: password ? 'watching' : 'waiting' }
   },
   async beat() {
-    return { seat: Date.now() >= admittedAt ? 'watching' : 'waiting', online: true }
+    return { seat: Date.now() >= admittedAt ? 'watching' : 'waiting', online: true, resolution: '480' }
   },
 }
