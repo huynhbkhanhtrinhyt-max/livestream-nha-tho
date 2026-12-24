@@ -1,7 +1,7 @@
 // Danh sách người xem từ xa: chờ duyệt (chỉ khi bật duyệt), đang xem (tối đa 50), tạm vắng (khoá màn hình điện thoại: nhường chỗ, quay lại thì khỏi
 // duyệt lại nếu còn chỗ), đã cho ra. Không đụng mạng nên test được.
 import { randomBytes, randomUUID } from 'node:crypto'
-import { MAX_REMOTE_VIEWERS, type RemoteQuality, type RemoteSeat, type RemoteViewer, type RemoteWaiting } from '../../../../shared/protocol'
+import { MAX_REMOTE_VIEWERS, type RemoteQuality, type RemoteRoute, type RemoteSeat, type RemoteViewer, type RemoteWaiting } from '../../../../shared/protocol'
 import { ServiceError } from '../../lib/serviceError'
 
 /** Im lặng quá chừng này: coi như không còn xem / không còn chờ. */
@@ -21,6 +21,7 @@ interface Person {
   seat: 'waiting' | 'watching' | 'away' | 'removed'
   withPassword: boolean
   quality: RemoteQuality | null
+  route: RemoteRoute | null
 }
 
 export interface RemoteViewersDeps {
@@ -51,7 +52,7 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
       const direct = input.withPassword || !needsApproval()
       if (direct ? isFull() : bySeat('waiting').length >= MAX_WAITING) return null
       const person: Person = {
-        ...input, id: randomUUID(), token: randomBytes(18).toString('hex'), since: now(), lastSeen: now(), seat: 'waiting', quality: null,
+        ...input, id: randomUUID(), token: randomBytes(18).toString('hex'), since: now(), lastSeen: now(), seat: 'waiting', quality: null, route: null,
       }
       if (direct) sit(person)
       people.set(person.token, person)
@@ -60,7 +61,7 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
     },
 
     /** Người xem hỏi thăm: trả chỗ hiện tại của họ. */
-    beat(token: string, quality: RemoteQuality | null): RemoteSeat {
+    beat(token: string, quality: RemoteQuality | null, route: RemoteRoute | null = null): RemoteSeat {
       const person = people.get(token)
       if (!person || person.seat === 'removed') return 'removed'
       person.lastSeen = now()
@@ -74,8 +75,9 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
         sit(person)
         onChange()
       }
-      if (person.seat === 'watching' && person.quality !== quality) {
+      if (person.seat === 'watching' && (person.quality !== quality || person.route !== route)) {
         person.quality = quality
+        person.route = route
         onChange()
       }
       return person.seat === 'watching' ? 'watching' : 'waiting'
@@ -88,6 +90,8 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
       onChange()
       return person.name
     },
+    /** Còn được xem không, không tính là vừa hỏi thăm (dùng để cắt hình nối thẳng). */
+    isWatching: (token: string): boolean => people.get(token)?.seat === 'watching',
     canWatch(token: string): boolean {
       const person = people.get(token)
       if (person?.seat !== 'watching') return false
@@ -132,6 +136,7 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
         if (person.seat === 'watching' && silent > REMOTE_AWAY_MS) {
           person.seat = 'away'
           person.quality = null
+          person.route = null
           changed = true
         } else if ((person.seat === 'waiting' && silent > REMOTE_AWAY_MS) || silent > REMOTE_FORGET_MS) {
           people.delete(person.token)
@@ -141,7 +146,7 @@ export function createRemoteViewers({ onChange, needsApproval, now = Date.now }:
       if (changed) onChange()
     },
 
-    viewers: (): RemoteViewer[] => bySeat('watching').map(({ id, name, device, since, withPassword, quality }) => ({ id, name, device, since, withPassword, quality })),
+    viewers: (): RemoteViewer[] => bySeat('watching').map(({ id, name, device, since, withPassword, quality, route }) => ({ id, name, device, since, withPassword, quality, route })),
     waiting: (): RemoteWaiting[] => bySeat('waiting').map(({ id, name, device, since }) => ({ id, name, device, since })),
   }
 }

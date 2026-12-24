@@ -23,6 +23,8 @@ export const remoteApprovalBodySchema = z.object({ approval: z.boolean() })
 
 export const remoteNameSchema = z.string().trim().min(1).max(40)
 export const remoteQualitySchema = z.enum(['good', 'weak'])
+/** Hình tới người xem bằng đường nào (24/12): `direct` = thẳng từ máy chính, trễ thấp; `relay` = dự phòng, vòng qua Cloudflare. */
+export const remoteRouteSchema = z.enum(['direct', 'relay'])
 
 export const remoteWaitingSchema = z.object({
   id: z.string(),
@@ -35,6 +37,8 @@ export const remoteViewerSchema = remoteWaitingSchema.extend({
   /** Vào bằng mật khẩu, không phải chờ duyệt. */
   withPassword: z.boolean(),
   quality: remoteQualitySchema.nullable(),
+  /** null = chưa có hình. */
+  route: remoteRouteSchema.nullable().default(null),
 })
 
 export const remoteViewSchema = z.object({
@@ -62,7 +66,7 @@ export const remoteJoinBodySchema = z.object({
 export const remoteSeatSchema = z.enum(['waiting', 'watching', 'full', 'removed'])
 export const remoteJoinedSchema = z.object({ token: z.string(), seat: remoteSeatSchema })
 /** POST /api/xem/:code/beat */
-export const remoteBeatBodySchema = z.object({ token: z.string().max(80), quality: remoteQualitySchema.nullable().optional() })
+export const remoteBeatBodySchema = z.object({ token: z.string().max(80), quality: remoteQualitySchema.nullable().optional(), route: remoteRouteSchema.nullable().optional() })
 /** POST /api/xem/:code/leave: người xem tự huỷ / rời. */
 export const remoteLeaveBodySchema = z.object({ token: z.string().max(80) })
 export const remoteBeatSchema = z.object({ seat: remoteSeatSchema, online: z.boolean(), resolution: remoteResolutionSchema })
@@ -71,6 +75,7 @@ export type RemoteView = z.infer<typeof remoteViewSchema>
 export type RemoteViewer = z.infer<typeof remoteViewerSchema>
 export type RemoteWaiting = z.infer<typeof remoteWaitingSchema>
 export type RemoteQuality = z.infer<typeof remoteQualitySchema>
+export type RemoteRoute = z.infer<typeof remoteRouteSchema>
 export type RemoteSeat = z.infer<typeof remoteSeatSchema>
 export type RemoteJoinBody = z.infer<typeof remoteJoinBodySchema>
 export type RemoteJoined = z.infer<typeof remoteJoinedSchema>

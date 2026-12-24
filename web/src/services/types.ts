@@ -17,6 +17,7 @@ import type {
   RemoteJoinBody,
   RemoteJoined,
   RemoteQuality,
+  RemoteRoute,
   RemoteResolution,
   RestreamTarget,
   RevokeReason,
@@ -168,7 +169,7 @@ export interface RemoteViewerService {
   /** Xin vào xem. Sai mật khẩu, đủ người, link cũ → ném ServiceError có câu tiếng Việt. */
   join(code: string, body: RemoteJoinBody): Promise<RemoteJoined>
   /** Hỏi thăm mỗi vài giây: còn chỗ không, nhà thờ đang phát không. `null` = mất kết nối với nhà thờ. */
-  beat(code: string, token: string, quality: RemoteQuality | null): Promise<RemoteBeat | null>
+  beat(code: string, token: string, picture: { quality: RemoteQuality | null; route: RemoteRoute | null }): Promise<RemoteBeat | null>
   /** Tự huỷ tham gia. Báo không được thì thôi: im lặng một lúc là máy chính tự bỏ. */
   leave(code: string, token: string): Promise<void>
 }

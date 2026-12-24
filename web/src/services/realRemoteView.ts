@@ -25,9 +25,9 @@ export const realRemoteViewerService: RemoteViewerService = {
       throw new ServiceError('Chưa nối được nhà thờ. Kiểm tra mạng của bạn rồi thử lại.')
     }
   },
-  async beat(code, token, quality) {
+  async beat(code, token, picture) {
     try {
-      return remoteBeatSchema.parse(await apiRequest('POST', `/xem/${encodeURIComponent(code)}/beat`, { body: { token, quality } }))
+      return remoteBeatSchema.parse(await apiRequest('POST', `/xem/${encodeURIComponent(code)}/beat`, { body: { token, ...picture } }))
     } catch (error) {
       // 404: nhà thờ đã đổi link. Còn lại là mất mạng hoặc nhà thờ đã tắt link: hỏi lại.
       if (error instanceof ApiError && error.status === 404) return { seat: 'removed', online: false, resolution: DEFAULT_REMOTE_RESOLUTION }

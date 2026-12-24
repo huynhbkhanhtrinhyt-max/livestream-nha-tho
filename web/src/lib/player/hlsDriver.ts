@@ -8,10 +8,11 @@ import type { FailReason, Level, PlayerDriver, PlayerStats } from './types'
 
 const LIVE_SYNC_SEGMENTS = 2
 /**
- * Người xem từ xa (T36, 24/12): đứng sau hiện tại từng này giây, tụt lại thì phát nhanh hơn 10% để bắt kịp, tụt quá xa thì nhảy tới.
- * Tính bằng giây chứ không theo đoạn vì máy chủ khai đoạn dài hơn thật (3 giây), theo đoạn thì trễ 6 giây.
+ * Đường dự phòng của người xem từ xa (không nối thẳng được): ưu tiên mượt, đứng sau hiện tại từng này giây, tụt quá xa thì nhảy tới.
+ * Đừng hạ lại 3 giây hay cho phát nhanh để bắt kịp (thử tối 24/12, Daniel xem bị giật): hình về từng đoạn 2–3 giây, hls.js phát nhanh tới
+ * khi chỉ còn 1 giây dự trữ nên mạng chậm 1 nhịp là khựng.
  */
-const REMOTE_LIVE: Partial<HlsConfig> = { liveSyncDuration: 3, liveMaxLatencyDuration: 8, maxLiveSyncPlaybackRate: 1.1 }
+const REMOTE_LIVE: Partial<HlsConfig> = { liveSyncDuration: 5, liveMaxLatencyDuration: 15 }
 const STATS_EVERY_MS = 1000
 
 /** Tỉ lệ khung hình bị bỏ (0..1) → hình mượt hay giật. */
@@ -109,5 +110,5 @@ export const hlsDriver = createHlsDriver(false)
 export const hlsLowDriver = createHlsDriver(false, () => hlsUrl(undefined, 'low'))
 /** HLS có sẵn của TV / Safari, không qua hls.js. */
 export const hlsNativeDriver = createHlsDriver(true)
-/** Người xem từ xa (24/12): hình đi qua link internet của máy chính, mỗi người 1 đường riêng. */
+/** Người xem từ xa không nối thẳng được (24/12): hình đi qua link internet của máy chính, mỗi người 1 đường riêng. */
 export const remoteHlsDriver = (token: string): PlayerDriver => createHlsDriver(false, () => `/xem-hls/${token}/index.m3u8`, REMOTE_LIVE)

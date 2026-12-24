@@ -14,7 +14,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 - Biểu tượng trong thư mục code tự nhận code mới, dựng lại và khởi động lại (`lib/ban-moi.ps1`, chỉ nhánh khác `main`).
 
-**Trạng thái hiện tại từng phần:** máy dev đã chạy bản mới từ 23:28; với OBS thật, lớp trình chiếu tự về vừa khung. Chưa thử TV TCL thật, link qua internet thật. Chờ Daniel chốt cửa sổ nhỏ chạm hẳn góc hay giữ khe 1,2%.
+**Trạng thái hiện tại từng phần:** máy dev đã chạy bản mới từ 23:28; với OBS thật, lớp trình chiếu tự về vừa khung. Chưa thử TV TCL thật, link qua internet thật. Cửa sổ nhỏ giữ khe 1,2% (Daniel xem trên máy thật: tốt rồi). Xem từ xa chuyển sang nối thẳng WebRTC (đã thử qua link thật từ máy này, chưa thử 4G); OBS máy dev đổi sang NVENC, cài đặt cũ ở `data/sao-luu-obs-24-12/`.
 
 **Bước tiếp theo:** Daniel thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
 

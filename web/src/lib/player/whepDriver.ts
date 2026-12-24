@@ -4,11 +4,17 @@ import { whepUrl } from '@/config'
 import { createAudioMeter, createLazyAudioMeter } from './audioMeter'
 import { playVideo, watchPlayback } from './playback'
 import type { FailReason, PlayerDriver } from './types'
-import { startWhep, whepFailReason, type WhepSession } from './whepClient'
+import { startWhep, whepFailReason, type WhepOptions, type WhepSession } from './whepClient'
 import { watchWhepStats } from './whepStats'
 
+/** Cùng máy chủ với mediamtx/xem-xa.yml: chỉ trả lời "địa chỉ của bạn trên internet là gì", không thấy hình. */
+const REMOTE_STUN = 'stun:stun.cloudflare.com:3478'
+const REMOTE_BUFFER_MS = 300
+
 /** Driver WHEP xem bản `variant` (`high` = luồng chính `live`, `low` = bản nhẹ 480p `live-low`). */
-export function createWhepDriver(variant: StreamVariant): PlayerDriver {
+export const createWhepDriver = (variant: StreamVariant): PlayerDriver => whepDriverAt(() => whepUrl(undefined, variant))
+
+function whepDriverAt(address: () => string, options?: WhepOptions): PlayerDriver {
   return {
     async start(video, callbacks) {
       let failed = false
@@ -20,7 +26,7 @@ export function createWhepDriver(variant: StreamVariant): PlayerDriver {
 
       let session: WhepSession
       try {
-        session = await startWhep(whepUrl(undefined, variant), () => fail('error'))
+        session = await startWhep(address(), () => fail('error'), options)
       } catch (error) {
         fail(whepFailReason(error))
         return () => {}
@@ -68,6 +74,10 @@ export function createWhepDriver(variant: StreamVariant): PlayerDriver {
     },
   }
 }
+
+/** Người xem từ xa nối thẳng tới máy chính qua internet (24/12): lời mời đi qua link, hình đi thẳng. */
+export const remoteWhepDriver = (token: string): PlayerDriver =>
+  whepDriverAt(() => `${window.location.origin}/xem-truc-tiep/${token}`, { iceServers: [{ urls: REMOTE_STUN }], bufferMs: REMOTE_BUFFER_MS })
 
 export const whepDriver = createWhepDriver('high')
 /** Bản nhẹ 480p (điện thoại, mạng yếu). */

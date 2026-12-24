@@ -56,7 +56,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
    - ✓ Khoảng 1 phút sau hiện link và chữ **Đang mở**. Lần đầu lâu hơn vì máy phải tải thêm 56 MB.
    - ⚠ **Chưa mở được**: kiểm tra internet của máy chính rồi bấm lại **Bật link**.
 2. Bấm **Sao chép** → gửi link qua Zalo cho người cần xem (hoặc đưa **Mã QR**).
-3. Ai có link cũng vào xem ngay. ✓ Tên hiện ở danh sách **Đang xem**. Hình ở xa chậm hơn nhà thờ khoảng 4–5 giây.
+3. Ai có link cũng vào xem ngay. ✓ Tên hiện ở danh sách **Đang xem**, kèm chữ **Nối thẳng** (chậm hơn nhà thờ khoảng 1 giây) hoặc **Đường dự phòng** (chậm 6–8 giây, do mạng của người xem).
    - Muốn tự chọn người được xem: **Duyệt người xem** → **Bật**. Người mới nằm ở khung vàng **Đang chờ vào** (điện thoại: chấm vàng ở tab **FB/YT**) → bấm **Cho vào** hoặc **Từ chối**.
 4. Cần bớt người: bấm **Cho thoát**. Đang tắt duyệt thì người đó bấm lại link là vào lại được: muốn chặn hẳn thì bật duyệt trước. Muốn mọi người ra hết và dùng link khác: **Đổi link**.
 5. **Độ nét người ở xa xem:** có sẵn **1080p**, đổi được xuống **720p** hoặc **480p**, áp dụng cho mọi người ở xa. Đang xem thì hình tự mở lại sau vài giây.

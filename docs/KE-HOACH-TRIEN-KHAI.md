@@ -664,13 +664,13 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Trang `/xem`: sửa comment "chậm hơn nhà thờ khoảng 10 giây" theo số đo mới.
 - [ ] Tuỳ chọn, hỏi Daniel trước: OBS Keyframe Interval 2 s → 1 s để 1080p **và TV LG** cũng nhanh hơn. Phải thử lại TV LG, Facebook, YouTube.
 
-**Đợt 2: gửi hình liên tục qua WebSocket** (chỉ làm nếu ~3–4 giây vẫn chậm, mục tiêu ~1–1,5 giây, chưa đo)
+**Đợt 2: gửi hình liên tục qua WebSocket** (KHÔNG LÀM NỮA: khuya 24/12 chọn nối thẳng bằng WebRTC, xem T37) (chỉ làm nếu ~3–4 giây vẫn chậm, mục tiêu ~1–1,5 giây, chưa đo)
 - [ ] Thử trước: WebSocket có đi qua link `trycloudflare.com` ổn định 10 phút không (tài liệu Cloudflare tra 24/12 không ghi rõ). Không được thì dừng ở đợt 1.
 - [ ] Server: đường `/xem-ws/<mã người xem>` **chỉ ở server riêng của link từ xa** (`remotePublicApp`), chỉ gửi hình, kiểm `canWatch`, cho thoát là đóng ngay. 1 ffmpeg `-c copy` ra fMP4 cho mỗi độ nét, chia cho tối đa 5 người. Người mạng yếu thì bỏ hình cũ, nhảy tới khung chính kế tiếp.
 - [ ] Web: driver MSE (iPhone dùng `ManagedMediaSource`, iOS 17.1+), giữ đệm ~0,8 giây, tụt quá 2 giây thì nhảy về hiện tại. Lỗi hoặc máy không hỗ trợ thì tự quay về HLS của đợt 1.
 - [ ] Daniel duyệt sửa luật mục 3 của `mandatory-rules.md`: thêm đường này vào danh sách được phép. `/ws` điều khiển vẫn cấm.
 
-**Không chọn:** WebRTC qua internet (~0,5 giây) vì đường hầm chỉ chở http, phải thuê máy chủ trung chuyển hoặc mở cổng router, trái luật mục 1. HLS trễ thấp (LL-HLS) vì `hlsVariant` dùng chung cho mọi TV, dễ làm TV đời cũ mất hình.
+**Không chọn:** ~~WebRTC qua internet~~ (khuya 24/12 làm được mà không phải mở cổng router: lời mời đi qua đường hầm, hình đi thẳng nhờ STUN; Daniel đã duyệt sửa luật). HLS trễ thấp (LL-HLS) vì `hlsVariant` dùng chung cho mọi TV, dễ làm TV đời cũ mất hình.
 
 **Kiểm xong khi:**
 - [ ] Đo lại 480p / 720p / 1080p, mỗi mức mở 3 lần, bằng MediaMTX riêng ở cổng khác (không đo nặng khi đang phát: 24/12 đo nặng thì OBS hụt 21% khung hình đúng lúc đó).
@@ -688,6 +688,10 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] **Xem từ xa:** 50 người, mặc định 1080p, nút Duyệt người xem [Tắt] [Bật], mặc định Tắt.
 - [x] **TV đứng hình mà tiếng vẫn chạy** (TV TCL): phát hiện sau 8 giây, nối lại; lần 2 thì đổi sang HLS. TV yếu mãi ở bản nhẹ thì sang HLS 480p. Nhận ra TV giả làm điện thoại nhờ không có cảm ứng.
 - [x] **Mở từ thư mục code toàn gặp bản cũ** (Daniel báo 24/12): biểu tượng chỉ đưa cửa sổ đang mở lên và không ai dựng lại `web/dist`; biểu tượng Desktop máy dev thì trỏ vào bản cài thử `C:\LiveStream`. `lib/ban-moi.ps1`: máy ở nhánh khác `main`, code mới hơn thì bấm biểu tượng là tự dựng + bật lại (28 giây). Máy nhà thờ không đổi.
+- [x] **Xem từ xa bị giật** (Daniel thử 4G và cùng wifi khuya 24/12). Nguyên nhân: đợt 1 của T36 để dự trữ quá ít (đứng sau 3 giây, phát nhanh để bắt kịp) trong khi đoạn hình dài tới 2,67 giây; hình đi vòng Hồng Kông (106 ms mỗi lượt hỏi). Sửa: **nối thẳng bằng WebRTC** + đường dự phòng HLS đứng sau 5 giây. Thay cho đợt 2 của T36.
+- [x] **OBS máy dev nén bằng card NVIDIA** thay CPU (Daniel duyệt): máy bận không còn làm hình gốc giật, đoạn hình đều đúng 2 giây.
+- [x] Thẻ Xem live: 2 câu chữ rút gọn thành Note + link điều khiển bằng điện thoại.
+- [ ] **Thử nối thẳng bằng 4G thật** (Fold 4 và 1 iPhone, 5 phút): danh sách phải ghi "Nối thẳng"; ghi lại nhà mạng nào không nối được.
 - [ ] Thử OBS thật: kéo lệch lớp Lời bài hát rồi bấm lại biểu tượng Live Nhà Thờ → lớp tự về vừa khung, có hình ổ khoá.
 - [ ] TV TCL thật: danh sách ghi "TV TCL" hoặc "Smart TV"; xem 30 phút.
 - [ ] Đo mạng tải lên của nhà thờ. 1080p cần ~3,7 Mbps mỗi người.

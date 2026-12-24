@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { LyricsDelay, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { CopyButton } from './CopyButton'
 import { LyricsDelayNote } from './LyricsDelayNote'
 import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
@@ -21,6 +22,8 @@ interface Props {
   studio: StudioState
   /** Máy chính: đang phát vẫn xem hình thẳng từ OBS, gần như không trễ (xem PreviewVideo). */
   isMainPc: boolean
+  /** Link máy live (http://IP): ghép thành link điều khiển bằng điện thoại. */
+  lanUrl: string
   /** Nút đổi cảnh, đặt ngay dưới hình. */
   children?: ReactNode
 }
@@ -28,18 +31,28 @@ interface Props {
 /**
  * Thẻ "Xem live" trên máy tính: người vận hành thấy đúng những gì TV đang chiếu (kể cả chữ chạy), đổi cảnh,
  * chọn nguồn trong cảnh, mở Chrome cho YouTube, điện thoại làm camera; nút loa = nghe thử + bàn âm thanh (Daniel
- * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này).
+ * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này). Note dưới tiêu đề: Daniel chốt 24/12.
  */
-export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio, isMainPc, children }: Props) {
+export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio, isMainPc, lanUrl, children }: Props) {
   const [muted, setMuted] = useState(true)
   const obsReady = obs.status === 'ready'
+  const controlUrl = lanUrl && `${lanUrl}/dieu-khien`
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Xem live</CardTitle>
-        <CardDescription>
-          {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu' : 'Chưa phát: TV đang ở màn chờ, hình này chỉ máy điều khiển thấy'}
+        <CardDescription className="space-y-1 text-[13px] leading-snug italic">
+          <p>
+            Note: {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu.' : 'Chưa phát, TV đang ở màn chờ. Hình này chỉ máy điều khiển thấy.'}
+          </p>
+          {controlUrl && (
+            <div className="flex flex-wrap items-center gap-x-2">
+              Điều khiển bằng điện thoại (cùng wifi, cần mã PIN) qua link:
+              <span className="break-all">{controlUrl}</span>
+              <CopyButton text={controlUrl} small className="not-italic" />
+            </div>
+          )}
         </CardDescription>
         <CardAction>
           <SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={studio} obsReady={obsReady} />

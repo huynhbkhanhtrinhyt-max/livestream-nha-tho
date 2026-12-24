@@ -6,7 +6,7 @@ import { useRemoteSeat } from '@/hooks/useRemoteSeat'
 
 /** Trang "/xem/<mã>": người ở xa xem live qua internet (Daniel chốt 24/12). Chỉ có hình, không điều khiển được gì. */
 export default function RemoteViewPage({ code }: { code: string }) {
-  const { token, seat, online, resolution, lost, error, busy, join, leave, cancel, reportQuality } = useRemoteSeat(code)
+  const { token, seat, online, resolution, lost, error, busy, join, leave, cancel, report } = useRemoteSeat(code)
 
   const cancelButton = (
     <button type="button" className="h-12 rounded-xl bg-white/10 px-6 text-base font-semibold hover:bg-white/20" onClick={cancel}>
@@ -17,7 +17,7 @@ export default function RemoteViewPage({ code }: { code: string }) {
   if (!token) return <RemoteJoinForm busy={busy} error={error} onJoin={(name, password) => void join(name, password)} />
   switch (seat) {
     case 'watching':
-      return <RemotePlayer key={resolution} token={token} online={online} lost={lost} onQuality={reportQuality} />
+      return <RemotePlayer key={resolution} token={token} online={online} lost={lost} onReport={report} />
     case 'waiting':
       return (
         <RemoteMessage title="Đang chờ nhà thờ cho vào xem…" text="Cứ để trang này mở. Được cho vào là hình tự hiện.">

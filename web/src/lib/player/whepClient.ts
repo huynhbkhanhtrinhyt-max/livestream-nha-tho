@@ -1,4 +1,4 @@
-// WHEP (WebRTC) tới MediaMTX: nhận hình + tiếng trễ < 1 giây. Không STUN/TURN vì chỉ chạy trong mạng nội bộ.
+// WHEP (WebRTC) tới MediaMTX: nhận hình + tiếng trễ < 1 giây. Trong mạng nội bộ không cần STUN; chỉ người xem từ xa mới dùng.
 import { OFFER_MAX_MS, withTimeout } from '@/lib/withTimeout'
 import type { FailReason } from './types'
 
@@ -18,9 +18,9 @@ export class WhepNetworkError extends Error {
   }
 }
 
-/** Lỗi khi mở phiên → lý do báo player: 404 = chưa phát, mất mạng = 'network', còn lại = WebRTC hỏng. */
+/** Lỗi khi mở phiên → lý do báo player: 404 = chưa phát, 403 = chưa tới lượt xem (từ xa), mất mạng = 'network', còn lại = WebRTC hỏng. */
 export function whepFailReason(error: unknown): FailReason {
-  if (error instanceof WhepError) return error.status === 404 ? 'offline' : 'error'
+  if (error instanceof WhepError) return error.status === 404 || error.status === 403 ? 'offline' : 'error'
   if (error instanceof WhepNetworkError) return 'network'
   return 'error'
 }
@@ -30,6 +30,13 @@ export interface WhepSession {
   /** Một MediaStream gom cả hình và tiếng, gán thẳng vào video.srcObject. */
   stream: MediaStream
   stop(): void
+}
+
+export interface WhepOptions {
+  /** Máy chủ STUN để tìm đường thẳng qua internet (chỉ người xem từ xa). */
+  iceServers?: RTCIceServer[]
+  /** Giữ sẵn chừng này hình trước khi chiếu cho đỡ khựng khi mạng 4G chập chờn (trình duyệt cũ không có thì bỏ qua). */
+  bufferMs?: number
 }
 
 const ICE_GATHER_MAX_MS = 2000
@@ -78,12 +85,15 @@ async function deleteSession(location: string) {
  * Mở phiên xem WHEP. Ném `WhepError` khi MediaMTX trả lỗi HTTP (404 = chưa phát), `WhepNetworkError` khi
  * không tới được máy chủ, lỗi khác khi WebRTC hỏng. Sau khi mở, mất kết nối thì gọi `onFail`.
  */
-export async function startWhep(url: string, onFail: () => void): Promise<WhepSession> {
-  const pc = new RTCPeerConnection({ iceServers: [] })
+export async function startWhep(url: string, onFail: () => void, { iceServers = [], bufferMs }: WhepOptions = {}): Promise<WhepSession> {
+  const pc = new RTCPeerConnection({ iceServers })
   const stream = new MediaStream()
   pc.addTransceiver('video', { direction: 'recvonly' })
   pc.addTransceiver('audio', { direction: 'recvonly' })
-  pc.ontrack = (event) => stream.addTrack(event.track)
+  pc.ontrack = (event) => {
+    if (bufferMs !== undefined && 'jitterBufferTarget' in event.receiver) event.receiver.jitterBufferTarget = bufferMs
+    stream.addTrack(event.track)
+  }
 
   let location: string | null = null
   let stopped = false

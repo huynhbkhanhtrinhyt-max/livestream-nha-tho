@@ -5,7 +5,7 @@
 ## 1. Chỉ chạy trong mạng nội bộ
 - **Không thêm** Supabase, Vercel, Firebase, CDN hay dịch vụ cloud nào cho lúc chạy. Web phải chạy được khi nhà thờ **mất internet**.
 - Mọi tài nguyên (font, icon, thư viện JS/CSS) phải **đóng gói** vào bản build. Không dùng Google Fonts hay link CDN. Font dùng `@fontsource/be-vietnam-pro`.
-- Internet chỉ dùng cho 4 việc: cài đặt/cập nhật, đẩy luồng Facebook/YouTube, link **Xem từ xa** khi người vận hành bấm Bật link (Daniel chốt 24/12), và kiểm tra "Internet: Tốt/Chậm/Mất" (`internetService`).
+- Internet chỉ dùng cho 4 việc: cài đặt/cập nhật, đẩy luồng Facebook/YouTube, link **Xem từ xa** khi người vận hành bấm Bật link (Daniel chốt 24/12; hình đi thẳng người xem ↔ máy chính, hỏi máy chủ STUN của Cloudflare để tìm đường, không gửi hình qua đó), và kiểm tra "Internet: Tốt/Chậm/Mất" (`internetService`).
   - Ngoại lệ tạm (Daniel chốt 24/12): `liveMonitor.ts` gửi nhật ký đã mã hoá qua ntfy.sh tới hết ngày 25/12/2026, sau lễ gỡ. Không gửi stream key, PIN, link camera.
 
 ## 2. Không đổi cổng
@@ -15,7 +15,7 @@
 - MediaMTX chỉ nhận **publish** từ `127.0.0.1`/`::1` (`authInternalUsers`). Không mở publish cho IP khác. Điện thoại làm camera gửi WHIP tới server Node (https 8443), Node kiểm mã bí mật của link rồi chuyển tiếp từ `127.0.0.1`; chỉ hình/tiếng (UDP 8189) đi thẳng điện thoại ↔ MediaMTX.
 - Mọi thao tác điều khiển (OBS, chữ chạy, FB/YT, trình chiếu, Cài đặt, kết nối lại TV, tắt hệ thống) phải qua `requireControl` (Bearer token của phiên điều khiển). Không viết API điều khiển nào bỏ qua. Nhiều máy điều khiển cùng lúc được (Daniel chốt 16/12), máy khác máy chính phải có PIN.
 - "Cho thoát" (đẩy máy khác ra) và "Tắt hệ thống live" chỉ cho **máy chính** (`isLocalRequest`).
-- **Link xem từ xa** (`liveRemote.ts`, Daniel chốt 24/12): cloudflared nối vào 1 server riêng ở 127.0.0.1 (`routes/remotePublicApp.ts`) chỉ có hình live. **Không bao giờ cho đường hầm trỏ vào cổng 80 hay gắn route điều khiển / `/ws` vào đó:** yêu cầu từ internet tới từ 127.0.0.1 nên `isLocalRequest` coi là máy chính, khỏi cần PIN.
+- **Link xem từ xa** (`liveRemote.ts`, Daniel chốt 24/12): cloudflared nối vào 1 server riêng ở 127.0.0.1 (`routes/remotePublicApp.ts`) chỉ có hình live. **Không bao giờ cho đường hầm trỏ vào cổng 80 hay gắn route điều khiển / `/ws` vào đó:** yêu cầu từ internet tới từ 127.0.0.1 nên `isLocalRequest` coi là máy chính, khỏi cần PIN. Hình nối thẳng (`mediamtx/xem-xa.yml`, Daniel duyệt khuya 24/12, biết là người xem thấy được địa chỉ internet của nhà thờ): máy chủ hình phụ chỉ nghe lời mời ở 127.0.0.1, server kiểm `canWatch` trước khi chuyển; không mở cổng tường lửa, không gửi địa chỉ mạng trong nhà.
 - Công khai (không token) chỉ có: `/api/status`, đăng nhập, `/api/devices/report`, ảnh slide `/api/slide-image.jpg` (lớp trình chiếu trong OBS đọc), file màn chờ `GET /api/standby-image`, `/api/standby-logo`, `/api/standby-video` (TV đọc; Daniel yêu cầu 22/12; tải lên/bỏ vẫn cần token), file tải `/live-powerpoint.cmd` (tên cũ `/gui-loi-bai-hat.cmd` vẫn chạy). Riêng cổng https 8443: trang `/camera/<mã>`, `GET /api/camera/<mã>`, `POST /api/camera/<mã>/status` (điện thoại báo mức đang gửi, 24/12), `/whip/<mã>…` (mã bí mật 6 ký tự trong link, Daniel chốt 18/12; sai → 404, sai 10 lần/phút/IP → 429).
 
 ## 4. Repo GitHub CÔNG KHAI: không lộ bí mật

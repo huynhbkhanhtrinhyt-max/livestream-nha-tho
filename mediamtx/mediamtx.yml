@@ -877,6 +877,11 @@ paths: # [LiveStream] chỉ các đường này, không có all_others
     runOnDemandRestart: true # [LiveStream]
     runOnDemandStartTimeout: 10s # [LiveStream]
     runOnDemandCloseAfter: 15s # [LiveStream]
+  live-low-720: # [LiveStream] như live-low, 720p: người xem từ xa nối thẳng khi người vận hành chọn 720p (24/12)
+    runOnDemand: ffmpeg -hide_banner -loglevel error -threads 1 -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -vf scale=-2:720,fps=30 -c:v libx264 -preset veryfast -tune zerolatency -profile:v baseline -pix_fmt yuv420p -threads 2 -b:v 2000k -maxrate 2000k -bufsize 2000k -g 60 -bf 0 -c:a copy -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/live-low-720 # [LiveStream]
+    runOnDemandRestart: true # [LiveStream]
+    runOnDemandStartTimeout: 10s # [LiveStream]
+    runOnDemandCloseAfter: 15s # [LiveStream]
   live-xa: # [LiveStream] 480p + tiếng AAC (HLS) cho người xem từ xa và TV mạng yếu (24/12): đoạn 1 giây (-g 30) cho đỡ trễ, ffmpeg chỉ chạy khi có người xem
     runOnDemand: ffmpeg -hide_banner -loglevel error -threads 1 -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live-aac -vf scale=-2:480,fps=30 -c:v libx264 -preset veryfast -tune zerolatency -profile:v baseline -pix_fmt yuv420p -threads 2 -b:v 900k -maxrate 900k -bufsize 900k -g 30 -bf 0 -c:a copy -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/live-xa # [LiveStream]
     runOnDemandRestart: true # [LiveStream]

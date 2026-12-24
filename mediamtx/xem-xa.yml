@@ -1,0 +1,32 @@
+# Máy chủ hình phụ, CHỈ cho người xem từ xa nối thẳng (Daniel chốt 24/12): server Node tự bật khi bấm Bật link, tắt khi tắt link
+# (server/src/services/remote/directServer.ts). Tách khỏi mediamtx.yml vì phải hỏi máy chủ STUN ở internet để biết đường vào:
+# gắn vào máy chủ hình chính thì mất internet là TV trong nhà thờ phải chờ thêm vài giây mới nối được.
+# Chỉ nghe ở 127.0.0.1 (server Node kiểm người xem rồi chuyển lời mời tới). Hình đi thẳng người xem ↔ máy này bằng UDP, cổng do
+# Windows chọn, không mở thêm tường lửa. Để trống webrtcLocalUDPAddress thì không gửi địa chỉ mạng trong nhà cho người xem.
+logLevel: info
+api: false
+rtsp: false
+rtmp: false
+hls: false
+srt: false
+moq: false
+webrtc: true
+webrtcAddress: 127.0.0.1:18889 # server Node ghi đè bằng cổng trống (biến MTX_WEBRTCADDRESS)
+webrtcLocalUDPAddress: ""
+webrtcLocalTCPAddress: ""
+webrtcICEServers2:
+  - url: stun:stun.cloudflare.com:3478
+webrtcSTUNGatherTimeout: 3s
+paths:
+  "1080": # đúng hình đang phát cho TV, không nén lại
+    source: rtsp://127.0.0.1:8554/live
+    rtspTransport: tcp
+    sourceOnDemand: true
+  "720":
+    source: rtsp://127.0.0.1:8554/live-low-720
+    rtspTransport: tcp
+    sourceOnDemand: true
+  "480":
+    source: rtsp://127.0.0.1:8554/live-low
+    rtspTransport: tcp
+    sourceOnDemand: true

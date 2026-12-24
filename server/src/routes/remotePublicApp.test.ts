@@ -18,12 +18,17 @@ const upstream = vi.fn(async (_url: unknown) => new Response('#EXTM3U', { header
 const viewers = () => room
 let room: ReturnType<typeof createRemoteViewers>
 let resolution: RemoteResolution = '480'
+let online = true
+const direct = { open: vi.fn(async (): Promise<{ id: string; answer: string } | null> => ({ id: 'phien-1', answer: 'v=0 tra loi' })), close: vi.fn() }
 let approval = true
 
 beforeEach(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   upstream.mockClear()
+  direct.open.mockClear()
+  direct.close.mockClear()
+  online = true
   resolution = '480'
   approval = true
   dir = mkdtempSync(path.join(os.tmpdir(), 'xem-xa-'))
@@ -32,10 +37,11 @@ beforeEach(async () => {
   server = createServer(createRemotePublicApp({
     service: { isCode: (value) => value === CODE, viewers: room, getResolution: () => resolution },
     checkPassword: (password) => password === PASSWORD,
-    isOnline: () => true,
+    isOnline: () => online,
     wrongPerIp: createFailureLimiter({ max: 5 }),
     wrongTotal: createFailureLimiter({ max: 15 }),
     joins: createFailureLimiter({ max: 20 }),
+    direct,
     hlsBase: 'http://127.0.0.1:8888',
     webDistDir: dir,
     fetchFn: upstream as unknown as typeof fetch,
@@ -83,6 +89,24 @@ describe('remotePublicApp', () => {
     const { token, seat } = (await (await join({})).json()) as { token: string; seat: string }
     expect(seat).toBe('watching')
     expect((await fetch(`${base}/xem-hls/${token}/index.m3u8`)).status).toBe(200)
+  })
+
+  it('nối thẳng: chỉ người đang được xem, chưa phát thì 404, không nối được thì 502 để dùng đường dự phòng', async () => {
+    const offer = (token: string) => fetch(`${base}/xem-truc-tiep/${token}`, { method: 'POST', headers: { 'content-type': 'application/sdp' }, body: 'v=0 moi' })
+    const waiting = (await (await join({})).json()) as { token: string }
+    expect((await offer(waiting.token)).status).toBe(403)
+    expect((await offer('bia')).status).toBe(403)
+    expect(direct.open).not.toHaveBeenCalled()
+    const { token } = (await (await join({ password: PASSWORD })).json()) as { token: string }
+    const res = await offer(token)
+    expect([res.status, await res.text(), res.headers.get('location')]).toEqual([201, 'v=0 tra loi', `/xem-truc-tiep/${token}/phien-1`])
+    expect(direct.open).toHaveBeenCalledWith(token, '480', 'v=0 moi')
+    await fetch(`${base}/xem-truc-tiep/${token}/phien-1`, { method: 'DELETE' })
+    expect(direct.close).toHaveBeenCalledWith(token, 'phien-1')
+    direct.open.mockResolvedValueOnce(null)
+    expect((await offer(token)).status).toBe(502)
+    online = false
+    expect((await offer(token)).status).toBe(404)
   })
 
   it('dò mật khẩu: 5 lần sai thì chặn cả khi sau đó đúng; nhiều địa chỉ cùng dò cũng bị chặn', async () => {

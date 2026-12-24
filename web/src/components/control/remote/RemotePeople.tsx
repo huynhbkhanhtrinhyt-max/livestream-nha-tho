@@ -1,4 +1,4 @@
-import { MAX_REMOTE_VIEWERS, type RemoteView } from '@shared/protocol'
+import { MAX_REMOTE_VIEWERS, type RemoteRoute, type RemoteView } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { useNow } from '@/hooks/useNow'
 import { useRunAction } from '@/hooks/useRunAction'
@@ -12,6 +12,8 @@ function watchedFor(ms: number): string {
   if (minutes < 1) return 'vừa vào'
   return minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút`
 }
+
+const ROUTE_LABEL: Record<RemoteRoute, string> = { direct: 'Nối thẳng', relay: 'Đường dự phòng (trễ hơn)' }
 
 /** Người ở xa: khung vàng = đang chờ duyệt, bên dưới = đang xem (tên · máy · xem được bao lâu). */
 export function RemotePeople({ viewers, waiting, approval }: Pick<RemoteView, 'viewers' | 'waiting' | 'approval'>) {
@@ -50,12 +52,13 @@ export function RemotePeople({ viewers, waiting, approval }: Pick<RemoteView, 'v
         </p>
         {viewers.length === 0 && <p className="text-sm text-muted-foreground">Chưa có ai xem từ xa. Gửi link cho người cần xem.</p>}
         <ul className="max-h-80 divide-y overflow-y-auto">
-          {viewers.map(({ id, name, device, since, withPassword, quality }) => (
+          {viewers.map(({ id, name, device, since, withPassword, quality, route }) => (
             <li key={id} className="flex items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{name}</p>
                 <p className="text-xs text-muted-foreground">
                   {device} · {watchedFor(now - since)}
+                  {route && ` · ${ROUTE_LABEL[route]}`}
                   {withPassword && ' · Có mật khẩu'}
                 </p>
                 {quality === 'weak' && <ConnectionNote tone="weak">Mạng yếu</ConnectionNote>}

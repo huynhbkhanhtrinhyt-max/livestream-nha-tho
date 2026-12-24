@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_REMOTE_RESOLUTION, REMOTE_BEAT_MS, type RemoteQuality, type RemoteResolution, type RemoteSeat } from '@shared/protocol'
+import { DEFAULT_REMOTE_RESOLUTION, REMOTE_BEAT_MS, type RemoteQuality, type RemoteResolution, type RemoteRoute, type RemoteSeat } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
 import { guessDeviceName } from '@/lib/detectDevice'
 import { remoteViewerService } from '@/services/serviceFactory'
@@ -20,7 +20,8 @@ export function useRemoteSeat(code: string) {
   const [lost, setLost] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const quality = useRef<RemoteQuality | null>(null)
+  /** Hình đang mượt hay yếu, đi đường nào: gửi kèm mỗi lần hỏi thăm. */
+  const picture = useRef<{ quality: RemoteQuality | null; route: RemoteRoute | null }>({ quality: null, route: null })
   /** Mở lại link, đang dùng mã phiên của lần trước mà chưa biết còn chỗ không. */
   const resuming = useRef(token !== null)
 
@@ -59,7 +60,7 @@ export function useRemoteSeat(code: string) {
     let stopped = false
     let missed = 0
     const beat = async () => {
-      const reply = await remoteViewerService.beat(code, token, quality.current)
+      const reply = await remoteViewerService.beat(code, token, picture.current)
       if (stopped) return
       missed = reply ? 0 : missed + 1
       setLost(missed >= LOST_AFTER)
@@ -85,6 +86,6 @@ export function useRemoteSeat(code: string) {
     }
   }, [code, token, leave])
 
-  const reportQuality = useCallback((next: RemoteQuality | null) => void (quality.current = next), [])
-  return { token, seat: token ? seat : null, online, resolution, lost, error, busy, join, leave, cancel, reportQuality }
+  const report = useCallback((quality: RemoteQuality | null, route: RemoteRoute | null) => void (picture.current = { quality, route }), [])
+  return { token, seat: token ? seat : null, online, resolution, lost, error, busy, join, leave, cancel, report }
 }

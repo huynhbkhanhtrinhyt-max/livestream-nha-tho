@@ -11,7 +11,7 @@ const link = (code: string) => `https://vi-du-link-xem-tu-xa.trycloudflare.com/x
 /** Đang tắt duyệt: người chờ vào xem luôn. */
 function enter(r: RemoteView): RemoteView {
   if (r.approval) return r
-  const admitted = r.waiting.map((person) => ({ ...person, since: Date.now(), withPassword: false, quality: 'good' as const }))
+  const admitted = r.waiting.map((person) => ({ ...person, since: Date.now(), withPassword: false, quality: 'good' as const, route: 'direct' as const }))
   return { ...r, waiting: [], viewers: [...r.viewers, ...admitted] }
 }
 
@@ -22,8 +22,8 @@ export const mockRemoteControls: RemoteControls = {
     setTimeout(() => {
       if (getDashboard().remoteView.state !== 'preparing') return
       const viewers: RemoteView['viewers'] = [
-        { id: 'xa-1', name: 'Anh Tuấn', device: 'iPhone', since: Date.now() - 12 * 60_000, withPassword: true, quality: 'good' },
-        { id: 'xa-2', name: 'Nam', device: 'Điện thoại Samsung', since: Date.now() - 60_000, withPassword: false, quality: 'weak' },
+        { id: 'xa-1', name: 'Anh Tuấn', device: 'iPhone', since: Date.now() - 12 * 60_000, withPassword: true, quality: 'good', route: 'direct' },
+        { id: 'xa-2', name: 'Nam', device: 'Điện thoại Samsung', since: Date.now() - 60_000, withPassword: false, quality: 'weak', route: 'relay' },
       ]
       setRemote((r) => ({ ...r, state: 'on', note: null, link: link('k7m2pq'), viewers, waiting: [] }))
     }, 2000)
@@ -53,7 +53,7 @@ export const mockRemoteControls: RemoteControls = {
     setRemote((r) => {
       const person = r.waiting.find((entry) => entry.id === id)
       if (!person) return r
-      return { ...r, waiting: r.waiting.filter((entry) => entry.id !== id), viewers: [...r.viewers, { ...person, since: Date.now(), withPassword: false, quality: 'good' }] }
+      return { ...r, waiting: r.waiting.filter((entry) => entry.id !== id), viewers: [...r.viewers, { ...person, since: Date.now(), withPassword: false, quality: 'good', route: 'direct' }] }
     })
   },
   async removeRemote(id) {

@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Loader2, Maximize, Volume2, VolumeX } from 'lucide-react'
-import type { RemoteQuality } from '@shared/protocol'
+import type { RemoteQuality, RemoteRoute } from '@shared/protocol'
 import { BrandIcon } from '@/components/BrandIcon'
 import { APP_NAME } from '@/config'
+import { useRemotePlayback } from '@/hooks/useRemotePlayback'
 import { enterStageFullscreen } from '@/lib/fullscreen'
-import { remoteHlsDriver } from '@/lib/player/hlsDriver'
-import { USE_MOCK } from '@/services/serviceFactory'
 
-const RETRY_MS = 3_000
 const BUTTON = 'inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-base font-semibold hover:bg-white/20'
 
 interface Props {
@@ -15,51 +13,22 @@ interface Props {
   /** Nhà thờ đang phát hình. */
   online: boolean
   lost: boolean
-  onQuality: (quality: RemoteQuality | null) => void
+  onReport: (quality: RemoteQuality | null, route: RemoteRoute | null) => void
 }
 
-/** Khung xem của người ở xa qua internet, chậm hơn nhà thờ vài giây. Rớt thì tự nối lại. */
-export function RemotePlayer({ token, online, lost, onQuality }: Props) {
+/** Khung xem của người ở xa qua internet: nối thẳng thì gần như tức thời, đường dự phòng thì chậm vài giây. Rớt thì tự nối lại. */
+export function RemotePlayer({ token, online, lost, onReport }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
-  const [round, setRound] = useState(0)
-  const driver = useMemo(() => remoteHlsDriver(token), [token])
-
-  useEffect(() => {
-    const element = video.current
-    if (!online || !element || USE_MOCK) return
-    let stopped = false
-    let stopDriver = () => {}
-    let retry: ReturnType<typeof setTimeout> | undefined
-    const start = async () => {
-      const stop = await driver.start(element, {
-        onPlaying: () => setPlaying(true),
-        onStats: (stats) => onQuality(stats.video === 'poor' ? 'weak' : 'good'),
-        onFail: () => {
-          setPlaying(false)
-          retry = setTimeout(() => setRound((n) => n + 1), RETRY_MS)
-        },
-        // Trình duyệt không cho tự phát có tiếng: phát tắt tiếng trước, người xem bấm [Bật tiếng].
-        onBlocked: () => {
-          element.muted = true
-          setMuted(true)
-          void element.play().catch(() => {})
-        },
-      })
-      if (stopped) stop()
-      else stopDriver = stop
-    }
-    void start()
-    return () => {
-      stopped = true
-      clearTimeout(retry)
-      stopDriver()
-      setPlaying(false)
-      onQuality(null)
-    }
-  }, [driver, online, round, onQuality])
+  // Trình duyệt không cho tự phát có tiếng: phát tắt tiếng trước, người xem bấm [Bật tiếng].
+  const onBlocked = useCallback(() => {
+    if (!video.current) return
+    video.current.muted = true
+    setMuted(true)
+    void video.current.play().catch(() => {})
+  }, [])
+  const playing = useRemotePlayback(video, { token, online, onReport, onBlocked })
 
   const toggleMute = () => {
     const next = !muted

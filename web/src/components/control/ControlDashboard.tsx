@@ -109,6 +109,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 sources={dashboard.sources}
                 studio={dashboard.studio}
                 isMainPc={isMainPc}
+                lanUrl={dashboard.lanUrl}
               >
                 <SceneButtons obs={dashboard.obs} />
               </LivePreview>
