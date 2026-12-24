@@ -38,6 +38,8 @@ Assert-LiveApps @('node', 'obs')
 Set-LiveStep 'don'
 if ($stopFirst) { Stop-LiveStream }
 Clear-LiveProcesses -IncludeObs
+# Chỉ máy đang viết code (nhánh khác main): màn hình điều khiển cũ hơn code thì dựng lại, để không mở nhầm bản cũ (24/12).
+Update-DevWeb
 Write-Host ''
 
 # 1. MediaMTX + server web. start-all.ps1 lỗi thì đã tự báo và chờ bấm Enter.

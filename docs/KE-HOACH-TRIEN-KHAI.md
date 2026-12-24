@@ -687,6 +687,7 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] **Note** cuối thẻ ở cả 2 kiểu + đổi tên file thành `/live-powerpoint.cmd` (link cũ vẫn chạy).
 - [x] **Xem từ xa:** 50 người, mặc định 1080p, nút Duyệt người xem [Tắt] [Bật], mặc định Tắt.
 - [x] **TV đứng hình mà tiếng vẫn chạy** (TV TCL): phát hiện sau 8 giây, nối lại; lần 2 thì đổi sang HLS. TV yếu mãi ở bản nhẹ thì sang HLS 480p. Nhận ra TV giả làm điện thoại nhờ không có cảm ứng.
+- [x] **Mở từ thư mục code toàn gặp bản cũ** (Daniel báo 24/12): biểu tượng chỉ đưa cửa sổ đang mở lên và không ai dựng lại `web/dist`; biểu tượng Desktop máy dev thì trỏ vào bản cài thử `C:\LiveStream`. `lib/ban-moi.ps1`: máy ở nhánh khác `main`, code mới hơn thì bấm biểu tượng là tự dựng + bật lại (28 giây). Máy nhà thờ không đổi.
 - [ ] Thử OBS thật: kéo lệch lớp Lời bài hát rồi bấm lại biểu tượng Live Nhà Thờ → lớp tự về vừa khung, có hình ổ khoá.
 - [ ] TV TCL thật: danh sách ghi "TV TCL" hoặc "Smart TV"; xem 30 phút.
 - [ ] Đo mạng tải lên của nhà thờ. 1080p cần ~3,7 Mbps mỗi người.

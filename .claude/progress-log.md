@@ -12,9 +12,11 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - TV TCL: tái hiện được cảnh hình đứng mà tiếng vẫn chạy; giờ tự nối lại sau 8 giây (C1–C3).
 - `/init`: CLAUDE.md thêm phần xem từ xa, bỏ hạn chót, luật OBS tự nạp theo glob.
 
-**Trạng thái hiện tại từng phần:** hệ thống live trên máy dev vẫn chạy bản cũ (`web/dist` chưa dựng lại vì đang mở). Chưa thử với OBS thật, TV TCL thật, link qua internet thật.
+- Biểu tượng trong thư mục code tự nhận code mới, dựng lại và khởi động lại (`lib/ban-moi.ps1`, chỉ nhánh khác `main`).
 
-**Bước tiếp theo:** Daniel tắt hệ thống live → `npm run build` → bật lại, thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
+**Trạng thái hiện tại từng phần:** máy dev đã chạy bản mới từ 23:28; với OBS thật, lớp trình chiếu tự về vừa khung. Chưa thử TV TCL thật, link qua internet thật. Chờ Daniel chốt cửa sổ nhỏ chạm hẳn góc hay giữ khe 1,2%.
+
+**Bước tiếp theo:** Daniel thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
 
 **Quyết định quan trọng & lý do:** xem từ xa luôn mặc định 1080p dù 50 người cần ~185 Mbps tải lên (Daniel chọn, đã được báo trước); đông quá thì người vận hành tự hạ độ nét.
 

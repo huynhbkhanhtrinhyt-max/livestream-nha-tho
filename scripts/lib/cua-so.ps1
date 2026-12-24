@@ -1,6 +1,7 @@
 ﻿# Bấm biểu tượng Live Nhà Thờ khi phần mềm đang mở sẵn (Daniel chốt 24/12): không tắt/bật lại gì, chỉ đưa cửa sổ điều khiển
 # đang có trên taskbar lên trước; lỡ bấm X thì mở lại cửa sổ. Hệ thống hỏng hoặc chưa chạy thì trả $false để khởi động đầy đủ.
 # Dùng sau common.ps1:  . "$PSScriptRoot\lib\cua-so.ps1"
+. "$PSScriptRoot\ban-moi.ps1"
 
 # Khớp CONTROL_TITLE / CONTROL_CLOSED_TITLE trong web/src/config.ts. Chỉ nhận đúng nguyên tiêu đề: cửa sổ Edge thường của
 # người dùng (nhiều tab) có thêm "- Microsoft Edge" ở đuôi, không bao giờ được đóng nhầm.
@@ -142,6 +143,8 @@ function Get-LiveProblem {
     $status = Invoke-RestMethod -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$(Get-WebPort)/api/status"
     if ($status.obsProblem) { return 'không điều khiển được OBS' }
     if ((Get-Item (Join-Path $LiveRoot 'web\dist\index.html')).LastWriteTime -gt $server.StartTime) { return 'trang web mới hơn server đang chạy' }
+    # Đang phát thì thôi: không bao giờ vì có code mới mà làm TV mất hình.
+    if (-not $status.streamOnline -and (Test-RunningOutdated $server.StartTime)) { return 'code mới hơn bản đang chạy' }
     foreach ($obs in @(Get-Process -Name 'obs64' -ErrorAction SilentlyContinue)) {
         if ([LiveControlWindow]::Hung([uint32]$obs.Id)) { return 'OBS bị treo' }
     }
