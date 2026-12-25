@@ -716,6 +716,14 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử điện thoại thật (Android + iPhone): phóng to, Toàn màn hình.
 - [ ] Thử TV LG thật: độ trễ hiện đúng, bấm Về hiện tại.
 
+### T40. Máy này theo đúng máy chiếu, tựa đề hết lộn xộn, trễ theo ms (Daniel yêu cầu + chốt qua hộp câu hỏi tối 25/12)
+- [x] Máy này: tắt PowerPoint chuyển sang FreeShow mà live không hiện. Nguyên nhân: FreeShow đang chiếu video nền không có chữ, phần mềm chỉ hỏi "có slide chữ không". Nay hình / video nền, lớp phủ đều tính là đang chiếu; FreeShow trống thì trả lại hình camera.
+- [x] Mở cả hai: hỏi Windows cửa sổ trình chiếu nào nằm trên cùng ở màn hình máy chiếu (`scripts/lib/man-hinh-chieu.ps1`), lấy đúng cái đó cho hình, Lời tự động và nút Trước / Sau. Đang chiếu mà cửa sổ không nằm ở máy chiếu thì ẩn (không lộ màn hình nền) + nhắc cách mở.
+- [x] Tựa đề: nhận từng dòng là thể loại / đơn ca, song ca… / người hát / tên bài bằng từ khoá (`shared/titleWords.ts`, thêm từ ở đó), cỡ chữ to nhất trên slide, tên bài FreeShow, họ tên người Việt (`shared/titleParts.ts`); luôn xếp tên bài to + 1 dòng phụ. Đối chiếu 308 slide thật: không slide nào đang đúng bị đổi.
+- [x] Thiết bị xem live: số trễ ms có màu của từng máy + nút Tất cả về hiện tại (chỉ máy trễ từ 1 giây).
+- [ ] Thử với PowerPoint + FreeShow thật cùng mở (lúc làm máy đang phát nên chỉ đọc thử, chưa bấm chiếu).
+- [ ] Laptop dùng Live PowerPoint: tải lại file để có dấu hiệu cỡ chữ (file cũ vẫn chạy, chỉ thiếu dấu hiệu này).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

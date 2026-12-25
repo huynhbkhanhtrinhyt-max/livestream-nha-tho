@@ -111,6 +111,16 @@ describe('freeshowConnection', () => {
     expect(fake.sent.filter((s) => s.channel === 'SHOW_DATA')).toHaveLength(2)
   })
 
+  it('chỉ có video nền, không có slide: vẫn báo đang chiếu; tắt nền thì báo trống (25/12)', () => {
+    const { fake, slides } = setup()
+    fake.fire('connect')
+    fake.stage('OUT', { id: 'default', out: { background: { path: 'C:\\nen.mp4', type: 'video' } } })
+    expect(slides.at(-1)).toMatchObject({ index: null, text: '', showing: true })
+    fake.stage('OUT', { id: 'default', out: { background: null } })
+    expect(slides.at(-1)).toMatchObject({ index: null, showing: false })
+    expect(slides).toHaveLength(2)
+  })
+
   it('bỏ qua dữ liệu lạ mà không sập', () => {
     const { fake, slides } = setup()
     fake.fire('connect')

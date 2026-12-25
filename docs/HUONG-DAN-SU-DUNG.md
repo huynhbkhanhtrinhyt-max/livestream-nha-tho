@@ -109,12 +109,15 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 1. Cắm máy chiếu vào máy chính → bấm phím **Windows + P** → **Extend** (Mở rộng). ✓ Cửa sổ **Live Nhà Thờ** nằm ở màn hình máy, máy chiếu là màn hình thứ 2.
 2. Mở bài trình chiếu trên máy chính:
    - **PowerPoint** (chỉnh 1 lần cho mỗi file): tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả) → bấm **F5**.
-   - **FreeShow:** chiếu ra máy chiếu như bình thường.
+   - **FreeShow:** chiếu ra máy chiếu như bình thường (**Ctrl + O** để bật / tắt cửa sổ chiếu).
 3. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Máy này**. ✓ Dòng chấm xanh **PowerPoint đang chiếu trên máy chính**. Không cần mở Live PowerPoint.
 4. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** · **Toàn màn hình**. ✓ Khung **Xem live** có slide, kể cả hiệu ứng và video trong slide.
 5. Chuyển slide: bấm **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại ở tab **Chữ**.
    - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì vẫn chuyển slide trong cửa sổ FreeShow được.
 - ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
+- ✓ Đổi qua lại giữa PowerPoint và FreeShow: không phải bấm gì. Mở cả hai thì live lấy cái đang **nằm trên** ở máy chiếu.
+  - FreeShow thường nằm trên PowerPoint. Muốn chiếu PowerPoint: bấm vào FreeShow → **Ctrl + O** để tắt cửa sổ chiếu của FreeShow.
+- ⚠ **FreeShow chưa mở cửa sổ chiếu ra máy chiếu**: bấm vào FreeShow → **Ctrl + O**.
 - ⚠ **Máy này đang có 1 màn hình**: làm lại bước 1.
 - ⚠ Đang phát thì đừng kéo cửa sổ khác sang máy chiếu: người xem live cũng thấy.
 
@@ -146,7 +149,7 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 ## 7. Nếu… thì…
 | Nếu | Thì |
 |---|---|
-| TV chiếu chậm hơn thực tế, dòng máy đó ghi **trễ … giây** | Thẻ **Thiết bị xem live** → bấm **Về hiện tại** ở dòng máy đó, chỉ máy đó chớp hình. TV LG chậm khoảng 5 giây là bình thường; chậm hơn thì máy cũng tự nhảy về khi mạng ổn |
+| TV chiếu chậm hơn thực tế, dòng máy đó ghi số **ms** màu vàng / đỏ (1.000 ms = 1 giây) | Thẻ **Thiết bị xem live** → bấm **Tất cả về hiện tại**, hoặc **Về hiện tại** ở dòng máy đó. TV LG chậm khoảng 5 giây là bình thường; chậm hơn thì máy cũng tự nhảy về khi mạng ổn |
 | TV đứng hình | **Kết nối lại** (thẻ Thiết bị xem live) → F5 trên TV → link dự phòng `http://<IP máy chính>:8889/live` → laptop + dây HDMI |
 | Màn hình báo "OBS chưa mở" | Bấm **Mở OBS**, chờ 10 giây |
 | "Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút | Bấm đúp lại biểu tượng **Live Nhà Thờ** (máy tự đóng OBS rồi mở lại) |

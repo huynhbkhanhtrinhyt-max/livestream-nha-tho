@@ -122,7 +122,7 @@ describe('classifySlide: chữ đọc từ hình HDMI (OCR hay mất dấu, 22/1
   it('mất dấu vẫn nhận ra tựa đề, bìa chương trình, câu hỏi', () => {
     expect(classifySlide('Ánh Sao Soi Lối\nTrinh bay: Ban Hat Thanh Nien', hdmi)).toBe('title')
     expect(classifySlide('Biet thanh ca :\nAnh Sao Soi Loi', hdmi)).toBe('title')
-    expect(parseTitle('Anh Sao Soi Loi\nTrinh bay : Ban Hat')).toEqual({ title: 'Anh Sao Soi Loi', subtitle: 'Trinh bay : Ban Hat' })
+    expect(parseTitle('Anh Sao Soi Loi\nTrinh bay : Ban Hat')).toEqual({ title: 'Anh Sao Soi Loi', subtitle: 'Trinh bay: Ban Hat' })
     expect(classifySlide('CHUONG TRINH MUNG CHUA GIANG SINH\nChu de: Anh Sang Cho Muon Dan', hdmi)).toBe('home')
     expect(classifySlide('Dien gia: Muc su Nguyen Van A', hdmi)).toBe('home')
     expect(classifySlide('Cau 1. Ai duoc bao tin truoc?\nA. Cac nha thong thai\nB. Nhung nguoi chan chien', hdmi)).toBe('other')
@@ -146,7 +146,7 @@ describe('parseTitle', () => {
   })
 
   it('chỉ có dòng "Trình bày" → dùng tên show', () => {
-    expect(parseTitle('Trình bày: Ban hát', 'Mừng Chúa Ra Đời')).toEqual({
+    expect(parseTitle('Trình bày: Ban hát', { showName: 'Mừng Chúa Ra Đời' })).toEqual({
       title: 'Mừng Chúa Ra Đời',
       subtitle: 'Trình bày: Ban hát',
     })

@@ -30,6 +30,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/restream/:target/stop', validateParams(targetParams), controller.stopRestream)
 
   router.post('/tvs/restart', controller.restartTvs)
+  router.post('/tvs/live', controller.allToLive)
   router.post('/tvs/:id/live', validateParams(tvParams), controller.tvToLive)
   router.post('/system/shutdown', requireMainPc, controller.shutdown)
   router.post('/system/window-closing', requireMainPc, controller.windowClosing)

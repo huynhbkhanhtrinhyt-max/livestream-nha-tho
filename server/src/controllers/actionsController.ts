@@ -2,7 +2,7 @@
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
 import type { LightenResult, LiveChromeResult, RestreamTarget, SourceZoomBody } from '../../../shared/protocol'
-import { ServiceError } from '../lib/serviceError'
+import type { GoLive } from '../services/goLive'
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
@@ -21,8 +21,8 @@ export interface ActionsDeps {
   sources: Pick<ObsSourcesService, 'show'>
   rotation: Pick<SourceRotation, 'rotate' | 'zoom'>
   restartTvs: () => void
-  /** Cho riêng 1 máy xem nhảy về hiện tại; false = máy đó đã rời. */
-  tvToLive: (connId: string) => boolean
+  /** Cho 1 máy / mọi máy xem nhảy về hiện tại. */
+  goLive: GoLive
   /** Mở Chrome riêng cho YouTube trên máy chính + tự thêm nguồn vào cảnh đang phát (chưa cài Chrome thì ném ServiceError). */
   openLiveChrome: () => Promise<LiveChromeResult>
   /** Cửa sổ điều khiển trên máy chính báo đang đóng (windowClose.closed). */
@@ -34,7 +34,7 @@ export interface ActionsDeps {
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, tvToLive, openLiveChrome, windowClosing, lightenCameras } = deps
+  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -77,11 +77,9 @@ export function createActionsController(deps: ActionsDeps) {
       restartTvs()
       res.status(204).end()
     }),
-    /** POST /api/tvs/:id/live (Daniel chốt 25/12). */
-    tvToLive: handle((_req, res) => {
-      if (!tvToLive((res.locals.params as { id: string }).id)) throw new ServiceError('conflict', 'Máy này vừa rời, không còn đang xem.')
-      res.status(204).end()
-    }),
+    /** POST /api/tvs/:id/live và /api/tvs/live (Daniel chốt 25/12). */
+    tvToLive: handle((_req, res) => void res.json(goLive.one((res.locals.params as { id: string }).id))),
+    allToLive: handle((_req, res) => void res.json(goLive.all())),
     shutdown: handle(async (_req, res) => {
       await system.shutdown()
       res.status(202).end()

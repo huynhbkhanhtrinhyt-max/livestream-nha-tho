@@ -50,8 +50,8 @@ export function ViewerScreen({ tv, onLeave }: Props) {
   useIdleCursor()
 
   useEffect(() => {
-    report(player.mode, player.state, player.quality, player.variant, player.behind)
-  }, [player.mode, player.state, player.quality, player.variant, player.behind, report])
+    report(player.mode, player.state, player.quality, player.variant, player.delayMs)
+  }, [player.mode, player.state, player.quality, player.variant, player.delayMs, report])
 
   const view = forced ?? player.state
   const playing = view === 'playing'

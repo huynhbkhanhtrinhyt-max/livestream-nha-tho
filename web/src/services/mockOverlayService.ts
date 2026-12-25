@@ -10,7 +10,7 @@ type SlideDisplay = Extract<OverlayDisplay, { kind: 'slide' }>
 const WINDOW: SlideDisplay = { kind: 'slide', size: 'window', corner: 'top-right', scale: 'medium', chroma: false, version: 1 }
 
 function sequence(): Array<OverlayDisplay | null> {
-  const title: OverlayDisplay = { kind: 'title', ...parseTitle(MOCK_LYRIC_SLIDES[0], MOCK_SONG_NAME) }
+  const title: OverlayDisplay = { kind: 'title', ...parseTitle(MOCK_LYRIC_SLIDES[0], { showName: MOCK_SONG_NAME }) }
   const lyrics = MOCK_LYRIC_SLIDES.slice(1).map((text): OverlayDisplay => ({ kind: 'lyrics', lines: layoutLyrics(text) }))
   const full: SlideDisplay = { ...WINDOW, size: 'full', version: 2 }
   const green: SlideDisplay = { ...WINDOW, corner: 'bottom-left', chroma: true }

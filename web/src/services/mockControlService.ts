@@ -172,9 +172,12 @@ export const mockControlService: ControlService = {
     await delay()
   },
 
-  async sendTvToLive(connId) {
+  async sendToLive(connId) {
     await delay()
-    update((d) => ({ ...d, viewers: d.viewers.map((v) => (v.connId === connId ? { ...v, behind: v.playback === 'hls' ? 5 : 0 } : v)) }))
+    const { viewers } = getDashboard()
+    const picked = viewers.filter((v) => (connId === null ? v.state === 'playing' && (v.delayMs ?? 1000) >= 1000 : v.connId === connId))
+    update((d) => ({ ...d, viewers: d.viewers.map((v) => (picked.some((p) => p.connId === v.connId) ? { ...v, delayMs: v.playback === 'hls' ? 4_850 : 300 } : v)) }))
+    return { sent: picked.length, kept: connId === null ? viewers.filter((v) => v.state === 'playing').length - picked.length : 0 }
   },
 
   async shutdownSystem() {

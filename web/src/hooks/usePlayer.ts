@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { PlaybackMode, PlayerState, StreamVariant, ViewerQuality } from '@shared/protocol'
 import { currentKind, getFeatures } from '@/lib/detectDevice'
-import { createBehindTracker } from '@/lib/player/catchUp'
+import { createDelayTracker } from '@/lib/player/catchUp'
 import { pickDriver } from '@/lib/player/drivers'
 import { createFallbackPolicy } from '@/lib/player/fallbackPolicy'
 import { playVideo } from '@/lib/player/playback'
@@ -55,8 +55,8 @@ export function usePlayer(
   const [stats, setStats] = useState<PlayerStats | null>(null)
   // Luôn chấm (kể cả TV) để trang điều khiển báo "Kết nối kém"; chỉ vẽ lại khi đổi tốt ↔ kém.
   const [quality, setQuality] = useState<ViewerQuality | null>(null)
-  /** Chậm hơn máy chủ bao nhiêu giây (số chẵn). */
-  const [behind, setBehind] = useState<number | null>(null)
+  /** Chậm hơn máy chính bao nhiêu mili giây. */
+  const [delayMs, setDelayMs] = useState<number | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [policy] = useState(() => createFallbackPolicy(features.mse || features.hlsNative))
   const [variantPolicy] = useState(() => createQualityPolicy(kind, forcedVariant))
@@ -77,7 +77,7 @@ export function usePlayer(
     let played = false
     let stop: (() => void) | null = null
     const tracker = createQualityTracker()
-    const trackBehind = createBehindTracker()
+    const trackDelay = createDelayTracker()
     const low = adaptive && route !== 'hls-native' && variant === 'low'
     const toHls = () => setRoute(nextRoute('webrtc', features) ?? 'webrtc')
     const fail = (reason: FailReason) => {
@@ -123,7 +123,7 @@ export function usePlayer(
             if (cancelled) return
             const level = tracker.push(next)
             setQuality(level)
-            setBehind(trackBehind(next.latencyMs))
+            setDelayMs(trackDelay(next.latencyMs, Date.now()))
             if (withStatsRef.current) setStats(next)
             if (!adaptive || mode !== 'webrtc') return
             const change = variantPolicy.sample(variant, level, Date.now())
@@ -149,7 +149,7 @@ export function usePlayer(
       setOutcome(null)
       setStats(null)
       setQuality(null)
-      setBehind(null)
+      setDelayMs(null)
       setBlocked(false)
     }
   }, [active, adaptive, features, kind, mode, policy, restartSignal, retry, route, variant, variantPolicy, videoRef])
@@ -195,6 +195,6 @@ export function usePlayer(
     resume,
     stats: state === 'playing' ? stats : null,
     quality: state === 'playing' ? quality : null,
-    behind: state === 'playing' ? behind : null,
+    delayMs: state === 'playing' ? delayMs : null,
   }
 }

@@ -6,7 +6,7 @@ import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_PROJECTOR_SETTINGS } f
 import type { HdmiState, LocalState, LyricsSlide, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
-import { LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice } from './projectors/localDevice'
+import { LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice, type FrontApp } from './projectors/localDevice'
 import { NETWORK_ROUTE, routedDisplay, toView, type DisplayRoute } from './projectors/projectorDisplay'
 import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './projectors/projectorRegistry'
 import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
@@ -30,12 +30,14 @@ export interface LyricsServiceOptions {
   /** Nhận slide qua mạng, HDMI hay máy này (hdmiService). */
   getRoute?: () => DisplayRoute
   getHdmi?: () => { source: SlideSource; hdmi: HdmiState; local: LocalState }
+  /** Kiểu "Máy này": cửa sổ trình chiếu nào đang nằm trên ở màn hình máy chiếu (localSlides.front). */
+  getLocalFront?: () => FrontApp
   now?: () => number
 }
 
 export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { store = createProjectorStore(), getInObs = () => null, isScanning = () => false } = options
-  const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE } = options
+  const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE, getLocalFront = () => undefined } = options
   const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }) } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
   let shown: OverlayDisplay | null = null
@@ -61,10 +63,11 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { devices } = registry
 
   const active = () => devices.get(store.activeId() ?? '') ?? null
+  const localDevice = (): Device | null => pickLocalDevice(devices, getLocalFront())
 
   function refresh(): void {
     const route = getRoute()
-    const device = route.source === 'local' ? pickLocalDevice(devices) : active()
+    const device = route.source === 'local' ? localDevice() : active()
     const settings = device ? store.settingsOf(device.id) : DEFAULT_PROJECTOR_SETTINGS
     const { display: next, wantsImages } = routedDisplay(route, device, settings, now())
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
@@ -111,7 +114,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     freeshowFrame: registry.freeshowFrame,
 
     /** Kiểu "Máy này" (25/12): PowerPoint / FreeShow mở ngay trên máy chính. */
-    localDevice: (): Device | null => pickLocalDevice(devices),
+    localDevice,
     pushLocalSlide: (slide: LyricsSlide): void => registry.pushSlide(LOCAL_PPT_NAME, slide),
     closeLocal(): void {
       if (devices.delete(LOCAL_PPT_ID)) refresh()

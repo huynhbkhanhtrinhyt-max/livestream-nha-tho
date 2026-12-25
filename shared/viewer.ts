@@ -34,8 +34,8 @@ export const viewerQualitySchema = z.enum(['good', 'weak'])
  */
 export const streamVariantSchema = z.enum(['high', 'low'])
 
-/** Máy xem tự báo đang chậm hơn máy chủ bao nhiêu giây (25/12). */
-export const behindSchema = z.number().int().min(0).max(999)
+/** Máy xem tự đo đang chậm hơn máy chính bao nhiêu mili giây (Daniel yêu cầu 25/12), chưa gồm phần OBS. */
+export const delayMsSchema = z.number().int().min(0).max(999_000)
 
 export const tvPresenceSchema = z.object({
   /** Mã của kết nối này, để gửi lệnh cho riêng 1 máy (2 máy có thể trùng tên). */
@@ -49,8 +49,8 @@ export const tvPresenceSchema = z.object({
   quality: viewerQualitySchema.nullable(),
   /** Bản đang xem; thiếu = bản đầy đủ (máy xem bản cũ không gửi). */
   variant: streamVariantSchema.optional(),
-  /** Chậm hơn máy chủ bao nhiêu giây; null / thiếu = chưa đo được. */
-  behind: behindSchema.nullable().optional(),
+  /** Chậm hơn máy chính bao nhiêu mili giây; null / thiếu = chưa đo được. */
+  delayMs: delayMsSchema.nullable().optional(),
   connectedAt: z.number(),
 })
 
@@ -73,9 +73,14 @@ export const viewerStatusSchema = z.object({
   quality: viewerQualitySchema.nullable().optional(),
   /** Bản luồng đang xem (22/12); máy xem bản cũ không gửi. */
   variant: streamVariantSchema.optional(),
-  /** Chậm hơn máy chủ bao nhiêu giây (25/12). */
-  behind: behindSchema.nullable().optional(),
+  /** Chậm hơn máy chính bao nhiêu mili giây (25/12). */
+  delayMs: delayMsSchema.nullable().optional(),
+  /** Trang TV mở từ bản trước (chưa tải lại) còn báo bằng giây. */
+  behind: z.number().int().min(0).max(999).nullable().optional(),
 })
+
+/** POST /api/tvs/live và /api/tvs/:id/live: `sent` máy nhảy về hiện tại, `kept` máy đang sát hiện tại nên để yên. */
+export const goLiveResultSchema = z.object({ sent: z.number().int(), kept: z.number().int() })
 
 export type DeviceKind = z.infer<typeof deviceKindSchema>
 export type DeviceInfo = z.infer<typeof deviceInfoSchema>
@@ -84,5 +89,6 @@ export type PlayerState = z.infer<typeof playerStateSchema>
 export type TvPresence = z.infer<typeof tvPresenceSchema>
 export type ViewerQuality = z.infer<typeof viewerQualitySchema>
 export type StreamVariant = z.infer<typeof streamVariantSchema>
+export type GoLiveResult = z.infer<typeof goLiveResultSchema>
 export type LostViewer = z.infer<typeof lostViewerSchema>
 export type ViewerHello = z.infer<typeof viewerHelloSchema>

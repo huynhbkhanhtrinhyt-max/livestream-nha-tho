@@ -35,6 +35,8 @@ const fsSlide = (text: string, index: number | null, extra: Partial<FreeshowSlid
   isFirst: index === 1,
   hasBackground: false,
   temp: false,
+  mainLine: null,
+  showing: index !== null,
   ...extra,
 })
 

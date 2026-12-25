@@ -39,6 +39,7 @@ export function createSlidePoll({ askProgress, askOut, onIndex }: SlidePollDeps)
   let confirm: NodeJS.Timeout | null = null
   let clock = 0 // số ms từ lúc bắt đầu, tăng theo nhịp hỏi
   let light = true // FreeShow trả lời được REQUEST_PROGRESS
+  let safety = SAFETY_OUT_MS
   let loose = false // đang chiếu chữ tạm (Kinh Thánh): chữ chỉ có trong OUT
   let progressAt = 0 // lần trả lời REQUEST_PROGRESS gần nhất
   let outAskedAt: number | null = null // OUT đã hỏi, chưa trả lời
@@ -71,7 +72,7 @@ export function createSlidePoll({ askProgress, askOut, onIndex }: SlidePollDeps)
     clock += PROGRESS_POLL_MS
     if (light && clock - progressAt > PROGRESS_GIVE_UP_MS) light = false
     askProgress() // hết "light" vẫn hỏi: câu nhẹ, mạng thông lại là dùng được ngay
-    if (clock - outAt >= (light && !loose ? SAFETY_OUT_MS : OUT_POLL_MS)) requestOut()
+    if (clock - outAt >= (light && !loose ? safety : OUT_POLL_MS)) requestOut()
   }
 
   function stop(): void {
@@ -87,6 +88,7 @@ export function createSlidePoll({ askProgress, askOut, onIndex }: SlidePollDeps)
       clock = progressAt = 0
       light = true
       loose = false
+      safety = SAFETY_OUT_MS
       outAskedAt = null
       outAt = -Infinity
       again = false
@@ -127,12 +129,15 @@ export function createSlidePoll({ askProgress, askOut, onIndex }: SlidePollDeps)
         confirmSoon()
       }
     },
+    /** Vừa có hình nền khác: chỉ OUT mới biết đang chiếu gì. */
+    askNow: (): void => void (timer && requestOut()),
     /**
      * Có tin OUT (mình hỏi, hoặc máy khác hỏi: FreeShow gửi cho mọi máy). `isTemp` = đang chiếu chữ tạm (Kinh Thánh):
-     * câu nhẹ không biết chữ đổi nên phải hỏi OUT đều như trước.
+     * câu nhẹ không biết chữ đổi nên phải hỏi OUT đều như trước. `safetyMs`: nhịp hỏi OUT khi không có gì đổi.
      */
-    out(isTemp: boolean): void {
+    out(isTemp: boolean, safetyMs = SAFETY_OUT_MS): void {
       loose = isTemp
+      safety = safetyMs
       outAskedAt = null
       outAt = clock
       if (again) requestOut()

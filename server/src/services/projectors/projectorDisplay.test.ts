@@ -11,6 +11,7 @@ const device = (text: string, index = 2): ProjectorDevice => ({
   online: true,
   problem: null,
   slide: { text, index, total: 5, ctx: { app: 'freeshow', showName: 'Đêm thánh vô cùng', category: 'song' } },
+  showing: true,
   slideChangedAt: 0,
   image: { version: 3, index, takenAt: 1, data: Buffer.from('anh') },
 })

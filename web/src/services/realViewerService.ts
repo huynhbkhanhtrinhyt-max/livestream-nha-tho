@@ -12,7 +12,7 @@ import type { ViewerService } from './types'
 
 export const realViewerService: ViewerService = {
   connect(hello, onMessage) {
-    let lastStatus: { playback: PlaybackMode; state: PlayerState; quality: ViewerQuality | null; variant: StreamVariant; behind: number | null } | null = null
+    let lastStatus: { playback: PlaybackMode; state: PlayerState; quality: ViewerQuality | null; variant: StreamVariant; delayMs: number | null } | null = null
     const send = (message: ClientMessage) => client.send(message)
 
     // Mỗi lần nối (kể cả nối lại sau khi mất wifi): chào lại rồi báo trạng thái gần nhất,
@@ -28,8 +28,8 @@ export const realViewerService: ViewerService = {
     })
 
     return {
-      reportStatus(playback, state, quality, variant, behind) {
-        lastStatus = { playback, state, quality, variant, behind }
+      reportStatus(playback, state, quality, variant, delayMs) {
+        lastStatus = { playback, state, quality, variant, delayMs }
         send({ type: 'viewer:status', ...lastStatus })
       },
       close() {

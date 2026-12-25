@@ -17,7 +17,7 @@ let imageVersion = 1
 
 function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide']>): OverlayDisplay | null {
   if (slide.kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
-  if (slide.kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.showName) }
+  if (slide.kind === 'title') return { kind: 'title', ...parseTitle(slide.text, { showName: slide.showName }) }
   return null
 }
 

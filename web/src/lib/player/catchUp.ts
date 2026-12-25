@@ -31,16 +31,24 @@ export function createCatchUp(): (sample: LiveSample, now: number) => boolean {
   }
 }
 
-/** Độ trễ để hiện cho người vận hành: số giây chẵn, chỉ đổi khi lệch hẳn (đỡ nhảy số và đỡ gửi tin liên tục). */
-export function createBehindTracker(size = 5): (latencyMs: number | null) => number | null {
-  const recent: number[] = []
+/** Số trễ báo cho người vận hành đổi tối đa chừng này 1 lần (dashboard cũng gửi mỗi 2 giây). */
+export const DELAY_EVERY_MS = 2_000
+/** Lệch quá chừng này so với trung bình (vừa nhảy về hiện tại, vừa khựng): lấy ngay số mới, không trộn với số cũ. */
+const DELAY_JUMP_MS = 1_000
+
+/** Độ trễ (ms, làm tròn 10) để hiện cho người vận hành: trung bình vài lần đo cho số khỏi nhảy lung tung. */
+export function createDelayTracker(size = 5): (latencyMs: number | null, now: number) => number | null {
+  let recent: number[] = []
   let shown: number | null = null
-  return (latencyMs) => {
+  let shownAt = 0
+  const average = () => recent.reduce((sum, value) => sum + value, 0) / recent.length
+  return (latencyMs, now) => {
     if (latencyMs === null) return shown
-    recent.push(latencyMs / 1000)
-    if (recent.length > size) recent.shift()
-    const average = recent.reduce((sum, value) => sum + value, 0) / recent.length
-    if (shown === null || Math.abs(average - shown) > 0.75) shown = Math.min(999, Math.max(0, Math.round(average)))
+    if (recent.length > 0 && Math.abs(latencyMs - average()) > DELAY_JUMP_MS) recent = []
+    recent = [...recent, latencyMs].slice(-size)
+    if (shown !== null && now - shownAt < DELAY_EVERY_MS) return shown
+    shownAt = now
+    shown = Math.min(999_000, Math.max(0, Math.round(average() / 10) * 10))
     return shown
   }
 }

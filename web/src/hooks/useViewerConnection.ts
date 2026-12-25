@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DEFAULT_STANDBY_LOOK, type StandbyView } from '@shared/protocol'
 import type { PlaybackMode, PlayerState, StreamVariant, Ticker, ViewerQuality } from '@shared/protocol'
 import { currentDevice } from '@/lib/detectDevice'
+import { setServerTime } from '@/lib/serverClock'
 import { viewerService } from '@/services/serviceFactory'
 import type { ViewerConnection } from '@/services/types'
 import type { TvSelection } from './useTvSelection'
@@ -28,7 +29,10 @@ export function useViewerConnection(tv: TvSelection) {
       switch (msg.type) {
         case 'state':
           setStreamOnline(msg.streamOnline)
-          if (msg.standby) setStandby(standbyFrom(msg.standby))
+          if (msg.standby) {
+            setServerTime(msg.standby.serverNow)
+            setStandby(standbyFrom(msg.standby))
+          }
           setTicker(msg.ticker)
           break
         case 'stream:status':
@@ -55,8 +59,8 @@ export function useViewerConnection(tv: TvSelection) {
     }
   }, [tv.id, tv.name])
 
-  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, behind: number | null) => {
-    connRef.current?.reportStatus(playback, state, quality, variant, behind)
+  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, delayMs: number | null) => {
+    connRef.current?.reportStatus(playback, state, quality, variant, delayMs)
   }, [])
 
   return { streamOnline, standby, ticker, restartSignal, liveSignal, report }

@@ -18,16 +18,47 @@ function Test-BigPicture($Shape, [double]$SlideArea) {
     return $isPicture -and ($Shape.Width * $Shape.Height / $SlideArea) -ge 0.5
 }
 
-$NoShow = @{ text = ''; index = $null; total = $null; graphic = $false; slide = $null; width = 16; height = 9 }
+# Dòng chữ to hẳn so với phần còn lại (từ 1,3 lần): gần như chắc là tên bài, phần chữ nhỏ là thể loại / người hát (25/12). Hỏi cỡ chữ tốn
+# thời gian nên mỗi slide chỉ hỏi 1 lần. Chữ đều nhau (lời bài hát) hoặc không đọc được cỡ → $null.
+$MainLine = @{ Key = ''; Text = $null }
+function Get-MainLine($Slide, [string]$Key) {
+    if ($MainLine.Key -eq $Key) { return $MainLine.Text }
+    $MainLine.Key = $Key; $MainLine.Text = $null
+    $rows = New-Object System.Collections.Generic.List[object]
+    foreach ($shape in @($Slide.Shapes | Sort-Object { $_.Top }, { $_.Left })) {
+        $parts = if ($shape.Type -eq 6) { @($shape.GroupItems) } else { @($shape) }
+        foreach ($part in $parts) {
+            $lines = New-Object System.Collections.Generic.List[string]
+            Add-ShapeText $part $lines
+            if ($lines.Count -eq 0) { continue }
+            foreach ($paragraph in @($part.TextFrame.TextRange.Paragraphs())) {
+                $text = ([string]$paragraph.Text).Trim()
+                if ($text) { $rows.Add(@{ Text = $text; Size = [double]$paragraph.Font.Size }) }
+            }
+        }
+    }
+    $max = ($rows | ForEach-Object { $_.Size } | Measure-Object -Maximum).Maximum
+    $rest = @($rows | Where-Object { $_.Size -lt $max })
+    if ($rest.Count -eq 0 -or @($rest | Where-Object { $_.Size -le 0 -or $_.Size * 1.3 -gt $max }).Count -gt 0) { return $null }
+    $main = @($rows | Where-Object { $_.Size -eq $max } | ForEach-Object { $_.Text }) -join "`n"
+    if ($main.Length -le 400) { $MainLine.Text = $main }
+    return $MainLine.Text
+}
 
-# Slide đang chiếu: @{ text; index; total; graphic; slide (đối tượng PowerPoint để chụp ảnh); width; height }.
+$NoShow = @{ text = ''; index = $null; total = $null; graphic = $false; main = $null; window = 0; slide = $null; width = 16; height = 9 }
+
+# Slide đang chiếu: @{ text; index; total; graphic; main; window (mã cửa sổ trình chiếu); slide (đối tượng PowerPoint để chụp ảnh); width; height }.
 # Không trình chiếu / màn đen / hết bài → $NoShow (máy live ẩn). $null = chưa mở PowerPoint hoặc PowerPoint đang bận.
 function Get-CurrentSlide {
     try {
         $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
     } catch { return $null }
     try {
-        if ($ppt.SlideShowWindows.Count -lt 1) { return $NoShow }
+        if ($ppt.SlideShowWindows.Count -lt 1) {
+            # Đã đóng cửa sổ mà PowerPoint còn chạy ngầm (vd khung xem trước của File Explorer giữ lại): coi như chưa mở (25/12).
+            if ($ppt.Visible -eq 0 -and $ppt.Windows.Count -lt 1) { return $null }
+            return $NoShow
+        }
         $window = $ppt.SlideShowWindows.Item(1)
         if (@(3, 4, 5) -contains $window.View.State) { return $NoShow }
         $slide = $window.View.Slide
@@ -39,9 +70,15 @@ function Get-CurrentSlide {
             Add-ShapeText $shape $lines
             if (Test-BigPicture $shape $area) { $graphic = $true }
         }
+        $text = $lines -join "`n"
+        $main = $null
+        $count = @($text -split "[`r`n`v]" | Where-Object { $_.Trim() }).Count
+        if ($count -ge 2 -and $count -le 6) { try { $main = Get-MainLine $slide "$($slide.SlideID)|$text" } catch { $main = $null } }
+        $handle = 0
+        try { $handle = [long]$window.HWND } catch { $handle = 0 }
         return @{
-            text = ($lines -join "`n"); index = [int]$slide.SlideIndex; total = [int]$window.Presentation.Slides.Count
-            graphic = $graphic; slide = $slide; width = $setup.SlideWidth; height = $setup.SlideHeight
+            text = $text; window = $handle; index = [int]$slide.SlideIndex; total = [int]$window.Presentation.Slides.Count
+            graphic = $graphic; main = $main; slide = $slide; width = $setup.SlideWidth; height = $setup.SlideHeight
         }
     } catch { return $null }
 }

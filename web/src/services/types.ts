@@ -6,6 +6,7 @@ import type {
   CameraView,
   Dashboard,
   DeviceReport,
+  GoLiveResult,
   HdmiSettingsPatch,
   LiveChromeResult,
   LocalSettingsPatch,
@@ -37,14 +38,13 @@ import type {
   ViewerQuality,
 } from '@shared/protocol'
 import type { PreviewFrame } from '@shared/previewFrame'
-
 export type { RevokeReason }
 
 // ---------- Trang xem (TV) ----------
 
 export interface ViewerConnection {
-  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). `variant`: bản đầy đủ / bản nhẹ 480p. `behind`: chậm mấy giây. */
-  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, behind: number | null): void
+  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). `variant`: bản đầy đủ / bản nhẹ 480p. `delayMs`: chậm mấy mili giây. */
+  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, delayMs: number | null): void
   close(): void
 }
 
@@ -78,8 +78,8 @@ export interface ControlService {
   startRestream(target: RestreamTarget): Promise<void>
   stopRestream(target: RestreamTarget): Promise<void>
   restartTvs(): Promise<void>
-  /** Cho riêng 1 thiết bị xem live (`TvPresence.connId`) nhảy về hiện tại. */
-  sendTvToLive(connId: string): Promise<void>
+  /** Cho 1 thiết bị xem live (`TvPresence.connId`) nhảy về hiện tại; null = mọi thiết bị đang trễ. */
+  sendToLive(connId: string | null): Promise<GoLiveResult>
   /** Đang phát thì tự dừng phát trước. */
   shutdownSystem(): Promise<void>
   /** Máy chính: trang điều khiển đang đóng (bấm X hoặc F5). Đang phát mà 10 giây không mở lại thì server tự dừng phát và tắt. */

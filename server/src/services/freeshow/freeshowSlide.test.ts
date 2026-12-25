@@ -58,6 +58,8 @@ describe('readCurrentSlide', () => {
       isFirst: true,
       hasBackground: true,
       temp: false,
+      mainLine: null,
+      showing: true,
     })
   })
 
@@ -83,5 +85,24 @@ describe('readCurrentSlide', () => {
 
   it('chưa có dữ liệu show thì vẫn báo có chiếu', () => {
     expect(readCurrentSlide(null, { id: 'S', layout: 'L1', index: 2 })).toMatchObject({ text: '', index: 3 })
+  })
+})
+
+describe('dòng to nhất trên slide (tên bài)', () => {
+  const sized = (...rows: Array<[string, number]>) => ({ type: 'text', lines: rows.map(([value, px]) => ({ text: [{ value, style: `font-size: ${px}px;` }] })) })
+  const read = (...items: unknown[]) => {
+    const parsed = showSchema.parse({ name: 'x', slides: { s: { items } }, layouts: { L: { slides: [{ id: 's' }] } } })
+    return readCurrentSlide(parsed, { id: 'show', layout: 'L', index: 0 }).mainLine
+  }
+
+  it('tựa đề: dòng to hẳn, kể cả khi ở ô chữ khác hoặc xuống 2 dòng', () => {
+    expect(read(sized(['Minh Quân', 70]), sized(['Nguồn Cứu Ân', 180]))).toBe('Nguồn Cứu Ân')
+    expect(read(sized(['Rao Truyền', 120], ['Danh Yêu Thương', 120], ['Ban Phụ Nữ', 60]))).toBe('Rao Truyền\nDanh Yêu Thương')
+  })
+
+  it('lời bài hát cùng cỡ, lệch chút ít, hoặc không ghi cỡ thì null', () => {
+    expect(read(sized(['Đêm nay giáng sinh', 100], ['mừng đón Chúa', 100]))).toBeNull()
+    expect(read(sized(['Đêm nay giáng sinh', 100], ['mừng đón Chúa', 90]))).toBeNull()
+    expect(read(textItem('Dòng 1', 'Dòng 2'))).toBeNull()
   })
 })

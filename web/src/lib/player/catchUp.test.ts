@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createBehindTracker, createCatchUp, MIN_GAP_MS, STEADY_SAMPLES } from './catchUp'
+import { createCatchUp, createDelayTracker, MIN_GAP_MS, STEADY_SAMPLES } from './catchUp'
 
 const LATE = { latency: 10.6, target: 4, bufferAhead: 10 }
 
@@ -27,15 +27,20 @@ describe('createCatchUp', () => {
   })
 })
 
-describe('createBehindTracker', () => {
-  it('số giây chẵn, dao động nhỏ thì giữ số cũ, lệch hẳn mới đổi', () => {
-    const behind = createBehindTracker(1)
-    expect(behind(null)).toBeNull()
-    expect(behind(5_200)).toBe(5)
-    expect(behind(5_700)).toBe(5)
-    expect(behind(4_400)).toBe(5)
-    expect(behind(null)).toBe(5)
-    expect(behind(12_100)).toBe(12)
-    expect(behind(120)).toBe(0)
+describe('createDelayTracker', () => {
+  it('trung bình, làm tròn 10 ms, mỗi 2 giây đổi 1 lần; chưa đo được thì giữ số cũ', () => {
+    const delay = createDelayTracker()
+    expect(delay(null, 0)).toBeNull()
+    expect(delay(323, 1_000)).toBe(320)
+    expect(delay(401, 1_500)).toBe(320)
+    expect(delay(null, 2_500)).toBe(320)
+    expect(delay(380, 3_000)).toBe(370)
+  })
+
+  it('vừa nhảy về hiện tại: hiện ngay số mới, không trộn với số cũ', () => {
+    const delay = createDelayTracker()
+    for (let t = 0; t <= 8_000; t += 1_000) delay(12_000, t)
+    expect(delay(4_600, 10_000)).toBe(4_600)
+    expect(delay(5_000_000, 20_000)).toBe(999_000)
   })
 })

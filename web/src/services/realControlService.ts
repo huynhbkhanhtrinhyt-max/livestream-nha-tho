@@ -5,6 +5,7 @@ import {
   addToObsResultSchema,
   cameraCreatedSchema,
   apiErrorSchema,
+  goLiveResultSchema,
   lightenResultSchema,
   liveChromeResultSchema,
   loginOkSchema,
@@ -121,7 +122,7 @@ export const realControlService: ControlService = {
   startRestream: (target: RestreamTarget) => act('POST', `/restream/${target}/start`),
   stopRestream: (target: RestreamTarget) => act('POST', `/restream/${target}/stop`),
   restartTvs: () => act('POST', '/tvs/restart'),
-  sendTvToLive: (connId) => act('POST', `/tvs/${encodeURIComponent(connId)}/live`),
+  sendToLive: (connId) => fetchAs(goLiveResultSchema, 'POST', connId === null ? '/tvs/live' : `/tvs/${encodeURIComponent(connId)}/live`),
   shutdownSystem: () => act('POST', '/system/shutdown'),
   windowClosing() {
     // Trang đang đóng nên không ai đọc kết quả; server đã tắt / phiên hết hạn thì thôi.

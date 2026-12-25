@@ -27,6 +27,7 @@ import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
 import { createLyricsDelay } from './services/lyricsDelay'
+import { createGoLive } from './services/goLive'
 import { createWindowClose } from './services/windowClose'
 import { createHub } from './ws/hub'
 import { startPreviewPush } from './ws/previewPush'
@@ -73,7 +74,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     sources: s.obsSources,
     rotation: s.sourceRotation,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
-    tvToLive: (connId) => link.hub?.sendViewer(connId, { type: 'player:live' }) ?? false,
+    goLive: createGoLive({ list: s.presence.list, send: (connId) => link.hub?.sendViewer(connId, { type: 'player:live' }) ?? false }),
     openLiveChrome: async () => {
       const { source, scene } = await s.liveChrome.open()
       return { source, scene }

@@ -3,6 +3,7 @@
 // TV (`hlsNativeDriver`, chọn ở playRoute.ts).
 import type { HlsConfig } from 'hls.js'
 import { hlsUrl } from '@/config'
+import { serverTime } from '@/lib/serverClock'
 import { createCatchUp, onGoLive } from './catchUp'
 import { playVideo, watchPlayback } from './playback'
 import type { FailReason, Level, PlayerDriver, PlayerStats } from './types'
@@ -78,7 +79,12 @@ const createHlsDriver = (native: boolean, address: () => string = () => hlsUrl()
         fail(notFound ? 'offline' : 'error')
       })
       hls.on(Hls.Events.MANIFEST_PARSED, () => void playVideo(video, callbacks.onBlocked))
-      readLatency = () => (Number.isFinite(hls.latency) ? hls.latency : null)
+      // Mỗi đoạn hình có ghi giờ máy chính: so với giờ máy chính hiện tại là trễ thật. `hls.latency` chỉ tính tới đoạn mới nhất đã đóng.
+      readLatency = () => {
+        const now = serverTime()
+        if (now !== null && hls.playingDate) return Math.max(0, (now - hls.playingDate.getTime()) / 1000)
+        return Number.isFinite(hls.latency) ? hls.latency : null
+      }
       hls.loadSource(url)
       hls.attachMedia(video)
       // Mức thường tính theo độ dài đoạn hình, không dùng `hls.targetLatency`: hls.js tự nới số đó thêm 2 giây sau vài lần khựng.

@@ -1,14 +1,17 @@
 // Đọc PowerPoint đang chiếu trên chính máy chính (kiểu "Máy này", Daniel chốt 25/12): chạy ẩn scripts/doc-powerpoint.ps1, nhận mỗi
-// dòng 1 JSON, gửi lệnh chuyển slide. Chỉ chạy khi đang chọn "Máy này". Tự thoát ngoài ý muốn thì bật lại sau vài giây.
+// dòng 1 JSON (slide PowerPoint + cửa sổ trình chiếu nào nằm trên cùng), gửi lệnh chuyển slide. Chỉ chạy khi đang chọn "Máy này". Tự thoát ngoài ý muốn thì bật lại sau vài giây.
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { z } from 'zod'
-import { lyricsSlideBodySchema, type LyricsSlide, type SlideStep } from '../../../shared/protocol'
+import { lyricsSlideBodySchema, projectorAppSchema, type LyricsSlide, type SlideStep } from '../../../shared/protocol'
 import { ROOT_DIR } from '../config'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 
-const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean() })
+/** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id). */
+const topSchema = z.object({ app: projectorAppSchema, screen: z.string() })
+export type ProjectorTop = z.infer<typeof topSchema>
+const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), tops: z.array(topSchema).nullish() })
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'doc-powerpoint.ps1')
 export const RESTART_MS = 5_000
 
@@ -29,11 +32,13 @@ export interface LocalPowerpointDeps {
   onSlide: (slide: LyricsSlide) => void
   /** Chưa mở PowerPoint, vừa đóng, hoặc thôi đọc. */
   onClosed: () => void
+  /** Cửa sổ trình chiếu trên cùng ở từng màn hình, gọi trước onSlide / onClosed; null = không hỏi được Windows. */
+  onTops?: (tops: ProjectorTop[] | null) => void
   spawnFn?: () => ReaderProcess
   restartMs?: number
 }
 
-export function createLocalPowerpoint({ onSlide, onClosed, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
+export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
   let wanted = false
   let proc: ReaderProcess | null = null
   let restart: NodeJS.Timeout | undefined
@@ -47,7 +52,8 @@ export function createLocalPowerpoint({ onSlide, onClosed, spawnFn = spawnReader
     }
     const parsed = lineSchema.safeParse(raw)
     if (!parsed.success) return
-    const { open, failed, ...slide } = parsed.data
+    const { open, failed, tops, ...slide } = parsed.data
+    onTops(tops ?? null)
     if (failed) log.warn('PowerPoint không nhận lệnh chuyển slide')
     if (open) onSlide(slide)
     else onClosed()
@@ -68,6 +74,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, spawnFn = spawnReader
     const gone = () => {
       if (proc !== mine) return
       proc = null
+      onTops(null)
       onClosed()
       if (!wanted) return
       log.warn('Phần đọc PowerPoint trên máy này tự thoát, bật lại')
@@ -91,6 +98,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, spawnFn = spawnReader
       const old = proc
       proc = null
       old?.stdin.end()
+      onTops(null)
       onClosed()
     },
     step(step: SlideStep): void {

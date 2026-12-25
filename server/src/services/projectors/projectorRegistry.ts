@@ -38,7 +38,7 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
   function upsert(id: string, name: string, app: Device['app']): Device {
     let device = devices.get(id)
     if (!device) {
-      device = { id, name, app, online: false, problem: null, slide: null, slideChangedAt: 0, image: null, lastSeen: 0 }
+      device = { id, name, app, online: false, problem: null, slide: null, showing: false, slideChangedAt: 0, image: null, lastSeen: 0 }
       devices.set(id, device)
     }
     device.name = name
@@ -73,7 +73,7 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       const wasOnline = device.online
       device.lastSeen = now()
       if (!wasOnline) goOnline(device)
-      const ctx = { app: 'powerpoint' as const, graphic: body.graphic }
+      const ctx = { app: 'powerpoint' as const, graphic: body.graphic, mainLine: body.main }
       if (setSlide(device, { text: body.text, index: body.index, total: body.total, ctx }) || !wasOnline) onUpdate()
     },
     /** POST /api/lyrics/slide-image?index=N: ảnh JPEG của slide N (tới sau chữ khoảng 0,3 giây). */
@@ -96,7 +96,7 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
             setTimeout(() => {
               offlineTimers.delete(device.id)
               log.warn(`Mất liên lạc với ${name} (FreeShow)`)
-              Object.assign(device, { online: false, slide: null, image: null })
+              Object.assign(device, { online: false, slide: null, showing: false, image: null })
               onUpdate()
             }, FREESHOW_OFFLINE_HOLD_MS),
           )
@@ -108,7 +108,7 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       device.problem = status === 'locked' ? LOCKED_HINT : null
       if (status !== 'online') {
         if (wasOnline) log.warn(`Mất liên lạc với ${name} (FreeShow)`)
-        Object.assign(device, { online: false, slide: null, image: null })
+        Object.assign(device, { online: false, slide: null, showing: false, image: null })
       } else if (!wasOnline) {
         goOnline(device)
       }
@@ -117,8 +117,10 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
     freeshowSlide(host: string, info: FreeshowSlideInfo): void {
       const device = devices.get(freeshowId(host))
       if (!device) return
-      const ctx = { app: 'freeshow' as const, showName: info.showName, category: info.category, isFirst: info.isFirst, temp: info.temp }
-      if (setSlide(device, { text: info.text, index: info.index, total: info.total, ctx })) onUpdate()
+      const ctx = { app: 'freeshow' as const, showName: info.showName, category: info.category, isFirst: info.isFirst, temp: info.temp, mainLine: info.mainLine }
+      const was = device.showing
+      device.showing = info.showing
+      if (setSlide(device, { text: info.text, index: info.index, total: info.total, ctx }) || was !== info.showing) onUpdate()
     },
     /**
      * Ảnh khung hình FreeShow: freeshowConnection chỉ báo ảnh khi hình đã đứng (chuyển slide xong), nên ảnh nào tới

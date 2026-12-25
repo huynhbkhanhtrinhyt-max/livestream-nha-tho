@@ -19,12 +19,13 @@ function setup() {
   const readers: Array<ReturnType<typeof fakeReader>> = []
   const onSlide = vi.fn()
   const onClosed = vi.fn()
+  const onTops = vi.fn()
   const spawnFn = () => {
     const reader = fakeReader()
     readers.push(reader)
     return reader.proc
   }
-  return { ppt: createLocalPowerpoint({ onSlide, onClosed, spawnFn }), readers, onSlide, onClosed }
+  return { ppt: createLocalPowerpoint({ onSlide, onClosed, onTops, spawnFn }), readers, onSlide, onClosed, onTops }
 }
 const line = (patch: object) => `${JSON.stringify({ open: true, text: 'Chúa là tình yêu', index: 3, total: 12, graphic: false, failed: false, ...patch })}\r\n`
 
@@ -45,6 +46,19 @@ describe('localPowerpoint', () => {
     expect(onSlide).toHaveBeenCalledTimes(1)
     expect(onSlide).toHaveBeenCalledWith({ text: 'Chúa là tình yêu', index: 3, total: 12, graphic: false })
     readers[0].send(line({ open: false, text: '', index: null, total: null }))
+    expect(onClosed).toHaveBeenCalledTimes(1)
+  })
+
+  it('báo cửa sổ trình chiếu nằm trên cùng, trước khi báo slide; không hỏi được Windows thì null', () => {
+    const { ppt, readers, onSlide, onClosed, onTops } = setup()
+    ppt.start()
+    const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507' }]
+    readers[0].send(line({ tops, main: 'Ngài Đến' }))
+    expect(onTops).toHaveBeenLastCalledWith(tops)
+    expect(onSlide).toHaveBeenLastCalledWith(expect.objectContaining({ main: 'Ngài Đến' }))
+    expect(onTops.mock.invocationCallOrder[0]).toBeLessThan(onSlide.mock.invocationCallOrder[0])
+    readers[0].send(line({ open: false, tops: null }))
+    expect(onTops).toHaveBeenLastCalledWith(null)
     expect(onClosed).toHaveBeenCalledTimes(1)
   })
 

@@ -8,6 +8,7 @@ import { hdmiStateSchema, slideSourceSchema } from './hdmi'
 import { localStateSchema } from './localSlides'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 import { rotationSchema } from './rotation'
+import { isTitleCase } from './titleParts'
 
 export * from './hdmi'
 export * from './localSlides'
@@ -49,6 +50,8 @@ export const lyricsSlideBodySchema = z.object({
   total: z.number().int().min(1).max(10_000).nullable(),
   /** Slide có ảnh lớn phủ ≥ 1/2 slide (thường là trang home / bìa chương trình). */
   graphic: z.boolean().default(false),
+  /** Dòng có cỡ chữ to hẳn so với phần còn lại (25/12), nhiều dòng nối bằng \n; null / thiếu = chữ đều nhau hoặc máy gửi bản cũ. */
+  main: z.string().max(400).nullish(),
 })
 
 /** PUT /api/lyrics/active: chọn máy lên hình (null = không máy nào). */
@@ -77,6 +80,8 @@ export const projectorViewSchema = z.object({
   /** Câu cho người vận hành khi máy nối được mà chưa đọc được slide (vd FreeShow khoá Stage bằng mật khẩu). */
   problem: z.string().nullable(),
   settings: projectorSettingsSchema,
+  /** FreeShow: đang chiếu gì đó, kể cả chỉ có hình / video nền (khi đó `slide` là null) (25/12). */
+  showing: z.boolean().optional(),
   /** Slide đang chiếu trên máy đó (kể cả khi máy không lên hình); null = không chiếu gì. */
   slide: z
     .object({
@@ -159,11 +164,13 @@ function splitInTwo(parts: string[], punctuationBonus: number): string[] {
 
 /**
  * Xếp chữ của 1 slide thành tối đa 2 dòng ngang: slide 4 dòng ngắn → ghép thành 2 dòng dài gần bằng nhau, ngắt ở chỗ
- * slide vốn xuống dòng. Có dòng quá dài thì chia lại theo từ. Không có chữ → [].
+ * slide vốn xuống dòng. Có dòng quá dài thì chia lại theo từ. Không có chữ → []. 3 dòng rời kiểu tên bài (viết hoa từng từ,
+ * không dấu câu) thì không phải câu hát: giữ nguyên từng dòng, không dồn (Daniel báo 25/12: "Giê-xu Đấng Cứu Ân Đơn ca").
  */
 export function layoutLyrics(text: string): string[] {
   const lines = splitLyricLines(text)
   if (lines.length === 0) return []
+  if (lines.length === 3 && lines.every((line) => isTitleCase(line) && line.length <= 32 && !/[.,;:!?…]$/.test(line))) return lines
   const merged = lines.length <= LYRICS_MAX_LINES ? lines : splitInTwo(lines, LINE_PUNCTUATION_BONUS)
   if (merged.every((line) => line.length <= LONG_LINE)) return merged
   const words = merged.join(' ').split(' ')

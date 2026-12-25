@@ -45,6 +45,7 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     setFrames: freeshow.setFrames,
     getRoute: () => hdmi.route(),
     getHdmi: () => hdmi.getState(),
+    getLocalFront: () => localSlides.front(),
   })
   // Nhận slide qua HDMI (21/12) hoặc từ chính máy này (25/12): cùng 1 lớp hình trong OBS.
   const obsHdmi = createObsHdmi({ request, onRemoved: () => void hdmi.refreshObs() })
@@ -55,6 +56,7 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     getDevice: lyrics.localDevice,
     onSlide: lyrics.pushLocalSlide,
     onClosed: lyrics.closeLocal,
+    onFront: lyrics.refreshDisplay,
     stepFreeshow,
     findFreeshow: freeshow.findLocal,
     obsReady,

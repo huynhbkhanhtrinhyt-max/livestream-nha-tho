@@ -14,12 +14,16 @@ export interface FreeshowSlideInfo {
   isFirst: boolean
   hasBackground: boolean
   temp: boolean
+  /** Dòng có cỡ chữ to hẳn so với phần còn lại của slide (thường là tên bài); null = chữ đều nhau. */
+  mainLine: string | null
+  /** Cửa sổ chiếu của FreeShow có gì để xem không: slide, hoặc chỉ hình / video nền, lớp phủ (25/12). */
+  showing: boolean
 }
 
 const itemSchema = z
   .object({
     lines: z
-      .array(z.object({ text: z.array(z.object({ value: z.string().optional() }).passthrough()).optional() }).passthrough())
+      .array(z.object({ text: z.array(z.object({ value: z.string().optional(), style: z.string().optional() }).passthrough()).optional() }).passthrough())
       .optional(),
   })
   .passthrough()
@@ -97,17 +101,30 @@ export function layoutRefs(show: FreeshowShow, layoutId: string): SlideRef[] {
   return refs
 }
 
-function itemsText(items: readonly unknown[] | undefined): string {
-  const lines: string[] = []
+/** To hơn mọi dòng khác từ 1,3 lần mới tính: lời bài hát luôn cùng 1 cỡ, tựa đề thật to gấp 1,8–3 lần dòng phụ. */
+const MAIN_RATIO = 1.3
+
+function biggestLine(lines: Array<{ text: string; size: number }>): string | null {
+  const filled = lines.filter((line) => line.text.trim())
+  const max = Math.max(0, ...filled.map((line) => line.size))
+  const rest = filled.filter((line) => line.size < max)
+  if (rest.length === 0 || rest.some((line) => line.size <= 0 || line.size * MAIN_RATIO > max)) return null
+  return filled.filter((line) => line.size === max).map((line) => line.text.trim()).join('\n')
+}
+
+function readItems(items: readonly unknown[] | undefined): { text: string; mainLine: string | null } {
+  const lines: Array<{ text: string; size: number }> = []
   for (const raw of items ?? []) {
     const parsed = itemSchema.safeParse(raw)
     if (!parsed.success) continue
     const item: Item = parsed.data
     for (const line of item.lines ?? []) {
-      lines.push((line.text ?? []).map((t) => t.value ?? '').join(''))
+      const parts = line.text ?? []
+      const sizes = parts.map((t) => Number(/font-size:\s*([\d.]+)px/.exec(t.style ?? '')?.[1] ?? 0))
+      lines.push({ text: parts.map((t) => t.value ?? '').join(''), size: Math.max(0, ...sizes) })
     }
   }
-  return lines.join('\n')
+  return { text: lines.map((line) => line.text).join('\n'), mainLine: biggestLine(lines) }
 }
 
 export function emptySlideInfo(): FreeshowSlideInfo {
@@ -121,6 +138,8 @@ export function emptySlideInfo(): FreeshowSlideInfo {
     isFirst: false,
     hasBackground: false,
     temp: false,
+    mainLine: null,
+    showing: false,
   }
 }
 
@@ -128,9 +147,9 @@ export function readCurrentSlide(show: FreeshowShow | null, outSlide: FreeshowOu
   if (!outSlide) return emptySlideInfo()
   const position = (outSlide.index ?? 0) + 1
   if (outSlide.id === 'temp') {
-    return { ...emptySlideInfo(), text: itemsText(outSlide.tempItems), index: position, isFirst: position === 1, temp: true }
+    return { ...emptySlideInfo(), ...readItems(outSlide.tempItems), index: position, isFirst: position === 1, temp: true, showing: true }
   }
-  const base = { ...emptySlideInfo(), index: position, isFirst: position === 1 }
+  const base = { ...emptySlideInfo(), index: position, isFirst: position === 1, showing: true }
   if (!show) return base
   const info = { ...base, showName: show.name ?? null, category: show.category ?? null }
   const refs = layoutRefs(show, outSlide.layout ?? '')
@@ -139,7 +158,7 @@ export function readCurrentSlide(show: FreeshowShow | null, outSlide: FreeshowOu
   const slide = show.slides?.[ref.id]
   return {
     ...info,
-    text: itemsText(slide?.items),
+    ...readItems(slide?.items),
     total: refs.length,
     group: slide?.globalGroup ?? slide?.group ?? null,
     hasBackground: ref.hasBackground,

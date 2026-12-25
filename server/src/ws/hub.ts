@@ -70,7 +70,8 @@ export function createHub(server: Server, deps: HubDeps) {
         log.info(`Thiết bị vào xem: ${presence.tvName} (${presence.device.label})`)
         pushDashboard()
       } else if (msg?.type === 'viewer:status') {
-        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null, msg.variant ?? 'high', msg.behind ?? null)) pushDashboard()
+        const delayMs = msg.delayMs ?? (msg.behind ? msg.behind * 1000 : null)
+        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null, msg.variant ?? 'high', delayMs)) pushDashboard()
       }
     })
     ws.on('close', () => {

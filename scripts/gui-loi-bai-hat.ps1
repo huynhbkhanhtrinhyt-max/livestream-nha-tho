@@ -160,7 +160,7 @@ while (-not $S.Stop) {
     $key = "$($slide.index)|$($slide.graphic)|$($slide.text)"
     if ($key -ne $lastKey -or ((Get-Date) - $lastSent).TotalSeconds -ge $HeartbeatSeconds) {
         try {
-            $body = @{ text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic }
+            $body = @{ text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic; main = $slide.main }
             $reply = Invoke-Api 'POST' '/lyrics/slide' $body $token
             $S.Phase = 'chay'; $S.Hint = ''; $S.Use = $reply.use; $S.Showing = [bool]$reply.showing
             if ($key -ne $lastKey) {

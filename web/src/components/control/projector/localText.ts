@@ -11,6 +11,7 @@ export function describeLocal(device: ProjectorView | null): { tone: Tone; text:
   if (!device) return { tone: 'off', text: 'Chưa mở PowerPoint hay FreeShow trên máy chính' }
   if (device.problem) return { tone: 'warn', text: device.problem }
   const app = APP_LABEL[device.app]
+  if (!device.slide && device.showing) return { tone: 'ok', text: `${app} đang chiếu hình nền trên máy chính (không có chữ)` }
   if (!device.slide) return { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }
   return { tone: 'ok', text: `${app} đang chiếu trên máy chính${device.slide.showName ? ` · ${device.slide.showName}` : ''}` }
 }
@@ -25,8 +26,10 @@ export function slidePosition(device: ProjectorView | null): string {
 /** Câu cuối bảng: vì sao trên hình chỉ có camera. Slide đang lên hình bình thường thì không cần câu nào. */
 export function describeLocalOnAir(lyrics: LyricsState): string {
   const { mode } = lyrics.local.settings
-  const slide = localDevice(lyrics)?.slide
+  const device = localDevice(lyrics)
+  const slide = device?.slide
   if (mode === 'off') return 'Đang Tắt: trên hình chỉ có camera.'
+  if (!slide && device?.showing) return mode === 'lyrics' ? 'Đang chiếu hình nền, không có chữ nên trên hình chỉ có camera.' : ''
   if (!slide) return 'Chưa trình chiếu nên trên hình chỉ có camera.'
   if (mode !== 'lyrics') return ''
   return lyrics.display ? `Máy nhận ra: ${KIND_LABEL[slide.kind]}.` : `Máy nhận ra: ${KIND_LABEL[slide.kind]}, nên ẩn (chỉ thấy camera).`

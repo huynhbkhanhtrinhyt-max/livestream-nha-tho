@@ -1,16 +1,17 @@
 import { FastForward, RefreshCw, WifiOff } from 'lucide-react'
+import { toast } from 'sonner'
 import type { LostViewer, TvPresence } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
+import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from './ConfirmAction'
 import { ConnectionNote } from './ConnectionNote'
+import { describeDelay, describeGoLive } from './delayText'
 import { DeviceIcon } from './deviceIcon'
 import { StatusDot } from './StatusDot'
-
-/** Chậm từ chừng này giây mới ghi ra: xem kiểu nhanh thường dưới 1 giây, ghi chỉ thêm rối. */
-const SHOW_BEHIND_S = 2
+import { TONE_TEXT } from './tone'
 
 interface Props {
   viewers: TvPresence[]
@@ -18,10 +19,19 @@ interface Props {
   lost: LostViewer[]
 }
 
+function Delay({ delayMs }: { delayMs: TvPresence['delayMs'] }) {
+  const { tone, text } = describeDelay(delayMs)
+  return (
+    <span className={cn('text-sm font-semibold tabular-nums', TONE_TEXT[tone])} title="Chậm hơn máy chính chừng này (chưa tính phần OBS)">
+      {text}
+    </span>
+  )
+}
+
 /**
  * Liệt kê thiết bị ĐANG XEM (state = playing); máy mạng yếu có "Kết nối kém", máy vừa mất kết nối hiện ở cuối
  * với chữ đỏ "Mất kết nối" (không tính vào số trong tiêu đề). Thiết bị còn lại xem ở "Chi tiết kỹ thuật".
- * Mỗi máy ghi đang trễ mấy giây + nút cho riêng máy đó về hiện tại (Daniel chốt 25/12).
+ * Mỗi máy ghi đang trễ bao nhiêu ms (có màu) + nút về hiện tại cho riêng máy đó; nút cho tất cả ở đầu thẻ (Daniel chốt 25/12).
  */
 export function WatchingDevices({ viewers, lost }: Props) {
   const { busy, run } = useRunAction()
@@ -29,20 +39,29 @@ export function WatchingDevices({ viewers, lost }: Props) {
 
   return (
     <Card className="flex-1">
-      <CardHeader>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
         <CardTitle>Thiết bị xem live ({watching.length})</CardTitle>
-        <CardAction>
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
+          <Button
+            variant="outline"
+            className="h-10 max-sm:flex-1"
+            title="Chỉ các máy đang trễ từ 1 giây trở lên, hình chớp một chút"
+            disabled={busy !== null || watching.length === 0}
+            onClick={() => void run('live', async () => void toast.success(describeGoLive(await controlService.sendToLive(null))))}
+          >
+            <FastForward /> Tất cả về hiện tại
+          </Button>
           <ConfirmAction
             title="Kết nối lại các thiết bị?"
             description="Các TV sẽ tải lại hình trong vài giây. Dùng khi có TV bị đứng hình."
             confirmLabel="Kết nối lại"
             onConfirm={() => void run('restart', () => controlService.restartTvs(), 'Đã gửi lệnh kết nối lại')}
           >
-            <Button variant="outline" className="h-10" disabled={busy !== null}>
+            <Button variant="outline" className="h-10 max-sm:flex-1" disabled={busy !== null}>
               <RefreshCw /> Kết nối lại
             </Button>
           </ConfirmAction>
-        </CardAction>
+        </div>
       </CardHeader>
       <CardContent>
         {watching.length === 0 && lost.length === 0 ? (
@@ -62,21 +81,23 @@ export function WatchingDevices({ viewers, lost }: Props) {
                         · Bản nhẹ
                       </span>
                     )}
-                    {(v.behind ?? 0) >= SHOW_BEHIND_S && <span className="text-sm text-muted-foreground"> · trễ {v.behind} giây</span>}
                   </p>
+                  <div className="flex flex-wrap items-center gap-x-3">
+                    {v.quality === 'weak' ? (
+                      <ConnectionNote tone="weak" className="whitespace-nowrap">
+                        Kết nối kém
+                      </ConnectionNote>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400">
+                        <StatusDot tone="ok" /> Đang xem
+                      </span>
+                    )}
+                    <Delay delayMs={v.delayMs} />
+                  </div>
                   {v.quality === 'weak' && (
                     <p className="text-xs text-muted-foreground">Mạng yếu, hình có thể giật: đưa máy lại gần bộ phát wifi.</p>
                   )}
                 </div>
-                {v.quality === 'weak' ? (
-                  <ConnectionNote tone="weak" className="shrink-0 whitespace-nowrap">
-                    Kết nối kém
-                  </ConnectionNote>
-                ) : (
-                  <span className="flex shrink-0 items-center gap-2 text-sm text-green-700 dark:text-green-400">
-                    <StatusDot tone="ok" /> Đang xem
-                  </span>
-                )}
                 {v.connId && (
                   <Button
                     variant="outline"
@@ -84,7 +105,7 @@ export function WatchingDevices({ viewers, lost }: Props) {
                     title="Về hiện tại: chỉ máy này, hình chớp một chút"
                     aria-label={`Cho ${v.tvName} về hiện tại`}
                     disabled={busy !== null}
-                    onClick={() => void run('live', () => controlService.sendTvToLive(v.connId ?? ''), `Đã cho ${v.tvName} về hiện tại`)}
+                    onClick={() => void run('live', async () => void (await controlService.sendToLive(v.connId ?? '')), `Đã cho ${v.tvName} về hiện tại`)}
                   >
                     <FastForward /> <span className="max-sm:sr-only">Về hiện tại</span>
                   </Button>

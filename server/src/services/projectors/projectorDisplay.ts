@@ -39,6 +39,8 @@ export interface ProjectorDevice {
   online: boolean
   problem: string | null
   slide: ProjectorSlide | null
+  /** FreeShow: cửa sổ chiếu có gì để xem (kể cả chỉ có hình / video nền). PowerPoint: xem `slide`. */
+  showing: boolean
   slideChangedAt: number
   image: ProjectorImage | null
 }
@@ -67,7 +69,7 @@ export function computeDisplay(
   }
   const kind = classifySlide(slide.text, slide.ctx)
   if (kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
-  if (kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.ctx.showName) }
+  if (kind === 'title') return { kind: 'title', ...parseTitle(slide.text, slide.ctx) }
   return null
 }
 
@@ -108,6 +110,7 @@ export function toView(device: ProjectorDevice, settings: ProjectorSettings): Pr
     online: device.online,
     problem: device.problem,
     settings,
+    showing: device.online && device.showing,
     slide: slide
       ? {
           text: slide.text,

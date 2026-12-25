@@ -24,22 +24,24 @@ export function createPresenceService(now: () => number = Date.now) {
       return presence
     },
 
-    /** Cập nhật trạng thái phát. Trả về true nếu có thay đổi (để đẩy dashboard). `variant`: bản đầy đủ / bản nhẹ 480p. */
+    /**
+     * Cập nhật trạng thái phát. Trả về true nếu có thay đổi (để đẩy dashboard). `variant`: bản đầy đủ / bản nhẹ 480p.
+     * Riêng số trễ nhảy liên tục: chỉ ghi lại, dashboard tự gửi mỗi 2 giây.
+     */
     update(
       connId: string,
       playback: PlaybackMode,
       state: PlayerState,
       quality: ViewerQuality | null = null,
       variant: StreamVariant = 'high',
-      behind: number | null = null,
+      delayMs: number | null = null,
     ): boolean {
       const current = viewers.get(connId)
       const nextQuality = state === 'playing' ? quality : null
-      const same = current?.playback === playback && current.state === state && current.quality === nextQuality
-      const nextBehind = state === 'playing' ? behind : null
-      if (!current || (same && (current.variant ?? 'high') === variant && (current.behind ?? null) === nextBehind)) return false
-      viewers.set(connId, { ...current, playback, state, quality: nextQuality, variant, behind: nextBehind })
-      return true
+      if (!current) return false
+      const same = current.playback === playback && current.state === state && current.quality === nextQuality
+      viewers.set(connId, { ...current, playback, state, quality: nextQuality, variant, delayMs: state === 'playing' ? delayMs : null })
+      return !same || (current.variant ?? 'high') !== variant
     },
 
     /** Kết nối đóng. Trả về máy vừa rời (nếu đã chào). */

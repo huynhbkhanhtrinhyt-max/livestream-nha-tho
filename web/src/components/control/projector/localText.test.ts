@@ -27,6 +27,9 @@ describe('localText', () => {
   it('dòng trạng thái + số slide', () => {
     expect(describeLocal(null).text).toMatch(/Chưa mở/)
     expect(describeLocal(device({ slide: null }))).toEqual({ tone: 'warn', text: 'PowerPoint trên máy chính đã mở, chưa trình chiếu' })
+    expect(describeLocal(device({ app: 'freeshow', slide: null, showing: true })).text).toBe('FreeShow đang chiếu hình nền trên máy chính (không có chữ)')
+    expect(describeLocalOnAir(state(device({ slide: null, showing: true }), 'full'))).toBe('')
+    expect(describeLocalOnAir(state(device({ slide: null, showing: true }), 'lyrics'))).toMatch(/không có chữ/)
     expect(describeLocal(device())).toEqual({ tone: 'ok', text: 'PowerPoint đang chiếu trên máy chính' })
     expect(describeLocal(device({ online: false, problem: 'Mở tab Stage' })).text).toBe('Mở tab Stage')
     expect(slidePosition(device())).toBe('3/12')

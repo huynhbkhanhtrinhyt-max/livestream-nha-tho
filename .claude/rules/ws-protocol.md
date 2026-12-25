@@ -22,7 +22,7 @@ paths:
 | Chiều | `type` | Nội dung |
 |---|---|---|
 | Viewer → Server | `viewer:hello` | `{tvId, tvName, device: DeviceInfo}` |
-| Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported', quality?: 'good'\|'weak'\|null, variant?: 'high'\|'low'}` (`quality` máy tự chấm, `lib/player/viewerQuality.ts`; `variant` = bản đầy đủ / bản nhẹ 480p `live-low`, 22/12, thiếu = `high`). Thêm `behind?: number\|null` (25/12): đang chậm hơn máy chủ mấy giây |
+| Viewer → Server | `viewer:status` | `{playback: 'webrtc'\|'hls'\|'none', state: 'idle'\|'connecting'\|'playing'\|'offline'\|'error'\|'unsupported', quality?: 'good'\|'weak'\|null, variant?: 'high'\|'low'}` (`quality` máy tự chấm, `lib/player/viewerQuality.ts`; `variant` = bản đầy đủ / bản nhẹ 480p `live-low`, 22/12, thiếu = `high`). Thêm `delayMs?: number\|null` (25/12): đang chậm hơn máy chính bao nhiêu ms (trang mở từ bản trước còn gửi `behind` bằng giây) |
 | Control → Server | `control:ping` | `{}`, mỗi 10s (giữ khoá điều khiển; cửa sổ bị khuất thì nhờ `pong`) |
 | Server → Viewer | `state` | `{streamOnline, standbyText, standbyImage?, standby?: StandbyView, ticker: Ticker\|null}`, gửi **ngay khi kết nối** và khi sửa màn chờ. `StandbyView = {look, image, video, logo, countdownTo, serverNow}` (`shared/standby.ts`; địa chỉ file có `?v=`, null = mặc định; đếm ngược theo giờ máy chính). `standbyText`/`standbyImage` chỉ để TV còn mở trang bản cũ đọc được |
 | Server → Viewer | `stream:status` | `{online}` |
@@ -40,9 +40,9 @@ paths:
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean, source: 'network'|'hdmi'|'local', hdmi: HdmiState, local: LocalState}` (thiết bị trình chiếu, 18/12; nhận slide qua HDMI 21/12). `HdmiState = {settings: {inputName: string|null, mode, chroma, corner, size}, inputs: {name, kind}[], problem: string|null}` (`shared/hdmi.ts`; `inputs` = nguồn OBS có hình, bỏ lớp tự động).
-- `LocalState = {settings: {screenId: string|null, mode, chroma, corner, size}, screens: {id, name, primary}[], screenId: string|null, deviceId: string|null, problem: string|null}` (`shared/localSlides.ts`, 25/12, kiểu "Máy này"): `screenId` = màn hình đang dùng làm máy chiếu; `deviceId` = dòng trong `projectors` đang chiếu trên máy chính (`ppt:Máy chính` / `freeshow:127.0.0.1`).
+- `LocalState = {settings: {screenId: string|null, mode, chroma, corner, size}, screens: {id, name, primary}[], screenId: string|null, deviceId: string|null, problem: string|null}` (`shared/localSlides.ts`, 25/12, kiểu "Máy này"): `screenId` = màn hình đang dùng làm máy chiếu; `deviceId` = dòng trong `projectors` đang chiếu trên máy chính (`ppt:Máy chính` / `freeshow:127.0.0.1`): cái có cửa sổ trình chiếu nằm trên cùng ở màn hình đó (`localSlides.front`).
 - `ObsSource` (trong `sources.items`) có thêm `zoom` 100–400 (25/12).
-- `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage}|null}`. Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
+- `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', chroma, corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage}|null, showing?: boolean}` (`showing` = FreeShow đang chiếu gì đó, kể cả chỉ hình / video nền không có slide, 25/12). Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
 - `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, chroma, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
 - `StudioState = {audio: {name, volumeDb, muted}[], cameras: CameraView[]}` (bàn âm thanh + điện thoại làm camera, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
 - `remoteView: RemoteView` (`shared/remoteView.ts`, 24/12) = `{state: 'off'|'preparing'|'on'|'error', note, link, resolution, approval, viewers: {id, name, device, since, withPassword, quality, route: 'direct'|'relay'|null}[], waiting[]}`: link xem từ xa trong thẻ FB/YT. `approval` = đang bật duyệt (mặc định `false`: có link là vào xem ngay).
@@ -58,7 +58,7 @@ Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer
 - `Ticker = {id, text (1..200 ký tự), repeat (1..5), startedAt}`.
 - `RestreamStatus = {configured, state: 'stopped'|'starting'|'running'|'retrying'|'error', since: number|null, lastError: string|null}`. `lastError` đã che stream key.
 - `DeviceInfo = {kind, label, webrtc, hlsNative, mse, ua (≤300 ký tự), screen}`. `kind` ∈ `samsung-tizen | lg-webos | fire-tv | android-tv | smart-tv | mobile | desktop`.
-- `TvPresence = {connId?, behind?, tvName, device: DeviceInfo, playback, state, quality: 'good'|'weak'|null, variant?: 'high'|'low', connectedAt}` (`variant` = bản đang xem; "Thiết bị xem live" ghi "· Bản nhẹ"). "Thiết bị xem live" trên UI chỉ lọc `state === 'playing'`.
+- `TvPresence = {connId?, delayMs?, tvName, device: DeviceInfo, playback, state, quality: 'good'|'weak'|null, variant?: 'high'|'low', connectedAt}` (`variant` = bản đang xem; "Thiết bị xem live" ghi "· Bản nhẹ"). "Thiết bị xem live" trên UI chỉ lọc `state === 'playing'`.
 - `viewersLost`: máy đang `playing` thì rớt WS, giữ `VIEWER_LOST_KEEP_MS` (60 giây), máy cùng `tvId` vào lại thì bỏ (`presenceService.lost()`).
 - `stream.lag` (`shared/streamHealth.ts`, 23/12) `= {cause: 'encoder'|'render', droppedPercent, heavyCameras: {name, detail}[], obsFps}`: OBS bỏ ≥ 5% khung hình liên tục 6 giây khi đang phát (`services/obsHealth.ts`, hỏi `GetStats` mỗi 2 giây); mượt 10 giây thì về null.
 - `stream.weak`: phiên OBS gửi vào path `live` mất > 2% gói hoặc đứng hình (`publishQuality.ts`, hết sau 3 lần hỏi tốt).
@@ -81,7 +81,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `DELETE /api/ticker` | Bearer | 204 |
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
 | `POST /api/tvs/restart` | Bearer | 204, phát `player:restart` tới mọi viewer |
-| `POST /api/tvs/:id/live` (`id` = `TvPresence.connId`) | Bearer | 204, chỉ máy đó nhận `player:live` · 409 máy vừa rời |
+| `POST /api/tvs/:id/live` (`id` = `TvPresence.connId`) | Bearer | 200 `{sent: 1, kept: 0}`, chỉ máy đó nhận `player:live` · 409 máy vừa rời |
+| `POST /api/tvs/live` | Bearer | 200 `{sent, kept}`: mọi máy đang trễ từ 1 giây (hoặc chưa đo được) nhận `player:live`, `kept` = máy đang sát hiện tại nên để yên (`services/goLive.ts`, 25/12) · 409 chưa ai xem |
 | `POST /api/system/shutdown` | Bearer + chỉ máy chính | 202 (dừng FB/YT → xoá hẳn điện thoại làm camera + gỡ nguồn "Điện thoại N (camera)" / cảnh kiểu cũ / "Chrome cho live" trong OBS (`services/sessionCleanup.ts`, Daniel chốt 22/12; OBS treo thì thôi chờ sau 5 s) → MediaMTX → server). Đang phát thì tự dừng phát trước (Daniel chốt 24/12; OBS không trả lời thì chờ tối đa 12 s) |
 | `POST /api/system/window-closing` | Bearer + chỉ máy chính | 202. Cửa sổ phần mềm đang đóng (bấm X, F5): đang phát mà 10 giây sau không còn trang điều khiển nào trên máy chính thì tự dừng phát + tắt hệ thống (`services/windowClose.ts`) |
 | `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
@@ -89,7 +90,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
 | `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (`transition: 'fade'\|'cut'` = kiểu chuyển khi đổi cảnh + đổi nguồn, mặc định `fade`; stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
 | `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |
-| `POST /api/lyrics/slide` `{text, index, total, graphic}` | Bearer (laptop PowerPoint) | 200 `LyricsSenderStatus {use: 'none'|'off'|'lyrics'|'window'|'full'|'hdmi', showing}`: người vận hành đang lấy gì từ laptop này (24/12, cửa sổ trên laptop hiện theo; `projectors/senderStatus.ts`) |
+| `POST /api/lyrics/slide` `{text, index, total, graphic, main?}` (`main` = dòng có cỡ chữ to hẳn, thường là tên bài, 25/12) | Bearer (laptop PowerPoint) | 200 `LyricsSenderStatus {use: 'none'|'off'|'lyrics'|'window'|'full'|'hdmi', showing}`: người vận hành đang lấy gì từ laptop này (24/12, cửa sổ trên laptop hiện theo; `projectors/senderStatus.ts`) |
 | `POST /api/lyrics/slide-image?index=N` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop PowerPoint) | 204 · 400 không phải JPEG |
 | `PUT /api/lyrics/active` `{id\|null}` | Bearer | 200 `LyricsState` (chọn máy lên hình) · 400 máy không có |
 | `PUT /api/lyrics/projectors/:id` `{mode?, chroma?, corner?, size?}` | Bearer | 200 `LyricsState` |

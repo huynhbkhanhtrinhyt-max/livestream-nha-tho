@@ -37,6 +37,10 @@ describe('layoutLyrics', () => {
     ])
   })
 
+  it('3 dòng rời kiểu tên bài (không phải câu hát) thì giữ nguyên từng dòng (25/12)', () => {
+    expect(layoutLyrics('Lễ Giáng Sinh\rGiê-xu Đấng Cứu Ân\rTầng Hai')).toEqual(['Lễ Giáng Sinh', 'Giê-xu Đấng Cứu Ân', 'Tầng Hai'])
+  })
+
   it('1 dòng rất dài (FreeShow hay để cả câu) → chia theo từ thành 2 dòng, ưu tiên sau dấu phẩy', () => {
     const lines = layoutLyrics(
       'Đêm nay bình an Chúa ban cho người, nầy người hãy kíp đến vui đón Jê-sus hạ sinh trong máng chiên.',

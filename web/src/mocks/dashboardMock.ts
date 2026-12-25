@@ -47,12 +47,12 @@ export function todayAt(hour: number, minute: number): number {
 }
 
 export const MOCK_VIEWERS: TvPresence[] = [
-  { connId: 'mock-tang-1', tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 41) },
-  { connId: 'mock-tang-2', tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 42) },
-  { connId: 'mock-tang-3', tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', quality: 'good', behind: 12, connectedAt: todayAt(18, 44) },
-  { connId: 'mock-ngoai-troi', tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 47) },
+  { connId: 'mock-tang-1', tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', quality: 'good', delayMs: 320, connectedAt: todayAt(18, 41) },
+  { connId: 'mock-tang-2', tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', quality: 'good', delayMs: 210, connectedAt: todayAt(18, 42) },
+  { connId: 'mock-tang-3', tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', quality: 'good', delayMs: 12_350, connectedAt: todayAt(18, 44) },
+  { connId: 'mock-ngoai-troi', tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', quality: 'good', delayMs: 1480, connectedAt: todayAt(18, 47) },
   // Điện thoại tự xem bản nhẹ 480p (22/12): "· Bản nhẹ" cạnh tên máy
-  { connId: 'mock-dt-kiem-tra', tvId: 'dt-kiem-tra', tvName: 'Điện thoại kiểm tra', device: device('mobile', 'Điện thoại'), playback: 'webrtc', state: 'playing', quality: 'good', variant: 'low', connectedAt: todayAt(18, 48) },
+  { connId: 'mock-dt-kiem-tra', tvId: 'dt-kiem-tra', tvName: 'Điện thoại kiểm tra', device: device('mobile', 'Điện thoại'), playback: 'webrtc', state: 'playing', quality: 'good', delayMs: 180, variant: 'low', connectedAt: todayAt(18, 48) },
   // Đang kết nối: KHÔNG được hiện trong "Thiết bị xem live"
   { connId: 'mock-tang-4', tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', quality: null, connectedAt: todayAt(18, 50) },
 ]

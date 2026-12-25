@@ -1,14 +1,15 @@
 // Kiểu "Máy này" (Daniel chốt 25/12): máy chính vừa chiếu slide vừa phát live. Ghép phần đọc PowerPoint (localPowerpoint), FreeShow ở
-// 127.0.0.1, màn hình máy chiếu trong OBS (obsScreen) và nút chuyển slide. Hình chỉ hiện khi đang trình chiếu: thoát slide là ẩn
-// ngay, không để lộ màn hình nền lên live. hdmiService dựng lớp trong OBS theo `plan`.
+// 127.0.0.1, màn hình máy chiếu trong OBS (obsScreen) và nút chuyển slide. Máy chiếu thấy gì thì live thấy vậy: theo cửa sổ trình chiếu
+// nằm trên cùng (`front`). Hình chỉ hiện khi cửa sổ đó đang có gì để xem: thoát slide, FreeShow trống hoặc tắt cửa sổ chiếu là ẩn ngay,
+// không để lộ màn hình nền lên live. hdmiService dựng lớp trong OBS theo `plan`.
 import type { LocalScreen, LocalState, LyricsSlide, SlideStep } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
-import type { LocalPowerpoint } from './localPowerpoint'
+import type { LocalPowerpoint, LocalPowerpointDeps, ProjectorTop } from './localPowerpoint'
 import type { HdmiPlan } from './obsHdmi'
 import { pickScreen, SCREEN_INPUT, type ObsScreen } from './obsScreen'
-import { isProjecting } from './projectors/localDevice'
+import { isProjecting, type FrontApp } from './projectors/localDevice'
 import type { Device } from './projectors/projectorRegistry'
 import type { ProjectorStore } from './projectors/projectorStore'
 
@@ -16,16 +17,23 @@ import type { ProjectorStore } from './projectors/projectorStore'
 export const WATCH_MS = 5_000
 const ONE_SCREEN = 'Máy này đang có 1 màn hình. Cắm máy chiếu rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
 const NOTHING_OPEN = 'Chưa thấy PowerPoint hay FreeShow trên máy chính. Mở lên và bắt đầu chiếu rồi bấm lại.'
+/** Đang chiếu mà không có cửa sổ nào ở màn hình máy chiếu. */
+const NOT_ON_SCREEN: Record<Device['app'], string> = {
+  freeshow: 'FreeShow chưa mở cửa sổ chiếu ra máy chiếu. Bấm vào FreeShow rồi bấm Ctrl + O.',
+  powerpoint: 'PowerPoint đang chiếu ở màn hình khác. Trong PowerPoint: Slide Show (Trình chiếu) → Monitor (Màn hình) → chọn máy chiếu.',
+}
 const NOT_SHOWING = 'PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.'
 
 export interface LocalSlidesDeps {
   store: ProjectorStore
   screen: ObsScreen
-  createReader: (events: { onSlide: (slide: LyricsSlide) => void; onClosed: () => void }) => LocalPowerpoint
+  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops'>>) => LocalPowerpoint
   /** PowerPoint / FreeShow trên máy chính (lyricsService.localDevice). */
   getDevice: () => Device | null
   onSlide: (slide: LyricsSlide) => void
   onClosed: () => void
+  /** Cửa sổ trình chiếu nằm trên cùng vừa đổi: tính lại thứ lên hình (lyricsService.refreshDisplay). */
+  onFront: () => void
   stepFreeshow: (step: SlideStep) => Promise<void>
   /** FreeShow vừa mở trên máy chính: thấy ngay, không chờ lượt quét mỗi phút. */
   findFreeshow: () => Promise<void>
@@ -38,8 +46,18 @@ export interface LocalSlidesDeps {
 
 export function createLocalSlides(deps: LocalSlidesDeps) {
   const { store, screen, getDevice, stepFreeshow } = deps
-  const reader = deps.createReader({ onSlide: deps.onSlide, onClosed: deps.onClosed })
   let screens: LocalScreen[] = []
+  /** Cửa sổ trình chiếu trên cùng ở từng màn hình; null = chưa hỏi được Windows. */
+  let tops: ProjectorTop[] | null = null
+  const reader = deps.createReader({
+    onSlide: deps.onSlide,
+    onClosed: deps.onClosed,
+    onTops(next) {
+      if (JSON.stringify(next) === JSON.stringify(tops)) return
+      tops = next
+      if (active()) deps.onFront()
+    },
+  })
   let shown = false
   let timer: NodeJS.Timeout | null = null
   let watching = false
@@ -47,7 +65,32 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   const active = () => store.source() === 'local'
   const screenId = () => pickScreen(screens, store.local().screenId)
   const usesPicture = () => ['window', 'full'].includes(store.local().mode)
-  const visible = () => active() && usesPicture() && screenId() !== null && isProjecting(getDevice())
+
+  /** Cửa sổ trình chiếu nằm trên cùng ở màn hình máy chiếu. */
+  function front(): FrontApp {
+    if (!tops) return undefined
+    const id = screenId()?.toLowerCase()
+    if (id === undefined) return tops[0]?.app ?? null
+    const known = screens.map((s) => s.id.toLowerCase())
+    // Mã màn hình của Windows không khớp mã nào của OBS: coi như chưa biết, đừng ẩn nhầm.
+    if (tops.length > 0 && !tops.some((top) => known.includes(top.screen.toLowerCase()))) return undefined
+    return tops.find((top) => top.screen.toLowerCase() === id)?.app ?? null
+  }
+
+  function visible(): boolean {
+    if (!active() || !usesPicture() || screenId() === null || front() === null) return false
+    const device = getDevice()
+    // FreeShow khoá bằng mật khẩu: không biết đang trống hay không, nhưng cửa sổ chiếu đang mở thì cứ lấy hình.
+    return isProjecting(device) || (front() === 'freeshow' && Boolean(device?.problem))
+  }
+
+  /** Câu cho người vận hành khi đang chiếu mà live không lấy được hình. */
+  function problem(): string | null {
+    if (!usesPicture() || screens.length === 0) return null
+    if (screenId() === null) return ONE_SCREEN
+    const device = getDevice()
+    return active() && front() === null && device && isProjecting(device) ? NOT_ON_SCREEN[device.app] : null
+  }
 
   async function prepare(sceneName: string): Promise<void> {
     await screen.ensure(sceneName)
@@ -86,13 +129,13 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
 
   return {
     sync,
+    front,
     plan(canvas: Canvas): HdmiPlan {
       const { mode, corner, size, chroma } = store.local()
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), chroma, screen: { prepare, visible } }
     },
     getState(): LocalState {
-      const oneScreen = usesPicture() && screens.length > 0 && screenId() === null
-      return { settings: store.local(), screens, screenId: screenId(), deviceId: active() ? (getDevice()?.id ?? null) : null, problem: oneScreen ? ONE_SCREEN : null }
+      return { settings: store.local(), screens, screenId: screenId(), deviceId: active() ? (getDevice()?.id ?? null) : null, problem: problem() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {

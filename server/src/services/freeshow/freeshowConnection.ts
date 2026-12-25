@@ -1,8 +1,9 @@
 // Kết nối tới cổng Stage (5511) của 1 máy FreeShow: chỉ ĐỌC slide đang chiếu và (tuỳ chọn) ảnh khung hình, không điều khiển.
+import { createBackgroundWatch } from './freeshowBackground'
 import { createHeartbeat } from './freeshowHeartbeat'
 import { createFreeshowImages } from './freeshowImages'
 export { FRAME_MAX_WAIT_MS, FRAME_QUIET_MS } from './freeshowFrames'
-import { layoutsSchema, messageSchema, outEntrySchema, showDataSchema } from './freeshowMessages'
+import { isShowingOut, layoutsSchema, messageSchema, readOut, showDataSchema, type FreeshowOutEntry } from './freeshowMessages'
 import { createLagMeter, type FreeshowLag } from './freeshowLag'
 import { createSlidePoll } from './freeshowPoll'
 import { emptySlideInfo, readCurrentSlide, type FreeshowOutSlide, type FreeshowShow, type FreeshowSlideInfo } from './freeshowSlide'
@@ -33,7 +34,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   let outSlide: FreeshowOutSlide | null = null
   let haveOut = false
   let outputId: string | null = null
-  let lastOut: { id?: string; out?: { slide?: FreeshowOutSlide | null } | null } = {}
+  let lastOut: FreeshowOutEntry = {}
   let outKey = '' // OUT lần trước: chỉ chụp ảnh lại khi slide/nền thật sự đổi
   let lastSlideJson = ''
   let layoutChosen = false // đã chọn layout: LAYOUTS về sau chỉ là trả lời hỏi thăm
@@ -73,6 +74,8 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     },
   })
 
+  const background = createBackgroundWatch({ isLocal: host === '127.0.0.1', askOut: poll.askNow, now })
+
   function setStatus(next: FreeshowStatus): void {
     if (next === status) return
     if (status === 'online') lag.dropped()
@@ -82,7 +85,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   }
 
   /** Slide / nền khác lần trước thì chụp ảnh mới. */
-  function noteOut(entry: typeof lastOut): void {
+  function noteOut(entry: FreeshowOutEntry): void {
     lastOut = entry
     const key = JSON.stringify([entry.id, entry.out ?? null])
     if (key === outKey) return
@@ -103,6 +106,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
       }
       if (isTemp || show) info = readCurrentSlide(show, outSlide)
     }
+    info.showing = isShowingOut(lastOut)
     const json = JSON.stringify(info)
     if (json === lastSlideJson) return
     lastSlideJson = json
@@ -125,17 +129,12 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
   }
 
   function handleOut(data: unknown): void {
-    const list = Array.isArray(data) ? data : [data]
-    const entries = list.flatMap((d) => {
-      const p = outEntrySchema.safeParse(d)
-      return p.success ? [p.data] : []
-    })
-    const entry = entries.find((e) => e.out?.slide) ?? entries[0]
+    const entry = readOut(data)
     if (!entry) return
     haveOut = true
     outputId = entry.id ?? null
     outSlide = entry.out?.slide ?? null
-    poll.out(outSlide?.id === 'temp')
+    poll.out(outSlide?.id === 'temp', background.seen(entry))
     noteOut(entry)
     emitSlide()
   }
@@ -177,6 +176,7 @@ export function createFreeshowConnection(deps: FreeshowConnectionDeps) {
     else if (channel === 'SHOW_DATA') handleShowData(data)
     else if (channel === 'REQUEST_PROGRESS') poll.progress(data)
     else if (channel === 'OUT_SLIDE_CACHE') poll.nudge()
+    else if (channel === 'BACKGROUND') background.changed(data)
     else images.handle(channel, data)
   })
 

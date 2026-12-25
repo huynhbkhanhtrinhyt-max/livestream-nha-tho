@@ -16,6 +16,8 @@ const slide = (text: string, index: number) => ({
   isFirst: false,
   hasBackground: false,
   temp: false,
+  mainLine: null,
+  showing: index !== null,
 })
 
 /** Server vừa bật, lần trước đã chọn laptop FreeShow lên hình. */
