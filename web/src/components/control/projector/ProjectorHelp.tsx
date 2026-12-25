@@ -1,8 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { POWERPOINT_FILE_PATH, type SlideSource } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '../CopyButton'
 import { HoverHelp } from '../HoverHelp'
+import { HelpStep, ModeGuide } from './HelpStep'
+import { LocalSteps } from './LocalSteps'
 
 type SlideApp = 'freeshow' | 'powerpoint'
 const APPS: Array<{ app: SlideApp; label: string }> = [
@@ -10,46 +12,22 @@ const APPS: Array<{ app: SlideApp; label: string }> = [
   { app: 'powerpoint', label: 'PowerPoint' },
 ]
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white">{n}</span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium">{title}</p>
-        <div className="space-y-1 text-muted-foreground">{children}</div>
-      </div>
-    </li>
-  )
-}
-
-function ModeGuide() {
-  return (
-    <ul className="list-disc space-y-0.5 pl-4">
-      <li>Tắt: chỉ thấy camera.</li>
-      <li>Lời tự động: lời bài hát ở dải dưới màn hình.</li>
-      <li>Cửa sổ nhỏ: slide ở 1 góc, chọn được vị trí và cỡ.</li>
-      <li>Toàn màn hình: slide phủ kín.</li>
-      <li>Xoá nền xanh lá: slide phải làm nền xanh lá, phần xanh sẽ trong suốt.</li>
-    </ul>
-  )
-}
-
 function HdmiSteps() {
   return (
     <ol className="space-y-3">
-      <Step n={1} title="Cắm dây">
+      <HelpStep n={1} title="Cắm dây">
         <p>Laptop slide → bộ chia HDMI → card thu HDMI → cổng USB máy chính.</p>
-      </Step>
-      <Step n={2} title="Thêm card thu vào OBS (chỉ làm lần đầu)">
+      </HelpStep>
+      <HelpStep n={2} title="Thêm card thu vào OBS (chỉ làm lần đầu)">
         <p>OBS: Sources (Nguồn) → + → Video Capture Device → ô Device (Thiết bị) chọn card thu, tên kiểu "USB Video" → OK.</p>
         <p>Xong bấm hình con mắt để ẩn nguồn đó, không thì nó che camera.</p>
         <p>Đừng chọn webcam. Đừng dùng Image Slide Show: nó không nhận hình HDMI.</p>
-      </Step>
-      <Step n={3} title="Chọn cách hiện lên hình">
+      </HelpStep>
+      <HelpStep n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />
         <p>Cửa sổ nhỏ / Toàn màn hình: chọn nguồn vừa thêm ở ô "Hình HDMI trong OBS". Các cảnh "_HDMI …" trong OBS do phần mềm tự thêm, không cần đụng tới.</p>
         <p>Lời tự động: chữ lấy qua mạng nội bộ nên laptop slide phải cùng wifi (bấm Mạng nội bộ rồi xem lại dấu ? để biết cách nối).</p>
-      </Step>
+      </HelpStep>
     </ol>
   )
 }
@@ -60,7 +38,7 @@ function NetworkSteps({ lanUrl }: { lanUrl: string }) {
 
   return (
     <ol className="space-y-3">
-      <Step n={1} title="Nối laptop slide (cùng wifi với máy chính)">
+      <HelpStep n={1} title="Nối laptop slide (cùng wifi với máy chính)">
         <div className="flex gap-2 py-1" role="group" aria-label="Phần mềm trình chiếu">
           {APPS.map((a) => (
             <Button key={a.app} variant={app === a.app ? 'default' : 'outline'} aria-pressed={app === a.app} className="h-10 flex-1" onClick={() => setApp(a.app)}>
@@ -82,16 +60,22 @@ function NetworkSteps({ lanUrl }: { lanUrl: string }) {
             </div>
           </>
         )}
-      </Step>
-      <Step n={2} title="Chọn máy lên hình">
+      </HelpStep>
+      <HelpStep n={2} title="Chọn máy lên hình">
         <p>Bấm vào dòng của máy đó trong bảng. Đúng là dòng đó có chữ "Đang chọn".</p>
-      </Step>
-      <Step n={3} title="Chọn cách hiện lên hình">
+      </HelpStep>
+      <HelpStep n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />
         <p>Chọn khác Tắt thì dòng của máy đó đổi thành chữ đỏ LÊN HÌNH. Mỗi máy nhớ cách hiện riêng.</p>
-      </Step>
+      </HelpStep>
     </ol>
   )
+}
+
+const TITLE: Record<SlideSource, string> = {
+  local: 'Chiếu slide ngay trên máy chính',
+  hdmi: 'Đưa slide lên hình qua dây HDMI',
+  network: 'Đưa slide lên hình qua mạng nội bộ',
 }
 
 /** Mọi hướng dẫn của thẻ Thiết bị trình chiếu, theo từng bước của kiểu nhận slide đang chọn (Daniel chốt 22/12). */
@@ -99,8 +83,10 @@ export function ProjectorHelp({ source, lanUrl }: { source: SlideSource; lanUrl:
   return (
     <HoverHelp label="Hướng dẫn thiết bị trình chiếu">
       <div className="space-y-3 text-sm">
-        <p className="font-semibold">{source === 'hdmi' ? 'Đưa slide lên hình qua dây HDMI' : 'Đưa slide lên hình qua mạng nội bộ'}</p>
-        {source === 'hdmi' ? <HdmiSteps /> : <NetworkSteps lanUrl={lanUrl} />}
+        <p className="font-semibold">{TITLE[source]}</p>
+        {source === 'local' && <LocalSteps />}
+        {source === 'hdmi' && <HdmiSteps />}
+        {source === 'network' && <NetworkSteps lanUrl={lanUrl} />}
       </div>
     </HoverHelp>
   )

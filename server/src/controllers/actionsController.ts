@@ -1,7 +1,8 @@
 // Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
-import type { LightenResult, LiveChromeResult, RestreamTarget } from '../../../shared/protocol'
+import type { LightenResult, LiveChromeResult, RestreamTarget, SourceZoomBody } from '../../../shared/protocol'
+import { ServiceError } from '../lib/serviceError'
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
@@ -18,8 +19,10 @@ export interface ActionsDeps {
   system: Pick<SystemService, 'shutdown'>
   update: Pick<UpdateService, 'check' | 'start'>
   sources: Pick<ObsSourcesService, 'show'>
-  rotation: Pick<SourceRotation, 'rotate'>
+  rotation: Pick<SourceRotation, 'rotate' | 'zoom'>
   restartTvs: () => void
+  /** Cho riêng 1 máy xem nhảy về hiện tại; false = máy đó đã rời. */
+  tvToLive: (connId: string) => boolean
   /** Mở Chrome riêng cho YouTube trên máy chính + tự thêm nguồn vào cảnh đang phát (chưa cài Chrome thì ném ServiceError). */
   openLiveChrome: () => Promise<LiveChromeResult>
   /** Cửa sổ điều khiển trên máy chính báo đang đóng (windowClose.closed). */
@@ -31,7 +34,7 @@ export interface ActionsDeps {
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, openLiveChrome, windowClosing, lightenCameras } = deps
+  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, tvToLive, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -48,6 +51,10 @@ export function createActionsController(deps: ActionsDeps) {
     rotateSource: handle(async (req, res) => {
       const { id } = res.locals.params as { id: number }
       res.json(await rotation.rotate(id, (req.body as { rotation: number }).rotation))
+    }),
+    /** PUT /api/obs/sources/:id/zoom {zoom} | {look}: zoom gần / xa, dời chỗ nhìn. */
+    zoomSource: handle(async (req, res) => {
+      res.json(await rotation.zoom((res.locals.params as { id: number }).id, req.body as SourceZoomBody))
     }),
     /** POST /api/obs/youtube: mở Chrome riêng cho live + thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
@@ -68,6 +75,11 @@ export function createActionsController(deps: ActionsDeps) {
 
     restartTvs: handle((_req, res) => {
       restartTvs()
+      res.status(204).end()
+    }),
+    /** POST /api/tvs/:id/live (Daniel chốt 25/12). */
+    tvToLive: handle((_req, res) => {
+      if (!tvToLive((res.locals.params as { id: string }).id)) throw new ServiceError('conflict', 'Máy này vừa rời, không còn đang xem.')
       res.status(204).end()
     }),
     shutdown: handle(async (_req, res) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clientMessageSchema,
-  DEFAULT_HDMI_STATE,
+  DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE,
   DEFAULT_STANDBY_LOOK,
   dashboardSchema,
   loginBodySchema,
@@ -56,6 +56,7 @@ const dashboard: Dashboard = {
     scanning: false,
     source: 'network',
     hdmi: DEFAULT_HDMI_STATE,
+  local: DEFAULT_LOCAL_STATE,
   },
   lyricsDelay: { state: 'slow', machine: 'LAPTOP-CHIEU', cause: 'camera', camera: { id: 'dt1', name: 'Điện thoại 1', quality: '2160', reduceTo: '1080' } },
   studio: {
@@ -75,7 +76,7 @@ const dashboard: Dashboard = {
       },
     ],
   },
-  sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0 }] },
+  sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100 }] },
   remoteView: { state: 'off', note: null, link: null, resolution: '480', approval: false, viewers: [], waiting: [] },
 }
 

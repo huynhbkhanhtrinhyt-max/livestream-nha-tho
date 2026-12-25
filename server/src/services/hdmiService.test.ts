@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_HDMI_SETTINGS } from '../../../shared/protocol'
+import { DEFAULT_HDMI_SETTINGS, DEFAULT_LOCAL_STATE } from '../../../shared/protocol'
 import { createHdmiService } from './hdmiService'
 import type { HdmiPlan } from './obsHdmi'
 import { createProjectorStore, storedProjectorsSchema } from './projectors/projectorStore'
@@ -21,8 +21,10 @@ function setup(scenes: string[] | null = ['Scene']) {
   const plans: HdmiPlan[] = []
   const layers = { exists: vi.fn(async () => false), apply: vi.fn(async (plan: HdmiPlan) => void plans.push(plan)), remove: vi.fn(async () => {}) }
   const onRoute = vi.fn()
-  const hdmi = createHdmiService({ store, request, layers, getScenes: () => scenes, onRoute, onChange: vi.fn() })
-  return { store, hdmi, layers, plans, onRoute }
+  const localPlan: HdmiPlan = { inputName: '_Màn hình máy chiếu (tự động)', picture: null, chroma: false }
+  const local = { plan: () => localPlan, sync: vi.fn(), getState: () => DEFAULT_LOCAL_STATE, markDisconnected: vi.fn() }
+  const hdmi = createHdmiService({ store, request, layers, local, getScenes: () => scenes, onRoute, onChange: vi.fn() })
+  return { store, hdmi, layers, plans, onRoute, local }
 }
 
 describe('hdmiService', () => {
@@ -47,6 +49,20 @@ describe('hdmiService', () => {
     expect(layers.remove).not.toHaveBeenCalled()
   })
 
+  it('chọn Máy này: dùng chung lớp hình đó với nguồn màn hình máy chiếu; OBS lỗi thì báo ở phần Máy này', async () => {
+    const { hdmi, layers, plans, local } = setup()
+    await hdmi.setSource('local')
+    expect(local.sync).toHaveBeenCalledTimes(1)
+    expect(plans[0].inputName).toBe('_Màn hình máy chiếu (tự động)')
+    await hdmi.updateLocal({ mode: 'lyrics' })
+    expect(hdmi.route()).toEqual({ source: 'local', hdmiMode: 'lyrics' })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    layers.apply.mockRejectedValueOnce(new Error('OBS lỗi'))
+    await hdmi.refreshObs()
+    expect(hdmi.getState().local.problem).toMatch(/máy chiếu/)
+    expect(hdmi.getState().hdmi.problem).toBeNull()
+  })
+
   it('chuyển về Mạng nội bộ: gỡ cảnh _HDMI khỏi OBS, không dựng lại', async () => {
     const { hdmi, layers } = setup()
     await hdmi.setSource('hdmi')
@@ -61,7 +77,7 @@ describe('hdmiService', () => {
     const hdmi = { inputName: 'USB Video', mode: 'lyrics', chroma: false, corner: 'top-left', size: 'large' }
     for (const lyricsMethod of ['luma', 'ocr', 'network']) {
       const parsed = storedProjectorsSchema.parse({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi: { ...hdmi, lyricsMethod } })
-      expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi })
+      expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi, local: {} })
     }
   })
 

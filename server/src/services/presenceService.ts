@@ -18,7 +18,7 @@ export function createPresenceService(now: () => number = Date.now) {
       const existing = viewers.get(connId)
       const presence: TvPresence = existing
         ? { ...existing, tvId: intro.tvId, tvName: intro.tvName, device: intro.device }
-        : { ...intro, playback: 'none', state: 'idle', quality: null, connectedAt: now() }
+        : { ...intro, connId, playback: 'none', state: 'idle', quality: null, connectedAt: now() }
       viewers.set(connId, presence)
       lostList = lostList.filter((lost) => lost.tvId !== intro.tvId)
       return presence
@@ -31,12 +31,14 @@ export function createPresenceService(now: () => number = Date.now) {
       state: PlayerState,
       quality: ViewerQuality | null = null,
       variant: StreamVariant = 'high',
+      behind: number | null = null,
     ): boolean {
       const current = viewers.get(connId)
       const nextQuality = state === 'playing' ? quality : null
       const same = current?.playback === playback && current.state === state && current.quality === nextQuality
-      if (!current || (same && (current.variant ?? 'high') === variant)) return false
-      viewers.set(connId, { ...current, playback, state, quality: nextQuality, variant })
+      const nextBehind = state === 'playing' ? behind : null
+      if (!current || (same && (current.variant ?? 'high') === variant && (current.behind ?? null) === nextBehind)) return false
+      viewers.set(connId, { ...current, playback, state, quality: nextQuality, variant, behind: nextBehind })
       return true
     },
 

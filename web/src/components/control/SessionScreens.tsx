@@ -56,7 +56,7 @@ export function PinLogin({ error, busy, onSubmit }: { error: string | null; busy
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
             className="h-14 text-center text-2xl tracking-[0.5em]"
           />
-          {error && <p className="text-center text-sm text-red-600">{error}</p>}
+          {error && <p className="text-center text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
         <Button type="submit" className="h-12 w-full text-base" disabled={!valid || busy}>
           <LogIn /> {busy ? 'Đang vào…' : 'Vào điều khiển'}

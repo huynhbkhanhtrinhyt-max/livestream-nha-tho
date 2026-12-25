@@ -172,6 +172,11 @@ export const mockControlService: ControlService = {
     await delay()
   },
 
+  async sendTvToLive(connId) {
+    await delay()
+    update((d) => ({ ...d, viewers: d.viewers.map((v) => (v.connId === connId ? { ...v, behind: v.playback === 'hls' ? 5 : 0 } : v)) }))
+  },
+
   async shutdownSystem() {
     await delay()
     if (!isMainPc) throw new ServiceError('Chỉ máy chính mới tắt được hệ thống')

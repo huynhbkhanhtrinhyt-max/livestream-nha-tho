@@ -1,10 +1,12 @@
 // Nhận slide qua dây HDMI (Daniel chốt 21/12): lưu lựa chọn (projectorStore → data/projectors.json), dựng lớp HDMI
 // trong OBS (obsHdmi), báo lyricsService tính lại thứ lên hình. Lời tự động lấy chữ qua mạng (đọc chữ trên hình bỏ 24/12).
+// Kiểu "Máy này" (25/12) dùng chung lớp đó, nguồn là màn hình máy chiếu (localSlides).
 import { z } from 'zod'
-import type { HdmiInput, HdmiSettingsPatch, HdmiState, SlideSource } from '../../../shared/protocol'
+import type { HdmiInput, HdmiSettingsPatch, HdmiState, LocalSettingsPatch, LocalState, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
+import type { LocalSlides } from './localSlides'
 import type { HdmiPlan, ObsHdmi } from './obsHdmi'
 import { isAudioOnlyKind, isManagedSource } from './obsManaged'
 import type { DisplayRoute } from './projectors/projectorDisplay'
@@ -13,12 +15,15 @@ import type { ProjectorStore } from './projectors/projectorStore'
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string(), inputKind: z.string() })) })
 const videoSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
 const OBS_FAILED = 'OBS chưa làm theo được lớp hình HDMI. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
+const LOCAL_FAILED = 'OBS chưa lấy được hình màn hình máy chiếu. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
+const SOURCE_NAME: Record<SlideSource, string> = { network: 'mạng nội bộ', hdmi: 'dây HDMI', local: 'máy này' }
 
 export interface HdmiServiceDeps {
   store: ProjectorStore
   /** obsService.request; OBS chưa nối thì ném lỗi. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   layers: Pick<ObsHdmi, 'apply' | 'exists' | 'remove'>
+  local: Pick<LocalSlides, 'plan' | 'sync' | 'getState' | 'markDisconnected'>
   /** Cảnh hiện trên nút; OBS chưa nối = null. */
   getScenes: () => string[] | null
   /** Tính lại thứ lên hình (lyricsService.refreshDisplay). */
@@ -29,14 +34,16 @@ export interface HdmiServiceDeps {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createHdmiService({ store, request, layers, getScenes, onRoute, onChange }: HdmiServiceDeps) {
+export function createHdmiService({ store, request, layers, local, getScenes, onRoute, onChange }: HdmiServiceDeps) {
   let inputs: HdmiInput[] = []
   let obsProblem: string | null = null
 
   const settings = () => store.hdmi()
   const usingHdmi = () => store.source() === 'hdmi'
+  const usingLocal = () => store.source() === 'local'
 
   function plan(canvas: Canvas): HdmiPlan {
+    if (usingLocal()) return local.plan(canvas)
     const s = settings()
     const on = usingHdmi()
     return {
@@ -62,7 +69,7 @@ export function createHdmiService({ store, request, layers, getScenes, onRoute, 
     if (!scenes) return
     try {
       await loadInputs()
-      if (usingHdmi()) {
+      if (usingHdmi() || usingLocal()) {
         const video = videoSchema.parse(await request('GetVideoSettings'))
         await layers.apply(plan({ width: video.baseWidth, height: video.baseHeight }), scenes)
       } else if (await layers.exists()) {
@@ -75,7 +82,7 @@ export function createHdmiService({ store, request, layers, getScenes, onRoute, 
       obsProblem = missing ? `Không thấy nguồn "${name}" trong OBS. Chọn lại ở ô "Hình HDMI trong OBS".` : null
     } catch (error) {
       log.warn(`Lớp hình HDMI trong OBS lỗi: ${message(error)}`)
-      obsProblem = OBS_FAILED
+      obsProblem = usingLocal() ? LOCAL_FAILED : OBS_FAILED
     }
     onChange()
   }
@@ -87,20 +94,25 @@ export function createHdmiService({ store, request, layers, getScenes, onRoute, 
   }
 
   return {
-    getState: (): { source: SlideSource; hdmi: HdmiState } => ({
-      source: store.source(),
-      hdmi: { settings: settings(), inputs, problem: obsProblem },
-    }),
+    getState: (): { source: SlideSource; hdmi: HdmiState; local: LocalState } => {
+      const state = local.getState()
+      return {
+        source: store.source(),
+        hdmi: { settings: settings(), inputs, problem: usingLocal() ? null : obsProblem },
+        local: usingLocal() && obsProblem ? { ...state, problem: obsProblem } : state,
+      }
+    },
     /** Cho lyricsService: lớp "Lời bài hát" vẽ gì. */
     route: (): DisplayRoute => ({
       source: store.source(),
-      hdmiMode: settings().mode,
+      hdmiMode: usingLocal() ? store.local().mode : settings().mode,
     }),
 
     /** PUT /api/lyrics/source */
     async setSource(source: SlideSource): Promise<void> {
       store.setSource(source)
-      log.info(`Nhận slide qua: ${source === 'hdmi' ? 'dây HDMI' : 'mạng nội bộ'}`)
+      log.info(`Nhận slide qua: ${SOURCE_NAME[source]}`)
+      local.sync()
       await sync()
     },
     /** PUT /api/lyrics/hdmi: chọn nguồn HDMI, cách hiện. */
@@ -112,11 +124,18 @@ export function createHdmiService({ store, request, layers, getScenes, onRoute, 
       await sync()
     },
 
+    /** PUT /api/lyrics/local: chọn màn hình máy chiếu, cách hiện của kiểu "Máy này". */
+    async updateLocal(patch: LocalSettingsPatch): Promise<void> {
+      store.updateLocal(patch)
+      await sync()
+    },
+
     /** OBS vừa nối, danh sách cảnh đổi, hoặc lớp / cảnh phụ HDMI bị xoá trong OBS (obsHdmiWatch, 22/12). */
     refreshObs: (): Promise<void> => syncObs(),
     markDisconnected(): void {
       inputs = []
       obsProblem = null
+      local.markDisconnected()
       onChange()
     },
   }

@@ -45,6 +45,8 @@
 - [ ] T35: 24/12 trưa (Daniel chốt qua hộp câu hỏi): **đợt 1** cửa sổ điều khiển giống phần mềm (chặn F12, Ctrl+F, Ctrl+W, chuột phải, thả file…) + theo dõi từ xa tạm thời cho 24–25/12 (nhật ký mã hoá gửi về máy Daniel, gỡ sau lễ). Code xong. **Đợt 2:** link xem từ xa tối đa 5 người trong thẻ FB/YT, vào phải được duyệt hoặc có mật khẩu, cho thoát được. Code xong, đã thử thật qua internet. **Còn:** thử điện thoại thật, 5 người cùng lúc
 - [ ] T36: (Daniel yêu cầu 24/12) giảm độ trễ link xem từ xa: **đợt 1 xong tối 24/12** (1080p 5,3 → 3,9 giây, 480p còn 2,4 giây, đo ở máy chính) · **đợt 2** chỉ làm nếu vẫn chậm: gửi hình liên tục qua WebSocket. Chi tiết ở mục T36.
 - [ ] T37: 24/12 khuya (Daniel báo sau lễ, chốt qua hộp câu hỏi): lớp trình chiếu luôn vừa khung OBS + khoá · cửa sổ nhỏ sát 4 góc · bỏ đọc chữ trên hình, bỏ nút Ẩn slide này · note FreeShow / PowerPoint + đổi tên file thành `live-powerpoint.cmd` · xem từ xa 50 người, 1080p, bật/tắt duyệt · TV đứng hình tự nối lại (C1–C3). Code xong. **Còn:** thử OBS thật, TV TCL thật, đo mạng tải lên của nhà thờ
+- [ ] T38: 25/12 (Daniel chốt qua hộp câu hỏi): 1 máy vừa chiếu slide vừa phát live, nút **Máy này** + chuyển slide từ màn hình điều khiển / điện thoại. Code xong, đã thử với PowerPoint + OBS. **Còn:** FreeShow thật, máy chiếu thật
+- [ ] T39: 25/12 (Daniel chốt qua hộp câu hỏi): phóng to hình xem live thả tay vẫn giữ · zoom gần / xa từng nguồn · giao diện tối · TV trễ dồn tự về hiện tại + nút cho từng máy. Code xong. **Còn:** điện thoại thật, TV LG thật
 
 ## Thay đổi so với plan ban đầu
 
@@ -698,6 +700,21 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử OBS thật: kéo lệch lớp Lời bài hát rồi bấm lại biểu tượng Live Nhà Thờ → lớp tự về vừa khung, có hình ổ khoá.
 - [ ] TV TCL thật: danh sách ghi "TV TCL" hoặc "Smart TV"; xem 30 phút.
 - [ ] Đo mạng tải lên của nhà thờ. 1080p cần ~3,7 Mbps mỗi người.
+
+### T38. Một máy vừa chiếu slide vừa phát live (Daniel yêu cầu + chốt qua hộp câu hỏi 25/12)
+- [x] Kiểu nhận slide thứ 3 **Máy này**, giữ nguyên Dây HDMI và Mạng nội bộ. Máy chiếu là màn hình thứ 2 (Extend), OBS lấy thẳng hình màn hình đó, chỉ hiện khi đang trình chiếu.
+- [x] Đọc PowerPoint ngay trên máy chính (`scripts/doc-powerpoint.ps1` chạy ẩn, chỉ khi chọn Máy này); FreeShow ở 127.0.0.1 tự thấy trong 5 giây.
+- [x] Nút Trước / Sau trên máy tính và điện thoại. Thử với PowerPoint thật + OBS 33.0.3 (bản sao riêng): bấm tới lúc đổi slide 30–66 ms, bắt đầu / thoát chiếu thì hình hiện / ẩn ~10 ms sau khi biết.
+- [ ] Thử FreeShow thật: bật API (Settings → Connection) rồi bấm Trước / Sau; tắt cửa sổ xuất của FreeShow giữa chừng xem có lộ màn hình nền không.
+- [ ] Thử với máy chiếu thật ở nhà thờ.
+
+### T39. Zoom, giao diện tối, TV trễ dồn (Daniel yêu cầu + chốt qua hộp câu hỏi 25/12)
+- [x] Xem live trên điện thoại: phóng to thả tay vẫn giữ, cả khung dọc lẫn toàn màn hình, cả người xem từ xa.
+- [x] Zoom gần / xa từng nguồn trên sóng: − + và mũi tên dời chỗ nhìn.
+- [x] Giao diện tối: nút mặt trăng cạnh ☰.
+- [x] Đo trễ dồn khi nghẽn mạng (luồng thử, nghẽn 7 giây × 3): WebRTC tự về gần 0; HLS (TV LG, TV mạng yếu) chậm thêm 6,6 giây và giữ mãi → nay tự nhảy về, còn chậm hơn lúc đầu ~2,3 giây. Mỗi dòng thiết bị ghi đang trễ mấy giây + nút Về hiện tại.
+- [ ] Thử điện thoại thật (Android + iPhone): phóng to, Toàn màn hình.
+- [ ] Thử TV LG thật: độ trễ hiện đúng, bấm Về hiện tại.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

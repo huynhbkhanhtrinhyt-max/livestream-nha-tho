@@ -11,7 +11,7 @@ export function BroadcastHero({ obs, stream }: { obs: ObsState; stream: StreamSt
   const problem = !view.live && view.tone === 'live'
 
   return (
-    <Card className={cn('py-5', view.live && 'border-red-200 bg-red-50/50', problem && 'border-red-300')}>
+    <Card className={cn('py-5', view.live && 'border-red-200 bg-red-50/50 dark:border-red-900 dark:bg-red-950/40', problem && 'border-red-300 dark:border-red-800')}>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <BroadcastStatus view={view} className="sm:flex-1" />
         <div data-guide="start" className="shrink-0">

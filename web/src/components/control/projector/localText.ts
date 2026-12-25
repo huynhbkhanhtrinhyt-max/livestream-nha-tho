@@ -1,0 +1,33 @@
+// Chữ đời thường cho kiểu "Máy này" (hàm thuần để test được).
+import type { LyricsState, ProjectorView } from '@shared/protocol'
+import type { Tone } from '../tone'
+import { APP_LABEL, KIND_LABEL } from './projectorText'
+
+/** PowerPoint / FreeShow đang mở trên máy chính; null = chưa mở phần mềm nào. */
+export const localDevice = (lyrics: LyricsState): ProjectorView | null => lyrics.projectors.find((p) => p.id === lyrics.local.deviceId) ?? null
+
+/** Dòng trạng thái đầu bảng: phần mềm nào đang chiếu. */
+export function describeLocal(device: ProjectorView | null): { tone: Tone; text: string } {
+  if (!device) return { tone: 'off', text: 'Chưa mở PowerPoint hay FreeShow trên máy chính' }
+  if (device.problem) return { tone: 'warn', text: device.problem }
+  const app = APP_LABEL[device.app]
+  if (!device.slide) return { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }
+  return { tone: 'ok', text: `${app} đang chiếu trên máy chính${device.slide.showName ? ` · ${device.slide.showName}` : ''}` }
+}
+
+/** Số slide giữa 2 nút ◀ ▶. */
+export function slidePosition(device: ProjectorView | null): string {
+  const slide = device?.slide
+  if (!slide?.index) return '–'
+  return slide.total ? `${slide.index}/${slide.total}` : String(slide.index)
+}
+
+/** Câu cuối bảng: vì sao trên hình chỉ có camera. Slide đang lên hình bình thường thì không cần câu nào. */
+export function describeLocalOnAir(lyrics: LyricsState): string {
+  const { mode } = lyrics.local.settings
+  const slide = localDevice(lyrics)?.slide
+  if (mode === 'off') return 'Đang Tắt: trên hình chỉ có camera.'
+  if (!slide) return 'Chưa trình chiếu nên trên hình chỉ có camera.'
+  if (mode !== 'lyrics') return ''
+  return lyrics.display ? `Máy nhận ra: ${KIND_LABEL[slide.kind]}.` : `Máy nhận ra: ${KIND_LABEL[slide.kind]}, nên ẩn (chỉ thấy camera).`
+}

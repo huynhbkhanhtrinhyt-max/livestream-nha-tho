@@ -3,8 +3,10 @@
 // tiếng không nằm trong danh sách.
 import { z } from 'zod'
 import { rotationSchema } from './rotation'
+import { sourceZoomSchema } from './sourceZoom'
 
 export * from './rotation'
+export * from './sourceZoom'
 
 /** Loại nguồn để chọn biểu tượng: camera USB / card thu HDMI · cửa sổ · màn hình · trang web · ảnh · video · cảnh lồng. */
 export const obsSourceKindSchema = z.enum(['camera', 'window', 'screen', 'browser', 'image', 'media', 'scene', 'other'])
@@ -17,6 +19,8 @@ export const obsSourceSchema = z.object({
   visible: z.boolean(),
   /** Góc xoay trong OBS (điện thoại làm camera thì xem `CameraView.rotation`). */
   rotation: rotationSchema,
+  /** Đang phóng to bao nhiêu phần trăm (25/12). */
+  zoom: sourceZoomSchema.default(100),
 })
 
 export const obsSourcesSchema = z.object({

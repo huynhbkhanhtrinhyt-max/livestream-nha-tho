@@ -1,11 +1,12 @@
 import { Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import type { LyricsState, ProjectorSettingsPatch } from '@shared/protocol'
+import type { LyricsState, ProjectorSettingsPatch, SlideSource } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { HdmiPanel } from './projector/HdmiPanel'
+import { LocalPanel } from './projector/LocalPanel'
 import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
 import { ProjectorHelp } from './projector/ProjectorHelp'
@@ -13,6 +14,12 @@ import { ProjectorOptions } from './projector/ProjectorOptions'
 import { describeOnAir } from './projector/projectorText'
 import { SlideAppNote } from './projector/SlideAppNote'
 import { SlideSourceSwitch } from './projector/SlideSourceSwitch'
+
+const SOURCE_DONE: Record<SlideSource, string> = {
+  local: 'Lấy slide đang chiếu trên máy chính',
+  hdmi: 'Nhận slide qua dây HDMI',
+  network: 'Nhận slide qua mạng nội bộ',
+}
 
 interface Props {
   lyrics: LyricsState
@@ -25,6 +32,7 @@ interface Props {
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
  * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
  * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (nút chuyển ở đầu thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
+ * Từ 25/12 có kiểu "Máy này": chiếu slide ngay trên máy chính (LocalPanel), không cần bảng máy.
  * Hướng dẫn từng bước nằm trong dấu ? cạnh tên thẻ (Daniel chốt 22/12); trên thẻ chỉ có nút, tình trạng và 1 note cuối thẻ
  * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt.
  */
@@ -33,7 +41,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
   /** Đang cần máy gửi slide / chữ qua mạng: mới hiện nút tìm máy và bảng máy. */
-  const usesNetwork = source === 'network' || lyrics.hdmi.settings.mode === 'lyrics'
+  const usesNetwork = source === 'network' || (source === 'hdmi' && lyrics.hdmi.settings.mode === 'lyrics')
   /** Qua dây HDMI chỉ cần chữ của máy này: không báo thiếu ảnh slide dù máy đó đang để Cửa sổ nhỏ ở kiểu mạng. */
   const checked = active && source === 'hdmi' ? { ...active, settings: { ...active.settings, mode: 'lyrics' as const } } : active
 
@@ -92,18 +100,18 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
             void run(
               'source',
               async () => void (await controlService.setSlideSource(next)),
-              next === 'hdmi' ? 'Nhận slide qua dây HDMI' : 'Nhận slide qua mạng nội bộ',
+              SOURCE_DONE[next],
             )
           }
         />
 
         {/* Phần mềm tự thêm lớp vào OBS (Daniel chốt 20/12); khung này chỉ hiện khi OBS từ chối, đặt đầu thẻ cho dễ thấy. */}
         {obsReady && inObs === false && (
-          <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 sm:flex-row sm:items-center">
             <p className="flex-1">OBS chưa có lớp trình chiếu nên slide chưa vào live. Bấm để thêm vào mọi cảnh.</p>
             <Button
               variant="outline"
-              className="h-10 bg-white"
+              className="h-10 bg-background"
               disabled={busy !== null}
               onClick={() => void run('obs', async () => void (await controlService.addLyricsToObs()), 'Đã thêm lớp trình chiếu vào OBS')}
             >
@@ -112,7 +120,8 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
           </div>
         )}
 
-        {source === 'hdmi' ? (
+        {source === 'local' && <LocalPanel lyrics={lyrics} obsReady={obsReady} />}
+        {source === 'hdmi' && (
           <HdmiPanel
             hdmi={lyrics.hdmi}
             obsReady={obsReady}
@@ -124,7 +133,8 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
               </div>
             }
           />
-        ) : (
+        )}
+        {source === 'network' && (
           <>
             {projectorList}
             {connection}
@@ -132,7 +142,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
             {onAirNote}
           </>
         )}
-        <SlideAppNote lanUrl={lanUrl} />
+        {source !== 'local' && <SlideAppNote lanUrl={lanUrl} />}
       </CardContent>
     </Card>
   )

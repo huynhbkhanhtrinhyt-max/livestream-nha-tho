@@ -26,7 +26,7 @@ interface Props {
  * Nguồn trong cảnh đang phát, như bảng Sources của OBS (Daniel chốt 21/12): bấm 1 nguồn = chỉ chiếu nguồn đó, các
  * nguồn khác trong cảnh ẩn đi. Lớp tự động (Lời bài hát, hình HDMI) không nằm ở đây. OBS chưa sẵn sàng thì ẩn (nút
  * chọn cảnh ngay trên đã báo). Có ở thẻ Xem live và tab Phát sóng (điện thoại): điện thoại làm camera và Chrome cho live
- * được tự thêm vào đây (đang ẩn). Mỗi nguồn 1 hàng, có nút xoay hình (Daniel chốt 24/12).
+ * được tự thêm vào đây (đang ẩn). Mỗi nguồn 1 hàng, có nút xoay hình (Daniel chốt 24/12) và zoom gần / xa (25/12).
  */
 export function SourceButtons({ status, sources, cameras = [] }: Props) {
   const { busy, run } = useRunAction()
@@ -37,7 +37,7 @@ export function SourceButtons({ status, sources, cameras = [] }: Props) {
     <section className="space-y-2">
       <h3 className="text-sm font-semibold">
         Nguồn trong cảnh
-        <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm tên để chỉ chiếu nguồn đó, ⟳ để xoay hình</span>
+        <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm tên để chỉ chiếu nguồn đó, − + để zoom, ⟳ để xoay</span>
       </h3>
       {sources.items.length === 0 && (
         <p className="text-sm text-muted-foreground">Cảnh "{sources.scene}" chưa có nguồn hình nào (thêm trong OBS).</p>
@@ -58,6 +58,7 @@ export function SourceButtons({ status, sources, cameras = [] }: Props) {
             onRotate={(degrees) =>
               void run('rotate', () => controlService.rotateSource(item.id, degrees), degrees ? `Đã xoay ${item.name}: ${degrees}°` : `${item.name}: hết xoay`)
             }
+            onZoom={(body) => void run('zoom', () => controlService.zoomSource(item.id, body))}
             onLimit={(max) => {
               if (!camera) return
               const done = max ? `${camera.name}: tối đa ${CAMERA_QUALITY_NAME[max]}` : `${camera.name}: đã bỏ giới hạn độ nét`

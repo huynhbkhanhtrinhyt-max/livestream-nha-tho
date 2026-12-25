@@ -5,11 +5,13 @@ import { z } from 'zod'
 import {
   deviceReportBodySchema,
   hdmiSettingsPatchSchema,
+  localSettingsPatchSchema,
   lyricsSlideBodySchema,
   projectorSettingsPatchSchema,
   selectProjectorBodySchema,
   settingsPatchSchema,
   slideSourceBodySchema,
+  slideStepBodySchema,
   STANDBY_IMAGE_TYPES,
   tickerPresetBodySchema,
 } from '../../../shared/protocol'
@@ -51,6 +53,8 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
   router.post('/lyrics/obs', c.lyrics.addToObs)
   router.put('/lyrics/source', validateBody(slideSourceBodySchema), c.lyrics.source)
   router.put('/lyrics/hdmi', validateBody(hdmiSettingsPatchSchema), c.lyrics.hdmi)
+  router.put('/lyrics/local', validateBody(localSettingsPatchSchema), c.lyrics.local)
+  router.post('/lyrics/step', validateBody(slideStepBodySchema), c.lyrics.step)
   router.get('/slide-image.jpg', c.lyrics.image)
 
   router.put('/standby-image', requireControl, standbyImageBody, c.standby.background.save)

@@ -1,7 +1,6 @@
 // Nối service (liveServices.ts) với route, Express và WebSocket hub thành 1 server. index.ts chỉ lo đọc .env, mở cổng và tắt.
 import { createServer } from 'node:http'
 import { createApp } from './app'
-import { ROTATIONS_FILE } from './config'
 import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
 import { createDeviceController } from './controllers/deviceController'
@@ -12,7 +11,6 @@ import { createStatusController } from './controllers/statusController'
 import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
-import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { wireHubEvents } from './liveHubEvents'
 import { createLiveMonitor } from './liveMonitor'
 import { wireObsState } from './liveObsEvents'
@@ -29,7 +27,6 @@ import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
 import { createLyricsDelay } from './services/lyricsDelay'
-import { createSourceRotation, storedRotationsSchema } from './services/sourceRotation'
 import { createWindowClose } from './services/windowClose'
 import { createHub } from './ws/hub'
 import { startPreviewPush } from './ws/previewPush'
@@ -40,14 +37,6 @@ export function createLiveServer(env: Env, lanUrl: string) {
   const s = createLiveServices(env, link)
   const requireControl = createRequireControl(s.lock)
   const lyricsDelay = createLyricsDelay({ getLyrics: s.lyrics.getState, lagOf: s.freeshow.lagOf, getCameras: s.cameras.views })
-  const rotation = createSourceRotation({
-    request: s.obs.request,
-    getSources: s.obsSources.getState,
-    rotatePhone: s.cameras.rotateSource,
-    initial: readJsonFile(ROTATIONS_FILE, storedRotationsSchema, {}),
-    save: (stored) => writeJsonFile(ROTATIONS_FILE, stored),
-    refresh: s.obsSources.refresh,
-  })
 
   const remote = createLiveRemote({ env, isOnline: () => s.mediamtx.getState().online, onChange: () => link.hub?.pushDashboard() })
 
@@ -82,8 +71,9 @@ export function createLiveServer(env: Env, lanUrl: string) {
     system: s.system,
     update: s.update,
     sources: s.obsSources,
-    rotation,
+    rotation: s.sourceRotation,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
+    tvToLive: (connId) => link.hub?.sendViewer(connId, { type: 'player:live' }) ?? false,
     openLiveChrome: async () => {
       const { source, scene } = await s.liveChrome.open()
       return { source, scene }
@@ -96,6 +86,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     lyrics: createLyricsController({
       lyrics: s.lyrics,
       hdmi: s.hdmi,
+      local: s.localSlides,
       lock: s.lock,
       overlay: s.overlay,
       getScenes: () => s.obs.getState().scenes,
@@ -142,6 +133,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lock.start()
       s.lyrics.start()
       s.freeshow.start()
+      s.localSlides.sync()
       s.obsHealth.start()
       monitor.start()
       void s.cameras.start()
@@ -152,6 +144,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()
+      s.localSlides.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
       s.hdmi.markDisconnected()

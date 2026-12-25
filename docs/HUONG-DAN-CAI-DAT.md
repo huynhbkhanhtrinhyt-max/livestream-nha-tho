@@ -83,6 +83,15 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ✓ OBS có thêm cảnh `_HDMI hình (tự động)`; mọi cảnh có thêm lớp cùng tên ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**. Chuyển sang **Mạng nội bộ** thì phần mềm tự gỡ hết.
    - Cách hiện và 2 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 
+### 3.5b Chiếu slide ngay trên máy chính (không có laptop trình chiếu)
+1. Cắm máy chiếu vào máy chính → **Windows + P** → **Extend** (Mở rộng).
+2. PowerPoint: tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả).
+3. FreeShow (nếu dùng): **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**, để trống mật khẩu. Tab **Stage** (Sân khấu) vẫn cần 1 layout không mật khẩu (Bước 4).
+4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Máy này** → **Toàn màn hình** → bắt đầu chiếu.
+   - ✓ Khung **Xem live** có slide. OBS tự có cảnh `_HDMI hình (tự động)` với nguồn `_Màn hình máy chiếu (tự động)`: **không xoá, không sửa**.
+   - ⚠ Máy có từ 3 màn hình: chọn đúng ở ô **Máy chiếu là màn hình**.
+- Cách dùng trong lễ: Hướng dẫn sử dụng mục 3.3.
+
 ### 3.6 Chiếu video YouTube (cửa sổ Chrome)
 1. Máy chính cần **Google Chrome** (tải ở https://www.google.com/chrome).
 2. Màn hình điều khiển: thẻ **Xem live** → **Mở Chrome cho live**. ✓ Mở 1 cửa sổ Chrome riêng (hồ sơ riêng, không đụng Chrome thường) vào trang YouTube. Đóng các cửa sổ Chrome khác.

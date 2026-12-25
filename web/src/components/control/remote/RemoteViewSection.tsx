@@ -43,7 +43,7 @@ export function RemoteViewSection({ remote, internet }: { remote: RemoteView; in
             <p className={cn('flex items-center gap-2 text-sm', TONE_TEXT[tone])}>
               {state === 'preparing' ? <Loader2 className="size-3.5 animate-spin" /> : <StatusDot tone={tone} />} {text}
             </p>
-            {note && <p className={cn('text-xs', state === 'error' ? 'text-red-600' : 'text-muted-foreground')}>{note}</p>}
+            {note && <p className={cn('text-xs', state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>{note}</p>}
           </div>
         </div>
         {!running ? (

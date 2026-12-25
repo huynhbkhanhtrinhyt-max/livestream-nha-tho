@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { DEFAULT_HDMI_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
 import { createDashboardService } from '../services/dashboardService'
 import { createPresenceService, type PresenceService } from '../services/presenceService'
 import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
@@ -49,7 +49,7 @@ beforeEach(async () => {
     getTickerPresets: () => [],
     getStandby: () => ({ look: DEFAULT_STANDBY_LOOK, image: null, video: null, logo: null, job: { state: 'idle' as const, percent: 0, error: null } }),
     getControllers: () => [],
-    getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE }),
+    getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
     getSources: () => EMPTY_OBS_SOURCES,
     getLyricsDelay: () => null,
@@ -113,6 +113,21 @@ describe('hub (WebSocket /ws)', () => {
     hub.broadcastViewers({ type: 'stream:status', online: true })
     await waitFor(() => a.messages.length === 2 && b.messages.length === 2)
     expect(a.messages[1]).toEqual({ type: 'stream:status', online: true })
+    a.ws.close()
+    b.ws.close()
+  })
+
+  it('sendViewer: chỉ đúng máy đó nhận lệnh về hiện tại; máy đã rời thì trả false (25/12)', async () => {
+    const [a, b] = [connect('role=viewer'), connect('role=viewer')]
+    await Promise.all([a.opened, b.opened])
+    a.ws.send(JSON.stringify({ type: 'viewer:hello', tvId: 'tang-2', tvName: 'Tầng 2', device }))
+    await waitFor(() => presence.list().length === 1)
+    const connId = presence.list()[0].connId ?? ''
+    expect(hub.sendViewer(connId, { type: 'player:live' })).toBe(true)
+    await waitFor(() => a.messages.length === 2)
+    expect(a.messages[1]).toEqual({ type: 'player:live' })
+    expect(b.messages).toHaveLength(1)
+    expect(hub.sendViewer('khong-co', { type: 'player:live' })).toBe(false)
     a.ws.close()
     b.ws.close()
   })

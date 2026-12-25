@@ -7,6 +7,7 @@ import {
   type ProjectorView,
   type SlideContext,
 } from '@shared/protocol'
+import { initialMockLocal, mockLocalProjector, type MockLocalScenario } from './localSlidesMock'
 import { initialMockHdmi } from './sourcesMock'
 
 /** ?lyrics=noimage: FreeShow ở "Cửa sổ nhỏ" nhưng chưa gửi ảnh slide · ?lyrics=offline: FreeShow (đang lên hình) mất kết nối. */
@@ -49,7 +50,12 @@ export function mockSlide(slides: string[], index: number, ctx: SlideContext, ha
 }
 
 /** Ban đầu: máy FreeShow lên hình (đang Tắt), laptop PowerPoint chờ sẵn. ?lyrics=none: chưa có máy nào. */
-export function initialMockLyrics(noLyrics: boolean, obsReady: boolean, issue: MockLyricsIssue | null = null): LyricsState {
+export function initialMockLyrics(
+  noLyrics: boolean,
+  obsReady: boolean,
+  issue: MockLyricsIssue | null = null,
+  slide: MockLocalScenario | null = null,
+): LyricsState {
   const projectors: ProjectorView[] = noLyrics
     ? []
     : [
@@ -82,13 +88,15 @@ export function initialMockLyrics(noLyrics: boolean, obsReady: boolean, issue: M
           slide: null,
         },
       ]
+  if (slide && slide !== 'idle') projectors.push(mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, PPT_CONTEXT)))
   return {
     activeId: noLyrics ? null : MOCK_FREESHOW_ID,
     projectors,
     display: null,
     inObs: obsReady ? !noLyrics : null,
     scanning: false,
-    source: 'network',
+    source: slide ? 'local' : 'network',
     hdmi: initialMockHdmi(obsReady),
+    local: initialMockLocal(slide),
   }
 }

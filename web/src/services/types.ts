@@ -8,6 +8,7 @@ import type {
   DeviceReport,
   HdmiSettingsPatch,
   LiveChromeResult,
+  LocalSettingsPatch,
   LyricsState,
   OverlayDisplay,
   PlaybackMode,
@@ -26,6 +27,8 @@ import type {
   SettingsPatch,
   SettingsView,
   SlideSource,
+  SlideStep,
+  SourceZoomBody,
   StreamVariant,
   StudioState,
   TickerPreset,
@@ -40,8 +43,8 @@ export type { RevokeReason }
 // ---------- Trang xem (TV) ----------
 
 export interface ViewerConnection {
-  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). `variant`: bản đầy đủ / bản nhẹ 480p. */
-  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant): void
+  /** `quality`: máy tự chấm đường truyền khi đang phát (null = chưa đo được). `variant`: bản đầy đủ / bản nhẹ 480p. `behind`: chậm mấy giây. */
+  reportStatus(playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, behind: number | null): void
   close(): void
 }
 
@@ -75,6 +78,8 @@ export interface ControlService {
   startRestream(target: RestreamTarget): Promise<void>
   stopRestream(target: RestreamTarget): Promise<void>
   restartTvs(): Promise<void>
+  /** Cho riêng 1 thiết bị xem live (`TvPresence.connId`) nhảy về hiện tại. */
+  sendTvToLive(connId: string): Promise<void>
   /** Đang phát thì tự dừng phát trước. */
   shutdownSystem(): Promise<void>
   /** Máy chính: trang điều khiển đang đóng (bấm X hoặc F5). Đang phát mà 10 giây không mở lại thì server tự dừng phát và tắt. */
@@ -107,6 +112,8 @@ export interface ControlService {
   showSource(id: number): Promise<void>
   /** Xoay hình nguồn `id` tới `degrees` độ (0–359); 0 = như lúc chưa xoay. */
   rotateSource(id: number, degrees: number): Promise<void>
+  /** Zoom gần / xa nguồn `id` ngay trên sóng, hoặc dời chỗ nhìn. */
+  zoomSource(id: number, body: SourceZoomBody): Promise<void>
   /** Mở Chrome riêng cho live trên máy chính + tự thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
   openLiveChrome(): Promise<LiveChromeResult>
   /** Hình live giật do camera USB đặt nặng: đưa về 1080p 30 hình/giây. Trả tên các camera đã giảm. */
@@ -137,10 +144,14 @@ export interface ControlService {
   admitRemote(id: string): Promise<void>
   /** Từ chối người đang chờ, hoặc cho người đang xem thoát (họ xin vào lại được). */
   removeRemote(id: string): Promise<void>
-  /** Nhận slide qua mạng nội bộ hay dây HDMI. */
+  /** Nhận slide qua mạng nội bộ, dây HDMI hay từ chính máy này. */
   setSlideSource(source: SlideSource): Promise<LyricsState>
   /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện. */
   updateHdmi(patch: HdmiSettingsPatch): Promise<LyricsState>
+  /** Kiểu "Máy này": màn hình máy chiếu, cách hiện. */
+  updateLocal(patch: LocalSettingsPatch): Promise<LyricsState>
+  /** Chuyển slide PowerPoint / FreeShow đang chiếu trên máy chính. */
+  stepSlide(step: SlideStep): Promise<void>
 }
 
 // ---------- Cập nhật phần mềm (menu ☰ → Cài đặt) ----------

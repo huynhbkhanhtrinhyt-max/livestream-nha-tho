@@ -3,6 +3,7 @@
 // TV (`hlsNativeDriver`, chọn ở playRoute.ts).
 import type { HlsConfig } from 'hls.js'
 import { hlsUrl } from '@/config'
+import { createCatchUp, onGoLive } from './catchUp'
 import { playVideo, watchPlayback } from './playback'
 import type { FailReason, Level, PlayerDriver, PlayerStats } from './types'
 
@@ -46,6 +47,14 @@ function watchHlsStats(
   return () => clearInterval(timer)
 }
 
+/** Đã tải sẵn bao nhiêu giây phía trước chỗ đang chiếu. */
+function bufferAhead(video: HTMLVideoElement): number {
+  for (let i = 0; i < video.buffered.length; i++) {
+    if (video.buffered.start(i) <= video.currentTime + 0.5 && video.buffered.end(i) > video.currentTime) return video.buffered.end(i) - video.currentTime
+  }
+  return 0
+}
+
 const TV_LIVE: Partial<HlsConfig> = { liveSyncDurationCount: LIVE_SYNC_SEGMENTS }
 
 const createHlsDriver = (native: boolean, address: () => string = () => hlsUrl(), live = TV_LIVE): PlayerDriver => ({
@@ -72,7 +81,24 @@ const createHlsDriver = (native: boolean, address: () => string = () => hlsUrl()
       readLatency = () => (Number.isFinite(hls.latency) ? hls.latency : null)
       hls.loadSource(url)
       hls.attachMedia(video)
-      cleanupSource = () => hls.destroy()
+      // Mức thường tính theo độ dài đoạn hình, không dùng `hls.targetLatency`: hls.js tự nới số đó thêm 2 giây sau vài lần khựng.
+      const usual = () => LIVE_SYNC_SEGMENTS * (hls.latestLevelDetails?.targetduration ?? 2)
+      const jump = () => {
+        const late = hls.latency - usual()
+        if (late > 1) video.currentTime += late
+      }
+      const offGoLive = onGoLive(video, jump)
+      // Người xem từ xa (REMOTE_LIVE) có mức riêng của hls.js, ưu tiên mượt.
+      const shouldJump = createCatchUp()
+      const catchUp = live === TV_LIVE && setInterval(() => {
+        if (video.paused || !Number.isFinite(hls.latency)) return
+        if (shouldJump({ latency: hls.latency, target: usual(), bufferAhead: bufferAhead(video) }, Date.now())) jump()
+      }, STATS_EVERY_MS)
+      cleanupSource = () => {
+        offGoLive()
+        if (catchUp) clearInterval(catchUp)
+        hls.destroy()
+      }
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       // HLS có sẵn của TV/Safari
       const onError = () => fail('error')

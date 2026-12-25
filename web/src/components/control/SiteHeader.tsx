@@ -17,6 +17,7 @@ import { useRunAction } from '@/hooks/useRunAction'
 import { formatClock } from '@/lib/format'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmDialog } from './ConfirmDialog'
+import { ThemeButton } from './ThemeButton'
 
 interface Props {
   deviceName: string
@@ -31,7 +32,7 @@ interface Props {
   onShutdown: () => void
 }
 
-/** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, menu Cài đặt / Thoát / Tắt hệ thống. */
+/** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, nút giao diện sáng / tối, menu Cài đặt / Thoát / Tắt hệ thống. */
 export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onOpenGuide, onLogout, onShutdown }: Props) {
   const [confirmShutdown, setConfirmShutdown] = useState(false)
   const [kickTarget, setKickTarget] = useState<Controller | null>(null)
@@ -46,9 +47,10 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
           {deviceName}
           {controllers.length > 1 ? ` · ${controllers.length} máy đang điều khiển` : ''}
         </Badge>
+        <ThemeButton />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="ml-auto size-10 sm:ml-0" aria-label="Menu" data-guide="menu">
+            <Button variant="outline" size="icon" className="size-10" aria-label="Menu" data-guide="menu">
               <Menu />
             </Button>
           </DropdownMenuTrigger>
@@ -83,7 +85,7 @@ export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, strea
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="h-10 text-red-600 focus:text-red-600"
+                  className="h-10 text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
                   onSelect={() => setConfirmShutdown(true)}
                 >
                   <Power /> Tắt hệ thống live

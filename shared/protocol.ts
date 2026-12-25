@@ -9,7 +9,7 @@ import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
 import { streamLagSchema } from './streamHealth'
 import { studioStateSchema } from './studio'
-import { deviceInfoSchema, lostViewerSchema, playbackModeSchema, playerStateSchema, streamVariantSchema, tvIdSchema, tvPresenceSchema, viewerQualitySchema } from './viewer'
+import { deviceInfoSchema, lostViewerSchema, tvIdSchema, tvPresenceSchema, viewerHelloSchema, viewerStatusSchema } from './viewer'
 
 export * from './lyrics'
 export * from './lyricsDelay'
@@ -98,22 +98,6 @@ export const dashboardSchema = z.object({
 
 // ---------- WebSocket: trình duyệt → server ----------
 
-export const viewerHelloSchema = z.object({
-  type: z.literal('viewer:hello'),
-  tvId: tvIdSchema,
-  tvName: z.string().min(1).max(40),
-  device: deviceInfoSchema,
-})
-
-export const viewerStatusSchema = z.object({
-  type: z.literal('viewer:status'),
-  playback: playbackModeSchema,
-  state: playerStateSchema,
-  quality: viewerQualitySchema.nullable().optional(),
-  /** Bản luồng đang xem (22/12); máy xem bản cũ không gửi. */
-  variant: streamVariantSchema.optional(),
-})
-
 export const clientMessageSchema = z.discriminatedUnion('type', [
   viewerHelloSchema,
   viewerStatusSchema,
@@ -139,6 +123,8 @@ export const serverToViewerSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ticker:show'), ticker: tickerSchema }),
   z.object({ type: z.literal('ticker:hide') }),
   z.object({ type: z.literal('player:restart') }),
+  // Riêng máy này nhảy về hiện tại (25/12); máy còn mở trang bản cũ thì bỏ qua.
+  z.object({ type: z.literal('player:live') }),
 ])
 
 export const serverToControlSchema = z.discriminatedUnion('type', [
@@ -188,7 +174,6 @@ export type RestreamStatus = z.infer<typeof restreamStatusSchema>
 export type InternetState = z.infer<typeof internetStateSchema>
 export type StreamStats = z.infer<typeof streamStatsSchema>
 export type Dashboard = z.infer<typeof dashboardSchema>
-export type ViewerHello = z.infer<typeof viewerHelloSchema>
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 export type ServerToViewerMessage = z.infer<typeof serverToViewerSchema>
 export type ServerToControlMessage = z.infer<typeof serverToControlSchema>

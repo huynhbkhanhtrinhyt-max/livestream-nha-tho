@@ -38,7 +38,7 @@ export function StreamKeyField({ target, current, draft, onChange }: Props) {
           {name}
         </Label>
         {draft.clear ? (
-          <Badge variant="outline" className="text-red-600">
+          <Badge variant="outline" className="text-red-600 dark:text-red-400">
             Sẽ xoá key khi bấm Lưu
           </Badge>
         ) : hasKey ? (

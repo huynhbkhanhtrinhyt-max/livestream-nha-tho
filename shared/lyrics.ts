@@ -5,10 +5,12 @@
 // protocol.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
 import { hdmiStateSchema, slideSourceSchema } from './hdmi'
+import { localStateSchema } from './localSlides'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 import { rotationSchema } from './rotation'
 
 export * from './hdmi'
+export * from './localSlides'
 export * from './projectorModes'
 
 /** File cho laptop PowerPoint tải từ máy live (Daniel đổi tên 24/12, link cũ /gui-loi-bai-hat.cmd vẫn tải được). */
@@ -99,9 +101,10 @@ export const lyricsStateSchema = z.object({
   inObs: z.boolean().nullable(),
   /** Đang tìm máy FreeShow trong wifi. */
   scanning: z.boolean(),
-  /** Nhận slide qua mạng nội bộ hay dây HDMI (21/12). Qua HDMI: `projectors` chỉ dùng để lấy chữ cho Lời tự động. */
+  /** Nhận slide qua mạng nội bộ, dây HDMI (21/12) hay máy này (25/12). Qua HDMI: `projectors` chỉ dùng để lấy chữ cho Lời tự động. */
   source: slideSourceSchema,
   hdmi: hdmiStateSchema,
+  local: localStateSchema,
 })
 
 /** POST /api/lyrics/obs: số cảnh OBS vừa được thêm lớp "Lời bài hát". */

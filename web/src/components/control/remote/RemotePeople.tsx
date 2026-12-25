@@ -24,8 +24,8 @@ export function RemotePeople({ viewers, waiting, approval }: Pick<RemoteView, 'v
   return (
     <div className="space-y-3">
       {waiting.length > 0 && (
-        <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
-          <p className="text-sm font-semibold text-amber-900">
+        <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50 p-3">
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
             Đang chờ vào ({waiting.length}){full && ' · đã đủ người, cho bớt 1 người thoát trước'}
           </p>
           <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -33,7 +33,7 @@ export function RemotePeople({ viewers, waiting, approval }: Pick<RemoteView, 'v
             <div key={id} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{name}</p>
-                <p className="truncate text-xs text-amber-900/80">{device}</p>
+                <p className="truncate text-xs text-amber-900/80 dark:text-amber-200/80">{device}</p>
               </div>
               <Button className="h-10" disabled={busy !== null || full} onClick={() => void run(id, () => controlService.admitRemote(id), `Đã cho ${name} vào`)}>
                 Cho vào

@@ -64,7 +64,7 @@ export const mockStudio: StudioFeatures = {
     }
     setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
     if (getDashboard().sources.scene) {
-      addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false, rotation: 0 })
+      addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false, rotation: 0, zoom: 100 })
     }
     setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok', mode: MOCK_4K, qualities: CAMERA_QUALITIES }), 3000)
     return camera

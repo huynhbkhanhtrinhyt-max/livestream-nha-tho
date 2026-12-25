@@ -71,16 +71,17 @@ export function computeDisplay(
   return null
 }
 
-/** Nhận slide qua mạng hay HDMI (21/12). */
+/** Nhận slide qua mạng, HDMI (21/12) hay từ máy này (25/12). */
 export interface DisplayRoute {
   source: SlideSource
+  /** Cách hiện khi hình do OBS vẽ (dây HDMI, máy này). */
   hdmiMode: ProjectionMode
 }
 
 export const NETWORK_ROUTE: DisplayRoute = { source: 'network', hdmiMode: 'off' }
 
 /**
- * Thứ lớp "Lời bài hát" vẽ + có cần ảnh khung hình FreeShow không. Qua HDMI: hình (Cửa sổ nhỏ / Toàn màn hình) do OBS vẽ;
+ * Thứ lớp "Lời bài hát" vẽ + có cần ảnh khung hình FreeShow không. Qua HDMI / máy này: hình (Cửa sổ nhỏ / Toàn màn hình) do OBS vẽ;
  * lớp này chỉ vẽ Lời tự động, luôn lấy chữ qua mạng từ máy đang chọn (Daniel chốt 24/12).
  */
 export function routedDisplay(

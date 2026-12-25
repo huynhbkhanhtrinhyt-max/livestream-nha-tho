@@ -17,6 +17,7 @@ import { StandbyScreen } from './StandbyScreen'
 import { ConnectingOverlay, TapToPlay, UnsupportedScreen } from './StatusScreens'
 import { TickerOverlay } from './TickerOverlay'
 import { VideoStage } from './VideoStage'
+import { ZoomFrame } from './ZoomFrame'
 
 interface Props {
   tv: TvSelection
@@ -33,13 +34,15 @@ interface Props {
 export function ViewerScreen({ tv, onLeave }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const { streamOnline, standby, ticker, restartSignal, report } = useViewerConnection(tv)
+  const { streamOnline, standby, ticker, restartSignal, liveSignal, report } = useViewerConnection(tv)
   const [forced, setForced] = useState<PlayerState | null>(null)
   const phone = useMediaQuery(PHONE_PORTRAIT_QUERY)
   // adaptive: điện thoại / mạng yếu tự xem bản nhẹ 480p (Daniel chọn 22/12).
-  const player = usePlayer(videoRef, { enabled: true, streamOnline, restartSignal, withStats: phone, adaptive: true })
+  const player = usePlayer(videoRef, { enabled: true, streamOnline, restartSignal, liveSignal, withStats: phone, adaptive: true })
   // Mở trên điện thoại dọc thì mặc định tắt tiếng (đi kiểm tra giữa lễ); TV/laptop luôn có tiếng.
   const [muted, setMuted] = useState(() => window.matchMedia(PHONE_PORTRAIT_QUERY).matches)
+  /** iPhone: nút Toàn màn hình phóng kín ngay trong trang (trình phát của iOS không giữ được zoom). */
+  const [filled, setFilled] = useState(false)
   const clean = useMemo(() => new URLSearchParams(window.location.search).get('clean') === '1', [])
   const { label: deviceLabel, kind: deviceKind } = useMemo(() => currentKind(), [])
   // Điện thoại chỉ hiện ảnh chụp từ video nền: nhẹ wifi khi nhiều người cùng mở.
@@ -47,11 +50,13 @@ export function ViewerScreen({ tv, onLeave }: Props) {
   useIdleCursor()
 
   useEffect(() => {
-    report(player.mode, player.state, player.quality, player.variant)
-  }, [player.mode, player.state, player.quality, player.variant, report])
+    report(player.mode, player.state, player.quality, player.variant, player.behind)
+  }, [player.mode, player.state, player.quality, player.variant, player.behind, report])
 
   const view = forced ?? player.state
   const playing = view === 'playing'
+
+  const fullscreen = async () => setFilled(!(await enterStageFullscreen(stageRef.current)))
 
   const handleMock = (action: MockAction) => {
     setForced(null)
@@ -70,10 +75,12 @@ export function ViewerScreen({ tv, onLeave }: Props) {
         ref={stageRef}
         className={cn(
           '@container overflow-hidden bg-black',
-          phone ? 'relative aspect-video w-full shrink-0' : 'absolute inset-0',
+          phone && !filled ? 'relative aspect-video w-full shrink-0' : phone ? 'fixed inset-0 z-50' : 'absolute inset-0',
         )}
       >
-        <VideoStage videoRef={videoRef} mock={USE_MOCK} playing={playing} muted={muted} />
+        <ZoomFrame frameRef={stageRef} enabled={playing} onExitFill={phone && filled ? () => setFilled(false) : undefined}>
+          <VideoStage videoRef={videoRef} mock={USE_MOCK} playing={playing} muted={muted} />
+        </ZoomFrame>
         {view === 'offline' && (
           <StandbyScreen
             content={standbyContent}
@@ -104,7 +111,7 @@ export function ViewerScreen({ tv, onLeave }: Props) {
           stats={player.stats}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
-          onFullscreen={() => void enterStageFullscreen(stageRef.current, videoRef.current)}
+          onFullscreen={() => void fullscreen()}
           onRename={onLeave}
         />
       )}

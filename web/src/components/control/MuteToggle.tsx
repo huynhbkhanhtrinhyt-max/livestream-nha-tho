@@ -12,5 +12,5 @@ export function MuteToggle({ muted, onToggle }: { muted: boolean; onToggle: () =
 }
 
 export function EchoWarning() {
-  return <p className="text-xs text-amber-600">Đeo tai nghe để tránh tiếng vọng trong phòng</p>
+  return <p className="text-xs text-amber-600 dark:text-amber-400">Đeo tai nghe để tránh tiếng vọng trong phòng</p>
 }

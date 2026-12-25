@@ -6,8 +6,8 @@
 import { z } from 'zod'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
-/** Nhận slide qua: mạng nội bộ (như trước 21/12) hoặc dây HDMI vào OBS. */
-export const slideSourceSchema = z.enum(['network', 'hdmi'])
+/** Nhận slide qua: mạng nội bộ (như trước 21/12), dây HDMI vào OBS, hoặc chiếu ngay trên máy chính (25/12, localSlides.ts). */
+export const slideSourceSchema = z.enum(['network', 'hdmi', 'local'])
 
 export const hdmiSettingsSchema = z.object({
   /** Nguồn OBS là hình HDMI; null = chưa chọn. */
@@ -41,7 +41,7 @@ export const hdmiStateSchema = z.object({
 
 export const DEFAULT_HDMI_STATE: HdmiState = { settings: DEFAULT_HDMI_SETTINGS, inputs: [], problem: null }
 
-/** PUT /api/lyrics/source: nhận slide qua mạng hay qua HDMI. */
+/** PUT /api/lyrics/source: nhận slide qua mạng, qua HDMI hay từ chính máy này. */
 export const slideSourceBodySchema = z.object({ source: slideSourceSchema })
 
 export type SlideSource = z.infer<typeof slideSourceSchema>

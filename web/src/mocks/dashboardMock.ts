@@ -11,6 +11,7 @@ import {
   type StreamLag,
   type TvPresence,
 } from '@shared/protocol'
+import type { MockLocalScenario } from './localSlidesMock'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
 import { initialMockSources } from './sourcesMock'
 import { initialMockStudio, mockLyricsDelay, type MockCameraScenario } from './studioMock'
@@ -46,14 +47,14 @@ export function todayAt(hour: number, minute: number): number {
 }
 
 export const MOCK_VIEWERS: TvPresence[] = [
-  { tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 41) },
-  { tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 42) },
-  { tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', quality: 'good', connectedAt: todayAt(18, 44) },
-  { tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 47) },
+  { connId: 'mock-tang-1', tvId: 'tang-1', tvName: 'Tầng 1', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 41) },
+  { connId: 'mock-tang-2', tvId: 'tang-2', tvName: 'Tầng 2', device: device('desktop', 'Laptop'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 42) },
+  { connId: 'mock-tang-3', tvId: 'tang-3', tvName: 'Tầng 3', device: device('lg-webos', 'LG TV', false), playback: 'hls', state: 'playing', quality: 'good', behind: 12, connectedAt: todayAt(18, 44) },
+  { connId: 'mock-ngoai-troi', tvId: 'ngoai-troi', tvName: 'Ngoài trời', device: device('android-tv', 'Android TV'), playback: 'webrtc', state: 'playing', quality: 'good', connectedAt: todayAt(18, 47) },
   // Điện thoại tự xem bản nhẹ 480p (22/12): "· Bản nhẹ" cạnh tên máy
-  { tvId: 'dt-kiem-tra', tvName: 'Điện thoại kiểm tra', device: device('mobile', 'Điện thoại'), playback: 'webrtc', state: 'playing', quality: 'good', variant: 'low', connectedAt: todayAt(18, 48) },
+  { connId: 'mock-dt-kiem-tra', tvId: 'dt-kiem-tra', tvName: 'Điện thoại kiểm tra', device: device('mobile', 'Điện thoại'), playback: 'webrtc', state: 'playing', quality: 'good', variant: 'low', connectedAt: todayAt(18, 48) },
   // Đang kết nối: KHÔNG được hiện trong "Thiết bị xem live"
-  { tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', quality: null, connectedAt: todayAt(18, 50) },
+  { connId: 'mock-tang-4', tvId: 'tang-4', tvName: 'Tầng 4', device: device('samsung-tizen', 'Samsung TV'), playback: 'webrtc', state: 'connecting', quality: null, connectedAt: todayAt(18, 50) },
 ]
 
 /** Tình huống OBS để duyệt giao diện kết nối OBS. */
@@ -75,6 +76,8 @@ export interface MockScenario {
   lyricsIssue: MockLyricsIssue | null
   /** ?lyrics=slow: lời từ FreeShow về chậm (lý do: xem mockLyricsDelay). */
   lyricsSlow: boolean
+  /** ?slide=local|onescreen|idle: đang chọn kiểu "Máy này". */
+  slide: MockLocalScenario | null
   /** ?camera=lost|weak|4k: điện thoại làm camera ngừng kết nối / mạng yếu / đang gửi 4K. */
   camera: MockCameraScenario | null
   /** ?stream=weak: hình từ OBS về máy chủ bị rơi gói (Kết nối kém). */
@@ -100,7 +103,7 @@ export const MOCK_LAG: StreamLag = {
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?camera=lost|weak|4k ?stream=weak|lag
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?slide=local|onescreen|idle ?camera=lost|weak|4k ?stream=weak|lag
  * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
@@ -110,6 +113,7 @@ export function readScenario(search: string): MockScenario {
   const lyrics = p.get('lyrics')
   const camera = p.get('camera')
   const viewer = p.get('viewer')
+  const slide = p.get('slide')
   return {
     obs: OBS_SCENARIOS.find((s) => s === obs) ?? 'ready',
     mediamtxDown: p.get('mediamtx') === 'down',
@@ -119,6 +123,7 @@ export function readScenario(search: string): MockScenario {
     noLyrics: lyrics === 'none',
     lyricsIssue: lyrics === 'noimage' || lyrics === 'offline' ? lyrics : null,
     lyricsSlow: lyrics === 'slow',
+    slide: slide === 'local' || slide === 'onescreen' || slide === 'idle' ? slide : null,
     camera: camera === 'lost' || camera === 'weak' || camera === '4k' ? camera : null,
     streamWeak: p.get('stream') === 'weak',
     streamLag: p.get('stream') === 'lag',
@@ -181,7 +186,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
     standby: MOCK_STANDBY,
     controllers: initialControllers(me),
-    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue),
+    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue, s.slide),
     lyricsDelay: s.lyricsSlow ? mockLyricsDelay(s.camera) : null,
     studio: initialMockStudio(s.obs === 'ready', s.camera),
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),

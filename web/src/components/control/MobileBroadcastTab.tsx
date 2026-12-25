@@ -27,7 +27,7 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
 
   return (
     <div className="pb-[4.5rem]">
-      <Card className={cn('gap-4 py-4', view.live && 'border-red-200', problem && 'border-red-300')}>
+      <Card className={cn('gap-4 py-4', view.live && 'border-red-200 dark:border-red-900', problem && 'border-red-300 dark:border-red-800')}>
         <CardContent className="space-y-4 px-4">
           <BroadcastStatus view={view} />
           <div className="space-y-1">

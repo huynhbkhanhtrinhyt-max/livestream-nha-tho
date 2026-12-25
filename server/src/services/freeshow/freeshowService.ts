@@ -3,7 +3,7 @@ import dns from 'node:dns'
 import { log } from '../../lib/log'
 import { createFreeshowConnection } from './freeshowConnection'
 import type { FreeshowConnection, FreeshowSocket, FreeshowStatus } from './freeshowConnection'
-import { lanCandidates, scanHosts } from './freeshowScanner'
+import { lanCandidates, scanHosts, tcpProbe } from './freeshowScanner'
 import type { FreeshowLag } from './freeshowLag'
 import type { FreeshowSlideInfo } from './freeshowSlide'
 
@@ -113,6 +113,10 @@ export function createFreeshowService(deps: FreeshowServiceDeps) {
       hosts.clear()
     },
     scan,
+    /** Kiểu "Máy này" (25/12): FreeShow vừa mở trên máy chính thì thấy ngay, không phải chờ lượt quét cả mạng. */
+    async findLocal(): Promise<void> {
+      if (!hosts.has(LOCAL) && (await (probe ?? tcpProbe)(LOCAL))) await addHost(LOCAL)
+    },
     isScanning: (): boolean => running,
     lagOf: (host: string): FreeshowLag => hosts.get(host)?.conn.getLag() ?? null,
     setFrames(host: string, on: boolean): void {

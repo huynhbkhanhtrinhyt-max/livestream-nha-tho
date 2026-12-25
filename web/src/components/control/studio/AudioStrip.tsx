@@ -69,7 +69,7 @@ export function AudioStrip({ audio, level, onChange }: Props) {
         <p className="truncate font-medium">{audio.name}</p>
         <Button
           variant={audio.muted ? 'default' : 'outline'}
-          className={cn('h-10 shrink-0', audio.muted && 'bg-red-600 hover:bg-red-700')}
+          className={cn('h-10 shrink-0', audio.muted && 'bg-red-600 text-white hover:bg-red-700')}
           aria-pressed={audio.muted}
           disabled={muting}
           onClick={() => void toggleMute()}
@@ -82,7 +82,7 @@ export function AudioStrip({ audio, level, onChange }: Props) {
           className="h-full transition-[width] duration-100"
           style={{ width: `${lit * 100}%`, backgroundImage: METER_GRADIENT, backgroundSize: lit > 0 ? `${100 / lit}% 100%` : undefined }}
         />
-        {peak > 0 && <div className="absolute inset-y-0 w-0.5 bg-zinc-900" style={{ left: `calc(${peak * 100}% - 1px)` }} />}
+        {peak > 0 && <div className="absolute inset-y-0 w-0.5 bg-foreground" style={{ left: `calc(${peak * 100}% - 1px)` }} />}
       </div>
       <div className="flex items-center gap-3">
         <input
@@ -101,7 +101,7 @@ export function AudioStrip({ audio, level, onChange }: Props) {
         <ConnectionNote tone="lost">Mất kết nối: kiểm tra dây/soundcard của nguồn này</ConnectionNote>
       ) : (
         warning && (
-          <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600' : 'text-amber-600')}>⚠ {WARNING_TEXT[warning]}</p>
+          <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400')}>⚠ {WARNING_TEXT[warning]}</p>
         )
       )}
     </div>

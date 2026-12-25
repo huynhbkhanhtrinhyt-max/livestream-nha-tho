@@ -45,6 +45,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
    - Hiện sai slide: bấm **Tắt**, qua slide đó thì bấm lại **Lời tự động**.
    - Chiếu bằng PowerPoint: mở thêm **Live PowerPoint** trên laptop trình chiếu (link tải ở cuối thẻ). FreeShow thì không cần.
    - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
+   - Chiếu slide ngay trên máy chính (không có laptop riêng): bấm **Máy này**, làm theo mục 3.3.
 5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
    - Bấm **DỪNG PHÁT** là Facebook/YouTube tắt luôn. Phát lại thì bấm lại 2 nút này (phát thử không bị lên mạng).
 6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Màn hình báo "Sắp rè" thì kéo nhỏ lại.
@@ -69,6 +70,7 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
    - ✓ Nguồn đang chiếu viền đỏ + chữ **ĐANG HIỆN**.
 2. Hình bị nằm ngang / lộn ngược: bấm nút **⟳** bên phải nguồn đó, mỗi lần xoay thêm 90°. Hình chỉ hơi nghiêng: gõ số độ vào ô bên cạnh (vd **5**) rồi bấm **Enter**. Gõ **0** là về như cũ.
    - ✓ Khung **Xem live** xoay theo ngay. ⚠ Đang phát thì TV cũng thấy lúc xoay: nên xoay trước khi chiếu.
+   - **Zoom gần / xa:** bấm **−** / **+** bên phải nguồn đó (100% tới 400%). Đang zoom thì bấm 4 mũi tên ở dòng **Nhìn sang** để dời chỗ nhìn, **Về 100%** là như cũ. ⚠ TV và Facebook/YouTube đều thấy. Càng gần hình càng kém nét.
    - Điện thoại làm camera bị nằm ngang: bật **Tự động xoay** trên điện thoại rồi cầm ngang là đẹp nhất. Không được thì bấm **⟳**.
 3. Điện thoại làm camera ghi thêm mức đang quay (vd **4K · 30 hình/giây**). Thấy **Dùng nhiều wifi**: ở hàng **Độ nét tối đa** bấm **1080p**.
    - ✓ Khoảng 1 giây sau điện thoại tự hạ, hình không ngắt. Điện thoại báo cho người quay biết. Muốn mở lại: bấm mức cao nhất.
@@ -102,6 +104,20 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 - Quên cách làm: rê chuột vào dấu **?** cạnh tên thẻ (điện thoại: chạm vào). ✓ Hiện từng bước của kiểu đang chọn.
 - Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
 
+### 3.3 Chiếu slide ngay trên máy chính (1 máy vừa chiếu vừa phát)
+Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất cả máy chiếu lẫn live: lễ lớn nên dùng laptop riêng.
+1. Cắm máy chiếu vào máy chính → bấm phím **Windows + P** → **Extend** (Mở rộng). ✓ Cửa sổ **Live Nhà Thờ** nằm ở màn hình máy, máy chiếu là màn hình thứ 2.
+2. Mở bài trình chiếu trên máy chính:
+   - **PowerPoint** (chỉnh 1 lần cho mỗi file): tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả) → bấm **F5**.
+   - **FreeShow:** chiếu ra máy chiếu như bình thường.
+3. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Máy này**. ✓ Dòng chấm xanh **PowerPoint đang chiếu trên máy chính**. Không cần mở Live PowerPoint.
+4. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** · **Toàn màn hình**. ✓ Khung **Xem live** có slide, kể cả hiệu ứng và video trong slide.
+5. Chuyển slide: bấm **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại ở tab **Chữ**.
+   - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì vẫn chuyển slide trong cửa sổ FreeShow được.
+- ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
+- ⚠ **Máy này đang có 1 màn hình**: làm lại bước 1.
+- ⚠ Đang phát thì đừng kéo cửa sổ khác sang máy chiếu: người xem live cũng thấy.
+
 ## 4. Sau lễ
 1. **DỪNG PHÁT** → bấm xác nhận.
 2. Menu ☰ → **Tắt hệ thống live** → xác nhận. (Đang phát mà bấm luôn nút này cũng được: máy tự dừng phát rồi tắt.)
@@ -116,6 +132,8 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 - Điện thoại bắt **wifi chính** của nhà thờ (không dùng 4G, wifi khách).
 - **Điều khiển:** mở `http://<IP máy chính>/dieu-khien` → nhập PIN. Máy chính và điện thoại điều khiển cùng lúc được. Tab **Phát sóng**: nút cảnh, **Nguồn trong cảnh**, **Điện thoại làm camera**; nút **loa** cạnh chữ **Đang chiếu** = âm thanh. Nút **BẮT ĐẦU PHÁT / DỪNG PHÁT** luôn nằm ngay trên 4 tab ở đáy màn hình.
 - **Đi kiểm tra các tầng:** mở link xem live → **XEM LIVE** → xem mục **Kiểm tra nhanh** (Hình · Tiếng · Mạng).
+- **Phóng to hình khi xem live:** xoè 2 ngón trên hình, thả tay ra hình vẫn giữ. Kéo 1 ngón để xem chỗ khác. Chạm 2 lần hoặc bấm **1×** là về cỡ thường. Chỉ điện thoại đó thấy.
+- **Giao diện tối:** bấm nút **mặt trăng** cạnh menu ☰ (máy tính cũng có). Bấm **mặt trời** là về nền trắng. Mỗi máy nhớ riêng.
 - **Làm camera:** chọn cảnh sẽ dùng điện thoại → thẻ **Xem live** → **Điện thoại làm camera** (cạnh **Mở Chrome cho live**; điều khiển bằng điện thoại: tab **Phát sóng**, dưới **Nguồn trong cảnh**) → **Thêm điện thoại** → quét mã QR bằng điện thoại → báo "Kết nối không riêng tư" thì **Nâng cao → Tiếp tục** → **BẮT ĐẦU GỬI HÌNH**. Xoay ngang, cắm sạc.
   - **Zoom** trên trang của điện thoại: kéo thanh, hoặc bấm **Xa nhất** / **Gần nhất**. Muốn lấy cảnh rộng hơn nữa: ô **Camera** chọn **Sau: góc siêu rộng** (máy nào có mới hiện).
   - **Độ nét:** để **720p** hoặc **1080p** là đủ, vì TV nhận hình 1080p. **2K / 4K** chỉ hiện khi điện thoại quay được, cần wifi rất mạnh. ⚠ Hình giật: hạ về 720p. Điện thoại báo **Người vận hành đã giảm độ nét…**: cứ quay tiếp bình thường, mức cao hơn đang bị khoá.
@@ -128,6 +146,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 ## 7. Nếu… thì…
 | Nếu | Thì |
 |---|---|
+| TV chiếu chậm hơn thực tế, dòng máy đó ghi **trễ … giây** | Thẻ **Thiết bị xem live** → bấm **Về hiện tại** ở dòng máy đó, chỉ máy đó chớp hình. TV LG chậm khoảng 5 giây là bình thường; chậm hơn thì máy cũng tự nhảy về khi mạng ổn |
 | TV đứng hình | **Kết nối lại** (thẻ Thiết bị xem live) → F5 trên TV → link dự phòng `http://<IP máy chính>:8889/live` → laptop + dây HDMI |
 | Màn hình báo "OBS chưa mở" | Bấm **Mở OBS**, chờ 10 giây |
 | "Không kết nối được OBS" / "Đang mở OBS…" quá 1 phút | Bấm đúp lại biểu tượng **Live Nhà Thờ** (máy tự đóng OBS rồi mở lại) |

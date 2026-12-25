@@ -45,7 +45,7 @@ export function UpdatingScreen({ oldVersion }: { oldVersion: string }) {
         Mất khoảng 2–5 phút. Đừng tắt máy chính. Phần mềm tự mở lại khi xong.
       </p>
       {slow && (
-        <p className="max-w-md font-medium text-amber-600">
+        <p className="max-w-md font-medium text-amber-600 dark:text-amber-400">
           Cập nhật lâu hơn bình thường. Xem cửa sổ "Cập nhật Live Nhà Thờ" trên máy chính: có chữ đỏ thì chụp màn hình gửi
           anh Daniel.
         </p>

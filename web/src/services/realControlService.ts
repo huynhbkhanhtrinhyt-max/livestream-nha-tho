@@ -121,6 +121,7 @@ export const realControlService: ControlService = {
   startRestream: (target: RestreamTarget) => act('POST', `/restream/${target}/start`),
   stopRestream: (target: RestreamTarget) => act('POST', `/restream/${target}/stop`),
   restartTvs: () => act('POST', '/tvs/restart'),
+  sendTvToLive: (connId) => act('POST', `/tvs/${encodeURIComponent(connId)}/live`),
   shutdownSystem: () => act('POST', '/system/shutdown'),
   windowClosing() {
     // Trang đang đóng nên không ai đọc kết quả; server đã tắt / phiên hết hạn thì thôi.
@@ -154,6 +155,7 @@ export const realControlService: ControlService = {
   addLyricsToObs: async () => (await fetchAs(addToObsResultSchema, 'POST', '/lyrics/obs')).added,
   showSource: (id) => act('POST', `/obs/sources/${id}/show`),
   rotateSource: (id, rotation) => act('PUT', `/obs/sources/${id}/rotation`, { rotation }),
+  zoomSource: (id, body) => act('PUT', `/obs/sources/${id}/zoom`, body),
   openLiveChrome: () => fetchAs(liveChromeResultSchema, 'POST', '/obs/youtube'),
   lightenCameras: async () => (await fetchAs(lightenResultSchema, 'POST', '/obs/cameras/lighten')).cameras,
   // Ảnh JPEG nhị phân qua WebSocket riêng (role=preview), máy chính đẩy theo nhịp vẽ của OBS.
@@ -182,5 +184,7 @@ export const realControlService: ControlService = {
   removeStandbyLogo: () => act('DELETE', '/standby-logo'),
   setSlideSource: (source) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/source', { source }),
   updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
+  updateLocal: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/local', patch),
+  stepSlide: (step) => act('POST', '/lyrics/step', { step }),
   ...realRemoteControls,
 }

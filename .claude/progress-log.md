@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-25 (tối) — T38 + T39: 1 máy vừa chiếu vừa phát, zoom, giao diện tối, TV hết trễ dồn
+
+**Đã hoàn thành** (Daniel chốt qua 2 hộp câu hỏi, chi tiết ở mục T38, T39 của kế hoạch):
+- Kiểu nhận slide **Máy này** + nút Trước / Sau (máy tính, điện thoại). Thử với PowerPoint thật và 1 bản OBS riêng.
+- Phóng to hình xem live thả tay vẫn giữ; zoom gần / xa từng nguồn trên sóng; giao diện tối.
+- Đo được TV xem bằng HLS bị trễ dồn 6,6 giây sau 1 lần nghẽn, đã sửa; mỗi thiết bị hiện độ trễ + nút Về hiện tại.
+- Hướng dẫn .md + 2 PDF có mục 3.3 (Máy này).
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Hệ thống đang mở trên máy dev vẫn là bản cũ tới khi bấm lại biểu tượng. `CLAUDE.md` có chỗ sửa từ `/init` chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel thử theo mục T38, T39 (FreeShow thật, iPhone, TV LG). Sau đó C8 (báo tiếng im trước khi phát). Từ 26/12 gỡ `liveMonitor`.
+
+**Quyết định quan trọng & lý do:** giữ cả 3 kiểu nhận slide, vì 1 máy mà treo thì mất cả máy chiếu lẫn live. TV trễ thì nhảy tới chứ không phát nhanh: phát nhanh đã thử 24/12, bị giật.
+
 ### 2026-12-25 (sáng) — Lễ sáng Giáng sinh: phát 8:15–10:22 không mất hình, ghi biên bản
 
 **Đã hoàn thành:** theo dõi cả buổi bằng nhật ký; biên bản ở `docs/NHAT-KY-LIVE-2026-12-25.md` (9 mục gặp trong buổi, 3 đề nghị sửa mới D1–D3).
@@ -26,19 +40,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** cập nhật máy nhà thờ lúc không có lễ, thử TV LG và TV TCL thật. Hình lạ trên TV thì đặt `OBS_NVENC=0` trong `.env`, chọn lại x264 trong OBS. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
 
 **Quyết định quan trọng & lý do:** hỏi `obs-nvenc-test.exe` thay vì xét tên card, vì có card NVIDIA không nén được H.264, chọn bừa là không phát được.
-
-### 2026-12-24 (khuya, sau lễ) — T37: sửa lỗi Daniel thấy trong đêm lễ, xem từ xa 50 người, TV đứng hình
-
-**Đã hoàn thành** (Daniel chốt qua hộp câu hỏi, chi tiết ở mục T37 của kế hoạch):
-- Lớp trình chiếu trong OBS luôn vừa khung + khoá; cửa sổ nhỏ sát 4 góc; bỏ đọc chữ trên hình và nút Ẩn slide này; note FreeShow / PowerPoint; file đổi tên `live-powerpoint.cmd`.
-- Xem từ xa 50 người, 1080p, bật/tắt duyệt (mặc định vào thẳng), trễ còn ~4 giây.
-- TV TCL: tái hiện được cảnh hình đứng mà tiếng vẫn chạy; giờ tự nối lại sau 8 giây (C1–C3).
-- `/init`: CLAUDE.md thêm phần xem từ xa, bỏ hạn chót, luật OBS tự nạp theo glob.
-
-- Biểu tượng trong thư mục code tự nhận code mới, dựng lại và khởi động lại (`lib/ban-moi.ps1`, chỉ nhánh khác `main`).
-
-**Trạng thái hiện tại từng phần:** máy dev đã chạy bản mới từ 23:28; với OBS thật, lớp trình chiếu tự về vừa khung. Chưa thử TV TCL thật, link qua internet thật. Cửa sổ nhỏ giữ khe 1,2% (Daniel xem trên máy thật: tốt rồi). Xem từ xa chuyển sang nối thẳng WebRTC (đã thử qua link thật từ máy này, chưa thử 4G); OBS máy dev đổi sang NVENC, cài đặt cũ ở `data/sao-luu-obs-24-12/`.
-
-**Bước tiếp theo:** Daniel thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
-
-**Quyết định quan trọng & lý do:** xem từ xa luôn mặc định 1080p dù 50 người cần ~185 Mbps tải lên (Daniel chọn, đã được báo trước); đông quá thì người vận hành tự hạ độ nét.

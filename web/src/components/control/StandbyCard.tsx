@@ -27,11 +27,11 @@ export function StandbyCard({ standby, streaming }: { standby: StandbyState; str
         {/* Nền video: thẻ chỉ hiện ảnh của video, khỏi chạy video suốt buổi trên máy chính. */}
         <StandbyPreview content={{ ...standby, video: image ? null : video }} />
         {job.state === 'converting' && (
-          <p className="flex items-center gap-2 text-sm text-amber-600">
+          <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
             <Loader2 className="size-4 animate-spin" /> Đang chuyển video cho TV: {job.percent}%. Xong thì TV tự đổi.
           </p>
         )}
-        {job.state === 'error' && <p className="text-sm text-red-600">Chưa đổi được video nền. {job.error}</p>}
+        {job.state === 'error' && <p className="text-sm text-red-600 dark:text-red-400">Chưa đổi được video nền. {job.error}</p>}
       </CardContent>
       <StandbyDialog open={open} onOpenChange={setOpen} standby={standby} streaming={streaming} />
     </Card>

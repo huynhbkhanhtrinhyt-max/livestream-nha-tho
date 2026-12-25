@@ -1,37 +1,31 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
-import os from 'node:os'
 import path from 'node:path'
-import { DATA_DIR, DEFAULT_PIN_SHA256, PROJECTORS_FILE, SETTINGS_FILE } from './config'
+import { DATA_DIR, DEFAULT_PIN_SHA256, ROTATIONS_FILE, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
-import { localIpv4s } from './lib/lanAddress'
 import { log } from './lib/log'
 import { createLiveCameras } from './liveCameras'
+import { createLiveSlides } from './liveSlides'
 import { createSupportServices } from './liveSupport'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
-import { createFreeshowService } from './services/freeshow/freeshowService'
-import { arpNeighbors } from './services/freeshow/freeshowScanner'
-import { createHdmiService } from './services/hdmiService'
 import { createInternetService } from './services/internetService'
 import { createLiveChrome } from './services/liveChrome'
 import { createLiveChromeWatch } from './services/liveChromeWatch'
-import { createLyricsService } from './services/lyricsService'
 import { createMediamtxService } from './services/mediamtxService'
 import { createObsClient, spawnObs } from './services/obsClient'
-import { createObsHdmi } from './services/obsHdmi'
 import { createObsOverlay } from './services/obsOverlay'
 import { createObsPreview } from './services/obsPreview'
 import { createObsService } from './services/obsService'
 import { createObsSources } from './services/obsSources'
 import { createPresenceService } from './services/presenceService'
-import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 import { createRestreamService } from './services/restreamService'
 import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
 import { createSourceFade } from './services/sourceFade'
+import { createSourceRotation, storedRotationsSchema } from './services/sourceRotation'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
@@ -92,41 +86,24 @@ export function createLiveServices(env: Env, link: HubLink) {
     url: `http://127.0.0.1${env.PORT === 80 ? '' : `:${env.PORT}`}/loi-bai-hat`,
     onChange: pushDashboard,
   })
-  // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
-  const projectorStore = createProjectorStore({
-    initial: readJsonFile(PROJECTORS_FILE, storedProjectorsSchema, EMPTY_PROJECTORS),
-    save: (data) => writeJsonFile(PROJECTORS_FILE, data),
-  })
-  const freeshow = createFreeshowService({
-    getLocalIps: () => localIpv4s(os.networkInterfaces()),
-    getNeighbors: arpNeighbors,
-    onHost: (host, name, status) => lyrics.freeshowHost(host, name, status),
-    onSlide: (host, info) => lyrics.freeshowSlide(host, info),
-    onFrame: (host, jpeg) => lyrics.freeshowFrame(host, jpeg),
-  })
-  const lyrics = createLyricsService({
-    store: projectorStore,
-    getInObs: overlay.inObs,
-    isScanning: freeshow.isScanning,
-    setFrames: freeshow.setFrames,
-    getRoute: () => hdmi.route(),
-    getHdmi: () => hdmi.getState(),
-  })
-  // Thẻ Xem live: nguồn của cảnh đang phát. Nhận slide qua HDMI (21/12): lớp hình HDMI trong OBS.
+  // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
+  const { freeshow, lyrics, obsHdmi, hdmi, localSlides } = createLiveSlides({ request: obs.request, getObs: obs.getState, getInObs: overlay.inObs })
+  // Thẻ Xem live: nguồn của cảnh đang phát.
   const sourceFade = createSourceFade({ request: obs.request, batch: obs.batch })
   const obsSources = createObsSources({
     request: obs.request,
     onChange: pushDashboard,
     getFade: () => (settings.transition() === 'fade' ? sourceFade : null),
+    getZoom: (scene, name, transform) => sourceRotation.zoomOf(scene, name, transform),
   })
-  const obsHdmi = createObsHdmi({ request: obs.request, onRemoved: () => void hdmi.refreshObs() })
-  const hdmi = createHdmiService({
-    store: projectorStore,
+  const sourceRotation = createSourceRotation({
     request: obs.request,
-    layers: obsHdmi,
-    getScenes: () => (obs.getState().status === 'ready' ? obs.getState().scenes : null),
-    onRoute: () => lyrics.refreshDisplay(),
-    onChange: () => lyrics.notifyChange(),
+    batch: obs.batch,
+    getSources: obsSources.getState,
+    rotatePhone: cameras.rotateSource,
+    initial: readJsonFile(ROTATIONS_FILE, storedRotationsSchema, {}),
+    save: (stored) => writeJsonFile(ROTATIONS_FILE, stored),
+    refresh: obsSources.refresh,
   })
   const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
@@ -184,7 +161,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, obsHdmi, hdmi, liveChrome, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, liveChrome, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

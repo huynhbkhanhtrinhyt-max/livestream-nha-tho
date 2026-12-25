@@ -53,17 +53,17 @@ export function ProjectorList({ projectors, activeId, onAir, disabled, onSelect,
               'min-h-12 cursor-pointer border-t px-3 py-2 text-sm max-sm:nth-2:border-t-0',
               !selected && 'hover:bg-muted/40',
               selected && 'ring-1 ring-inset',
-              selected && (onAir ? 'bg-red-50 ring-red-600/40' : 'bg-muted/60 ring-zinc-400/60'),
+              selected && (onAir ? 'bg-red-50 ring-red-600/40 dark:bg-red-950/40' : 'bg-muted/60 ring-zinc-400/60'),
               !p.online && 'text-muted-foreground',
             )}
           >
             <span
               className={cn(
                 'flex size-5 items-center justify-center rounded-full border-2',
-                !selected ? 'border-zinc-300' : onAir ? 'border-red-600' : 'border-zinc-900',
+                !selected ? 'border-zinc-300 dark:border-zinc-600' : onAir ? 'border-red-600' : 'border-primary',
               )}
             >
-              {selected && <span className={cn('size-2.5 rounded-full', onAir ? 'bg-red-600' : 'bg-zinc-900')} />}
+              {selected && <span className={cn('size-2.5 rounded-full', onAir ? 'bg-red-600' : 'bg-primary')} />}
             </span>
             <span className="min-w-0">
               <span className="block truncate font-medium text-foreground">{p.name}</span>
@@ -75,7 +75,7 @@ export function ProjectorList({ projectors, activeId, onAir, disabled, onSelect,
             <span className="hidden sm:block">{APP_LABEL[p.app]}</span>
             <span className="col-span-2 col-start-2 row-start-2 min-w-0 truncate text-xs text-muted-foreground sm:col-span-1 sm:col-start-auto sm:row-start-auto sm:text-sm">
               {selected && p.online && (
-                <span className={cn('mr-1.5 font-semibold', onAir ? 'text-red-600' : 'text-foreground')}>{onAir ? 'LÊN HÌNH ·' : 'Đang chọn ·'}</span>
+                <span className={cn('mr-1.5 font-semibold', onAir ? 'text-red-600 dark:text-red-400' : 'text-foreground')}>{onAir ? 'LÊN HÌNH ·' : 'Đang chọn ·'}</span>
               )}
               {slideSummary(p)}
             </span>

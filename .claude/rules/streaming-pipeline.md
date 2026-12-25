@@ -7,7 +7,7 @@ paths:
   - "server/src/services/*mediamtx*"
   - "server/src/services/*obs*"
   - "server/src/services/{cameraObs,cameraControl,studioService,sessionCleanup}.ts"
-  - "server/src/services/{hdmi,liveChrome,source}*.ts"
+  - "server/src/services/{hdmi,liveChrome,source,local}*.ts"
   - "server/src/live*.ts"
   - "server/src/lib/obs*.ts"
   - "server/src/ws/preview*.ts"
@@ -70,7 +70,7 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
   - Chờ ICE gathering xong (tối đa 2s) rồi `POST` SDP (`Content-Type: application/sdp`). `404` nghĩa là chưa phát (không phải lỗi).
   - Lưu header `Location` để `DELETE` khi dừng.
   - Báo lỗi khi `failed`/`closed`, hoặc `disconnected` quá 5s.
-- **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). Manifest 404 = chưa phát. Người xem từ xa không nối thẳng được dùng `REMOTE_LIVE` (đứng sau 5 giây, tụt quá 15 giây thì nhảy tới; trễ 6–8 giây): bản đứng sau 3 giây + phát nhanh 10% bị giật thật (tối 24/12), đừng hạ lại.
+- **`hlsDriver.ts`**: tải `hls.js/light` khi cần (dynamic import); `Hls.isSupported()` thì hls.js (`liveSyncDurationCount: 2`), không thì gán `video.src` (HLS native của TV/Safari). **Tự bắt kịp** (25/12, `catchUp.ts`): đo bằng luồng thử nghẽn 7 giây, WebRTC tự về trễ gần 0 còn hls.js chậm thêm 6,6 giây và giữ mãi; nay chậm hơn mức thường (2 đoạn = 4 giây) từ 3 giây mà đã tải sẵn đủ 3 lần đo liền thì nhảy tới, cách nhau ít nhất 30 giây. So với độ dài đoạn hình, **không** so với `hls.targetLatency` (hls.js tự nới số đó sau mỗi lần khựng). Không áp dụng cho người xem từ xa và HLS có sẵn của TV. Manifest 404 = chưa phát. Người xem từ xa không nối thẳng được dùng `REMOTE_LIVE` (đứng sau 5 giây, tụt quá 15 giây thì nhảy tới; trễ 6–8 giây): bản đứng sau 3 giây + phát nhanh 10% bị giật thật (tối 24/12), đừng hạ lại.
 - **`usePlayer.ts`** (state `idle|connecting|playing|offline|error|unsupported`):
   - Có WebRTC thì dùng WHEP. WHEP lỗi thật (HTTP khác 404, ICE/kết nối hỏng, hình đứng) **2 lần liền** thì chuyển HLS. Mất mạng chốc lát (`fetch` lỗi, `WhepNetworkError` → `'network'`) **không tính**. Bị chuyển sang HLS thì 60 giây sau thử lại WebRTC, lần sau 5 phút, bị chuyển 3 lần thì ở HLS tới khi tải lại trang (`lib/player/fallbackPolicy.ts`, 20/12: TV ở HLS trễ ~5 giây gây vọng tiếng với loa trong phòng). `?mode=hls` ép HLS, không thử lại WebRTC.
   - **Có tiếng mà màn hình đen** (TV LG 65UP7550PTC, 22/12; `lib/player/playRoute.ts`): trình duyệt không giải mã được H264 qua WebRTC thì MediaMTX chỉ gửi tiếng, `currentTime` vẫn chạy. `whepDriver` thấy phiên không có luồng hình → `'no-picture'` ngay; `watchPlayback` chỉ coi là đang phát khi `videoWidth > 0`, có tiếng 6 giây mà không có hình thì báo `'late-picture'` (có thể chỉ do wifi yếu: đổi tạm sang HLS, sau thử lại WebRTC). `'no-picture'` thì đổi WebRTC → HLS (hls.js) → HLS có sẵn của TV, **không quay lại WebRTC**, và ra hình được thì TV nhớ cách đó (`localStorage livestream.route`). TV LG tới Chrome 87 vào thẳng HLS. `?mode=webrtc` / `?mode=hls` ép để thử.
@@ -96,6 +96,10 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 - Cảnh có tên bắt đầu bằng `_` là cảnh phụ, **ẩn khỏi** nút chọn cảnh.
 - **OBS bị tắt ngang** (cúp điện, buộc tắt) thì lần mở sau hiện hộp "Safe Mode" và đứng chờ người bấm; OBS 33 bỏ qua `--disable-shutdown-check`. Trước khi mở OBS phải xoá file rỗng `%APPDATA%\obs-studio\.sentinel\run_*` (`lib/obsCrashMark.ts`, `Clear-ObsCrashMark`; 23/12).
 - Mở OBS: `spawn(OBS_PATH, ['--disable-shutdown-check','--minimize-to-tray'], {cwd: dirname(OBS_PATH), detached: true})`. OBS phải chạy với cwd là thư mục chứa exe.
+
+- **Thử lệnh OBS mà không đụng OBS đang mở:** chép `C:\Program Files\obs-studio` ra thư mục tạm, ghi `config/obs-studio/plugin_config/obs-websocket/config.json` với cổng khác, chạy `obs64.exe --portable --multi --minimize-to-tray`.
+- **Kiểu "Máy này"** (25/12, `obsScreen.ts` · `localSlides.ts`): Display Capture `monitor_capture` tên `_Màn hình máy chiếu (tự động)` nằm trong cảnh phụ `_HDMI hình (tự động)`, dùng chung lớp với dây HDMI. Danh sách màn hình hỏi qua `GetInputPropertiesListPropertyItems` (`monitor_id`), màn hình chính luôn ở toạ độ `0,0`. Bật / tắt theo lúc trình chiếu bằng `obsHdmi.show` (~10 ms), không dựng lại cả lớp. `RemoveScene` của OBS mất khoảng 1 giây mới biến khỏi `GetSceneList`.
+- **Zoom nguồn** (25/12, `sourceZoom.ts`): cắt mép (`cropLeft`…) chứ không phóng khung, nên hình không tràn khỏi chỗ cũ. Chạy 8 khung hình bằng `obs.batch` khi nguồn đang hiện.
 
 ## Restream (ffmpeg) — `server/src/services/restreamService.ts`
 `ffmpeg -hide_banner -loglevel warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live-aac -c copy -f flv <URL>`.

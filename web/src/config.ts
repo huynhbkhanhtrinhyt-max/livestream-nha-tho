@@ -71,6 +71,8 @@ export const STORAGE_KEYS = {
   updated: 'livestream.updated',
   /** Máy này đã xem (hoặc bỏ qua) hướng dẫn cho người mới. */
   guideSeen: 'livestream.guide-seen',
+  /** Giao diện sáng / tối của màn hình điều khiển trên máy này (lib/theme.ts). */
+  theme: 'livestream.theme',
   /** Tên người xem từ xa đã nhập lần trước. */
   remoteName: 'livestream.remote-name',
 } as const

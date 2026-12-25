@@ -15,7 +15,7 @@ const itemSchema = z.object({
   inputKind: z.string().nullable().optional(),
   isGroup: z.boolean().nullable().optional(),
   sceneItemEnabled: z.boolean(),
-  sceneItemTransform: z.object({ rotation: z.number() }).optional(),
+  sceneItemTransform: z.looseObject({ rotation: z.number() }).optional(),
 })
 const itemListSchema = z.object({ sceneItems: z.array(itemSchema) })
 const sceneEventSchema = z.object({ sceneName: z.string() })
@@ -38,7 +38,7 @@ export function sourceKind(inputKind: string | null | undefined, isGroup?: boole
 }
 
 /** Nguồn hiện trong danh sách: bỏ lớp tự động và nguồn chỉ có tiếng; thứ tự trên → dưới như bảng Sources của OBS. */
-export function listedSources(items: SceneItem[]): ObsSource[] {
+export function listedSources(items: SceneItem[], zoomOf: (item: SceneItem) => number = () => 100): ObsSource[] {
   return items
     .filter((item) => !isManagedSource(item.sourceName) && !isAudioOnlyKind(item.inputKind ?? ''))
     .sort((a, b) => b.sceneItemIndex - a.sceneItemIndex)
@@ -48,6 +48,7 @@ export function listedSources(items: SceneItem[]): ObsSource[] {
       kind: sourceKind(item.inputKind, item.isGroup),
       visible: item.sceneItemEnabled,
       rotation: normalizeRotation(item.sceneItemTransform?.rotation ?? 0),
+      zoom: zoomOf(item),
     }))
 }
 
@@ -57,11 +58,13 @@ export interface ObsSourcesDeps {
   onChange?: () => void
   /** Mờ dần khi đổi nguồn; null = cắt ngay (chọn trong Cài đặt). */
   getFade?: () => SourceFade | null
+  /** Mức zoom của nguồn, suy từ vị trí hiện giờ trong OBS (sourceRotation.zoomOf). */
+  getZoom?: (sceneName: string, sourceName: string, transform: unknown) => number
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsSources({ request, onChange = () => {}, getFade = () => null }: ObsSourcesDeps) {
+export function createObsSources({ request, onChange = () => {}, getFade = () => null, getZoom = () => 100 }: ObsSourcesDeps) {
   let state: ObsSources = EMPTY_OBS_SOURCES
   let queue: Promise<unknown> = Promise.resolve()
   /** Mỗi cảnh: nguồn vừa bấm chiếu + các nguồn đang hiện ngay trước đó (để chiếu lại khi nguồn đó bị gỡ). */
@@ -86,7 +89,8 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
 
   async function reload(sceneName: string): Promise<void> {
     try {
-      set({ scene: sceneName, items: listedSources(await load(sceneName)) })
+      const zoomOf = (item: SceneItem) => getZoom(sceneName, item.sourceName, item.sceneItemTransform)
+      set({ scene: sceneName, items: listedSources(await load(sceneName), zoomOf) })
     } catch (error) {
       log.warn(`Không đọc được nguồn của cảnh ${sceneName}: ${message(error)}`)
     }

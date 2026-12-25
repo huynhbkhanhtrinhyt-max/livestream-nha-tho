@@ -39,7 +39,7 @@ export function TickerPresets({ presets, onPick }: Props) {
               <button
                 type="button"
                 aria-label={`Xoá câu: ${preset.text}`}
-                className="flex w-10 shrink-0 items-center justify-center border-l text-muted-foreground hover:bg-muted hover:text-red-600"
+                className="flex w-10 shrink-0 items-center justify-center border-l text-muted-foreground hover:bg-muted hover:text-red-600 dark:hover:text-red-400"
                 disabled={busy !== null}
                 onClick={() => setRemoving(preset)}
               >

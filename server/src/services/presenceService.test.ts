@@ -93,4 +93,15 @@ describe('presenceService', () => {
     clock += VIEWER_LOST_KEEP_MS
     expect(presence.lost()).toEqual([])
   })
+
+  it('độ trễ của máy xem: đổi thì báo, thôi xem thì bỏ (25/12)', () => {
+    const presence = createPresenceService(() => 10)
+    presence.join('c', { tvId: 'tv', tvName: 'TV', device: tv })
+    expect(presence.update('c', 'hls', 'playing', 'good', 'high', 5)).toBe(true)
+    expect(presence.update('c', 'hls', 'playing', 'good', 'high', 5)).toBe(false)
+    expect(presence.update('c', 'hls', 'playing', 'good', 'high', 12)).toBe(true)
+    expect(presence.list()[0]).toMatchObject({ connId: 'c', behind: 12 })
+    presence.update('c', 'hls', 'connecting', null, 'high', 12)
+    expect(presence.list()[0].behind).toBeNull()
+  })
 })

@@ -61,7 +61,7 @@ export function CameraRow({ camera, disabled, onRemove }: { camera: CameraView; 
           destructive
           onConfirm={onRemove}
         >
-          <Button variant="ghost" className="h-9 flex-1 px-3 text-red-600 hover:text-red-700 sm:flex-none" disabled={disabled}>
+          <Button variant="ghost" className="h-9 flex-1 px-3 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 sm:flex-none" disabled={disabled}>
             <Trash2 /> Xoá
           </Button>
         </ConfirmAction>

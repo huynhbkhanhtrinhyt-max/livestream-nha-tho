@@ -67,13 +67,13 @@ export function UpdateSection({ isMainPc, streaming, onStarted }: Props) {
         <>
           <p className="text-sm">Bản đang dùng: {info.currentVersion}</p>
           {info.message ? (
-            <p className="text-sm text-amber-600">{info.message}</p>
+            <p className="text-sm text-amber-600 dark:text-amber-400">{info.message}</p>
           ) : hasUpdate ? (
-            <p className="flex items-center gap-2 text-sm font-medium text-red-600">
+            <p className="flex items-center gap-2 text-sm font-medium text-red-600 dark:text-red-400">
               <span className="size-2 rounded-full bg-red-600" /> Có bản mới ({info.newChanges} thay đổi)
             </p>
           ) : (
-            <p className="flex items-center gap-2 text-sm text-green-600">
+            <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
               <CheckCircle2 className="size-4" /> Đang dùng bản mới nhất
             </p>
           )}

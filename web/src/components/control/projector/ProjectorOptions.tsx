@@ -14,7 +14,7 @@ interface Props {
   children?: ReactNode
 }
 
-const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white')
+const pill = (on: boolean) => cn('h-9 px-3 text-sm', on && 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground dark:bg-primary dark:hover:bg-primary/90')
 
 /**
  * Cách hiện của máy đang lên hình (mỗi máy nhớ riêng): Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình;
@@ -33,7 +33,7 @@ export function ProjectorOptions({ settings, disabled, onChange, children }: Pro
             key={m.mode}
             variant={mode === m.mode ? 'default' : 'outline'}
             aria-pressed={mode === m.mode}
-            className={cn('h-11 text-base font-semibold', mode === m.mode && m.mode !== 'off' && 'bg-red-600 hover:bg-red-700')}
+            className={cn('h-11 text-base font-semibold', mode === m.mode && m.mode !== 'off' && 'bg-red-600 text-white hover:bg-red-700')}
             disabled={disabled}
             onClick={() => onChange({ mode: m.mode }, m.done)}
           >

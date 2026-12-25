@@ -49,7 +49,7 @@ export function RestreamCard({ restream, internet, streaming, remoteView, onOpen
       </CardHeader>
       <CardContent className="space-y-3">
         {internet === 'down' && (
-          <p className="flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-700">
+          <p className="flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
             <WifiOff className="size-4 shrink-0" /> Nhà thờ đang mất internet, TV nội bộ vẫn xem bình thường
           </p>
         )}

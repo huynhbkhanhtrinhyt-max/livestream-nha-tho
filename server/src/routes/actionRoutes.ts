@@ -1,11 +1,12 @@
 // Mọi API điều khiển đều qua requireControl. Tắt hệ thống và bắt đầu cập nhật thêm điều kiện: chỉ máy chính.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, tickerBodySchema } from '../../../shared/protocol'
+import { restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, sourceZoomBodySchema, tickerBodySchema } from '../../../shared/protocol'
 import type { ActionsController } from '../controllers/actionsController'
 import { requireMainPc } from '../middleware/requireControl'
 import { validateBody, validateParams } from '../middleware/validate'
 
+const tvParams = z.object({ id: z.uuid() })
 const targetParams = z.object({ target: restreamTargetSchema })
 
 export function createActionRoutes(controller: ActionsController, requireControl: RequestHandler): Router {
@@ -18,6 +19,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/obs/launch', controller.launchObs)
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
   router.put('/obs/sources/:id/rotation', validateParams(showSourceParamsSchema), validateBody(rotationBodySchema), controller.rotateSource)
+  router.put('/obs/sources/:id/zoom', validateParams(showSourceParamsSchema), validateBody(sourceZoomBodySchema), controller.zoomSource)
   router.post('/obs/youtube', controller.openYoutube)
   router.post('/obs/cameras/lighten', controller.lightenCameras)
 
@@ -28,6 +30,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/restream/:target/stop', validateParams(targetParams), controller.stopRestream)
 
   router.post('/tvs/restart', controller.restartTvs)
+  router.post('/tvs/:id/live', validateParams(tvParams), controller.tvToLive)
   router.post('/system/shutdown', requireMainPc, controller.shutdown)
   router.post('/system/window-closing', requireMainPc, controller.windowClosing)
   router.get('/update', controller.checkUpdate)

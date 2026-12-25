@@ -25,7 +25,7 @@ export const SIZES: Array<{ size: WindowSize; label: string }> = [
   { size: 'large', label: 'Lớn' },
 ]
 
-const KIND_LABEL: Record<SlideKind, string> = {
+export const KIND_LABEL: Record<SlideKind, string> = {
   empty: 'slide trống',
   title: 'tựa đề bài hát',
   lyrics: 'lời bài hát',

@@ -9,8 +9,8 @@ export const TONE_BG: Record<Tone, string> = {
 }
 
 export const TONE_TEXT: Record<Tone, string> = {
-  live: 'text-red-600',
-  ok: 'text-green-700',
-  warn: 'text-amber-600',
-  off: 'text-zinc-500',
+  live: 'text-red-600 dark:text-red-400',
+  ok: 'text-green-700 dark:text-green-400',
+  warn: 'text-amber-600 dark:text-amber-400',
+  off: 'text-zinc-500 dark:text-zinc-400',
 }

@@ -70,7 +70,7 @@ export function createHub(server: Server, deps: HubDeps) {
         log.info(`Thiết bị vào xem: ${presence.tvName} (${presence.device.label})`)
         pushDashboard()
       } else if (msg?.type === 'viewer:status') {
-        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null, msg.variant ?? 'high')) pushDashboard()
+        if (deps.presence.update(connId, msg.playback, msg.state, msg.quality ?? null, msg.variant ?? 'high', msg.behind ?? null)) pushDashboard()
       }
     })
     ws.on('close', () => {
@@ -156,12 +156,14 @@ export function createHub(server: Server, deps: HubDeps) {
   const dashboardTimer = setInterval(pushDashboard, deps.dashboardMs ?? INTERVALS.dashboardPushMs)
 
   return {
-    broadcastViewers(message: ServerToViewerMessage): void {
-      sendTo(viewers.keys(), message)
+    broadcastViewers: (message: ServerToViewerMessage): void => sendTo(viewers.keys(), message),
+    /** Gửi cho đúng 1 máy xem (TvPresence.connId). Trả false nếu máy đó đã rời. */
+    sendViewer(connId: string, message: ServerToViewerMessage): boolean {
+      const target = [...viewers].find(([, id]) => id === connId)?.[0]
+      if (target) sendTo([target], message)
+      return target !== undefined
     },
-    broadcastOverlays(message: ServerToOverlayMessage): void {
-      sendTo(overlays, message)
-    },
+    broadcastOverlays: (message: ServerToOverlayMessage): void => sendTo(overlays, message),
     broadcastStudio: (message: ServerToStudioMessage): void => sendTo(studios.keys(), message),
     studioCount: (): number => studios.size,
     /** Trang đang xem trước OBS + gọi `listener` mỗi khi có trang mới mở (ws/previewPush.ts). */

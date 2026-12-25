@@ -2,10 +2,11 @@
 // (projectorRegistry nhận slide/ảnh), chọn 1 máy lên hình, mỗi máy nhớ cách hiện riêng (projectorStore). Trang
 // /loi-bai-hat (lớp trong OBS) vẽ theo `display` (projectorDisplay); qua HDMI thì hdmiService quyết định (getRoute).
 import { EventEmitter } from 'node:events'
-import { DEFAULT_HDMI_STATE, DEFAULT_PROJECTOR_SETTINGS } from '../../../shared/protocol'
-import type { HdmiState, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_PROJECTOR_SETTINGS } from '../../../shared/protocol'
+import type { HdmiState, LocalState, LyricsSlide, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
+import { LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice } from './projectors/localDevice'
 import { NETWORK_ROUTE, routedDisplay, toView, type DisplayRoute } from './projectors/projectorDisplay'
 import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './projectors/projectorRegistry'
 import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
@@ -26,16 +27,16 @@ export interface LyricsServiceOptions {
   isScanning?: () => boolean
   /** Bật/tắt nhận ảnh khung hình của 1 máy FreeShow (chỉ máy đang lên hình ở chế độ ảnh). */
   setFrames?: (host: string, on: boolean) => void
-  /** Nhận slide qua mạng hay HDMI (hdmiService). */
+  /** Nhận slide qua mạng, HDMI hay máy này (hdmiService). */
   getRoute?: () => DisplayRoute
-  getHdmi?: () => { source: SlideSource; hdmi: HdmiState }
+  getHdmi?: () => { source: SlideSource; hdmi: HdmiState; local: LocalState }
   now?: () => number
 }
 
 export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { store = createProjectorStore(), getInObs = () => null, isScanning = () => false } = options
   const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE } = options
-  const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE }) } = options
+  const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }) } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
   let shown: OverlayDisplay | null = null
   let framesHost: string | null = null
@@ -50,6 +51,8 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     // duy nhất đang nối thì đưa luôn máy đó lên hình. Có từ 2 máy cùng nối thì để người điều khiển chọn.
     // Vừa bật server mà đã có máy chọn từ trước: chờ máy đó (BOOT_GRACE_MS), hết giờ mới xét lại (adoptLoneDevice).
     onOnline: (device) => {
+      // PowerPoint của kiểu "Máy này" không nằm trong việc chọn máy qua mạng.
+      if (device.id === LOCAL_PPT_ID) return
       const onlineCount = [...devices.values()].filter((d) => d.online).length
       const waitSaved = store.activeId() !== null && now() < bootUntil
       if (!active()?.online && onlineCount === 1 && !waitSaved) store.setActive(device.id)
@@ -60,9 +63,10 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
   const active = () => devices.get(store.activeId() ?? '') ?? null
 
   function refresh(): void {
-    const device = active()
+    const route = getRoute()
+    const device = route.source === 'local' ? pickLocalDevice(devices) : active()
     const settings = device ? store.settingsOf(device.id) : DEFAULT_PROJECTOR_SETTINGS
-    const { display: next, wantsImages } = routedDisplay(getRoute(), device, settings, now())
+    const { display: next, wantsImages } = routedDisplay(route, device, settings, now())
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
       shown = next
       events.emit('display', next)
@@ -105,6 +109,13 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     freeshowHost: registry.freeshowHost,
     freeshowSlide: registry.freeshowSlide,
     freeshowFrame: registry.freeshowFrame,
+
+    /** Kiểu "Máy này" (25/12): PowerPoint / FreeShow mở ngay trên máy chính. */
+    localDevice: (): Device | null => pickLocalDevice(devices),
+    pushLocalSlide: (slide: LyricsSlide): void => registry.pushSlide(LOCAL_PPT_NAME, slide),
+    closeLocal(): void {
+      if (devices.delete(LOCAL_PPT_ID)) refresh()
+    },
 
     /** Ảnh slide của máy đang lên hình (GET /api/slide-image.jpg). */
     imageData: (): Buffer | null => active()?.image?.data ?? null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HDMI_STATE, DEFAULT_PROJECTOR_SETTINGS, type LyricsState, type ProjectorView } from '@shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_PROJECTOR_SETTINGS, type LyricsState, type ProjectorView } from '@shared/protocol'
 import { describeOnAir, describeProjectorNote, isMissingSlideImage, projectorStatus, slideSummary } from './projectorText'
 
 const device = (patch: Partial<ProjectorView> = {}): ProjectorView => ({
@@ -20,6 +20,7 @@ const state = (p: ProjectorView, display: LyricsState['display'] = null): Lyrics
   scanning: false,
   source: 'network',
   hdmi: DEFAULT_HDMI_STATE,
+  local: DEFAULT_LOCAL_STATE,
 })
 
 describe('projectorText', () => {
@@ -36,7 +37,7 @@ describe('projectorText', () => {
   })
 
   it('câu dưới khung xem trước nói rõ vì sao trên hình chỉ có camera', () => {
-    const empty: LyricsState = { activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE }
+    const empty: LyricsState = { activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }
     expect(describeOnAir(empty)).toMatch(/Chưa chọn máy/)
     expect(describeOnAir(state(device()))).toBe('Máy nhận ra: trang home, nên ẩn (chỉ thấy camera).')
     const title = device({ slide: { ...device().slide!, text: 'CHÚA ĐẾN', kind: 'title' } })

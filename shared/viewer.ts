@@ -34,7 +34,12 @@ export const viewerQualitySchema = z.enum(['good', 'weak'])
  */
 export const streamVariantSchema = z.enum(['high', 'low'])
 
+/** Máy xem tự báo đang chậm hơn máy chủ bao nhiêu giây (25/12). */
+export const behindSchema = z.number().int().min(0).max(999)
+
 export const tvPresenceSchema = z.object({
+  /** Mã của kết nối này, để gửi lệnh cho riêng 1 máy (2 máy có thể trùng tên). */
+  connId: z.string().optional(),
   tvId: tvIdSchema,
   tvName: z.string().max(40),
   device: deviceInfoSchema,
@@ -44,12 +49,33 @@ export const tvPresenceSchema = z.object({
   quality: viewerQualitySchema.nullable(),
   /** Bản đang xem; thiếu = bản đầy đủ (máy xem bản cũ không gửi). */
   variant: streamVariantSchema.optional(),
+  /** Chậm hơn máy chủ bao nhiêu giây; null / thiếu = chưa đo được. */
+  behind: behindSchema.nullable().optional(),
   connectedAt: z.number(),
 })
 
 /** Máy xem vừa mất kết nối (giữ trong dashboard VIEWER_LOST_KEEP_MS rồi bỏ). */
 export const lostViewerSchema = z.object({ tvId: tvIdSchema, tvName: z.string().max(40), lostAt: z.number() })
 export const VIEWER_LOST_KEEP_MS = 60_000
+
+// Máy xem → server (WebSocket role=viewer)
+export const viewerHelloSchema = z.object({
+  type: z.literal('viewer:hello'),
+  tvId: tvIdSchema,
+  tvName: z.string().min(1).max(40),
+  device: deviceInfoSchema,
+})
+
+export const viewerStatusSchema = z.object({
+  type: z.literal('viewer:status'),
+  playback: playbackModeSchema,
+  state: playerStateSchema,
+  quality: viewerQualitySchema.nullable().optional(),
+  /** Bản luồng đang xem (22/12); máy xem bản cũ không gửi. */
+  variant: streamVariantSchema.optional(),
+  /** Chậm hơn máy chủ bao nhiêu giây (25/12). */
+  behind: behindSchema.nullable().optional(),
+})
 
 export type DeviceKind = z.infer<typeof deviceKindSchema>
 export type DeviceInfo = z.infer<typeof deviceInfoSchema>
@@ -59,3 +85,4 @@ export type TvPresence = z.infer<typeof tvPresenceSchema>
 export type ViewerQuality = z.infer<typeof viewerQualitySchema>
 export type StreamVariant = z.infer<typeof streamVariantSchema>
 export type LostViewer = z.infer<typeof lostViewerSchema>
+export type ViewerHello = z.infer<typeof viewerHelloSchema>

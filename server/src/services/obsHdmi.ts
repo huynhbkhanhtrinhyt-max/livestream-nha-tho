@@ -12,6 +12,7 @@ import { removeHdmiLayers } from './obsHdmiRemove'
 import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 import { pinToCanvas } from './obsPin'
+import { SCREEN_INPUT } from './obsScreen'
 
 export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
 /** Của dải "lọc chữ trắng" bản cũ, chỉ để gỡ (cảnh chứa cảnh khác trước). */
@@ -26,6 +27,8 @@ export interface HdmiPlan {
   /** Khung hình HDMI (Cửa sổ nhỏ / Toàn màn hình); null = ẩn. */
   picture: Box | null
   chroma: boolean
+  /** Kiểu "Máy này" (25/12): dựng nguồn màn hình máy chiếu trong cảnh phụ; chỉ hiện khi đang trình chiếu. */
+  screen?: { prepare: (sceneName: string) => Promise<void>; visible: () => boolean }
 }
 
 const sceneListSchema = z.object({ scenes: z.array(z.object({ sceneName: z.string() })) })
@@ -112,8 +115,10 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     }
     if (!existing.has(HDMI_PICTURE_SCENE)) await request('CreateScene', { sceneName: HDMI_PICTURE_SCENE })
 
+    await plan.screen?.prepare(HDMI_PICTURE_SCENE)
     const picture = await only(HDMI_PICTURE_SCENE, plan.inputName)
-    if (picture !== null) await setItem(HDMI_PICTURE_SCENE, picture, boxTransform(plan.picture ?? full), plan.picture !== null)
+    const visible = plan.picture !== null && (plan.screen?.visible() ?? true)
+    if (picture !== null) await setItem(HDMI_PICTURE_SCENE, picture, boxTransform(plan.picture ?? full), visible)
     await ensureFilter(HDMI_PICTURE_SCENE, CHROMA_FILTER, 'chroma_key_filter_v2', { key_color_type: 'green' }, plan.chroma)
 
     for (const sceneName of scenes) {
@@ -134,10 +139,16 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     remove: (): Promise<void> =>
       serial(async () => {
         placed.clear()
-        await removeHdmiLayers(request, { scenes: HDMI_SCENES, inputs: OLD_BAND.inputs })
+        await removeHdmiLayers(request, { scenes: HDMI_SCENES, inputs: [...OLD_BAND.inputs, SCREEN_INPUT] })
       }),
     /** Dựng / cập nhật lớp HDMI theo `plan` trong mọi cảnh `scenes` (cảnh hiện trên nút). Lỗi thì ném ra. */
     apply: (plan: HdmiPlan, scenes: string[]): Promise<void> => serial(() => applyNow(plan, scenes)),
+    /** Hiện / ẩn hình ngay (bắt đầu / thoát trình chiếu trên máy này), không dựng lại cả lớp. */
+    show: (visible: () => boolean): Promise<void> =>
+      serial(async () => {
+        for (const { sceneItemId } of await items(HDMI_PICTURE_SCENE))
+          await request('SetSceneItemEnabled', { sceneName: HDMI_PICTURE_SCENE, sceneItemId, sceneItemEnabled: visible() })
+      }),
     markDisconnected: (): void => {
       placed.clear()
       removals.cancel()

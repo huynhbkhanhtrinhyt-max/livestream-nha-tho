@@ -20,6 +20,7 @@ export function useViewerConnection(tv: TvSelection) {
   const [standby, setStandby] = useState<ReturnType<typeof standbyFrom>>(EMPTY_STANDBY)
   const [ticker, setTicker] = useState<Ticker | null>(null)
   const [restartSignal, setRestartSignal] = useState(0)
+  const [liveSignal, setLiveSignal] = useState(0)
   const connRef = useRef<ViewerConnection | null>(null)
 
   useEffect(() => {
@@ -42,6 +43,9 @@ export function useViewerConnection(tv: TvSelection) {
         case 'player:restart':
           setRestartSignal((n) => n + 1)
           break
+        case 'player:live':
+          setLiveSignal((n) => n + 1)
+          break
       }
     })
     connRef.current = conn
@@ -51,9 +55,9 @@ export function useViewerConnection(tv: TvSelection) {
     }
   }, [tv.id, tv.name])
 
-  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant) => {
-    connRef.current?.reportStatus(playback, state, quality, variant)
+  const report = useCallback((playback: PlaybackMode, state: PlayerState, quality: ViewerQuality | null, variant: StreamVariant, behind: number | null) => {
+    connRef.current?.reportStatus(playback, state, quality, variant, behind)
   }, [])
 
-  return { streamOnline, standby, ticker, restartSignal, report }
+  return { streamOnline, standby, ticker, restartSignal, liveSignal, report }
 }

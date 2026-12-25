@@ -22,7 +22,7 @@ export function removeMockSource(name: string): void {
   update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.filter((item) => item.name !== name) } }))
 }
 
-export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' | 'openLiveChrome' | 'watchObsPreview' | 'lightenCameras'> = {
+export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' | 'zoomSource' | 'openLiveChrome' | 'watchObsPreview' | 'lightenCameras'> = {
   watchObsPreview(onFrame) {
     const canvas = document.createElement('canvas')
     const timer = setInterval(() => {
@@ -38,6 +38,12 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' 
     if (obs.status !== 'ready' || !sources.scene) throw new ServiceError('OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
     if (!sources.items.some((item) => item.id === id)) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
     update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.id === id })) } }))
+  },
+
+  async zoomSource(id, body) {
+    await delay(150)
+    if (!('zoom' in body)) return
+    update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((source) => (source.id === id ? { ...source, zoom: body.zoom } : source)) } }))
   },
 
   async rotateSource(id, rotation) {
@@ -64,7 +70,7 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' 
     await delay()
     const { sources, obs } = getDashboard()
     if (obs.status !== 'ready' || !sources.scene) return { source: 'no-obs', scene: null }
-    const source = addMockSource({ id: CHROME_SOURCE_ID, name: LIVE_CHROME_SOURCE, kind: 'window', visible: false, rotation: 0 })
+    const source = addMockSource({ id: CHROME_SOURCE_ID, name: LIVE_CHROME_SOURCE, kind: 'window', visible: false, rotation: 0, zoom: 100 })
     return { source, scene: sources.scene }
   },
 }

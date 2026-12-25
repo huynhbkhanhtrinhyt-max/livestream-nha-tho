@@ -38,7 +38,7 @@ export function BackgroundField({ kind, look, onLook, onPick, onDefault, preview
       </div>
       <p className="text-xs text-muted-foreground">{NOTE[kind]}</p>
       {kind === 'video' && previewFailed && (
-        <p className="text-xs text-amber-600">Máy này không xem thử được video này. Cứ bấm LƯU: máy chính chuyển xong thì TV vẫn xem được.</p>
+        <p className="text-xs text-amber-600 dark:text-amber-400">Máy này không xem thử được video này. Cứ bấm LƯU: máy chính chuyển xong thì TV vẫn xem được.</p>
       )}
       {kind !== 'default' && (
         <label className="flex min-h-10 items-center gap-3 text-sm font-medium">

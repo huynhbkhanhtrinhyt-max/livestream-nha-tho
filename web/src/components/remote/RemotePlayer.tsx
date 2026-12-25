@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Loader2, Maximize, Volume2, VolumeX } from 'lucide-react'
 import type { RemoteQuality, RemoteRoute } from '@shared/protocol'
 import { BrandIcon } from '@/components/BrandIcon'
+import { ZoomFrame } from '@/components/viewer/ZoomFrame'
 import { APP_NAME } from '@/config'
 import { useRemotePlayback } from '@/hooks/useRemotePlayback'
 import { enterStageFullscreen } from '@/lib/fullscreen'
@@ -21,6 +22,8 @@ export function RemotePlayer({ token, online, lost, onReport }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [muted, setMuted] = useState(false)
+  /** iPhone: phóng kín màn hình ngay trong trang. */
+  const [filled, setFilled] = useState(false)
   // Trình duyệt không cho tự phát có tiếng: phát tắt tiếng trước, người xem bấm [Bật tiếng].
   const onBlocked = useCallback(() => {
     if (!video.current) return
@@ -29,6 +32,8 @@ export function RemotePlayer({ token, online, lost, onReport }: Props) {
     void video.current.play().catch(() => {})
   }, [])
   const playing = useRemotePlayback(video, { token, online, onReport, onBlocked })
+
+  const fullscreen = async () => setFilled(!(await enterStageFullscreen(stage.current)))
 
   const toggleMute = () => {
     const next = !muted
@@ -44,8 +49,10 @@ export function RemotePlayer({ token, online, lost, onReport }: Props) {
       <header className="flex items-center gap-2 p-3 text-sm font-semibold landscape:hidden">
         <span className={online ? 'text-red-500' : 'text-zinc-500'}>●</span> {online ? 'LIVE' : 'Chưa phát'} · {APP_NAME}
       </header>
-      <div ref={stage} className="relative mx-auto aspect-video w-full max-w-[177vh] bg-black">
-        <video ref={video} playsInline muted={muted} className="absolute inset-0 h-full w-full object-contain" />
+      <div ref={stage} className={filled ? 'fixed inset-0 z-50 overflow-hidden bg-black' : 'relative mx-auto aspect-video w-full max-w-[177vh] overflow-hidden bg-black'}>
+        <ZoomFrame frameRef={stage} enabled={playing} onExitFill={filled ? () => setFilled(false) : undefined}>
+          <video ref={video} playsInline muted={muted} className="absolute inset-0 h-full w-full object-contain" />
+        </ZoomFrame>
         {!playing && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-4 text-center">
             {online ? <Loader2 className="size-8 animate-spin" /> : <BrandIcon className="size-12" />}
@@ -62,7 +69,7 @@ export function RemotePlayer({ token, online, lost, onReport }: Props) {
         <button type="button" className={BUTTON} onClick={toggleMute}>
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />} {muted ? 'Bật tiếng' : 'Tắt tiếng'}
         </button>
-        <button type="button" className={BUTTON} onClick={() => void enterStageFullscreen(stage.current, video.current)}>
+        <button type="button" className={BUTTON} onClick={() => void fullscreen()}>
           <Maximize className="size-5" /> Toàn màn hình
         </button>
       </div>

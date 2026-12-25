@@ -1,14 +1,18 @@
 // Nhớ máy nào đang lên hình và cách hiện của từng máy (Daniel chọn "mỗi máy nhớ cách hiện riêng", 18/12), cùng cách
-// nhận slide (mạng / HDMI) và cài đặt hình HDMI (21/12). Lưu ở data/projectors.json (gitignore) để tắt/bật vẫn giữ.
+// nhận slide (mạng / HDMI / máy này) và cài đặt hình HDMI (21/12), hình của máy này (25/12). Lưu ở data/projectors.json (gitignore) để tắt/bật vẫn giữ.
 import { z } from 'zod'
 import {
   DEFAULT_HDMI_SETTINGS,
+  DEFAULT_LOCAL_SETTINGS,
   DEFAULT_PROJECTOR_SETTINGS,
   hdmiSettingsSchema,
+  localSettingsSchema,
   projectorSettingsSchema,
   slideSourceSchema,
   type HdmiSettings,
   type HdmiSettingsPatch,
+  type LocalSettings,
+  type LocalSettingsPatch,
   type ProjectorSettings,
   type ProjectorSettingsPatch,
   type SlideSource,
@@ -21,9 +25,11 @@ export const storedProjectorsSchema = z.object({
   // `lyricsMethod` (cách lấy chữ, đã bỏ): zod tự bỏ qua, giữ các lựa chọn khác.
   source: slideSourceSchema.default('network'),
   hdmi: hdmiSettingsSchema.partial().default({}),
+  // Kiểu "Máy này" (25/12).
+  local: localSettingsSchema.partial().default({}),
 })
 export type StoredProjectors = z.infer<typeof storedProjectorsSchema>
-export const EMPTY_PROJECTORS: StoredProjectors = { activeId: null, settings: {}, source: 'network', hdmi: {} }
+export const EMPTY_PROJECTORS: StoredProjectors = { activeId: null, settings: {}, source: 'network', hdmi: {}, local: {} }
 
 export interface ProjectorStoreDeps {
   initial?: StoredProjectors
@@ -63,6 +69,12 @@ export function createProjectorStore({ initial = EMPTY_PROJECTORS, save = () => 
     updateHdmi(patch: HdmiSettingsPatch): HdmiSettings {
       const next = { ...DEFAULT_HDMI_SETTINGS, ...data.hdmi, ...patch }
       commit({ ...data, hdmi: next })
+      return next
+    },
+    local: (): LocalSettings => ({ ...DEFAULT_LOCAL_SETTINGS, ...data.local }),
+    updateLocal(patch: LocalSettingsPatch): LocalSettings {
+      const next = { ...DEFAULT_LOCAL_SETTINGS, ...data.local, ...patch }
+      commit({ ...data, local: next })
       return next
     },
   }

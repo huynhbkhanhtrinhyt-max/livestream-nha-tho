@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Smartphone } from 'lucide-react'
-import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type ObsSource } from '@shared/protocol'
+import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type ObsSource, type SourceZoomBody } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ConnectionNote } from '../ConnectionNote'
 import { CameraQualityRow } from './CameraQualityRow'
 import { RotateControl } from './RotateControl'
+import { LookRow, ZoomControl } from './ZoomControl'
 
 /** "4K · 30 hình/giây" */
 const describeMode = (mode: CameraMode) => `${CAMERA_QUALITY_NAME[qualityOf(mode)]}${mode.rate ? ` · ${mode.rate} hình/giây` : ''}`
@@ -32,22 +33,26 @@ interface Props {
   disabled: boolean
   onShow: () => void
   onRotate: (degrees: number) => void
+  onZoom: (body: SourceZoomBody) => void
   onLimit: (max: CameraQuality | null) => void
 }
 
-/** 1 nguồn (Daniel chốt 24/12): bấm vào tên = chiếu; bên phải xoay hình; điện thoại có thêm hàng giảm độ nét. */
-export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, onLimit }: Props) {
+/**
+ * 1 nguồn (Daniel chốt 24/12): bấm vào tên = chiếu; bên phải zoom (25/12) + xoay hình; đang zoom thì có hàng mũi tên dời chỗ nhìn;
+ * điện thoại có thêm hàng giảm độ nét. Màn hình hẹp: 2 nhóm nút xuống hàng dưới tên.
+ */
+export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, onZoom, onLimit }: Props) {
   const Icon = camera ? Smartphone : icon
   return (
     <div className={cn('overflow-hidden rounded-md border bg-background', source.visible && 'border-2 border-red-600')}>
-      <div className="flex items-stretch">
+      <div className="flex flex-col items-stretch sm:flex-row">
         <Button
           variant="ghost"
           aria-pressed={source.visible}
           disabled={disabled}
           className={cn(
             'h-auto min-h-14 min-w-0 flex-1 justify-start gap-2 rounded-none py-2 text-left text-sm font-semibold whitespace-normal',
-            source.visible && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700',
+            source.visible && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-300',
           )}
           onClick={onShow}
         >
@@ -58,10 +63,12 @@ export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, o
             {source.visible && <span className="text-xs font-bold">ĐANG HIỆN</span>}
           </span>
         </Button>
-        <div className="flex items-center border-l px-2">
+        <div className="flex items-center justify-between gap-3 px-2 py-1.5 max-sm:border-t sm:border-l sm:py-0">
+          <ZoomControl name={source.name} zoom={source.zoom} disabled={disabled} onZoom={onZoom} />
           <RotateControl name={source.name} rotation={camera?.rotation ?? source.rotation} disabled={disabled} onRotate={onRotate} />
         </div>
       </div>
+      <LookRow name={source.name} zoom={source.zoom} disabled={disabled} onZoom={onZoom} />
       {camera && <CameraQualityRow camera={camera} disabled={disabled} onLimit={onLimit} />}
     </div>
   )

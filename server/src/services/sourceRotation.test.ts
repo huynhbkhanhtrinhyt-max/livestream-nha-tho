@@ -30,14 +30,15 @@ function setup(initialTransform: Partial<ItemTransform> = {}, stored: StoredRota
   const sources: ObsSources = {
     scene: 'Scene',
     items: [
-      { id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0 },
-      { id: 31, name: 'Điện thoại 1 (camera)', kind: 'browser', visible: false, rotation: 0 },
+      { id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100 },
+      { id: 31, name: 'Điện thoại 1 (camera)', kind: 'browser', visible: false, rotation: 0, zoom: 100 },
     ],
   }
   const refresh = vi.fn(async () => {})
+  const batch = vi.fn(async (_requests: Array<{ requestType: string }>) => {})
   const rotatePhone = vi.fn((name: string) => name.startsWith('Điện thoại'))
-  const service = createSourceRotation({ request, getSources: () => sources, rotatePhone, initial: stored, save: (next) => void (saved = next), refresh })
-  return { service, request, sets, refresh, rotatePhone, transform: () => transform, saved: () => saved }
+  const service = createSourceRotation({ request, batch, getSources: () => sources, rotatePhone, initial: stored, save: (next) => void (saved = next), refresh })
+  return { service, batch, request, sets, refresh, rotatePhone, transform: () => transform, saved: () => saved }
 }
 
 describe('sourceRotation', () => {
@@ -114,5 +115,47 @@ describe('sourceRotation', () => {
     await expect(t.service.rotate(99, 90)).rejects.toThrow(ServiceError)
     await expect(t.service.rotate(31, 90)).resolves.toMatchObject({ scene: 'Scene' })
     expect(t.sets).toEqual([])
+  })
+
+  it('zoom: chạy từ từ khi đang chiếu, hình vẫn đúng chỗ cũ; về 100% thì y như trước', async () => {
+    const t = setup({ positionX: 1400, positionY: 40, scaleX: 0.25, scaleY: 0.25 })
+    await t.service.zoom(5, { zoom: 200 })
+    expect(t.batch).toHaveBeenCalledTimes(1)
+    expect(t.sets[0]).toMatchObject({ positionX: 1640, positionY: 175, boundsWidth: 480, boundsHeight: 270, cropLeft: 480, cropRight: 480 })
+    expect(t.service.zoomOf('Scene', 'Video Capture Device', t.transform())).toBe(200)
+    await t.service.zoom(5, { look: 'right' })
+    expect(t.transform().cropLeft).toBeGreaterThan(480)
+    await t.service.zoom(5, { zoom: 100 })
+    expect(t.transform()).toMatchObject({ positionX: 1400, positionY: 40, scaleX: 0.25, alignment: 5, boundsType: 'OBS_BOUNDS_NONE', cropLeft: 0, cropRight: 0 })
+    expect(t.saved()).toEqual({})
+  })
+
+  it('vừa xoay vừa zoom: cái này không làm mất cái kia', async () => {
+    const t = setup()
+    await t.service.zoom(5, { zoom: 150 })
+    await t.service.rotate(5, 90)
+    expect(t.transform()).toMatchObject({ rotation: 90, cropLeft: 320, cropRight: 320 })
+    await t.service.zoom(5, { zoom: 100 })
+    expect(t.transform()).toMatchObject({ rotation: 90, cropLeft: 0, boundsWidth: 1080, boundsHeight: 1920 })
+    await t.service.rotate(5, 0)
+    expect(t.transform()).toMatchObject({ rotation: 0, boundsType: 'OBS_BOUNDS_NONE' })
+  })
+
+  it('điện thoại: zoom trong OBS như nguồn khác; nguồn mới cùng tên hoặc cắt tay trong OBS thì tính lại từ 100%', async () => {
+    const t = setup()
+    await t.service.zoom(31, { zoom: 200 })
+    expect(t.rotatePhone).not.toHaveBeenCalled()
+    expect(t.batch).not.toHaveBeenCalled() // đang ẩn: không cần chạy từ từ
+    expect(t.service.zoomOf('Scene', 'Điện thoại 1 (camera)', t.transform())).toBe(200)
+    expect(t.service.zoomOf('Scene', 'Điện thoại 1 (camera)', FULL)).toBe(100)
+    expect(t.service.zoomOf('Scene', 'Điện thoại 1 (camera)', undefined)).toBe(100)
+  })
+
+  it('OBS không chạy được lô lệnh: vẫn zoom đúng', async () => {
+    const t = setup()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    t.batch.mockRejectedValue(new Error('OBS lỗi'))
+    await t.service.zoom(5, { zoom: 200 })
+    expect(t.transform().cropLeft).toBe(480)
   })
 })

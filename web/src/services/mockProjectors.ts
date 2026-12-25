@@ -9,6 +9,7 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
+import { MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
 
@@ -27,7 +28,14 @@ function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
   return slide ? textDisplay(slide) : null
 }
 
+/** Máy này: hình do OBS lấy thẳng từ màn hình máy chiếu; lớp này chỉ vẽ Lời tự động. */
+function localDisplay(lyrics: LyricsState): OverlayDisplay | null {
+  const slide = lyrics.projectors.find((p) => p.id === lyrics.local.deviceId)?.slide
+  return slide && lyrics.local.settings.mode === 'lyrics' ? textDisplay(slide) : null
+}
+
 function displayOf(lyrics: LyricsState): OverlayDisplay | null {
+  if (lyrics.source === 'local') return localDisplay(lyrics)
   if (lyrics.source === 'hdmi') return hdmiDisplay(lyrics)
   const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)
   const slide = device?.online ? device.slide : null
@@ -59,6 +67,7 @@ export const mockLyricsDemo = {
       setLyrics((l) => ({
         ...l,
         projectors: l.projectors.map((p) => {
+          if (p.id === MOCK_LOCAL_ID) return p // chỉ đổi khi bấm ◀ ▶
           const slides = p.id === MOCK_FREESHOW_ID ? MOCK_LYRIC_SLIDES : MOCK_PROGRAM_SLIDES
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT
@@ -83,6 +92,8 @@ type ProjectorFeatures = Pick<
   | 'addLyricsToObs'
   | 'setSlideSource'
   | 'updateHdmi'
+  | 'updateLocal'
+  | 'stepSlide'
 >
 
 export const mockProjectors: ProjectorFeatures = {
@@ -123,11 +134,28 @@ export const mockProjectors: ProjectorFeatures = {
 
   async setSlideSource(source) {
     await delay(150)
-    return setLyrics((l) => ({ ...l, source }))
+    return setLyrics((l) => {
+      const others = l.projectors.filter((p) => p.id !== MOCK_LOCAL_ID)
+      const local = l.local.deviceId === MOCK_LOCAL_ID && source === 'local' ? [mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, PPT_CONTEXT))] : []
+      return { ...l, source, projectors: [...others, ...local] }
+    })
   },
 
   async updateHdmi(patch) {
     await delay(150)
     return setLyrics((l) => ({ ...l, hdmi: { ...l.hdmi, settings: { ...l.hdmi.settings, ...patch } } }))
+  },
+
+  async updateLocal(patch) {
+    await delay(150)
+    return setLyrics((l) => ({ ...l, local: { ...l.local, screenId: patch.screenId ?? l.local.screenId, settings: { ...l.local.settings, ...patch } } }))
+  },
+
+  async stepSlide(step) {
+    await delay(100)
+    const index = getDashboard().lyrics.projectors.find((p) => p.id === MOCK_LOCAL_ID)?.slide?.index
+    if (!index) throw new ServiceError('PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.')
+    const next = Math.min(Math.max(index + (step === 'next' ? 1 : -1), 1), MOCK_LYRIC_SLIDES.length)
+    patchDevice(MOCK_LOCAL_ID, (p) => ({ ...p, slide: mockSlide(MOCK_LYRIC_SLIDES, next, PPT_CONTEXT) }))
   },
 }

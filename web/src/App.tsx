@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { APP_NAME, BRAND_FAVICON, CONTROL_TITLE } from '@/config'
+import { applyTheme, savedTheme } from '@/lib/theme'
 import CameraPage from '@/pages/CameraPage'
 import CameraViewPage from '@/pages/CameraViewPage'
 import ControlPage from '@/pages/ControlPage'
@@ -19,8 +20,8 @@ export default function App() {
   const isControl = path === '/dieu-khien'
 
   useLayoutEffect(() => {
-    // Trang TV nền tối; trang điều khiển nền sáng như mẫu shadcn dashboard.
-    document.documentElement.classList.toggle('dark', !isControl)
+    // Trang TV luôn nền tối; màn hình điều khiển mặc định nền sáng, người vận hành đổi được (25/12).
+    applyTheme(isControl ? savedTheme() : 'dark')
     // Cửa sổ điều khiển: biểu tượng Live Nhà Thờ tìm đúng tiêu đề này trên taskbar (scripts/lib/cua-so.ps1).
     document.title = isControl ? CONTROL_TITLE : APP_NAME
     // Biểu tượng tab/cửa sổ: logo nhà thờ quanh năm (Daniel chốt 20/12).
