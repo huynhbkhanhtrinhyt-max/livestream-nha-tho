@@ -4,6 +4,16 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-25 (sáng) — Lễ sáng Giáng sinh: phát 8:15–10:22 không mất hình, ghi biên bản
+
+**Đã hoàn thành:** theo dõi cả buổi bằng nhật ký; biên bản ở `docs/NHAT-KY-LIVE-2026-12-25.md` (9 mục gặp trong buổi, 3 đề nghị sửa mới D1–D3).
+
+**Trạng thái:** chưa sửa code nào từ buổi này. Máy nhà thờ đã chạy bản T37. `CLAUDE.md` trên máy dev có 7 chỗ sửa từ `/init` chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel duyệt mục C trong biên bản, ưu tiên C8 (báo tiếng im trước khi phát, bị hai buổi liền). Hỏi Daniel rồi gỡ `liveMonitor` + dừng script nhận nhật ký.
+
+**Quyết định quan trọng & lý do:** chưa kết luận vì sao TV thứ hai rời lúc 9:30, nhật ký không phân biệt được người tắt TV với TV tự thoát.
+
 ### 2026-12-25 (khuya) — T37: tự chọn card NVIDIA, Note thẻ Xem live, đưa lên `main`
 
 **Đã hoàn thành** (Daniel chốt qua hộp câu hỏi):
@@ -32,13 +42,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T37. Đo mạng tải lên của nhà thờ. Hết ngày 25/12 hỏi Daniel rồi gỡ `liveMonitor`.
 
 **Quyết định quan trọng & lý do:** xem từ xa luôn mặc định 1080p dù 50 người cần ~185 Mbps tải lên (Daniel chọn, đã được báo trước); đông quá thì người vận hành tự hạ độ nét.
-
-### 2026-12-24 (tối) — Đêm lễ: phát 18:16–21:08 không mất hình, ghi biên bản lỗi
-
-**Đã hoàn thành:** theo dõi cả buổi bằng nhật ký; biên bản lỗi ở `docs/NHAT-KY-LOI-2026-12-24.md` (10 lỗi máy chính, 5 lỗi máy thử, 9 đề nghị sửa); đo độ trễ link xem từ xa và lập kế hoạch T36.
-
-**Trạng thái:** chưa sửa code nào từ các lỗi này. `main` = `8d1089c`.
-
-**Bước tiếp theo:** Daniel duyệt mục C trong biên bản, ưu tiên C1–C3 (TV TCL). Hết ngày 25/12: hỏi Daniel rồi gỡ `liveMonitor` (cách gỡ ở đầu file đó).
-
-**Quyết định quan trọng & lý do:** nhật ký không thấy được lời qua HDMI và hình đứng trên TV, nên đừng kết luận 2 phần này chỉ từ nhật ký.
