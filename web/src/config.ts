@@ -73,6 +73,10 @@ export const STORAGE_KEYS = {
   guideSeen: 'livestream.guide-seen',
   /** Giao diện sáng / tối của màn hình điều khiển trên máy này (lib/theme.ts). */
   theme: 'livestream.theme',
+  /** Cột trái của màn hình điều khiển chiếm bao nhiêu bề ngang (lib/columnSplit.ts). */
+  leftColumn: 'livestream.left-column',
+  /** Bảng slide: mấy ô mỗi hàng (lib/slideColumns.ts). */
+  slideColumns: 'livestream.slide-columns',
   /** Tên người xem từ xa đã nhập lần trước. */
   remoteName: 'livestream.remote-name',
 } as const

@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (chiều) — T44: bảng slide nằm ngang hình Xem live, trải hết bề ngang
+
+**Đã hoàn thành** (chi tiết ở mục T44 của kế hoạch):
+- Thẻ Thiết bị trình chiếu lên đầu cột phải và xếp gọn; bảng slide nằm ngang hình Xem live.
+- Màn hình điều khiển trải gần hết bề ngang, kéo thanh giữa để chia 2 cột, nút − + đổi cỡ slide, máy tự nhớ.
+- Gỡ hẳn Xoá nền xanh lá (cả phần tự gỡ bộ lọc cũ trong OBS).
+- Hướng dẫn .md + 2 PDF, chụp lại 7 ảnh.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Mới xem bằng dữ liệu giả ở 1920, 1366, 1024 và 390 px; chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng). `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel thử theo mục T42, T43, T44. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** Daniel chọn thêm thanh kéo dù người mới dễ lỡ tay, nên có mức tối thiểu 460 px mỗi cột và bấm đúp để về mặc định. Cỡ slide tính bằng số ô mỗi hàng (không phải phần trăm) để lúc nào ô cũng xếp vừa khung.
+
 ### 2026-12-26 (chiều) — T43: bảng slide + chọn bài trong thẻ Thiết bị trình chiếu
 
 **Đã hoàn thành** (chi tiết ở mục T43 của kế hoạch):
@@ -29,17 +43,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** T43 (Daniel chốt 26/12): bảng slide + chọn bài trong kiểu Máy này. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** đặt cửa sổ chiếu ra hẳn ngoài màn hình thay vì khoá nó ở màn hình chính, vì slide không che màn hình người vận hành và cắm máy chiếu vào thì FreeShow vẫn tự đưa sang. Lúc thử đã gọi nhầm API vào FreeShow thật của Daniel (tạo 1 bài thử, đổi slide), đã gỡ; từ nay bản thử phải dùng cổng API riêng.
-
-### 2026-12-26 — T41: hình nhà thờ ở thanh dưới, chiếu slide bằng 1 màn hình, thêm ảnh / video
-
-**Đã hoàn thành** (chi tiết ở mục T41 của kế hoạch):
-- Cửa sổ mở / cập nhật / cài đặt hiện logo nhà thờ ở thanh dưới của Windows thay hình PowerShell.
-- Máy này chạy được khi máy chỉ có 1 màn hình: OBS quay thẳng cửa sổ đang chiếu của PowerPoint / FreeShow.
-- Nút [Ảnh / video] ở thẻ Xem live và trên điện thoại, mục Đã dùng giữ file cho buổi sau.
-- Hướng dẫn .md + 2 PDF (mục 3.1, 3.3).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử bằng bản OBS riêng, chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng để dựng bản mới). `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel thử theo mục T41. Hỏi Daniel gỡ `liveMonitor` (đã tự ngừng từ 26/12). Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** Daniel chọn quay cửa sổ thay vì lấy ảnh từng slide để giữ hiệu ứng. Điểm yếu là cửa sổ bị thu nhỏ thì mất hình, nên phần mềm tự cho nó hiện lại phía sau. Phần mềm không tự đẩy slide ra sau lúc bấm F5, vì máy chiếu để kiểu Nhân bản thì hội chúng đang nhìn đúng màn hình đó.

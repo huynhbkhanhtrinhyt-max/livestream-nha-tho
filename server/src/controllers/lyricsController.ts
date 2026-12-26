@@ -65,7 +65,7 @@ export function createLyricsController({ lyrics, hdmi, local, lock, overlay, get
     }),
     /** PUT /api/lyrics/active {id} */
     select: handle((req, res) => void res.json(lyrics.select((req.body as { id: string | null }).id))),
-    /** PUT /api/lyrics/projectors/:id {mode?, chroma?, corner?, size?} */
+    /** PUT /api/lyrics/projectors/:id {mode?, corner?, size?} */
     update: handle((req, res) => void res.json(lyrics.updateSettings(String(req.params.id), req.body as ProjectorSettingsPatch))),
     /** DELETE /api/lyrics/projectors/:id */
     remove: handle((req, res) => void res.json(lyrics.remove(String(req.params.id)))),
@@ -82,12 +82,12 @@ export function createLyricsController({ lyrics, hdmi, local, lock, overlay, get
       await hdmi.setSource((req.body as { source: SlideSource }).source)
       res.json(lyrics.getState())
     }),
-    /** PUT /api/lyrics/hdmi {inputName?, mode?, chroma?, corner?, size?} */
+    /** PUT /api/lyrics/hdmi {inputName?, mode?, corner?, size?} */
     hdmi: handle(async (req, res) => {
       await hdmi.update(req.body as HdmiSettingsPatch)
       res.json(lyrics.getState())
     }),
-    /** PUT /api/lyrics/local {screenId?, mode?, chroma?, corner?, size?} */
+    /** PUT /api/lyrics/local {screenId?, mode?, corner?, size?} */
     local: handle(async (req, res) => {
       await hdmi.updateLocal(req.body as LocalSettingsPatch)
       res.json(lyrics.getState())

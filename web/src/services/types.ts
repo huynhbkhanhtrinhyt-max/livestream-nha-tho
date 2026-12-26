@@ -87,7 +87,7 @@ export interface ControlService extends MediaControls, SlideControls {
   removeTickerPreset(id: string): Promise<TickerPreset[]>
   /** Chọn máy trình chiếu lên hình live (null = không máy nào). */
   selectProjector(id: string | null): Promise<LyricsState>
-  /** Đổi cách hiện của 1 máy: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, xoá nền xanh, vị trí, cỡ. */
+  /** Đổi cách hiện của 1 máy: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, vị trí, cỡ. */
   updateProjector(id: string, patch: ProjectorSettingsPatch): Promise<LyricsState>
   /** Gỡ máy đã mất nối khỏi bảng. */
   removeProjector(id: string): Promise<LyricsState>

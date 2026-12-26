@@ -9,7 +9,6 @@ export const localSettingsSchema = z.object({
   /** Màn hình người vận hành chọn là máy chiếu; null = tự lấy màn hình không phải màn hình chính. */
   screenId: z.string().min(1).max(400).nullable(),
   mode: projectionModeSchema,
-  chroma: z.boolean(),
   corner: windowCornerSchema,
   size: windowSizeSchema,
 })
@@ -20,7 +19,6 @@ export const localSettingsPatchSchema = localSettingsSchema
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   screenId: null,
   mode: 'off',
-  chroma: false,
   corner: 'top-right',
   size: 'medium',
 }

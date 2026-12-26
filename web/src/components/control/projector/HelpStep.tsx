@@ -20,7 +20,6 @@ export function ModeGuide() {
       <li>Lời tự động: lời bài hát ở dải dưới màn hình.</li>
       <li>Cửa sổ nhỏ: slide ở 1 góc, chọn được vị trí và cỡ.</li>
       <li>Toàn màn hình: slide phủ kín.</li>
-      <li>Xoá nền xanh lá: slide phải làm nền xanh lá, phần xanh sẽ trong suốt.</li>
     </ul>
   )
 }

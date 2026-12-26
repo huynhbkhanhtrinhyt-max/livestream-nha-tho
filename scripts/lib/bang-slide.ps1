@@ -2,7 +2,8 @@
 # doc-powerpoint.ps1 nạp file này ở luồng nói chuyện với PowerPoint. Cần gui-loi-bai-hat-doc-slide.ps1 và man-hinh-chieu.ps1 nạp trước.
 # Hàm nào cũng ném lỗi khi PowerPoint không làm được; người gọi báo lại cho server.
 
-$PictureWidth = 400
+# Đủ nét khi phóng to tới 1 slide mỗi hàng (26/12). Đo: 800 px ~30 ms, ~16 KB / ảnh, không chậm hơn 400 px.
+$PictureWidth = 800
 
 # Các file đang mở có cửa sổ (file mở ngầm, khung xem trước của File Explorer thì bỏ).
 function Get-OpenShows($Ppt) {

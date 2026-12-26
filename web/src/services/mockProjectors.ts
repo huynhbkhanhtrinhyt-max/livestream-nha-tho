@@ -45,8 +45,8 @@ function displayOf(lyrics: LyricsState): OverlayDisplay | null {
   const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)
   const slide = device?.online ? device.slide : null
   if (!device || !slide || device.settings.mode === 'off') return null
-  const { mode, corner, size, chroma } = device.settings
-  if (mode === 'window' || mode === 'full') return { kind: 'slide', size: mode, corner, scale: size, chroma, version: imageVersion }
+  const { mode, corner, size } = device.settings
+  if (mode === 'window' || mode === 'full') return { kind: 'slide', size: mode, corner, scale: size, version: imageVersion }
   return textDisplay(slide)
 }
 

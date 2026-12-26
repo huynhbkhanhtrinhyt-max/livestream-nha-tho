@@ -39,13 +39,13 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
      - ⚠ Đổi video trước giờ phát: đang phát sóng thì phần mềm không nhận video.
      - ⚠ Ảnh iPhone (HEIC) báo "không đọc được": chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
      - Muốn làm lại từ đầu: **Về mặc định** → **LƯU**.
-4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Mạng nội bộ** (như trước) → bấm dòng của laptop đang chiếu (✓ dòng đó ghi **Đang chọn**) → chọn cách hiện (✓ chọn khác **Tắt** thì đổi thành chữ đỏ **LÊN HÌNH**):
+4. **Lời bài hát / slide:** thẻ **Thiết bị trình chiếu** → ô **Nhận slide qua** ở góc thẻ: chọn **Mạng nội bộ** → bấm dòng của laptop đang chiếu (✓ dòng đó ghi **Đang chọn**) → chọn cách hiện (✓ chọn khác **Tắt** thì đổi thành chữ đỏ **LÊN HÌNH**):
    - **Lời tự động:** tên bài + lời ở dải mờ mép dưới (nên dùng).
-   - **Cửa sổ nhỏ** (chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
+   - **Cửa sổ nhỏ** (bấm nút **Trên phải · Vừa** ngay bên cạnh để chọn góc, cỡ) · **Toàn màn hình** · **Tắt**.
    - Hiện sai slide: bấm **Tắt**, qua slide đó thì bấm lại **Lời tự động**.
    - Chiếu bằng PowerPoint: mở thêm **Live PowerPoint** trên laptop trình chiếu (link tải ở cuối thẻ). FreeShow thì không cần.
-   - Slide đi bằng dây HDMI: bấm **Dây HDMI (OBS)**, làm theo mục 3.2.
-   - Chiếu slide ngay trên máy chính (không có laptop riêng): bấm **Máy này**, làm theo mục 3.3.
+   - Slide đi bằng dây HDMI: ô **Nhận slide qua** chọn **Dây HDMI (OBS)**, làm theo mục 3.2.
+   - Chiếu slide ngay trên máy chính (không có laptop riêng): chọn **Máy này**, làm theo mục 3.3.
 5. **Facebook/YouTube:** bấm **Phát lên Facebook** / **Phát lên YouTube**.
    - Bấm **DỪNG PHÁT** là Facebook/YouTube tắt luôn. Phát lại thì bấm lại 2 nút này (phát thử không bị lên mạng).
 6. **Âm thanh:** bấm nút **loa** ở góc thẻ **Xem live** (điện thoại: cạnh chữ **Đang chiếu**) → bảng **Âm thanh**. Hát to nhất thì đỉnh ở vùng **vàng**. Màn hình báo "Sắp rè" thì kéo nhỏ lại.
@@ -106,15 +106,15 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
 
 ### 3.2 Slide qua dây HDMI
 Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây vào **card thu HDMI** cắm máy chính. Người kỹ thuật nối dây và thêm card thu vào OBS 1 lần (Hướng dẫn cài đặt mục 3.5). Hình slide vào live gần như không trễ.
-1. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Dây HDMI (OBS)**. ✓ Nút chuyển màu đen.
-2. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (**Vị trí** 4 góc, **Cỡ** Nhỏ/Vừa/Lớn) · **Toàn màn hình**. ✓ Khung **Xem live** đổi gần như ngay.
-3. **Cửa sổ nhỏ** / **Toàn màn hình:** bấm ô **Hình HDMI trong OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**). Slide làm nền xanh lá thì bấm thêm **Xoá nền xanh lá**.
+1. Thẻ **Thiết bị trình chiếu** → ô **Nhận slide qua** ở góc thẻ: chọn **Dây HDMI (OBS)**. ✓ Ô đó ghi **Dây HDMI (OBS)**.
+2. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** (bấm nút **Trên phải · Vừa** bên cạnh để đổi góc và cỡ) · **Toàn màn hình**. ✓ Khung **Xem live** đổi gần như ngay.
+3. **Cửa sổ nhỏ** / **Toàn màn hình:** bấm ô **Hình HDMI trong OBS** → chọn nguồn của card thu (vd **Slide HDMI**; tên mặc định của OBS là **Video Capture Device…**).
    - ⚠ Không chọn **Image Slide Show**: nguồn đó chỉ chiếu ảnh có sẵn trong máy, không nhận hình HDMI.
 4. **Lời tự động:** chữ lấy từ FreeShow/PowerPoint qua **mạng nội bộ**, nên laptop trình chiếu vẫn phải bắt wifi/cắm mạng. Bấm dòng máy gửi chữ trong bảng ngay dưới (✓ chữ đỏ **LÊN HÌNH**).
    - Chiếu bằng PowerPoint: mở thêm **Live PowerPoint** trên laptop đó (link tải ở cuối thẻ).
-- ⚠ Phần mềm tự tạo trong OBS cảnh ẩn `_HDMI hình (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Bấm **Mạng nội bộ** thì phần mềm tự gỡ hết.
+- ⚠ Phần mềm tự tạo trong OBS cảnh ẩn `_HDMI hình (tự động)` và thêm lớp `_HDMI …` vào mọi cảnh: **không xoá**. Chọn **Mạng nội bộ** thì phần mềm tự gỡ hết.
 - Quên cách làm: rê chuột vào dấu **?** cạnh tên thẻ (điện thoại: chạm vào). ✓ Hiện từng bước của kiểu đang chọn.
-- Quay về kiểu cũ: bấm **Mạng nội bộ**, thẻ y như trước.
+- Quay về kiểu cũ: chọn **Mạng nội bộ**, thẻ y như trước.
 
 ### 3.3 Chiếu slide ngay trên máy chính (1 máy vừa chiếu vừa phát)
 Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất cả máy chiếu lẫn live: lễ lớn nên dùng laptop riêng.
@@ -123,13 +123,15 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 2. Mở bài trình chiếu trên máy chính:
    - **PowerPoint** (chỉnh 1 lần cho mỗi file): tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả) → bấm **F5**.
    - **FreeShow:** chiếu ra máy chiếu như bình thường (**Ctrl + O** để bật / tắt cửa sổ chiếu).
-3. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Máy này**. ✓ Dòng chấm xanh **PowerPoint đang chiếu trên máy chính**. Không cần mở Live PowerPoint.
+3. Thẻ **Thiết bị trình chiếu** → ô **Nhận slide qua** ở góc thẻ: chọn **Máy này**. ✓ Dòng chấm xanh **PowerPoint đang chiếu trên máy chính**. Không cần mở Live PowerPoint.
 4. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** · **Toàn màn hình**. ✓ Khung **Xem live** có slide, kể cả hiệu ứng và video trong slide.
 5. Chiếu slide ngay trong thẻ này, hoặc trên điện thoại ở tab **Chữ**:
    - **Bảng slide:** bấm ô nào là chiếu slide đó. ✓ Ô viền đỏ **ĐANG CHIẾU**. Chưa mở cửa sổ chiếu thì máy tự mở.
    - **Chọn bài khác:** bấm ô tên bài → chọn (gõ không dấu cũng tìm được). Chọn bài chưa phải là chiếu: bấm slide mới lên hình.
    - **Bắt đầu chiếu** = chiếu từ slide đầu. **Dừng chiếu** = tắt cửa sổ chiếu. **Trước** / **Sau** = qua từng slide.
-   - Mở cả PowerPoint và FreeShow: bấm nút **PowerPoint** / **FreeShow** phía trên bảng để đổi (chấm đỏ = đang chiếu).
+   - Mở cả PowerPoint và FreeShow: bấm nút **PowerPoint** / **FreeShow** cạnh ô tên bài để đổi (chấm đỏ = đang chiếu).
+   - **Cỡ slide:** bấm **+** cho slide to lên, **−** cho nhỏ lại để thấy nhiều slide hơn. Chỉ đổi trên máy này, không đổi gì trên live.
+   - **Chia 2 bên to nhỏ** (máy tính): kéo thanh dọc giữa **Xem live** và **Thiết bị trình chiếu** sang trái / phải. Lỡ kéo lệch thì bấm đúp vào thanh đó. ✓ Máy tự nhớ cho lần sau.
    - PowerPoint: vừa sửa file thì bấm nút ⟳ cạnh **Bắt đầu chiếu** để tải lại ảnh slide.
    - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì không có bảng slide, vẫn chuyển slide trong cửa sổ FreeShow được.
 - ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
@@ -141,7 +143,7 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 **Máy 1 màn hình** (không cắm máy chiếu; máy chiếu đang để kiểu Nhân bản thì đổi sang **Extend** như bước 1):
 1. PowerPoint: bấm **F5**. Slide che kín màn hình thì bấm **Alt + Tab** → chọn **Live Nhà Thờ**. ✓ Slide vẫn ở trên live dù bị cửa sổ khác che.
 2. FreeShow: bấm nút **Present** góc trên bên phải (**Ctrl + O**) → chọn slide. ✓ Slide lên thẳng live, không che màn hình máy. Thẻ ghi **FreeShow đang chiếu thẳng lên live**.
-   - ⚠ FreeShow báo **Could not show output window on current display**, hoặc thẻ ghi **Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu**: bấm **Chỉnh giúp FreeShow** trong thẻ → chờ FreeShow mở lại xong → bấm **Present**. Chỉ làm 1 lần.
+   - ⚠ FreeShow báo **Could not show output window on current display**, hoặc thẻ ghi **Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu**: bấm **Chỉnh giúp FreeShow** ở cuối thẻ → chờ FreeShow mở lại xong → bấm **Present**. Chỉ làm 1 lần.
    - Nút đó đổi gì: trong FreeShow, bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → **Can't find the display?** → **Position** (Vị trí): ô **X** thành **10000**. Tự gõ tay cũng được.
    - Muốn đổi lại: bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → bấm vào màn hình muốn chiếu.
    - Cắm máy chiếu vào sau: trong FreeShow bấm **Ctrl + O** để tắt, bấm lần nữa để chiếu ra máy chiếu.

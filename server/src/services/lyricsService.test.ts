@@ -65,16 +65,16 @@ describe('lyricsService: 1 laptop PowerPoint', () => {
     ])
   })
 
-  it('Cửa sổ nhỏ / Toàn màn hình: vẽ ảnh slide kèm vị trí, cỡ, xoá nền xanh; ảnh mới thì đổi version', () => {
+  it('Cửa sổ nhỏ / Toàn màn hình: vẽ ảnh slide kèm vị trí, cỡ; ảnh mới thì đổi version', () => {
     const { lyrics, shown } = setup()
     lyrics.pushSlide(LAPTOP, slide('Chúc Tôn Chúa', 2))
     lyrics.updateSettings(PPT, { mode: 'full' })
     expect(shown).toEqual([])
     lyrics.pushImage(LAPTOP, JPEG, 2)
-    lyrics.updateSettings(PPT, { mode: 'window', corner: 'bottom-left', size: 'small', chroma: true })
+    lyrics.updateSettings(PPT, { mode: 'window', corner: 'bottom-left', size: 'small' })
     expect(shown).toEqual([
-      { kind: 'slide', size: 'full', corner: 'top-right', scale: 'medium', chroma: false, version: 1 },
-      { kind: 'slide', size: 'window', corner: 'bottom-left', scale: 'small', chroma: true, version: 1 },
+      { kind: 'slide', size: 'full', corner: 'top-right', scale: 'medium', version: 1 },
+      { kind: 'slide', size: 'window', corner: 'bottom-left', scale: 'small', version: 1 },
     ])
     expect(lyrics.imageData()).toEqual(JPEG)
   })

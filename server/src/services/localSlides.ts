@@ -146,9 +146,9 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     /** Bấm chiếu là FreeShow báo lỗi: máy 1 màn hình mà cửa sổ chiếu của nó còn đặt ở màn hình chính. */
     freeshowBlocked: (): boolean => oneScreen() && deps.freeshowPlace.isBlocked(),
     plan(canvas: Canvas): HdmiPlan {
-      const { mode, corner, size, chroma } = store.local()
+      const { mode, corner, size } = store.local()
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
-      return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), chroma, screen: layer }
+      return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
     getState(): LocalState {
       const base = { settings: store.local(), screens, screenId: screenId() }

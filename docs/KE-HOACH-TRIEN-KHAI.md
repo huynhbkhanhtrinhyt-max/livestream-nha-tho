@@ -745,6 +745,13 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Thử với PowerPoint thật + FreeShow 1.6.8 thật (hồ sơ tạm) + OBS riêng: đổi slide PowerPoint 0,16 giây, FreeShow chiếu đúng bài đúng slide, OBS vẫn có hình khi bị che.
 - [ ] Daniel thử với bài thật; thử khi có máy chiếu (PowerPoint và FreeShow đổi qua lại trên máy chiếu).
 
+### T44. Bảng slide nằm ngang hình Xem live, tận dụng hết bề ngang màn hình (Daniel yêu cầu 26/12)
+- [x] Thẻ Thiết bị trình chiếu lên đầu cột phải (Link xem live xuống dưới), xếp gọn: "Nhận slide qua" và "Vị trí · Cỡ" thành ô chọn; câu báo + nút Chỉnh giúp FreeShow + Note xuống cuối thẻ. Khung slide từ thấp hơn hình khoảng 890 px còn khoảng 50 px.
+- [x] Màn hình điều khiển trải gần hết bề ngang; kéo thanh dọc giữa 2 cột để chia to nhỏ (bấm đúp về mặc định); nút − + đổi cỡ slide; máy tự nhớ. Daniel duyệt mẫu có thanh kéo.
+- [x] Gỡ hẳn Xoá nền xanh lá ở cả 3 kiểu nhận slide (Daniel chốt). OBS còn bộ lọc cũ thì phần mềm tự gỡ.
+- [x] Ảnh slide PowerPoint nét hơn (400 → 800 px) để phóng to không mờ.
+- [ ] Daniel thử trên máy thật.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

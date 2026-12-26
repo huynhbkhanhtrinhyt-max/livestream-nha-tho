@@ -63,14 +63,14 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, 
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          {/* Laptop màn thấp: thu nhỏ khung để thấy luôn nút đổi cảnh và danh sách thiết bị mà không cần cuộn */}
+          {/* Laptop màn thấp: thu nhỏ khung để thấy luôn nút đổi cảnh mà không cần cuộn. Kéo cột này rộng ra thì hình to theo (SplitColumns). */}
           <PreviewVideo
             online={stream.online}
             ticker={ticker}
             muted={muted}
             obsReady={obsReady}
             realtime={isMainPc}
-            className="mx-auto lg:max-w-[calc(36svh*16/9)]"
+            className="mx-auto lg:max-w-[calc(var(--preview-h,36svh)*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />
           <LyricsDelayNote delay={lyricsDelay} online={stream.online} />

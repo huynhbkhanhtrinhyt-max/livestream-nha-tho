@@ -64,8 +64,8 @@ export function computeDisplay(
   if (settings.mode === 'window' || settings.mode === 'full') {
     const image = freshImage(device, now)
     if (!image) return null
-    const { corner, size, chroma } = settings
-    return { kind: 'slide', size: settings.mode, corner, scale: size, chroma, version: image.version }
+    const { corner, size } = settings
+    return { kind: 'slide', size: settings.mode, corner, scale: size, version: image.version }
   }
   const kind = classifySlide(slide.text, slide.ctx)
   if (kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }

@@ -6,7 +6,7 @@ import { overlayService, USE_MOCK } from '@/services/serviceFactory'
 
 /**
  * Trang "/loi-bai-hat": Browser Source trong OBS (nền trong suốt). Vẽ theo máy trình chiếu đang lên hình: tựa đề và
- * lời ở dải đáy · ảnh slide ở cửa sổ nhỏ · ảnh slide phủ kín (có thể xoá nền xanh). Không có gì thì trống hoàn toàn.
+ * lời ở dải đáy · ảnh slide ở cửa sổ nhỏ · ảnh slide phủ kín. Không có gì thì trống hoàn toàn.
  */
 export default function LyricsOverlayPage() {
   const [display, setDisplay] = useState<OverlayDisplay | null>(null)

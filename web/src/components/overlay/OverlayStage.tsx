@@ -19,7 +19,6 @@ export function OverlayStage({ display, mock, className }: { display: OverlayDis
           size={display.size}
           corner={display.corner}
           scale={display.scale}
-          chroma={display.chroma}
           mock={mock}
         />
       )}

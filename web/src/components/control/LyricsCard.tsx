@@ -2,11 +2,12 @@ import { Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import type { LyricsState, ProjectorSettingsPatch, SlideSource } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { HdmiPanel } from './projector/HdmiPanel'
 import { LocalPanel } from './projector/LocalPanel'
+import { LocalStatus } from './projector/LocalStatus'
 import { ProjectorConnectionNote } from './projector/ProjectorConnectionNote'
 import { ProjectorList } from './projector/ProjectorList'
 import { ProjectorHelp } from './projector/ProjectorHelp'
@@ -31,17 +32,16 @@ interface Props {
 /**
  * Thiết bị trình chiếu (Daniel chốt 18/12): bảng các máy chiếu slide (PowerPoint, FreeShow), chọn 1 máy lên hình live,
  * mỗi máy nhớ cách hiện riêng. Không có khung xem trước (Daniel bỏ 19/12): xem trên khung Xem live.
- * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (nút chuyển ở đầu thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
+ * Từ 21/12 có thêm kiểu nhận slide qua dây HDMI (ô chọn ở góc thẻ); bảng máy khi đó chỉ để lấy chữ cho Lời tự động.
  * Từ 25/12 có kiểu "Máy này": chiếu slide ngay trên máy chính (LocalPanel), không cần bảng máy.
  * Hướng dẫn từng bước nằm trong dấu ? cạnh tên thẻ (Daniel chốt 22/12); trên thẻ chỉ có nút, tình trạng và 1 note cuối thẻ
- * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt.
+ * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt. Thẻ xếp thật gọn (Daniel chốt 26/12)
+ * để bảng slide lên cao, ngang hình Xem live: thêm gì mới thì đặt ở cuối thẻ.
  */
 export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
   const { busy, run } = useRunAction()
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
-  /** Đang cần máy gửi slide / chữ qua mạng: mới hiện nút tìm máy và bảng máy. */
-  const usesNetwork = source === 'network' || (source === 'hdmi' && lyrics.hdmi.settings.mode === 'lyrics')
   /** Qua dây HDMI chỉ cần chữ của máy này: không báo thiếu ảnh slide dù máy đó đang để Cửa sổ nhỏ ở kiểu mạng. */
   const checked = active && source === 'hdmi' ? { ...active, settings: { ...active.settings, mode: 'lyrics' as const } } : active
 
@@ -49,62 +49,57 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
     if (active) void run('settings', async () => void (await controlService.updateProjector(active.id, patch)), done)
   }
 
-  const projectorList = projectors.length === 0 ? (
-    <p className="text-sm text-muted-foreground">Chưa có máy nào nối. Xem cách nối ở dấu ? đầu thẻ.</p>
-  ) : (
-    <ProjectorList
-      projectors={projectors}
-      activeId={activeId}
-      onAir={source === 'hdmi' || (active !== null && active.settings.mode !== 'off')}
-      disabled={busy !== null}
-      onSelect={(id) => id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')}
-      onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
-    />
+  const scan = () =>
+    run('scan', async () => {
+      const found = await controlService.scanFreeshow()
+      toast.success(found ? `Đang thấy ${found} máy FreeShow` : 'Chưa thấy máy FreeShow nào trong wifi')
+    })
+
+  /** Máy gửi slide / chữ qua mạng: kiểu Mạng nội bộ, và Lời tự động của kiểu Dây HDMI. */
+  const projectorList = (
+    <div className="space-y-2">
+      {projectors.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Chưa có máy nào nối. Xem cách nối ở dấu ? đầu thẻ.</p>
+      ) : (
+        <ProjectorList
+          projectors={projectors}
+          activeId={activeId}
+          onAir={source === 'hdmi' || (active !== null && active.settings.mode !== 'off')}
+          disabled={busy !== null}
+          onSelect={(id) => id !== activeId && void run('select', async () => void (await controlService.selectProjector(id)), 'Đã đổi máy lên hình')}
+          onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
+        />
+      )}
+      <Button variant="outline" className="h-10" disabled={scanning || busy !== null} onClick={() => void scan()}>
+        {scanning ? <LoaderCircle className="animate-spin" /> : <Search />} Tìm máy FreeShow
+      </Button>
+    </div>
   )
   const connection = checked && <ProjectorConnectionNote projector={checked} />
   const onAirNote = active && <p className="text-sm text-muted-foreground">{describeOnAir(lyrics)}</p>
 
   return (
-    <Card data-guide="lyrics">
-      <CardHeader>
+    <Card data-guide="lyrics" className="gap-3 py-4">
+      <CardHeader className="items-center gap-y-1">
         <CardTitle className="flex items-center gap-2 leading-tight">
           <Monitor className="size-5 shrink-0" /> Thiết bị trình chiếu
           <ProjectorHelp source={source} lanUrl={lanUrl} />
         </CardTitle>
-        {usesNetwork && (
-          <CardAction>
-            <Button
-              variant="outline"
-              className="h-10"
-              disabled={scanning || busy !== null}
-              onClick={() =>
-                void run('scan', async () => {
-                  const found = await controlService.scanFreeshow()
-                  toast.success(found ? `Đang thấy ${found} máy FreeShow` : 'Chưa thấy máy FreeShow nào trong wifi')
-                })
-              }
-            >
-              {scanning ? <LoaderCircle className="animate-spin" /> : <Search />}
-              <span>
-                Tìm máy<span className="max-sm:sr-only"> FreeShow</span>
-              </span>
-            </Button>
-          </CardAction>
+        {/* Điện thoại: dòng trạng thái được cả bề ngang, nằm dưới ô chọn. */}
+        {source === 'local' && (
+          <CardDescription className="max-sm:col-span-2 max-sm:mt-1">
+            <LocalStatus lyrics={lyrics} />
+          </CardDescription>
         )}
+        <CardAction className="self-center max-sm:row-end-2">
+          <SlideSourceSwitch
+            source={source}
+            disabled={busy !== null}
+            onChange={(next) => void run('source', async () => void (await controlService.setSlideSource(next)), SOURCE_DONE[next])}
+          />
+        </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
-        <SlideSourceSwitch
-          source={source}
-          disabled={busy !== null}
-          onChange={(next) =>
-            void run(
-              'source',
-              async () => void (await controlService.setSlideSource(next)),
-              SOURCE_DONE[next],
-            )
-          }
-        />
-
         {/* Phần mềm tự thêm lớp vào OBS (Daniel chốt 20/12); khung này chỉ hiện khi OBS từ chối, đặt đầu thẻ cho dễ thấy. */}
         {obsReady && inObs === false && (
           <div className="flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 sm:flex-row sm:items-center">

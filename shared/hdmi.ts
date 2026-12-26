@@ -1,5 +1,5 @@
 // Nhận slide qua dây HDMI (Daniel chốt 21/12): máy trình chiếu → bộ chia HDMI → card thu HDMI cắm máy live, OBS thấy
-// như 1 nguồn (vd "Video Capture Device 2"). Cửa sổ nhỏ / Toàn màn hình / Xoá nền xanh làm thẳng trong OBS nên gần như
+// như 1 nguồn (vd "Video Capture Device 2"). Cửa sổ nhỏ / Toàn màn hình làm thẳng trong OBS nên gần như
 // không trễ. Lời tự động luôn lấy chữ qua mạng nội bộ từ FreeShow/PowerPoint: "lọc chữ trắng" bỏ 23/12 (lộ nền trình chiếu),
 // "đọc chữ trên hình" (OCR) bỏ 24/12 (đêm lễ đọc sai quá nhiều), đều do Daniel chốt, không làm lại.
 // lyrics.ts xuất lại mọi thứ ở đây.
@@ -13,7 +13,6 @@ export const hdmiSettingsSchema = z.object({
   /** Nguồn OBS là hình HDMI; null = chưa chọn. */
   inputName: z.string().min(1).max(200).nullable(),
   mode: projectionModeSchema,
-  chroma: z.boolean(),
   corner: windowCornerSchema,
   size: windowSizeSchema,
 })
@@ -24,7 +23,6 @@ export const hdmiSettingsPatchSchema = hdmiSettingsSchema
 export const DEFAULT_HDMI_SETTINGS: HdmiSettings = {
   inputName: null,
   mode: 'off',
-  chroma: false,
   corner: 'top-right',
   size: 'medium',
 }

@@ -52,7 +52,7 @@ describe('layoutLyrics', () => {
 describe('projectorSettingsPatchSchema', () => {
   it('phải có ít nhất 1 mục cần đổi', () => {
     expect(projectorSettingsPatchSchema.safeParse({}).success).toBe(false)
-    expect(projectorSettingsPatchSchema.safeParse({ chroma: true }).success).toBe(true)
+    expect(projectorSettingsPatchSchema.safeParse({ corner: 'top-left' }).success).toBe(true)
     expect(projectorSettingsPatchSchema.safeParse({ mode: 'corner' }).success).toBe(false)
   })
 })

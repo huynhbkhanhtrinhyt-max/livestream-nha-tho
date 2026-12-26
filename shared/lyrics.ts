@@ -1,6 +1,6 @@
 // Thiết bị trình chiếu (Daniel chốt 16/12, mở rộng 18/12): 1 hoặc nhiều máy chiếu slide (PowerPoint gửi qua
 // Live-PowerPoint.cmd, FreeShow được máy chủ tự tìm qua cổng Stage 5511). Người điều khiển chọn máy nào lên hình
-// live; mỗi máy nhớ cách hiện riêng: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình (+ xoá nền xanh, vị trí, cỡ).
+// live; mỗi máy nhớ cách hiện riêng: Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình (+ vị trí, cỡ). "Xoá nền xanh lá" đã gỡ 26/12 (Daniel chốt).
 // Trang /loi-bai-hat (Browser Source trong OBS) vẽ theo `display`, nên TV lẫn Facebook/YouTube đều thấy.
 // protocol.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
@@ -21,10 +21,9 @@ export const POWERPOINT_FILE_PATH = '/live-powerpoint.cmd'
 /** Số dòng lời tối đa trên hình (Daniel chọn "dải mờ, 2 dòng"). */
 export const LYRICS_MAX_LINES = 2
 
-/** Cách hiện của 1 máy trình chiếu. `chroma`: xoá nền xanh lá của slide (Cửa sổ nhỏ / Toàn màn hình). */
+/** Cách hiện của 1 máy trình chiếu. File lưu trước 26/12 có thêm `chroma` (xoá nền xanh, đã gỡ): zod tự bỏ qua. */
 export const projectorSettingsSchema = z.object({
   mode: projectionModeSchema,
-  chroma: z.boolean(),
   corner: windowCornerSchema,
   size: windowSizeSchema,
 })
@@ -34,7 +33,6 @@ export const projectorSettingsPatchSchema = projectorSettingsSchema
 
 export const DEFAULT_PROJECTOR_SETTINGS: ProjectorSettings = {
   mode: 'off',
-  chroma: false,
   corner: 'top-right',
   size: 'medium',
 }
@@ -65,7 +63,6 @@ export const overlayDisplaySchema = z.discriminatedUnion('kind', [
     size: z.enum(['window', 'full']),
     corner: windowCornerSchema,
     scale: windowSizeSchema,
-    chroma: z.boolean(),
     version: z.number().int(),
   }),
 ])

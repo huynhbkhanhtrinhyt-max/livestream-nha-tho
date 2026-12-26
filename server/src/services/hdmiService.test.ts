@@ -21,7 +21,7 @@ function setup(scenes: string[] | null = ['Scene']) {
   const plans: HdmiPlan[] = []
   const layers = { exists: vi.fn(async () => false), apply: vi.fn(async (plan: HdmiPlan) => void plans.push(plan)), remove: vi.fn(async () => {}) }
   const onRoute = vi.fn()
-  const localPlan: HdmiPlan = { inputName: '_Màn hình máy chiếu (tự động)', picture: null, chroma: false }
+  const localPlan: HdmiPlan = { inputName: '_Màn hình máy chiếu (tự động)', picture: null }
   const local = { plan: () => localPlan, sync: vi.fn(), getState: () => DEFAULT_LOCAL_STATE, markDisconnected: vi.fn() }
   const hdmi = createHdmiService({ store, request, layers, local, getScenes: () => scenes, onRoute, onChange: vi.fn() })
   return { store, hdmi, layers, plans, onRoute, local }
@@ -74,7 +74,7 @@ describe('hdmiService', () => {
   })
 
   it('file ghi trước 24/12 còn cách lấy chữ đã bỏ (lọc chữ trắng, đọc chữ): bỏ qua, giữ các lựa chọn khác', () => {
-    const hdmi = { inputName: 'USB Video', mode: 'lyrics', chroma: false, corner: 'top-left', size: 'large' }
+    const hdmi = { inputName: 'USB Video', mode: 'lyrics', corner: 'top-left', size: 'large' }
     for (const lyricsMethod of ['luma', 'ocr', 'network']) {
       const parsed = storedProjectorsSchema.parse({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi: { ...hdmi, lyricsMethod } })
       expect(parsed).toEqual({ activeId: 'freeshow:1.2.3.4', settings: {}, source: 'hdmi', hdmi, local: {} })

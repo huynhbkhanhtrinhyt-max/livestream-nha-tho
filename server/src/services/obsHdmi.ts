@@ -1,13 +1,14 @@
 // Lớp hình HDMI trong OBS (Daniel chốt 21/12). Phần mềm tự dựng 1 cảnh phụ (tên bắt đầu "_" nên không hiện trên nút chọn
 // cảnh, không nằm trong danh sách nguồn) rồi đặt vào mọi cảnh, ngay dưới lớp "Lời bài hát (tự động)": nguồn HDMI ở góc
-// (Cửa sổ nhỏ) hoặc phủ kín (Toàn màn hình); bộ lọc Xoá nền xanh trên cảnh này. Lời tự động thì cảnh phụ để trống.
-// Bật/tắt, vị trí, bộ lọc đều đổi bên trong cảnh phụ, nên cảnh của người vận hành chỉ cần chứa sẵn 1 lớp này.
+// (Cửa sổ nhỏ) hoặc phủ kín (Toàn màn hình). Lời tự động thì cảnh phụ để trống.
+// Bật/tắt, vị trí đều đổi bên trong cảnh phụ, nên cảnh của người vận hành chỉ cần chứa sẵn 1 lớp này.
 // Lớp / cảnh phụ bị xoá trong OBS giữa buổi thì báo `onRemoved` để dựng lại (obsHdmiWatch, 22/12).
-// Dải lời "lọc chữ trắng" (3 cảnh phụ tới 22/12) đã bỏ 23/12 vì lộ nền trình chiếu: OBS còn 2 cảnh cũ thì tự gỡ.
+// Dải lời "lọc chữ trắng" (3 cảnh phụ tới 22/12) đã bỏ 23/12 vì lộ nền trình chiếu: OBS còn 2 cảnh cũ thì tự gỡ. Bộ lọc
+// "Xoá nền xanh" gỡ 26/12 (Daniel chốt): OBS còn bộ lọc cũ thì cũng tự gỡ, không thì nó cứ xoá mà không còn nút tắt.
 import { z } from 'zod'
 import { log } from '../lib/log'
 import { boxTransform, type Box } from './hdmiLayout'
-import { obsErrorCode, type ObsClient } from './obsClient'
+import type { ObsClient } from './obsClient'
 import { removeHdmiLayers } from './obsHdmiRemove'
 import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
@@ -19,15 +20,14 @@ export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
 /** Của dải "lọc chữ trắng" bản cũ, chỉ để gỡ (cảnh chứa cảnh khác trước). */
 export const OLD_BAND = { scenes: ['_HDMI dải lời (tự động)', '_HDMI lọc chữ (tự động)'], inputs: ['_HDMI nền dải lời (tự động)'] }
 const HDMI_SCENES = [...OLD_BAND.scenes, HDMI_PICTURE_SCENE]
-const CHROMA_FILTER = 'Xoá nền xanh (tự động)'
-const OBS_RESOURCE_NOT_FOUND = 600
+/** Bộ lọc của bản cũ, chỉ để gỡ. */
+const OLD_CHROMA_FILTER = 'Xoá nền xanh (tự động)'
 
 export interface HdmiPlan {
   /** Nguồn OBS là hình HDMI; null = chưa chọn. */
   inputName: string | null
   /** Khung hình HDMI (Cửa sổ nhỏ / Toàn màn hình); null = ẩn. */
   picture: Box | null
-  chroma: boolean
   /**
    * Kiểu "Máy này" (25/12): dựng nguồn trong cảnh phụ, chỉ hiện khi đang trình chiếu. Dựng xong mới biết lấy nguồn nào (`inputName`): màn hình
    * máy chiếu, hoặc cửa sổ đang chiếu khi máy chỉ có 1 màn hình (26/12). `keep`: nguồn giữ lại (đang ẩn) để hỏi OBS danh sách màn hình.
@@ -41,7 +41,7 @@ const itemsSchema = z.object({
 })
 const createdSchema = z.object({ sceneItemId: z.number() })
 const videoSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
-const filterSchema = z.object({ filterEnabled: z.boolean() })
+const filtersSchema = z.object({ filters: z.array(z.object({ filterName: z.string() })) })
 const sceneEventSchema = z.object({ sceneName: z.string() })
 
 type Request = (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
@@ -87,15 +87,10 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     await request('SetSceneItemEnabled', { sceneName, sceneItemId, sceneItemEnabled: enabled })
   }
 
-  async function ensureFilter(sourceName: string, filterName: string, filterKind: string, settings: object, enabled: boolean) {
-    let current: boolean | null = null
-    try {
-      current = filterSchema.parse(await request('GetSourceFilter', { sourceName, filterName })).filterEnabled
-    } catch (error) {
-      if (obsErrorCode(error) !== OBS_RESOURCE_NOT_FOUND) throw error
-      await request('CreateSourceFilter', { sourceName, filterName, filterKind, filterSettings: settings })
-    }
-    if (current !== enabled) await request('SetSourceFilterEnabled', { sourceName, filterName, filterEnabled: enabled })
+  async function removeOldChroma(sourceName: string): Promise<void> {
+    const { filters } = filtersSchema.parse(await request('GetSourceFilterList', { sourceName }))
+    if (!filters.some(({ filterName }) => filterName === OLD_CHROMA_FILTER)) return
+    await request('RemoveSourceFilter', { sourceName, filterName: OLD_CHROMA_FILTER })
   }
 
   /** Cảnh của người vận hành: thứ tự trên cùng là [hình HDMI, Lời bài hát] (Lời bài hát trên cùng). */
@@ -124,7 +119,7 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     const picture = await only(HDMI_PICTURE_SCENE, plan.screen?.inputName() ?? plan.inputName, plan.screen?.keep)
     const visible = plan.picture !== null && (plan.screen?.visible() ?? true)
     if (picture !== null) await setItem(HDMI_PICTURE_SCENE, picture, boxTransform(plan.picture ?? full), visible)
-    await ensureFilter(HDMI_PICTURE_SCENE, CHROMA_FILTER, 'chroma_key_filter_v2', { key_color_type: 'green' }, plan.chroma)
+    await removeOldChroma(HDMI_PICTURE_SCENE)
 
     for (const sceneName of scenes) {
       await ensureItem(sceneName, HDMI_PICTURE_SCENE)

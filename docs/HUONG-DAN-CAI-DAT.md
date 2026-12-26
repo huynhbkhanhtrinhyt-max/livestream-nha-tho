@@ -79,7 +79,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - ✓ Khung hình OBS thấy màn hình laptop trình chiếu.
    - ⚠ Khung đen: kiểm lại dây HDMI và nguồn điện của bộ chia (nếu có), rút cắm lại card thu rồi chọn lại ô **Device**.
 3. Nguồn mới nằm trên cùng nên che camera: bấm hình con mắt cạnh `Slide HDMI` để ẩn. Phần mềm tự đưa hình slide lên live theo cách hiện chọn trên màn hình điều khiển.
-4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** **Dây HDMI (OBS)** → bấm **Cửa sổ nhỏ** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
+4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → ô **Nhận slide qua** ở góc thẻ: chọn **Dây HDMI (OBS)** → bấm **Cửa sổ nhỏ** → ô **Hình HDMI trong OBS**: chọn `Slide HDMI`.
    - ✓ OBS có thêm cảnh `_HDMI hình (tự động)`; mọi cảnh có thêm lớp cùng tên ngay dưới `Lời bài hát (tự động)`. Phần mềm tự tạo và tự quản: **không xoá, không sửa**. Chuyển sang **Mạng nội bộ** thì phần mềm tự gỡ hết.
    - Cách hiện và 2 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 

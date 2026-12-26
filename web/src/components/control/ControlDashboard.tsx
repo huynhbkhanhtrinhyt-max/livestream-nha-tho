@@ -22,6 +22,7 @@ import { SettingsDialog } from './settings/SettingsDialog'
 import { ShareLinkCard } from './ShareLinkCard'
 import { SiteHeader } from './SiteHeader'
 import { TechDetails } from './TechDetails'
+import { SplitColumns } from './SplitColumns'
 import { StandbyCard } from './StandbyCard'
 import { TickerCard } from './TickerCard'
 import { UpdatingScreen } from './UpdatingScreen'
@@ -95,41 +96,44 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
         </div>
       ) : (
-        <main inert={lost} className={cn('mx-auto max-w-7xl space-y-4 p-4 md:p-6', lost && 'opacity-40')}>
+        <main inert={lost} className={cn('mx-auto max-w-[150rem] space-y-4 p-4 md:p-6', lost && 'opacity-40')}>
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
-          {/* 2 cột tự xếp (Daniel chốt 20/12): thẻ Thiết bị trình chiếu dài không còn kéo thẻ Xem live cao theo.
-              Tab Phòng phát đã bỏ (Daniel chốt 22/12): bàn âm thanh ở nút loa, chuyển cảnh + điện thoại ở thẻ Xem live. */}
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="flex flex-col gap-4">
-              <LivePreview
-                obs={dashboard.obs}
-                stream={dashboard.stream}
-                ticker={dashboard.ticker}
-                lyricsDelay={dashboard.lyricsDelay}
-                sources={dashboard.sources}
-                media={dashboard.media}
-                studio={dashboard.studio}
-                isMainPc={isMainPc}
-                lanUrl={dashboard.lanUrl}
-              >
-                <SceneButtons obs={dashboard.obs} />
-              </LivePreview>
-              <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-              <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
-            </div>
-            <div className="flex flex-col gap-4">
-              <ShareLinkCard lanUrl={dashboard.lanUrl} />
-              <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
-              <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
-              <RestreamCard
-                restream={dashboard.restream}
-                internet={dashboard.internet}
-                streaming={dashboard.obs.streaming}
-                remoteView={dashboard.remoteView}
-                onOpenSettings={openSettings}
-              />
-            </div>
-          </div>
+          {/* Trải gần hết bề ngang, Thiết bị trình chiếu đứng đầu cột phải để bảng slide nằm ngang hình Xem live (Daniel chốt 26/12). */}
+          <SplitColumns
+            left={
+              <>
+                <LivePreview
+                  obs={dashboard.obs}
+                  stream={dashboard.stream}
+                  ticker={dashboard.ticker}
+                  lyricsDelay={dashboard.lyricsDelay}
+                  sources={dashboard.sources}
+                  media={dashboard.media}
+                  studio={dashboard.studio}
+                  isMainPc={isMainPc}
+                  lanUrl={dashboard.lanUrl}
+                >
+                  <SceneButtons obs={dashboard.obs} />
+                </LivePreview>
+                <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+                <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
+              </>
+            }
+            right={
+              <>
+                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+                <ShareLinkCard lanUrl={dashboard.lanUrl} />
+                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
+                <RestreamCard
+                  restream={dashboard.restream}
+                  internet={dashboard.internet}
+                  streaming={dashboard.obs.streaming}
+                  remoteView={dashboard.remoteView}
+                  onOpenSettings={openSettings}
+                />
+              </>
+            }
+          />
           <TechDetails dashboard={dashboard} />
         </main>
       )}

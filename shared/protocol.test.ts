@@ -47,7 +47,7 @@ const dashboard: Dashboard = {
         app: 'freeshow',
         online: true,
         problem: null,
-        settings: { mode: 'lyrics', chroma: false, corner: 'top-right', size: 'medium' },
+        settings: { mode: 'lyrics', corner: 'top-right', size: 'medium' },
         slide: { text: 'Chúc Tôn Chúa', index: 1, total: 9, kind: 'lyrics', showName: 'Chúc Tôn', hasImage: true },
       },
     ],

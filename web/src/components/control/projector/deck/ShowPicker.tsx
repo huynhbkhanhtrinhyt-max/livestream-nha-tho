@@ -25,7 +25,7 @@ export function ShowPicker({ deck, onPick }: { deck: SlideDeck; onPick: (id: str
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-11 min-w-0 flex-1 basis-44 justify-between text-base font-semibold" aria-label={`Bài đang xem: ${deck.title}. Bấm để chọn bài khác`}>
+        <Button variant="outline" className="h-10 min-w-0 flex-1 basis-36 justify-between text-base font-semibold" aria-label={`Bài đang xem: ${deck.title}. Bấm để chọn bài khác`}>
           <span className="truncate">{deck.title || 'Chọn bài'}</span> <ChevronDown className="opacity-60" />
         </Button>
       </PopoverTrigger>

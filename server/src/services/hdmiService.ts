@@ -49,7 +49,6 @@ export function createHdmiService({ store, request, layers, local, getScenes, on
     return {
       inputName: s.inputName,
       picture: on ? pictureBox(s.mode, s.corner, s.size, canvas) : null,
-      chroma: on && s.chroma,
     }
   }
 
