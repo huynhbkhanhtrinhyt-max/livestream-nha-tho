@@ -7,12 +7,19 @@ import { useSlideColumns } from '@/hooks/useSlideColumns'
 import { useSlideDeck } from '@/hooks/useSlideDeck'
 import { toastError } from '@/lib/toastError'
 import { controlService } from '@/services/serviceFactory'
+import { FreeshowFix } from '../FreeshowFix'
 import { APP_LABEL } from '../projectorText'
 import { currentIndex, deviceOf, playingKey } from './deckText'
 import { slidePictures } from './pictures'
 import { ShowPicker } from './ShowPicker'
 import { SlideSizeControl } from './SlideSizeControl'
 import { SlideTiles } from './SlideTiles'
+
+const Waiting = ({ text }: { text: string }) => (
+  <p className="flex w-full items-center gap-2 text-sm text-muted-foreground">
+    <LoaderCircle className="size-4 animate-spin" /> {text}
+  </p>
+)
 
 interface AppDeckProps {
   app: ProjectorApp
@@ -23,11 +30,15 @@ interface AppDeckProps {
 /** Các phần tử xếp tiếp trong hàng của `SlideDeckPanel`; phần nào cần nguyên hàng thì `w-full`. */
 function AppDeck({ app, lyrics, size }: AppDeckProps) {
   const device = deviceOf(lyrics, app)
-  const { deck, error, loading, load } = useSlideDeck(app, playingKey(device))
+  /** API của FreeShow: chưa bật thì khung chỉnh thay chỗ bảng slide; vừa bật xong thì tải bảng ngay. */
+  const api = app === 'freeshow' ? lyrics.local.freeshowApi : 'on'
+  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device)}|${api}`)
   const { busy, run } = useRunAction()
   const [version, setVersion] = useState(0)
   const showing = lyrics.local.front === app
 
+  if (api === 'off') return <FreeshowFix title="FreeShow chưa cho chuyển slide từ hệ thống live này." showing={showing} />
+  if (api === 'starting') return <Waiting text="Đang chờ FreeShow mở xong…" />
   if (error) {
     const [title, ...howTo] = error.split('\n')
     return (
@@ -37,7 +48,7 @@ function AppDeck({ app, lyrics, size }: AppDeckProps) {
       </div>
     )
   }
-  if (!deck) return <p className="flex w-full items-center gap-2 text-sm text-muted-foreground">{loading && <LoaderCircle className="size-4 animate-spin" />} Đang đọc slide…</p>
+  if (!deck) return <Waiting text="Đang đọc slide…" />
 
   /** Không khoá nút: người chiếu hay bấm nhanh. */
   const show = async (index: number) => {

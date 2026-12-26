@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button'
 import { resizeForShow } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
-import { addedMessage } from './mediaText'
+import { announceAdded } from './announceAdded'
 
 /** Ảnh: thu vừa khung 1080p và dựng thẳng (ảnh điện thoại hay bị nằm ngang trong OBS). Ảnh động và video thì gửi nguyên. */
 const prepare = (file: File): Promise<Blob> => (file.type.startsWith('image/') && file.type !== 'image/gif' ? resizeForShow(file) : Promise.resolve(file))
 
 /**
- * Nút [Ảnh / video] (Daniel chốt 26/12): chọn 1 hay nhiều file trên máy tính hoặc điện thoại → chép vào máy chính → tự thêm nguồn (đang ẩn)
- * vào cảnh đang phát, không phải vào OBS.
+ * Nút [Ảnh / video] (Daniel chốt 26/12): chọn 1 hay nhiều file trên máy tính hoặc điện thoại → chép vào máy chính → tự thêm nguồn
+ * vào cảnh đang phát và chiếu luôn (chọn nhiều file thì chiếu file đầu), không phải vào OBS. Đang phát sóng thì để ẩn, hỏi bằng nút [Chiếu ngay].
  */
 export function AddMediaButton({ className }: { className?: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -26,15 +26,13 @@ export function AddMediaButton({ className }: { className?: string }) {
         const order = files.length > 1 ? `${index + 1}/${files.length} · ` : ''
         const show = (percent: number) => setProgress(percent < 100 ? `Đang thêm ${order}${percent}%` : `Đang thêm ${order}chờ chút…`)
         show(0)
-        added.push(await controlService.uploadMedia(await prepare(file), file.name, show))
+        added.push(await controlService.uploadMedia(await prepare(file), file.name, added.length === 0, show))
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Có lỗi, hãy thử lại')
     }
     setProgress(null)
-    if (added.length === 0) return
-    const announce = added.some(({ scene }) => scene === null) ? toast.warning : toast.success
-    announce(addedMessage(added))
+    if (added.length > 0) announceAdded(added)
   }
 
   return (

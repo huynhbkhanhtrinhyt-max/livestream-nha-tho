@@ -1,6 +1,6 @@
 // Những thứ kiểu "Máy này" (localSlides.ts) cần từ bên ngoài; test truyền bản giả (localSlides.testkit.ts).
 import type { LyricsSlide, ProjectorApp, SlideStep } from '../../../shared/protocol'
-import type { FreeshowPlace } from './freeshow/freeshowPlace'
+import type { FreeshowSetup } from './freeshow/freeshowSetup'
 import type { LocalPowerpoint, LocalPowerpointDeps } from './localPowerpoint'
 import type { ObsScreen } from './obsScreen'
 import type { ObsWindow } from './obsWindow'
@@ -21,8 +21,8 @@ export interface LocalSlidesDeps {
   stepFreeshow: (step: SlideStep) => Promise<void>
   /** Phần mềm trình chiếu đang mở trên máy chính (lyricsService.localApps). */
   openApps: () => ProjectorApp[]
-  /** Chỗ đặt cửa sổ chiếu của FreeShow (nút [Chỉnh giúp FreeShow]). */
-  freeshowPlace: Pick<FreeshowPlace, 'check' | 'isBlocked' | 'fix'>
+  /** Cửa sổ chiếu + API của FreeShow (nút [Chỉnh giúp FreeShow]). */
+  freeshowSetup: Pick<FreeshowSetup, 'check' | 'isBlocked' | 'isRefused' | 'api' | 'fix'>
   /** FreeShow vừa mở trên máy chính: thấy ngay, không chờ lượt quét mỗi phút. */
   findFreeshow: () => Promise<void>
   obsReady: () => boolean

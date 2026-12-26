@@ -20,7 +20,7 @@ describe('stepFreeshow', () => {
 
   it('chưa bật API / đặt mật khẩu: nói rõ phải bật ở đâu', async () => {
     const refused = vi.fn(async () => Promise.reject(new TypeError('fetch failed'))) as unknown as typeof fetch
-    await expect(stepFreeshow('next', refused)).rejects.toThrow(/^FreeShow chưa cho chuyển slide từ hệ thống live này\.\nCách setting:\nFreeShow: .*bật API/)
+    await expect(stepFreeshow('next', refused)).rejects.toThrow(/^FreeShow chưa cho chuyển slide từ hệ thống live này\.\nCách setting:\nBấm Chỉnh giúp FreeShow .* → API/)
     await expect(stepFreeshow('next', reply(401))).rejects.toThrow(/mật khẩu/)
     await expect(stepFreeshow('next', reply(500))).rejects.toThrow(/cửa sổ FreeShow/)
   })

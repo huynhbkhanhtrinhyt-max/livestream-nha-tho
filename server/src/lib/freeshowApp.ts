@@ -1,4 +1,4 @@
-// Đóng / mở FreeShow trên máy chính (Windows), cho nút [Chỉnh giúp FreeShow] (freeshowPlace.ts, Daniel chốt 26/12). FreeShow giữ cài đặt
+// Đóng / mở FreeShow trên máy chính (Windows), cho nút [Chỉnh giúp FreeShow] (freeshowSetup.ts, Daniel chốt 26/12). FreeShow giữ cài đặt
 // trong bộ nhớ và ghi đè file lúc thoát, nên muốn sửa file thì phải đóng nó trước.
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'

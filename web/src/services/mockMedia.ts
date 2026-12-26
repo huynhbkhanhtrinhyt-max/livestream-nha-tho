@@ -1,8 +1,8 @@
 // Dữ liệu giả của ảnh / video thêm vào live (cùng chữ ký với mediaControls.ts). Chọn file nào cũng "gửi" ~1 giây rồi vào danh sách; video giả dài 12
 // giây để thấy lúc hết. ?media=used: có sẵn 4 file buổi trước ở mục Đã dùng.
-import type { MediaPlay, MediaView } from '@shared/protocol'
+import type { MediaAdded, MediaPlay, MediaView } from '@shared/protocol'
 import type { MediaControls } from './mediaControls'
-import { addMockSource, removeMockSource } from './mockObsSources'
+import { addMockSource, removeMockSource, showMockSource } from './mockObsSources'
 import { delay, getDashboard, update } from './mockStore'
 import { ServiceError } from './types'
 
@@ -40,8 +40,25 @@ function place(item: MediaView): string | null {
   return sources.scene
 }
 
+/** Như server: chưa phát thì chiếu luôn, đang phát thì để ẩn. */
+function addAndShow(item: MediaView, wanted = true): MediaAdded {
+  const scene = place(item)
+  const shown = scene !== null && wanted && !getDashboard().obs.streaming
+  if (shown) showMockSource(item.name)
+  return { item, scene, shown }
+}
+
+/** Đang chiếu mà gỡ: chiếu lại camera (server nhớ nguồn trước đó). */
+function leave(name: string): void {
+  const { items } = getDashboard().sources
+  if (!items.some((item) => item.name === name && item.visible)) return
+  const others = items.filter((item) => item.name !== name)
+  const back = others.find((item) => item.kind === 'camera') ?? others[0]
+  if (back) showMockSource(back.name)
+}
+
 export const mockMediaControls: MediaControls = {
-  async uploadMedia(file, name, onPercent) {
+  async uploadMedia(file, name, show, onPercent) {
     for (const percent of [20, 45, 80, 100]) {
       await delay(250)
       onPercent(percent)
@@ -49,15 +66,19 @@ export const mockMediaControls: MediaControls = {
     const kind = file.type.startsWith('image/') ? 'image' : 'video'
     const item: MediaView = { id: `m${String(nextId++).padStart(5, '0')}`, name, kind, loop: false, bytes: file.size, seconds: kind === 'video' ? SECONDS : null, play: null }
     setMedia((media) => [item, ...media])
-    return { item, scene: place(item) }
+    return addAndShow(item, show)
   },
   async addMedia(id) {
     await delay()
-    const item = find(id)
-    return { item, scene: place(item) }
+    return addAndShow(find(id))
+  },
+  async showMedia(id) {
+    await delay(150)
+    showMockSource(find(id).name)
   },
   async takeOutMedia(id) {
     await delay()
+    leave(find(id).name)
     removeMockSource(find(id).name)
   },
   async removeMedia(id) {

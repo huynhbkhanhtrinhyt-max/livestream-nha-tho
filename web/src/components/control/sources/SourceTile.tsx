@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Smartphone } from 'lucide-react'
+import { Smartphone, X } from 'lucide-react'
 import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type MediaView, type ObsSource, type SourceZoomBody } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -38,23 +38,28 @@ interface Props {
   onRotate: (degrees: number) => void
   onZoom: (body: SourceZoomBody) => void
   onLimit: (max: CameraQuality | null) => void
+  /** Chỉ ảnh / video thêm bằng phần mềm: gỡ khỏi cảnh, file vẫn ở mục Đã dùng. Nguồn của OBS không có, khỏi xoá nhầm. */
+  onRemove?: () => void
+  /** Không có nút ✕ mà hàng khác có: chừa chỗ. */
+  removeSpace?: boolean
 }
 
 /**
  * 1 nguồn (Daniel chốt 24/12): bấm vào tên = chiếu; bên phải zoom (25/12) + xoay hình; đang zoom thì có hàng mũi tên dời chỗ nhìn;
- * điện thoại có thêm hàng giảm độ nét, video có hàng tạm dừng / lặp (26/12). Màn hình hẹp: 2 nhóm nút xuống hàng dưới tên.
+ * điện thoại có thêm hàng giảm độ nét, video có hàng tạm dừng / lặp, ảnh / video có nút ✕ gỡ ở cuối hàng (26/12). Cột hẹp hoặc điện thoại: zoom +
+ * xoay xuống hàng dưới, ✕ ở lại cạnh tên.
  */
-export function SourceTile({ source, icon, camera, media, disabled, onShow, onRotate, onZoom, onLimit }: Props) {
+export function SourceTile({ source, icon, camera, media, disabled, onShow, onRotate, onZoom, onLimit, onRemove, removeSpace }: Props) {
   const Icon = camera ? Smartphone : icon
   return (
-    <div className={cn('overflow-hidden rounded-md border bg-background', source.visible && 'border-2 border-red-600')}>
-      <div className="flex flex-col items-stretch sm:flex-row">
+    <div className={cn('@container overflow-hidden rounded-md border bg-background', source.visible && 'border-2 border-red-600')}>
+      <div className="flex flex-wrap items-stretch @[28rem]:flex-nowrap">
         <Button
           variant="ghost"
           aria-pressed={source.visible}
           disabled={disabled}
           className={cn(
-            'h-auto min-h-14 min-w-0 flex-1 justify-start gap-2 rounded-none py-2 text-left text-sm font-semibold whitespace-normal',
+            'h-auto min-h-14 min-w-0 flex-1 basis-0 justify-start gap-2 rounded-none py-2 text-left text-sm font-semibold whitespace-normal',
             source.visible && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-300',
           )}
           onClick={onShow}
@@ -69,10 +74,24 @@ export function SourceTile({ source, icon, camera, media, disabled, onShow, onRo
             {source.visible && <span className="text-xs font-bold">ĐANG HIỆN</span>}
           </span>
         </Button>
-        <div className="flex items-center justify-between gap-3 px-2 py-1.5 max-sm:border-t sm:border-l sm:py-0">
+        <div className="order-3 flex basis-full items-center justify-between gap-3 border-t px-2 py-1.5 @[28rem]:order-none @[28rem]:basis-auto @[28rem]:border-t-0 @[28rem]:border-l @[28rem]:py-0">
           <ZoomControl name={source.name} zoom={source.zoom} disabled={disabled} onZoom={onZoom} />
           <RotateControl name={source.name} rotation={camera?.rotation ?? source.rotation} disabled={disabled} onRotate={onRotate} />
         </div>
+        {!onRemove && removeSpace && <span className="hidden w-11.5 shrink-0 @[28rem]:block" />}
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="mr-1.5 size-10 self-center text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300"
+            disabled={disabled}
+            aria-label={`Gỡ ${source.name}`}
+            title="Gỡ khỏi cảnh, vẫn giữ ở mục Đã dùng"
+            onClick={onRemove}
+          >
+            <X />
+          </Button>
+        )}
       </div>
       {media && <MediaRow item={media} visible={source.visible} disabled={disabled} />}
       <LookRow name={source.name} zoom={source.zoom} disabled={disabled} onZoom={onZoom} />

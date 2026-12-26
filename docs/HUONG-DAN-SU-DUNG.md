@@ -19,7 +19,7 @@ Cài đặt lần đầu: [HUONG-DAN-CAI-DAT.md](HUONG-DAN-CAI-DAT.md). Bản PD
 **Người mới dùng lần đầu:** phần mềm tự hiện **hướng dẫn 7 bước**, chỉ vào từng nút. Bấm **Tiếp** để xem, **Bỏ qua** để thôi. Xem lại: menu ☰ → **Hướng dẫn sử dụng**.
 
 ## 2. Bật TV các tầng (sau khi máy chính đã phát)
-1. Mở trình duyệt trên TV/laptop → vào **link xem live** (lấy bằng nút **Sao chép** trên màn hình điều khiển, vd `http://192.168.1.10`).
+1. Mở trình duyệt trên TV/laptop → vào **link xem live** (trên màn hình điều khiển, thẻ **Link xem live cho máy khác**: bấm vào ô link là sao chép, vd `http://192.168.1.10`).
 2. Nhập tên (vd "TV Tầng 2") → **XEM LIVE** (TV: nút **OK** của remote). Lần sau chỉ cần bấm **XEM LIVE**.
 3. ✓ Trên màn hình điều khiển, thẻ **Thiết bị xem live** hiện đủ các tầng.
 4. Smart TV: lưu **dấu trang**. Laptop cắm TV bằng HDMI: tắt chế độ ngủ.
@@ -81,13 +81,14 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
 
 **Chiếu ảnh / video có sẵn trên máy** (không phải vào OBS):
 1. Chọn cảnh sẽ chiếu, rồi thẻ **Xem live** → bấm **Ảnh / video** (khung xám dưới **Nguồn trong cảnh**) → chọn file, chọn nhiều file cùng lúc được. Điện thoại: tab **Phát sóng**.
-   - ✓ **Nguồn trong cảnh** có thêm tên file đó, **đang ẩn**: chưa lên sóng.
+   - ✓ **Chưa phát sóng:** khung **Xem live** chiếu luôn file đó (chọn nhiều file thì chiếu file đầu). **Nguồn trong cảnh** có thêm tên file, viền đỏ **ĐANG HIỆN**.
+   - ✓ **Đang phát sóng:** file được thêm nhưng **đang ẩn**, không cắt hình đang phát. Muốn lên sóng: bấm **Chiếu ngay** trong thông báo, hoặc bấm tên file.
    - ⚠ Mỗi file tối đa 2 GB. Gửi video lớn từ điện thoại lúc đang phát dễ nghẽn wifi: nên thêm trước giờ lễ.
-2. Tới lúc chiếu: bấm **tên file**. ✓ Viền đỏ + **ĐANG HIỆN**; video ghi **Còn 1:20**. Tiếng của video ra TV và Facebook/YouTube, không ra loa máy chính.
+2. Chiếu lại lúc khác: bấm **tên file**. ✓ Viền đỏ + **ĐANG HIỆN**; video ghi **Còn 1:20**. Tiếng của video ra TV và Facebook/YouTube, không ra loa máy chính.
    - **Tạm dừng** / **Chiếu tiếp** · **Từ đầu** · **Lặp** (hết thì tự chiếu lại, hợp với video nền trước giờ lễ).
 3. ⚠ Hết video thì hình **đứng ở hình cuối**, chữ vàng nhắc. Bấm camera để trở lại.
-4. Không cần nữa: bấm nguồn khác, rồi bấm **Gỡ**.
-- Tắt hệ thống live thì file vẫn được giữ. Buổi sau: mục **Đã dùng** → **Thêm lại**. Bỏ hẳn: bấm hình **thùng rác** (file gốc trên máy vẫn còn).
+4. Không cần nữa: bấm **✕** cuối hàng tên file. ✓ Đang chiếu mà gỡ thì máy tự chiếu lại nguồn trước đó. File vẫn còn ở mục **Đã dùng**.
+- Tắt hệ thống live thì file vẫn được giữ. Buổi sau: mục **Đã dùng** → **Thêm lại** (chiếu luôn nếu chưa phát sóng). Không muốn thấy file đó nữa: bấm **Xoá** → **Xoá**. ✓ Lần sau không hiện nữa (file gốc trên máy vẫn còn).
 - Video điện thoại quay dọc được tự dựng thẳng. Vẫn sai thì bấm **⟳**.
 - ⚠ Ảnh iPhone (HEIC) báo không đọc được: chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
 
@@ -133,7 +134,8 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
    - **Cỡ slide:** bấm **+** cho slide to lên, **−** cho nhỏ lại để thấy nhiều slide hơn. Chỉ đổi trên máy này, không đổi gì trên live.
    - **Chia 2 bên to nhỏ** (máy tính): kéo thanh dọc giữa **Xem live** và **Thiết bị trình chiếu** sang trái / phải. Lỡ kéo lệch thì bấm đúp vào thanh đó. ✓ Máy tự nhớ cho lần sau.
    - PowerPoint: vừa sửa file thì bấm nút ⟳ cạnh **Bắt đầu chiếu** để tải lại ảnh slide.
-   - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì không có bảng slide, vẫn chuyển slide trong cửa sổ FreeShow được.
+   - ⚠ Thẻ ghi **FreeShow chưa cho chuyển slide từ hệ thống live này**: bấm **Chỉnh giúp FreeShow** trong khung đó. FreeShow tự đóng rồi mở lại. ✓ Khoảng 10 giây sau có bảng slide. Chỉ làm 1 lần cho mỗi máy.
+   - Muốn tự làm: trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**.
 - ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
 - ✓ Đổi qua lại giữa PowerPoint và FreeShow: không phải bấm gì. Mở cả hai thì live lấy cái đang **nằm trên** ở máy chiếu.
   - FreeShow thường nằm trên PowerPoint. Muốn chiếu PowerPoint: bấm vào FreeShow → **Ctrl + O** để tắt cửa sổ chiếu của FreeShow.
@@ -143,8 +145,8 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 **Máy 1 màn hình** (không cắm máy chiếu; máy chiếu đang để kiểu Nhân bản thì đổi sang **Extend** như bước 1):
 1. PowerPoint: bấm **F5**. Slide che kín màn hình thì bấm **Alt + Tab** → chọn **Live Nhà Thờ**. ✓ Slide vẫn ở trên live dù bị cửa sổ khác che.
 2. FreeShow: bấm nút **Present** góc trên bên phải (**Ctrl + O**) → chọn slide. ✓ Slide lên thẳng live, không che màn hình máy. Thẻ ghi **FreeShow đang chiếu thẳng lên live**.
-   - ⚠ FreeShow báo **Could not show output window on current display**, hoặc thẻ ghi **Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu**: bấm **Chỉnh giúp FreeShow** ở cuối thẻ → chờ FreeShow mở lại xong → bấm **Present**. Chỉ làm 1 lần.
-   - Nút đó đổi gì: trong FreeShow, bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → **Can't find the display?** → **Position** (Vị trí): ô **X** thành **10000**. Tự gõ tay cũng được.
+   - ⚠ FreeShow báo **Could not show output window on current display**, hoặc thẻ ghi **Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu**: bấm **Chỉnh giúp FreeShow** trong thẻ → chờ FreeShow mở lại xong → bấm 1 ô slide. Chỉ làm 1 lần.
+   - Nút đó đổi gì: bật **API**, và (chỉ máy 1 màn hình) bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → **Can't find the display?** → **Position** (Vị trí): ô **X** thành **10000**. Tự gõ tay cũng được.
    - Muốn đổi lại: bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → bấm vào màn hình muốn chiếu.
    - Cắm máy chiếu vào sau: trong FreeShow bấm **Ctrl + O** để tắt, bấm lần nữa để chiếu ra máy chiếu.
 3. Bấm **Bắt đầu chiếu** hoặc bấm slide ngay trong thẻ thì PowerPoint tự nằm phía sau, không che **Live Nhà Thờ**, khỏi phải **Alt + Tab**.

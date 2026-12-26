@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (chiều) — T45: ảnh / video chiếu luôn + nút gỡ, ô link mới, Chỉnh giúp FreeShow bật luôn API
+
+**Đã hoàn thành** (chi tiết ở mục T45 của kế hoạch):
+- Thêm ảnh / video hoặc Thêm lại: chưa phát thì chiếu luôn, đang phát thì để ẩn + nút [Chiếu ngay]. Nút ✕ gỡ được cả khi đang chiếu. Mục Đã dùng có nút [Xoá].
+- Link xem live nằm trong ô có biểu tượng sao chép.
+- Chỉnh giúp FreeShow bật cả API, nằm gọn trong khung báo; đã chỉnh rồi thì không bắt chỉnh lại.
+- Hướng dẫn .md + 2 PDF, chụp lại 3 ảnh.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử mã server thật với FreeShow hồ sơ tạm và OBS riêng; chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng), chưa thử với máy chiếu. `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel thử theo mục T42–T45. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** đang phát thì không tự chiếu ảnh vừa thêm (Daniel chọn), vì khung Xem live lúc đó chính là hình trên TV. Biết API của FreeShow bật hay tắt thì thử nối cổng 5506, không tin file cài đặt: FreeShow chỉ ghi file lúc thoát.
+
 ### 2026-12-26 (chiều) — T44: bảng slide nằm ngang hình Xem live, trải hết bề ngang
 
 **Đã hoàn thành** (chi tiết ở mục T44 của kế hoạch):
@@ -30,16 +44,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T42, T43. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** ô slide FreeShow là chữ, không phải ảnh, vì FreeShow mất 6,6 giây cho 1 ảnh và phải mở thêm cửa sổ ẩn, nặng máy đang phát. Không đưa kho media của FreeShow vào (Daniel chọn mức "Slide + chọn bài").
-
-### 2026-12-26 (chiều) — T42: FreeShow chiếu được ngay khi máy chỉ có 1 màn hình
-
-**Đã hoàn thành** (chi tiết ở mục T42 của kế hoạch):
-- Cửa sổ chiếu FreeShow nằm ngoài màn hình (chỗ máy chiếu đã rút) vẫn lên live, trước đây bị bỏ sót.
-- Nút [Chỉnh giúp FreeShow] cho máy bị FreeShow báo "Could not show output window on current display".
-- Câu báo chưa bật API theo chữ của Daniel; tên ảnh / video dài hết tràn.
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử với FreeShow thật (hồ sơ tạm) + OBS riêng; chưa thử cắm lại máy chiếu. `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** T43 (Daniel chốt 26/12): bảng slide + chọn bài trong kiểu Máy này. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** đặt cửa sổ chiếu ra hẳn ngoài màn hình thay vì khoá nó ở màn hình chính, vì slide không che màn hình người vận hành và cắm máy chiếu vào thì FreeShow vẫn tự đưa sang. Lúc thử đã gọi nhầm API vào FreeShow thật của Daniel (tạo 1 bài thử, đổi slide), đã gỡ; từ nay bản thử phải dùng cổng API riêng.

@@ -1,6 +1,5 @@
 // Phần mock của "Thiết bị trình chiếu" (cùng chữ ký với realControlService): chọn máy lên hình, đổi cách hiện,
-// gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Tính thứ lên hình giống lyricsService của server (bản rút gọn).
-import { layoutLyrics, parseTitle, type LyricsState, type OverlayDisplay } from '@shared/protocol'
+// gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Bảng slide + Trước / Sau ở mockSlideDeck.ts.
 import {
   freeshowContext,
   MOCK_FREESHOW_ID,
@@ -9,58 +8,13 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
-import { mockDeck, mockPicture } from '@/mocks/deckMock'
 import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
-import { delay, getDashboard, scenario, update } from './mockStore'
+import { nextMockImage, patchDevice, setLyrics } from './mockLyricsState'
+import { mockSlideDeck } from './mockSlideDeck'
+import { delay, getDashboard, scenario } from './mockStore'
 import type { SlideControls } from './slideControls'
 import { ServiceError, type ControlService } from './types'
 
-let imageVersion = 1
-/** Giống câu server trả khi FreeShow chưa bật API (freeshowStep.ts). */
-const FREESHOW_API_OFF =
-  'FreeShow chưa cho chuyển slide từ hệ thống live này.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API. Chỉ làm 1 lần.'
-
-function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide']>): OverlayDisplay | null {
-  if (slide.kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
-  if (slide.kind === 'title') return { kind: 'title', ...parseTitle(slide.text, { showName: slide.showName }) }
-  return null
-}
-
-/** Qua HDMI: hình do OBS vẽ; lớp này chỉ vẽ Lời tự động (chữ qua mạng). */
-function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
-  if (lyrics.hdmi.settings.mode !== 'lyrics') return null
-  const slide = lyrics.projectors.find((p) => p.id === lyrics.activeId && p.online)?.slide
-  return slide ? textDisplay(slide) : null
-}
-
-/** Máy này: hình do OBS lấy thẳng từ màn hình máy chiếu; lớp này chỉ vẽ Lời tự động. */
-function localDisplay(lyrics: LyricsState): OverlayDisplay | null {
-  const slide = lyrics.projectors.find((p) => p.id === lyrics.local.deviceId)?.slide
-  return slide && lyrics.local.settings.mode === 'lyrics' ? textDisplay(slide) : null
-}
-
-function displayOf(lyrics: LyricsState): OverlayDisplay | null {
-  if (lyrics.source === 'local') return localDisplay(lyrics)
-  if (lyrics.source === 'hdmi') return hdmiDisplay(lyrics)
-  const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)
-  const slide = device?.online ? device.slide : null
-  if (!device || !slide || device.settings.mode === 'off') return null
-  const { mode, corner, size } = device.settings
-  if (mode === 'window' || mode === 'full') return { kind: 'slide', size: mode, corner, scale: size, version: imageVersion }
-  return textDisplay(slide)
-}
-
-function setLyrics(change: (lyrics: LyricsState) => LyricsState): LyricsState {
-  update((d) => {
-    const lyrics = change(d.lyrics)
-    return { ...d, lyrics: { ...lyrics, display: displayOf(lyrics) } }
-  })
-  return getDashboard().lyrics
-}
-
-function patchDevice(id: string, change: (p: LyricsState['projectors'][number]) => LyricsState['projectors'][number]) {
-  return setLyrics((l) => ({ ...l, projectors: l.projectors.map((p) => (p.id === id ? change(p) : p)) }))
-}
 
 let slideTimer: ReturnType<typeof setInterval> | null = null
 /** Giả lập người chiếu bấm sang slide mới mỗi 5 giây trên cả 2 máy (khi có trang điều khiển đang mở). */
@@ -68,7 +22,7 @@ export const mockLyricsDemo = {
   start() {
     if (scenario.noLyrics || slideTimer) return
     slideTimer = setInterval(() => {
-      imageVersion++
+      nextMockImage()
       setLyrics((l) => ({
         ...l,
         projectors: l.projectors.map((p) => {
@@ -153,46 +107,5 @@ export const mockProjectors: ProjectorFeatures = {
     return setLyrics((l) => ({ ...l, local: { ...l.local, screenId: patch.screenId ?? l.local.screenId, settings: { ...l.local.settings, ...patch } } }))
   },
 
-  async stepSlide(step) {
-    await delay(100)
-    if (scenario.slide === 'freeshow') throw new ServiceError(FREESHOW_API_OFF)
-    const { projectors, local } = getDashboard().lyrics
-    const device = projectors.find((p) => p.id === local.deviceId)
-    const index = device?.slide?.index
-    if (!index) throw new ServiceError('PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.')
-    const next = Math.min(Math.max(index + (step === 'next' ? 1 : -1), 1), MOCK_LYRIC_SLIDES.length)
-    patchDevice(device.id, (p) => ({ ...p, slide: mockSlide(MOCK_LYRIC_SLIDES, next, p.app === 'freeshow' ? freeshowContext(next) : PPT_CONTEXT) }))
-  },
-
-  async fixFreeshow() {
-    await delay(2500)
-    setLyrics((l) => ({ ...l, local: { ...l.local, problem: null, freeshowFix: false, offScreen: true } }))
-  },
-
-  async loadDeck(app, show) {
-    await delay(200)
-    if (app === 'freeshow' && scenario.slide === 'freeshow') throw new ServiceError(FREESHOW_API_OFF)
-    return mockDeck(app, show)
-  },
-
-  async deckPicture(_show, index) {
-    await delay(80)
-    return mockPicture(index)
-  },
-
-  async showDeck({ app, showId, index }) {
-    await delay(150)
-    const { slides, title } = mockDeck(app, showId)
-    const id = app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID
-    const at = index || 1
-    const ctx = app === 'freeshow' ? { ...freeshowContext(at), showName: title } : PPT_CONTEXT
-    patchDevice(id, (p) => ({ ...p, slide: mockSlide(slides.map(({ text }, i) => text || `Slide ${i + 1}`), at, ctx) }))
-    setLyrics((l) => ({ ...l, local: { ...l.local, front: app, deviceId: id } }))
-  },
-
-  async stopDeck(app) {
-    await delay(150)
-    patchDevice(app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID, (p) => ({ ...p, slide: null }))
-    setLyrics((l) => ({ ...l, local: { ...l.local, front: null } }))
-  },
+  ...mockSlideDeck,
 }

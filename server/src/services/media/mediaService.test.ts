@@ -7,7 +7,7 @@ import { createMediaService, POLL_MS } from './mediaService'
 const VIDEO: StoredMedia = { id: 'mvideo1', name: 'Mở đầu.mp4', kind: 'video', loop: false, bytes: 1, seconds: 12, file: 'mvideo1.mp4', rotation: 0 }
 const PHOTO: StoredMedia = { ...VIDEO, id: 'manh001', name: 'Thông báo.jpg', kind: 'image', seconds: null, file: 'manh001.jpg' }
 
-function setup({ scene = 'Scene' as string | null, items = [VIDEO, PHOTO] } = {}) {
+function setup({ scene = 'Scene' as string | null, items = [VIDEO, PHOTO], streaming = false, others = true } = {}) {
   const calls: Array<[string, Record<string, unknown>]> = []
   let inputs: string[] = []
   let width = 1280
@@ -35,9 +35,16 @@ function setup({ scene = 'Scene' as string | null, items = [VIDEO, PHOTO] } = {}
   let sources: ObsSources = { scene: 'Scene', items: [] }
   const onChange = vi.fn()
   const onRotated = vi.fn()
-  const service = createMediaService({ library, obs: createMediaObs({ request, onRotated }), currentScene: () => scene, sources: () => sources, onChange })
   const show = (name: string | null) => void (sources = { scene: 'Scene', items: list.map((item, i) => ({ id: i, name: item.name, kind: 'media', visible: item.name === name, rotation: 0, zoom: 100 })) })
-  return { service, calls, show, onChange, onRotated, library, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), setWidth: (next: number) => void (width = next), play: (next: Partial<typeof media>) => void (media = { ...media, ...next }) }
+  const putOnScreen = vi.fn(async (name: string) => show(name))
+  const leave = vi.fn(async () => {
+    if (others) show(null)
+    return others
+  })
+  const service = createMediaService({
+    library, obs: createMediaObs({ request, onRotated }), currentScene: () => scene, sources: () => sources, show: putOnScreen, leave, isStreaming: () => streaming, onChange,
+  })
+  return { service, calls, show, putOnScreen, leave, onChange, onRotated, library, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), setWidth: (next: number) => void (width = next), play: (next: Partial<typeof media>) => void (media = { ...media, ...next }) }
 }
 
 beforeEach(() => {
@@ -48,7 +55,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('mediaService', () => {
-  it('thêm video: nguồn đang ẩn, vừa khung, hết thì đứng ở hình cuối, chiếu lại thì từ đầu', async () => {
+  it('thêm video: vừa khung, thêm xong mới chiếu, hết thì đứng ở hình cuối, chiếu lại thì từ đầu', async () => {
     const { service, of } = setup()
     await expect(service.addAgain(VIDEO.id)).resolves.toMatchObject({ scene: 'Scene', item: { name: 'Mở đầu.mp4' } })
     expect(of('CreateInput')[0]).toMatchObject({
@@ -73,14 +80,41 @@ describe('mediaService', () => {
     await expect(service.addAgain(VIDEO.id)).rejects.toThrow(/OBS chưa sẵn sàng/)
   })
 
-  it('đang chiếu thì không cho gỡ / xoá; đổi sang nguồn khác rồi thì được', async () => {
-    const { service, show, library, of } = setup()
+  it('chưa phát: thêm mới / thêm lại là chiếu luôn; file thứ 2 trở đi và lúc đang phát thì để ẩn, bấm Chiếu ngay mới lên (Daniel chốt 26/12)', async () => {
+    const calm = setup()
+    await expect(calm.service.upload(undefined as never, 'a.mp4', null)).resolves.toMatchObject({ scene: 'Scene', shown: true })
+    await expect(calm.service.upload(undefined as never, 'b.mp4', null, false)).resolves.toMatchObject({ shown: false })
+    await expect(calm.service.addAgain(PHOTO.id)).resolves.toMatchObject({ shown: true })
+    expect(calm.putOnScreen.mock.calls).toEqual([[VIDEO.name], [PHOTO.name]])
+    const live = setup({ streaming: true })
+    await expect(live.service.addAgain(PHOTO.id)).resolves.toMatchObject({ scene: 'Scene', shown: false })
+    expect(live.putOnScreen).not.toHaveBeenCalled()
+    await live.service.showNow(PHOTO.id)
+    expect(live.putOnScreen).toHaveBeenCalledWith(PHOTO.name)
+  })
+
+  it('OBS không chịu chiếu luôn: vẫn tính là đã thêm, đang ẩn', async () => {
+    const { service, putOnScreen } = setup()
+    putOnScreen.mockRejectedValueOnce(new Error('OBS bận'))
+    await expect(service.addAgain(PHOTO.id)).resolves.toMatchObject({ scene: 'Scene', shown: false })
+  })
+
+  it('đang phát mà cảnh không còn nguồn nào khác: không cho gỡ, tránh đen TV; chưa phát thì gỡ được', async () => {
+    const live = setup({ streaming: true, others: false })
+    live.show(PHOTO.name)
+    await expect(live.service.takeOut(PHOTO.id)).rejects.toThrow(/chỉ còn/)
+    expect(live.of('RemoveInput')).toHaveLength(0)
+    const calm = setup({ others: false })
+    await calm.service.addAgain(PHOTO.id)
+    await calm.service.takeOut(PHOTO.id)
+    expect(calm.of('RemoveInput')).toHaveLength(1)
+  })
+
+  it('đang chiếu mà gỡ: chiếu lại nguồn trước rồi mới gỡ, file vẫn còn; xoá thì mất hẳn khỏi danh sách', async () => {
+    const { service, leave, library, of } = setup()
     await service.addAgain(VIDEO.id)
-    show(VIDEO.name)
-    await expect(service.takeOut(VIDEO.id)).rejects.toThrow(/Đang chiếu/)
-    await expect(service.remove(VIDEO.id)).rejects.toThrow(/Đang chiếu/)
-    show(null)
     await service.takeOut(VIDEO.id)
+    expect(leave).toHaveBeenCalledWith(VIDEO.name)
     expect(library.remove).not.toHaveBeenCalled()
     await service.remove(VIDEO.id)
     expect(library.remove).toHaveBeenCalledWith(VIDEO.id)

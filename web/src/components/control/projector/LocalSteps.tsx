@@ -12,9 +12,8 @@ export function LocalSteps() {
         <p>PowerPoint: bấm F5. Có máy chiếu thì trước đó vào tab Slide Show (Trình chiếu) → Monitor (Màn hình) chọn máy chiếu, bỏ dấu tick Use Presenter View (Dùng Chế độ xem Diễn giả).</p>
         <p>FreeShow: bấm nút Present góc trên bên phải (Ctrl + O) rồi chọn slide.</p>
         <p>
-          Không có máy chiếu mà FreeShow báo “Could not show output window”: bấm Chỉnh giúp FreeShow ở thẻ này, chỉ 1 lần. Muốn đổi lại: bấm chuột phải nút Present → Choose screen (Chọn màn hình) → chọn màn hình.
+          Thẻ này báo FreeShow chưa cho chuyển slide, hoặc FreeShow báo “Could not show output window”: bấm Chỉnh giúp FreeShow, chỉ 1 lần. Muốn đổi lại chỗ chiếu: bấm chuột phải nút Present → Choose screen (Chọn màn hình) → chọn màn hình.
         </p>
-        <p>Muốn dùng nút ◀ ▶ ở đây cho FreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API, chỉ làm 1 lần.</p>
       </HelpStep>
       <HelpStep n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />

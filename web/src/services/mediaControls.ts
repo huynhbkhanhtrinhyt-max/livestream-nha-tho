@@ -5,11 +5,16 @@ import { act, fetchAs, token } from './controlApi'
 import { ServiceError } from './types'
 
 export interface MediaControls {
-  /** Chép 1 ảnh / video vào máy chính + tự thêm nguồn (đang ẩn) vào cảnh đang phát. `onPercent`: đã gửi mấy phần trăm. */
-  uploadMedia(file: Blob, name: string, onPercent: (percent: number) => void): Promise<MediaAdded>
-  /** Thêm lại file đã dùng buổi trước vào cảnh đang phát. */
+  /**
+   * Chép 1 ảnh / video vào máy chính + tự thêm nguồn vào cảnh đang phát. `show`: thêm xong chiếu luôn (đang phát sóng thì máy chính vẫn để ẩn).
+   * `onPercent`: đã gửi mấy phần trăm.
+   */
+  uploadMedia(file: Blob, name: string, show: boolean, onPercent: (percent: number) => void): Promise<MediaAdded>
+  /** Thêm lại file đã dùng buổi trước vào cảnh đang phát, chiếu luôn nếu chưa phát sóng. */
   addMedia(id: string): Promise<MediaAdded>
-  /** Gỡ khỏi cảnh, file vẫn ở mục Đã dùng. */
+  /** Nút [Chiếu ngay] sau khi thêm lúc đang phát sóng. */
+  showMedia(id: string): Promise<void>
+  /** Gỡ khỏi cảnh (đang chiếu thì chiếu lại nguồn trước), file vẫn ở mục Đã dùng. */
   takeOutMedia(id: string): Promise<void>
   /** Xoá hẳn bản đã chép vào máy chính. */
   removeMedia(id: string): Promise<void>
@@ -21,14 +26,15 @@ export interface MediaControls {
 const at = (id: string, rest = '') => `/media/${encodeURIComponent(id)}${rest}`
 
 export const realMediaControls: MediaControls = {
-  async uploadMedia(file, name, onPercent) {
+  async uploadMedia(file, name, show, onPercent) {
     try {
-      return mediaAddedSchema.parse(await uploadFile(`/media?name=${encodeURIComponent(name)}`, file, token.get(), onPercent))
+      return mediaAddedSchema.parse(await uploadFile(`/media?name=${encodeURIComponent(name)}&show=${show ? 1 : 0}`, file, token.get(), onPercent))
     } catch (error) {
       throw new ServiceError(error instanceof Error ? error.message : 'Chưa gửi được file, hãy thử lại')
     }
   },
   addMedia: (id) => fetchAs(mediaAddedSchema, 'POST', at(id, '/scene')),
+  showMedia: (id) => act('POST', at(id, '/show')),
   takeOutMedia: (id) => act('DELETE', at(id, '/scene')),
   removeMedia: (id) => act('DELETE', at(id)),
   loopMedia: (id, loop) => act('PUT', at(id), { loop }),

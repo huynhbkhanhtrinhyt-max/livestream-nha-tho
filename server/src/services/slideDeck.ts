@@ -15,11 +15,28 @@ export interface SlideDeckDeps {
   front: () => FrontApp
   /** Máy 1 màn hình mà FreeShow chưa được chỉnh: bấm chiếu là nó báo lỗi. */
   freeshowBlocked: () => boolean
+  /** Bảo FreeShow chiếu mà nó không mở cửa sổ nào: cho hiện nút [Chỉnh giúp FreeShow]. */
+  freeshowRefused: (refused: boolean) => void
 }
 
-export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowBlocked }: SlideDeckDeps) {
+/** FreeShow mở cửa sổ chiếu mất ~1 giây. */
+export const OPEN_WAIT_MS = 4_000
+const OPEN_CHECK_MS = 200
+
+export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowBlocked, freeshowRefused }: SlideDeckDeps) {
   const check = () => {
     if (!active()) throw new ServiceError('conflict', 'Bảng slide chỉ dùng khi chọn "Máy này".')
+  }
+
+  async function untilOpened(): Promise<void> {
+    for (let waited = 0; front() === null; waited += OPEN_CHECK_MS) {
+      if (waited >= OPEN_WAIT_MS) {
+        freeshowRefused(true)
+        throw new ServiceError('not-ready', 'FreeShow chưa mở được cửa sổ chiếu. Xem cách chỉnh ở cuối thẻ.')
+      }
+      await new Promise((resolve) => setTimeout(resolve, OPEN_CHECK_MS))
+    }
+    freeshowRefused(false)
   }
 
   return {
@@ -36,7 +53,9 @@ export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowB
       check()
       if (app === 'powerpoint') return powerpoint.show(showId, index)
       if (freeshowBlocked() && front() !== 'freeshow') throw new ServiceError('conflict', 'Máy chỉ có 1 màn hình nên FreeShow chưa chiếu được. Bấm Chỉnh giúp FreeShow trước.')
-      return freeshow.show(showId, index, front() === 'freeshow')
+      const opened = front() === 'freeshow'
+      await freeshow.show(showId, index, opened)
+      if (!opened) await untilOpened()
     },
     async stop(app: ProjectorApp): Promise<void> {
       check()

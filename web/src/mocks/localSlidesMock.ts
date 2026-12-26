@@ -3,7 +3,7 @@ import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, type LocalState, ty
 
 /**
  * Vào thẳng kiểu "Máy này": ?slide=local (đang chiếu) · onescreen (máy 1 màn hình, slide vẫn lên live) · freeshow (1 màn hình, FreeShow không
- * chịu chiếu, có nút [Chỉnh giúp FreeShow], chưa bật API) · both (mở cả PowerPoint và FreeShow, FreeShow đang chiếu) · idle (chưa mở phần mềm nào).
+ * chịu chiếu và chưa bật API: khung có nút [Chỉnh giúp FreeShow], bấm xong là có bảng slide) · both (mở cả PowerPoint và FreeShow, FreeShow đang chiếu) · idle (chưa mở phần mềm nào).
  */
 export const MOCK_LOCAL_SCENARIOS = ['local', 'onescreen', 'freeshow', 'both', 'idle'] as const
 export type MockLocalScenario = (typeof MOCK_LOCAL_SCENARIOS)[number]
@@ -27,8 +27,9 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     deviceId: scenario === 'idle' ? null : onFreeshow ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID,
     openApps: scenario === 'both' ? ['powerpoint', 'freeshow'] : scenario === 'idle' ? [] : [freeshow ? 'freeshow' : 'powerpoint'],
     front: scenario === 'idle' || freeshow ? null : onFreeshow ? 'freeshow' : 'powerpoint',
-    problem: freeshow ? 'Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu. Bấm nút dưới đây để chỉnh, chỉ làm 1 lần.' : null,
+    problem: null,
     freeshowFix: freeshow,
+    freeshowApi: freeshow ? 'off' : 'on',
     offScreen: false,
   }
 }

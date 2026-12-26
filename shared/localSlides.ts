@@ -26,6 +26,9 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 /** 1 màn hình của máy chính (OBS báo). `primary`: màn hình chính, nơi để cửa sổ Live Nhà Thờ. */
 export const localScreenSchema = z.object({ id: z.string(), name: z.string(), primary: z.boolean() })
 
+/** API của FreeShow trên máy chính (bảng slide, Trước / Sau cần nó): `starting` = đã bật, chờ FreeShow mở xong; `off` = chưa bật, cần [Chỉnh giúp FreeShow]. */
+export const freeshowApiSchema = z.enum(['on', 'starting', 'off'])
+
 export const localStateSchema = z.object({
   settings: localSettingsSchema,
   screens: z.array(localScreenSchema),
@@ -39,13 +42,14 @@ export const localStateSchema = z.object({
   front: projectorAppSchema.nullable().default(null),
   /** Câu cho người vận hành khi có trục trặc. */
   problem: z.string().nullable(),
-  /** Máy 1 màn hình, FreeShow không chịu mở cửa sổ chiếu: hiện nút [Chỉnh giúp FreeShow] (26/12). */
+  /** Hiện nút [Chỉnh giúp FreeShow] (26/12): máy 1 màn hình mà FreeShow không chịu mở cửa sổ chiếu, hoặc chưa bật API. */
   freeshowFix: z.boolean().default(false),
+  freeshowApi: freeshowApiSchema.default('on'),
   /** FreeShow đang chiếu ở ngoài màn hình: slide chỉ có trên live, trên màn hình máy chính không thấy gì (26/12). */
   offScreen: z.boolean().default(false),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, offScreen: false }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false }
 
 /** POST /api/lyrics/step: nút ◀ ▶ chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })
@@ -53,5 +57,6 @@ export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next'])
 export type LocalSettings = z.infer<typeof localSettingsSchema>
 export type LocalSettingsPatch = z.infer<typeof localSettingsPatchSchema>
 export type LocalScreen = z.infer<typeof localScreenSchema>
+export type FreeshowApi = z.infer<typeof freeshowApiSchema>
 export type LocalState = z.infer<typeof localStateSchema>
 export type SlideStep = z.infer<typeof slideStepBodySchema>['step']

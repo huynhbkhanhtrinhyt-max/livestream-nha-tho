@@ -1,4 +1,4 @@
-// Nhận slide từ đâu + kiểu "Máy này": phần của ControlService, tách riêng cho gọn (types.ts đã 200 dòng, 26/12). Bản giả ở mockProjectors.ts.
+// Nhận slide từ đâu + kiểu "Máy này": phần của ControlService, tách riêng cho gọn (types.ts đã 200 dòng, 26/12). Bản giả ở mockProjectors.ts + mockSlideDeck.ts.
 import {
   deckPictureSchema,
   lyricsStateSchema,
@@ -23,7 +23,7 @@ export interface SlideControls {
   updateLocal(patch: LocalSettingsPatch): Promise<LyricsState>
   /** Chuyển slide PowerPoint / FreeShow đang chiếu trên máy chính. */
   stepSlide(step: SlideStep): Promise<void>
-  /** Máy 1 màn hình: đóng FreeShow, đặt cửa sổ chiếu ra ngoài màn hình, mở lại (khoảng 10 giây). */
+  /** Đóng FreeShow, bật API, máy 1 màn hình thì đặt cửa sổ chiếu ra ngoài màn hình, rồi mở lại (khoảng 10 giây). */
   fixFreeshow(): Promise<void>
   /** Bảng slide của kiểu "Máy này": mọi slide của 1 bài. `show` trống = bài đang chiếu / đang mở; `fresh`: chụp lại ảnh PowerPoint. */
   loadDeck(app: ProjectorApp, show: string, fresh: boolean): Promise<SlideDeck>

@@ -44,6 +44,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
 
   const active = () => store.source() === 'local'
   const screenId = () => pickScreen(screens, store.local().screenId)
+  const freeshowOpen = () => deps.openApps().includes('freeshow')
   const usesPicture = () => ['window', 'full'].includes(store.local().mode)
   /** OBS chỉ thấy màn hình chính: quay cửa sổ đang chiếu thay cho quay màn hình. */
   const oneScreen = () => screens.length > 0 && screenId() === null
@@ -86,8 +87,9 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       seesWindows: tops !== null,
       front: front(),
       projecting: device && isProjecting(device) ? device.app : null,
-      freeshowOpen: deps.openApps().includes('freeshow'),
-      freeshowBlocked: deps.freeshowPlace.isBlocked(),
+      freeshowOpen: freeshowOpen(),
+      freeshowBlocked: deps.freeshowSetup.isBlocked() || deps.freeshowSetup.isRefused(),
+      freeshowApi: deps.freeshowSetup.api(),
     })
   }
 
@@ -112,7 +114,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     if (watching) return
     watching = true
     try {
-      await Promise.all([deps.findFreeshow(), deps.freeshowPlace.check()])
+      await deps.findFreeshow()
+      await deps.freeshowSetup.check(freeshowOpen())
       if (!deps.obsReady()) return
       const next = await screen.screens().catch(() => null) // nguồn bị xoá trong OBS: dựng lại
       if (JSON.stringify(next) !== JSON.stringify(screens)) await deps.onScreens()
@@ -127,7 +130,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   function sync(): void {
     if (active()) {
       reader.start()
-      void deps.freeshowPlace.check()
+      void deps.freeshowSetup.check(freeshowOpen())
       timer ??= setInterval(() => void watch(), WATCH_MS)
       return
     }
@@ -144,7 +147,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     /** Bảng slide hỏi PowerPoint (powerpointDeck.ts). */
     askPowerpoint: reader.ask,
     /** Bấm chiếu là FreeShow báo lỗi: máy 1 màn hình mà cửa sổ chiếu của nó còn đặt ở màn hình chính. */
-    freeshowBlocked: (): boolean => oneScreen() && deps.freeshowPlace.isBlocked(),
+    freeshowBlocked: (): boolean => oneScreen() && deps.freeshowSetup.isBlocked(),
     plan(canvas: Canvas): HdmiPlan {
       const { mode, corner, size } = store.local()
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
@@ -153,7 +156,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     getState(): LocalState {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
-      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
+      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, freeshowApi: deps.freeshowSetup.api(), offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {
@@ -174,7 +177,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     /** POST /api/lyrics/freeshow-fix */
     async fixFreeshow(): Promise<void> {
       if (!trouble().freeshowFix) throw new ServiceError('conflict', 'FreeShow đang chiếu được rồi, không cần chỉnh.')
-      await deps.freeshowPlace.fix()
+      await deps.freeshowSetup.fix(oneScreen())
     },
     /** Mất OBS: chưa biết có màn hình nào. */
     markDisconnected(): void {

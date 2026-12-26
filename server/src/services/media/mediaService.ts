@@ -21,6 +21,10 @@ export interface MediaServiceDeps {
   /** Cảnh đang phát; OBS chưa sẵn sàng = null. */
   currentScene: () => string | null
   sources: () => ObsSources
+  /** obsSources: chiếu nguồn này / sắp gỡ nguồn đang chiếu thì chiếu lại nguồn trước (false = cảnh không còn gì khác). */
+  show: (name: string) => Promise<unknown>
+  leave: (name: string) => Promise<boolean>
+  isStreaming: () => boolean
   onChange: () => void
   now?: () => number
   sleep?: (ms: number) => Promise<void>
@@ -30,7 +34,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const toItem = ({ id, name, kind, loop, bytes, seconds }: StoredMedia): MediaItem => ({ id, name, kind, loop, bytes, seconds })
 
 export function createMediaService(deps: MediaServiceDeps) {
-  const { library, obs, currentScene, sources, onChange, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = deps
+  const { library, obs, currentScene, sources, show, leave, isStreaming, onChange, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = deps
   const plays = new Map<string, MediaPlay>()
   let timer: NodeJS.Timeout | null = null
   let polling = false
@@ -48,6 +52,19 @@ export function createMediaService(deps: MediaServiceDeps) {
     } catch (error) {
       log.warn(`OBS chưa thêm được "${item.name}": ${message(error)}`)
       return null
+    }
+  }
+
+  /** Thêm xong là chiếu luôn (Daniel chốt 26/12); đang phát sóng thì để ẩn, người vận hành bấm [Chiếu ngay] mới lên TV. */
+  async function added(item: StoredMedia, scene: string | null, wanted = true): Promise<MediaAdded> {
+    const result = { item: toItem(item), scene, shown: false }
+    if (!scene || !wanted || isStreaming()) return result
+    try {
+      await show(item.name)
+      return { ...result, shown: true }
+    } catch (error) {
+      log.warn(`Chưa chiếu luôn được "${item.name}": ${message(error)}`)
+      return result
     }
   }
 
@@ -81,8 +98,10 @@ export function createMediaService(deps: MediaServiceDeps) {
     }
   }
 
-  function mustBeHidden(item: StoredMedia, doing: string): void {
-    if (isShowing(item.name)) throw new ServiceError('conflict', `Đang chiếu "${item.name}". Bấm nguồn khác để chiếu trước rồi ${doing}.`)
+  /** Sắp gỡ mà đang chiếu: chiếu lại nguồn trước. Đang phát mà không còn gì khác để chiếu thì từ chối, không để TV đen. */
+  async function giveUpScreen({ name }: StoredMedia): Promise<void> {
+    if (!isShowing(name) || (await leave(name)) || !isStreaming()) return
+    throw new ServiceError('conflict', `Đang phát mà cảnh này chỉ còn "${name}". Thêm nguồn khác vào cảnh trước rồi gỡ.`)
   }
 
   return {
@@ -91,30 +110,34 @@ export function createMediaService(deps: MediaServiceDeps) {
     names: (): string[] => library.list().map((item) => item.name),
 
     /** POST /api/media */
-    async upload(body: Readable, name: string, size: number | null): Promise<MediaAdded> {
+    async upload(body: Readable, name: string, size: number | null, wanted = true): Promise<MediaAdded> {
       const taken = currentScene() ? await obs.inputs().catch(() => []) : []
       const item = await library.add(body, name, size, (candidate) => taken.includes(candidate))
-      const scene = await place(item)
+      const result = await added(item, await place(item), wanted)
       onChange()
-      return { item: toItem(item), scene }
+      return result
     },
     /** POST /api/media/:id/scene: "Thêm lại" file đã dùng buổi trước. */
     async addAgain(id: string): Promise<MediaAdded> {
       const item = library.get(id)
       const scene = await place(item)
       if (!scene) throw new ServiceError('not-ready', 'OBS chưa sẵn sàng nên chưa thêm được. Chờ OBS mở xong rồi bấm lại.')
-      return { item: toItem(item), scene }
+      return added(item, scene)
+    },
+    /** POST /api/media/:id/show: nút [Chiếu ngay] sau khi thêm lúc đang phát. */
+    async showNow(id: string): Promise<void> {
+      await show(library.get(id).name)
     },
     /** DELETE /api/media/:id/scene: gỡ khỏi OBS, file vẫn ở mục Đã dùng. */
     async takeOut(id: string): Promise<void> {
       const item = library.get(id)
-      mustBeHidden(item, 'gỡ')
+      await giveUpScreen(item)
       await obs.remove(item.name)
     },
     /** DELETE /api/media/:id: xoá hẳn file đã chép vào máy chính (file gốc của người dùng còn nguyên). */
     async remove(id: string): Promise<void> {
       const item = library.get(id)
-      mustBeHidden(item, 'xoá')
+      await giveUpScreen(item)
       if (currentScene()) await obs.remove(item.name)
       library.remove(id)
       onChange()

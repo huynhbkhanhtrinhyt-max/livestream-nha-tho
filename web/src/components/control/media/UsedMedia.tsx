@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from '../ConfirmAction'
+import { announceAdded } from './announceAdded'
 import { clock, fileSize, unusedMedia } from './mediaText'
 
 const SHOWN = 3
 
 /**
  * Ảnh / video đã thêm mà chưa nằm trong cảnh đang phát (Daniel chốt 26/12: giữ lại cho buổi sau): bấm [Thêm lại] là có ngay, không phải tìm lại
- * file. [Xoá] cho đỡ tốn ổ đĩa. Không có gì thì không hiện.
+ * file, và chiếu luôn. [Xoá] thì lần sau không gợi ý file đó nữa. Không có gì thì không hiện.
  */
 export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; sources: ObsSources; obsReady: boolean }) {
   const { busy, run } = useRunAction()
@@ -21,7 +22,9 @@ export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; so
 
   return (
     <section className="space-y-1.5">
-      <h4 className="text-sm font-semibold">Đã dùng</h4>
+      <h4 className="text-sm font-semibold">
+        Đã dùng<span className="font-normal text-muted-foreground"> · bấm Xoá thì lần sau không gợi ý nữa</span>
+      </h4>
       <ul className="space-y-1.5">
         {(all ? items : items.slice(0, SHOWN)).map((item) => {
           const Icon = item.kind === 'image' ? Image : Clapperboard
@@ -37,18 +40,18 @@ export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; so
                   {fileSize(item.bytes)}
                 </span>
               </span>
-              <Button variant="outline" className="h-10" disabled={!obsReady || busy !== null} onClick={() => void run('add', async () => void (await controlService.addMedia(item.id)), `Đã thêm lại "${item.name}", đang ẩn. Bấm tên để chiếu.`)}>
+              <Button variant="outline" className="h-10" disabled={!obsReady || busy !== null} onClick={() => void run('add', async () => announceAdded([await controlService.addMedia(item.id)]))}>
                 <Plus /> Thêm lại
               </Button>
               <ConfirmAction
                 title={`Xoá "${item.name}"?`}
-                description="Chỉ xoá bản đã chép vào phần mềm live. File gốc trên máy của bạn vẫn còn."
+                description="Lần sau mục Đã dùng không hiện file này nữa. Chỉ xoá bản đã chép vào phần mềm live, file gốc trên máy của bạn vẫn còn."
                 confirmLabel="Xoá"
                 destructive
-                onConfirm={() => void run('remove', () => controlService.removeMedia(item.id), 'Đã xoá')}
+                onConfirm={() => void run('remove', () => controlService.removeMedia(item.id), 'Đã xoá khỏi mục Đã dùng')}
               >
-                <Button variant="ghost" size="icon" className="size-10 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300" disabled={busy !== null} aria-label={`Xoá ${item.name}`} title="Xoá">
-                  <Trash2 />
+                <Button variant="outline" className="h-10 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300" disabled={busy !== null} aria-label={`Xoá ${item.name} khỏi mục Đã dùng`}>
+                  <Trash2 /> Xoá
                 </Button>
               </ConfirmAction>
             </li>

@@ -2,6 +2,7 @@ import { AppWindow, Camera, Clapperboard, Globe, Image, Layers, Monitor, Square,
 import { CAMERA_QUALITY_NAME, cameraSourceName, type CameraView, type MediaView, type ObsSourceKind, type ObsSources, type ObsStatus } from '@shared/protocol'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
+import { shortName } from '../media/mediaText'
 import { SourceTile } from './SourceTile'
 
 const KIND_ICON: Record<ObsSourceKind, LucideIcon> = {
@@ -33,6 +34,8 @@ interface Props {
 export function SourceButtons({ status, sources, cameras = [], media = [] }: Props) {
   const { busy, run } = useRunAction()
   if (status !== 'ready' || !sources.scene) return null
+  /** Có hàng có nút ✕ thì các hàng khác chừa chỗ, cho cột nút thẳng nhau. */
+  const someRemovable = sources.items.some((item) => media.some(({ name }) => name === item.name))
   const visibleCount = sources.items.filter((item) => item.visible).length
 
   return (
@@ -46,6 +49,7 @@ export function SourceButtons({ status, sources, cameras = [], media = [] }: Pro
       )}
       {sources.items.map((item) => {
         const camera = cameras.find(({ name }) => cameraSourceName(name) === item.name)
+        const added = media.find(({ name }) => name === item.name)
         const onlyOne = item.visible && visibleCount === 1
         return (
           <SourceTile
@@ -53,11 +57,13 @@ export function SourceButtons({ status, sources, cameras = [], media = [] }: Pro
             source={item}
             icon={KIND_ICON[item.kind]}
             camera={camera}
-            media={media.find(({ name }) => name === item.name)}
+            media={added}
+            removeSpace={someRemovable}
             disabled={busy !== null}
             onShow={() => {
               if (!onlyOne) void run('source', () => controlService.showSource(item.id), `Đang chiếu: ${item.name}`)
             }}
+            onRemove={added && (() => void run('out', () => controlService.takeOutMedia(added.id), `Đã gỡ "${shortName(item.name)}", còn giữ ở mục Đã dùng`))}
             onRotate={(degrees) =>
               void run('rotate', () => controlService.rotateSource(item.id, degrees), degrees ? `Đã xoay ${item.name}: ${degrees}°` : `${item.name}: hết xoay`)
             }

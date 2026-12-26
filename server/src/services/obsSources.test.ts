@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createObsSources, listedSources, sourceKind } from './obsSources'
+import { listedSources, sourceKind } from './obsSourceList'
+import { createObsSources } from './obsSources'
 
 // Giống OBS trên máy Daniel (đọc 21/12): cảnh "Scene" có 4 nguồn, lớp trình chiếu trên cùng.
 const SCENE_ITEMS = [
@@ -46,6 +47,33 @@ describe('obsSources', () => {
     const state = await sources.show(9)
     expect(obs.enabledIds().sort()).toEqual([11, 4, 6, 9].sort())
     expect(state.items.filter((item) => item.visible).map((item) => item.name)).toEqual(['Window Capture'])
+  })
+
+  it('ảnh vừa thêm: chiếu theo tên; sắp gỡ thì chiếu lại nguồn trước, không nhớ thì lấy camera (26/12)', async () => {
+    const obs = fakeObs()
+    const sources = createObsSources({ request: obs.request })
+    await sources.refresh('Scene')
+    await sources.show(10)
+    await sources.showName('Window Capture')
+    expect(await sources.leave('Window Capture')).toBe(true)
+    expect(obs.enabledIds()).toContain(10)
+    await sources.showName('Window Capture')
+    await sources.show(10) // đang chiếu nguồn khác: gỡ thì khỏi đổi gì
+    const calls = obs.request.mock.calls.length
+    expect(await sources.leave('Window Capture')).toBe(true)
+    expect(obs.request.mock.calls.slice(calls).map(([type]) => type)).toEqual(['GetSceneItemList'])
+
+    const fresh = createObsSources({ request: obs.request }) // vừa bật lại server: không nhớ nguồn trước
+    await fresh.refresh('Scene')
+    expect(await fresh.leave('Image Slide Show')).toBe(true)
+    expect(obs.enabledIds()).toContain(5)
+  })
+
+  it('cảnh chỉ còn đúng nguồn sắp gỡ thì báo không còn gì để chiếu', async () => {
+    const request = vi.fn(async () => ({ sceneItems: [{ sceneItemId: 1, sceneItemIndex: 0, sourceName: 'a.jpg', inputKind: 'image_source', sceneItemEnabled: true }] }))
+    const sources = createObsSources({ request })
+    await sources.refresh('Scene')
+    expect(await sources.leave('a.jpg')).toBe(false)
   })
 
   it('gỡ nguồn đang chiếu → hiện lại đúng nguồn đã chiếu ngay trước nó', async () => {

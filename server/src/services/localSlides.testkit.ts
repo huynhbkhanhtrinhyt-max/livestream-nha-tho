@@ -1,6 +1,6 @@
 // Đồ dùng chung cho test của localSlides: màn hình, slide giả, service ghép với OBS / script đọc giả.
 import { vi } from 'vitest'
-import type { LocalScreen, LyricsSlide } from '../../../shared/protocol'
+import type { FreeshowApi, LocalScreen, LyricsSlide } from '../../../shared/protocol'
 import type { ProjectorTop } from './localPowerpoint'
 import { createLocalSlides } from './localSlides'
 import { createLyricsService } from './lyricsService'
@@ -30,7 +30,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   const stepFreeshow = vi.fn(async () => {})
   const onScreens = vi.fn(async () => {})
   const findFreeshow = vi.fn(async () => {})
-  const freeshowPlace = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), fix: vi.fn(async () => {}) }
+  const freeshowSetup = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), isRefused: vi.fn(() => false), api: vi.fn((): FreeshowApi => 'on'), fix: vi.fn(async () => {}) }
   const local = createLocalSlides({
     store,
     screen,
@@ -46,7 +46,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     stepFreeshow,
     findFreeshow,
     openApps: lyrics.localApps,
-    freeshowPlace,
+    freeshowSetup,
     obsReady: () => true,
     // Nguồn nào trong cảnh phụ đang được cho hiện (giống obsHdmi.show duyệt từng nguồn).
     showPicture: async (visible) => void pictures.push([SCREEN_INPUT, WINDOW_INPUT].some(visible)),
@@ -57,5 +57,5 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
   const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false, off = false) =>
     tops(app ? [{ app, screen: screenId, handle, off, window: `${app}:lop:${app}.exe` }] : [], busy)
-  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowPlace, plan }
+  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, plan }
 }

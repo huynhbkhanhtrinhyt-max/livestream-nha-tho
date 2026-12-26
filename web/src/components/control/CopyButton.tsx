@@ -1,34 +1,27 @@
-import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { copyText } from '@/lib/copyText'
+import { useCopy } from '@/hooks/useCopy'
 
 interface Props {
   text: string
   small?: boolean
   className?: string
+  /** Chỉ hiện biểu tượng (nằm sát link); đây là câu cho trình đọc màn hình và lúc rê chuột. */
+  iconLabel?: string
 }
 
-/** Nút [Sao chép]: chạy cả trên điện thoại mở trang qua http://IP. */
-export function CopyButton({ text, small = false, className }: Props) {
-  const [copied, setCopied] = useState(false)
+/** Nút [Sao chép]. */
+export function CopyButton({ text, small = false, className, iconLabel }: Props) {
+  const { copied, copy } = useCopy(text)
+  const Icon = copied ? Check : Copy
 
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  const copy = async () => {
-    if (await copyText(text)) {
-      setCopied(true)
-      toast.success('Đã sao chép')
-    } else {
-      toast.error('Không sao chép được. Hãy bôi đen link để chép tay.')
-    }
+  if (iconLabel) {
+    return (
+      <Button type="button" variant="ghost" size="icon" className={className ?? 'size-8'} aria-label={iconLabel} title={iconLabel} onClick={() => void copy()} disabled={!text}>
+        <Icon className={copied ? 'text-green-600 dark:text-green-400' : undefined} />
+      </Button>
+    )
   }
-
   return (
     <Button
       type="button"
@@ -38,7 +31,7 @@ export function CopyButton({ text, small = false, className }: Props) {
       onClick={() => void copy()}
       disabled={!text}
     >
-      {copied ? <Check /> : <Copy />}
+      <Icon />
       {copied ? 'Đã sao chép' : 'Sao chép'}
     </Button>
   )

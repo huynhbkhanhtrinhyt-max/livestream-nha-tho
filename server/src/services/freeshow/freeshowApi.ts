@@ -2,10 +2,11 @@
 // chuyển slide / chọn bài thì phải qua đây. Lệnh không trả gì thì FreeShow trả 204.
 import { ServiceError } from '../../lib/serviceError'
 
-const API_URL = 'http://127.0.0.1:5506/'
+export const FREESHOW_API_PORT = 5506
+const API_URL = `http://127.0.0.1:${FREESHOW_API_PORT}/`
 const TIMEOUT_MS = 5_000
 // Dòng đầu là lỗi, các dòng sau là cách chỉnh: web hiện nhỏ, in nghiêng ở dưới (Daniel chốt 26/12, web/src/lib/toastError.tsx).
-const TURN_ON = 'FreeShow chưa cho chuyển slide từ hệ thống live này.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API. Chỉ làm 1 lần.'
+const TURN_ON = 'FreeShow chưa cho chuyển slide từ hệ thống live này.\nCách setting:\nBấm Chỉnh giúp FreeShow ở thẻ Thiết bị trình chiếu, chỉ làm 1 lần. Hoặc tự bật trong FreeShow: Settings (Cài đặt) → Connection (Kết nối) → API.'
 const HAS_PASSWORD = 'API của FreeShow đang đặt mật khẩu.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → API, xoá ô mật khẩu.'
 
 export type FreeshowCall = (action: string, data?: Record<string, unknown>) => Promise<unknown>

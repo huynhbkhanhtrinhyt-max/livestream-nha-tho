@@ -1,57 +1,15 @@
 // Nguồn của cảnh đang phát cho thẻ Xem live (Daniel chốt 21/12 "bấm 1 nguồn = chỉ chiếu nó"): đọc GetSceneItemList của
 // cảnh đang phát, nghe sự kiện OBS để danh sách đổi ngay khi người kỹ thuật thêm / ẩn / đổi tên nguồn trong OBS.
 import { z } from 'zod'
-import { EMPTY_OBS_SOURCES, normalizeRotation, type ObsSource, type ObsSourceKind, type ObsSources } from '../../../shared/obsSources'
+import { EMPTY_OBS_SOURCES, type ObsSource, type ObsSources } from '../../../shared/obsSources'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
-import { isAudioOnlyKind, isManagedSource } from './obsManaged'
+import { itemListSchema, listedSources, type SceneItem } from './obsSourceList'
 import type { SourceFade } from './sourceFade'
 
-const itemSchema = z.object({
-  sceneItemId: z.number(),
-  sceneItemIndex: z.number(),
-  sourceName: z.string(),
-  inputKind: z.string().nullable().optional(),
-  isGroup: z.boolean().nullable().optional(),
-  sceneItemEnabled: z.boolean(),
-  sceneItemTransform: z.looseObject({ rotation: z.number() }).optional(),
-})
-const itemListSchema = z.object({ sceneItems: z.array(itemSchema) })
 const sceneEventSchema = z.object({ sceneName: z.string() })
 const enableEventSchema = z.object({ sceneName: z.string(), sceneItemId: z.number(), sceneItemEnabled: z.boolean() })
-type SceneItem = z.infer<typeof itemSchema>
-
-const KIND_PATTERNS: Array<[RegExp, ObsSourceKind]> = [
-  [/^(dshow_input|av_capture_input|v4l2_input|decklink)/, 'camera'],
-  [/^(window_capture|game_capture|xcomposite_input)/, 'window'],
-  [/^(monitor_capture|screen_capture|display_capture|xshm_input)/, 'screen'],
-  [/^browser_source/, 'browser'],
-  [/^(image_source|slideshow|color_source)/, 'image'],
-  [/^(ffmpeg_source|vlc_source)/, 'media'],
-]
-
-/** Loại nguồn để chọn biểu tượng; không có inputKind (cảnh lồng, nhóm) = 'scene'. */
-export function sourceKind(inputKind: string | null | undefined, isGroup?: boolean | null): ObsSourceKind {
-  if (!inputKind || isGroup) return 'scene'
-  return KIND_PATTERNS.find(([pattern]) => pattern.test(inputKind))?.[1] ?? 'other'
-}
-
-/** Nguồn hiện trong danh sách: bỏ lớp tự động và nguồn chỉ có tiếng; thứ tự trên → dưới như bảng Sources của OBS. */
-export function listedSources(items: SceneItem[], zoomOf: (item: SceneItem) => number = () => 100): ObsSource[] {
-  return items
-    .filter((item) => !isManagedSource(item.sourceName) && !isAudioOnlyKind(item.inputKind ?? ''))
-    .sort((a, b) => b.sceneItemIndex - a.sceneItemIndex)
-    .map((item) => ({
-      id: item.sceneItemId,
-      name: item.sourceName,
-      kind: sourceKind(item.inputKind, item.isGroup),
-      visible: item.sceneItemEnabled,
-      rotation: normalizeRotation(item.sceneItemTransform?.rotation ?? 0),
-      zoom: zoomOf(item),
-    }))
-}
-
 export interface ObsSourcesDeps {
   /** obsService.request; OBS chưa nối thì ném ServiceError. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
@@ -98,6 +56,54 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
     }
   }
 
+  /** Hiện lại các nguồn này (video thì chờ có hình đầu tiên), trước khi nguồn đang chiếu bị gỡ. */
+  async function bringBack(sceneName: string, back: ObsSource[]): Promise<void> {
+    for (const { id, name } of back) {
+      const firstFrame = await beforeShow(name)
+      await request('SetSceneItemEnabled', { sceneName, sceneItemId: id, sceneItemEnabled: true })
+      await firstFrame?.()
+    }
+    if (back.length > 0) log.info(`Chiếu lại nguồn trước: ${back.map((item) => item.name).join(', ')} (cảnh ${sceneName})`)
+  }
+
+  /** Hiện nguồn được chọn trước (không lúc nào hình đen), rồi ẩn các nguồn khác; mờ dần nếu Cài đặt chọn vậy. */
+  function switchTo(wanted: (item: ObsSource) => boolean): Promise<ObsSources> {
+    return serial(async () => {
+      const scene = state.scene
+      if (!scene) throw new ServiceError('not-ready', 'OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
+      const all = await load(scene)
+      const items = listedSources(all)
+      const target = items.find(wanted)
+      if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
+      const { id } = target
+      const previous = items.filter((item) => item.visible && item.id !== id).map((item) => item.name)
+      if (previous.length > 0 || shownBefore.get(scene)?.name !== target.name) shownBefore.set(scene, { name: target.name, previous })
+      const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>
+        request('SetSceneItemEnabled', { sceneName: scene, sceneItemId, sceneItemEnabled })
+      const showTarget = async () => {
+        if (target.visible) return
+        const firstFrame = await beforeShow(target.name)
+        await enable(id, true)
+        await firstFrame?.()
+      }
+      const hideOthers = async () => {
+        for (const item of items) if (item.id !== id && item.visible) await enable(item.id, false)
+      }
+      const fade = getFade()
+      const targetItem = all.find((item) => item.sceneItemId === id)
+      if (fade && targetItem) {
+        const others = all.filter((item) => item.sceneItemId !== id && items.some((listed) => listed.id === item.sceneItemId))
+        await fade.run(targetItem, others, showTarget, hideOthers)
+      } else {
+        await showTarget()
+        await hideOthers()
+      }
+      log.info(`Nguồn đang chiếu: ${target.name} (cảnh ${scene})`)
+      await reload(scene)
+      return state
+    })
+  }
+
   const reloadIfCurrent = (data: unknown) => {
     const parsed = sceneEventSchema.safeParse(data)
     if (parsed.success && parsed.data.sceneName === state.scene) void serial(() => reload(parsed.data.sceneName))
@@ -135,40 +141,28 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
       })
     },
 
-    /** Bấm 1 nguồn: hiện nguồn đó trước (không lúc nào hình đen), rồi ẩn các nguồn khác; mờ dần nếu Cài đặt chọn vậy. */
-    show(id: number): Promise<ObsSources> {
+    /** Bấm 1 nguồn: chỉ chiếu nguồn đó. */
+    show: (id: number): Promise<ObsSources> => switchTo((item) => item.id === id),
+    /** Ảnh / video vừa thêm: chiếu luôn (26/12). */
+    showName: (name: string): Promise<ObsSources> => switchTo((item) => item.name === name),
+
+    /**
+     * Sắp gỡ 1 nguồn ở cảnh đang phát mà nó đang chiếu: chiếu lại nguồn trước nó; không nhớ thì camera, không có camera thì nguồn đầu tiên khác.
+     * false = cảnh không còn gì khác để chiếu.
+     */
+    leave(sourceName: string): Promise<boolean> {
       return serial(async () => {
         const scene = state.scene
-        if (!scene) throw new ServiceError('not-ready', 'OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
-        const all = await load(scene)
-        const items = listedSources(all)
-        const target = items.find((item) => item.id === id)
-        if (!target) throw new ServiceError('bad-request', 'Không thấy nguồn này trong cảnh đang phát. Bấm F5 (điện thoại: kéo màn hình xuống) rồi thử lại.')
-        const previous = items.filter((item) => item.visible && item.id !== id).map((item) => item.name)
-        if (previous.length > 0 || shownBefore.get(scene)?.name !== target.name) shownBefore.set(scene, { name: target.name, previous })
-        const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>
-          request('SetSceneItemEnabled', { sceneName: scene, sceneItemId, sceneItemEnabled })
-        const showTarget = async () => {
-          if (target.visible) return
-          const firstFrame = await beforeShow(target.name)
-          await enable(id, true)
-          await firstFrame?.()
-        }
-        const hideOthers = async () => {
-          for (const item of items) if (item.id !== id && item.visible) await enable(item.id, false)
-        }
-        const fade = getFade()
-        const targetItem = all.find((item) => item.sceneItemId === id)
-        if (fade && targetItem) {
-          const others = all.filter((item) => item.sceneItemId !== id && items.some((listed) => listed.id === item.sceneItemId))
-          await fade.run(targetItem, others, showTarget, hideOthers)
-        } else {
-          await showTarget()
-          await hideOthers()
-        }
-        log.info(`Nguồn đang chiếu: ${target.name} (cảnh ${scene})`)
-        await reload(scene)
-        return state
+        if (!scene) return true
+        const items = listedSources(await load(scene))
+        const others = items.filter((item) => item.name !== sourceName)
+        if (others.some((item) => item.visible) || !items.some((item) => item.visible)) return true
+        const before = shownBefore.get(scene)
+        shownBefore.delete(scene)
+        const previous = before?.name === sourceName ? others.filter((item) => before.previous.includes(item.name)) : []
+        const back = previous.length > 0 ? previous : [...others.filter((item) => item.kind === 'camera'), ...others].slice(0, 1)
+        await bringBack(scene, back)
+        return back.length > 0
       })
     },
 
@@ -180,9 +174,7 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
           shownBefore.delete(scene)
           const visible = listedSources(await load(scene))
           if (visible.some((item) => item.visible && item.name !== sourceName) || !visible.some((item) => item.visible)) continue
-          const back = visible.filter((item) => item.name !== sourceName && shown.previous.includes(item.name))
-          for (const item of back) await request('SetSceneItemEnabled', { sceneName: scene, sceneItemId: item.id, sceneItemEnabled: true })
-          if (back.length > 0) log.info(`Chiếu lại nguồn trước: ${back.map((item) => item.name).join(', ')} (cảnh ${scene})`)
+          await bringBack(scene, visible.filter((item) => item.name !== sourceName && shown.previous.includes(item.name)))
         }
       })
     },

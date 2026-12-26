@@ -23,6 +23,12 @@ export function removeMockSource(name: string): void {
   update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.filter((item) => item.name !== name) } }))
 }
 
+/** Chỉ chiếu nguồn này, ẩn các nguồn khác. */
+export function showMockSource(name: string): void {
+  update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.name === name })) } }))
+  playMockMedia(name)
+}
+
 export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' | 'zoomSource' | 'openLiveChrome' | 'watchObsPreview' | 'lightenCameras'> = {
   watchObsPreview(onFrame) {
     const canvas = document.createElement('canvas')
@@ -37,9 +43,9 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' 
     await delay(150)
     const { sources, obs } = getDashboard()
     if (obs.status !== 'ready' || !sources.scene) throw new ServiceError('OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
-    if (!sources.items.some((item) => item.id === id)) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
-    update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.id === id })) } }))
-    playMockMedia(sources.items.find((item) => item.id === id)?.name ?? '')
+    const target = sources.items.find((item) => item.id === id)
+    if (!target) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
+    showMockSource(target.name)
   },
 
   async zoomSource(id, body) {

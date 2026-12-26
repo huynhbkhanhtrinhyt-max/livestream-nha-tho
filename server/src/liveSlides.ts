@@ -7,10 +7,11 @@ import { DATA_DIR, PROJECTORS_FILE } from './config'
 import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
-import { createFreeshowPlace } from './services/freeshow/freeshowPlace'
+import { isPortOpen } from './lib/portOpen'
+import { createFreeshowSetup } from './services/freeshow/freeshowSetup'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createFreeshowService } from './services/freeshow/freeshowService'
-import { createFreeshowCall } from './services/freeshow/freeshowApi'
+import { createFreeshowCall, FREESHOW_API_PORT } from './services/freeshow/freeshowApi'
 import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
 import { createFreeshowStep } from './services/freeshow/freeshowStep'
 import { createHdmiService } from './services/hdmiService'
@@ -56,10 +57,11 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     getLocalFront: () => localSlides.front(),
   })
   const callFreeshow = createFreeshowCall()
-  const freeshowPlace = createFreeshowPlace({
+  const freeshowSetup = createFreeshowSetup({
     file: path.join(process.env.APPDATA ?? '', 'freeshow', 'settings.json'),
     backupDir: path.join(DATA_DIR, 'sao-luu-freeshow'),
     app: freeshowApp,
+    apiOpen: () => isPortOpen(FREESHOW_API_PORT),
   })
   // Nhận slide qua HDMI (21/12) hoặc từ chính máy này (25/12): cùng 1 lớp hình trong OBS.
   const obsHdmi = createObsHdmi({ request, onRemoved: () => void hdmi.refreshObs() })
@@ -74,7 +76,7 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     onFront: lyrics.refreshDisplay,
     stepFreeshow: createFreeshowStep(callFreeshow),
     openApps: lyrics.localApps,
-    freeshowPlace,
+    freeshowSetup,
     findFreeshow: freeshow.findLocal,
     obsReady,
     showPicture: obsHdmi.show,
@@ -98,6 +100,7 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     active: localSlides.active,
     front: localSlides.front,
     freeshowBlocked: localSlides.freeshowBlocked,
+    freeshowRefused: freeshowSetup.setRefused,
   })
 
   return { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck }

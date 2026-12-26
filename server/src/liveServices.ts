@@ -108,7 +108,16 @@ export function createLiveServices(env: Env, link: HubLink) {
     refresh: obsSources.refresh,
   })
   const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
-  const media = createLiveMedia({ request: obs.request, onRotated: sourceRotation.adopt, currentScene: readyScene, sources: obsSources.getState, onChange: pushDashboard })
+  const media = createLiveMedia({
+    request: obs.request,
+    onRotated: sourceRotation.adopt,
+    currentScene: readyScene,
+    sources: obsSources.getState,
+    show: obsSources.showName,
+    leave: obsSources.leave,
+    isStreaming: () => obs.getState().streaming,
+    onChange: pushDashboard,
+  })
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
   const chromeProfile = path.join(DATA_DIR, 'chrome-live')

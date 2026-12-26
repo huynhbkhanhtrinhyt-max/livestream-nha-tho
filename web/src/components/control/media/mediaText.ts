@@ -15,6 +15,9 @@ export function fileSize(bytes: number): string {
   return mb >= 1 ? `${Math.round(mb)} MB` : 'dưới 1 MB'
 }
 
+/** Tên file cho câu báo ngắn: ảnh tải từ mạng hay có tên dài cả dòng, chỉ giữ đầu và đuôi. */
+export const shortName = (name: string): string => (name.length <= 30 ? name : `${name.slice(0, 18).trimEnd()}…${name.slice(-9)}`)
+
 /** File có trong kho nhưng chưa nằm trong cảnh đang phát: mục "Đã dùng". */
 export function unusedMedia(media: MediaView[], sources: Pick<ObsSource, 'name'>[]): MediaView[] {
   return media.filter((item) => !sources.some((source) => source.name === item.name))
@@ -29,7 +32,9 @@ export function describeVideo(item: MediaView, visible: boolean, leftSeconds: nu
 
 /** Câu báo sau khi thêm xong. */
 export function addedMessage(added: MediaAdded[]): string {
-  const what = added.length === 1 ? `"${added[0].item.name}"` : `${added.length} file`
+  const what = added.length === 1 ? `"${shortName(added[0].item.name)}"` : `${added.length} file`
   if (added.some(({ scene }) => scene === null)) return `Đã lưu ${what}. OBS chưa sẵn sàng: khi OBS mở xong, bấm Thêm lại ở mục Đã dùng.`
-  return `Đã thêm ${what}, đang ẩn. Bấm tên ở "Nguồn trong cảnh" để chiếu.`
+  const showing = added.find(({ shown }) => shown)
+  if (showing) return added.length === 1 ? `Đang chiếu ${what}` : `Đã thêm ${what}, đang chiếu "${shortName(showing.item.name)}"`
+  return `Đã thêm ${what}, đang ẩn.`
 }

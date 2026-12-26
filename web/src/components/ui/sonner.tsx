@@ -46,6 +46,8 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
           content: "min-w-0 flex-1",
           title: "text-base leading-snug font-semibold",
           description: "mt-0.5 text-sm text-zinc-600 dark:text-zinc-300",
+          actionButton:
+            "h-10 shrink-0 cursor-pointer rounded-lg bg-zinc-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white",
           closeButton:
             "order-last flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 [&_svg]:size-4",
         },

@@ -53,13 +53,18 @@ describe('localSlides, máy 1 màn hình (Daniel chốt 26/12)', () => {
     expect(pictures).toEqual([true, false])
   })
 
-  it('1 màn hình: FreeShow đang chiếu mà chưa có cửa sổ thì nhắc cách mở; không hỏi được Windows thì nhắc cắm màn hình', async () => {
-    const { top, tops, lyrics, local, plan } = setup([MAIN])
+  it('1 màn hình: FreeShow đang chiếu mà chưa có cửa sổ thì nhắc cách mở, không bắt chỉnh lại; không hỏi được Windows thì nhắc cắm màn hình', async () => {
+    const { top, tops, lyrics, local, freeshowSetup, plan } = setup([MAIN])
     await plan().screen?.prepare('_HDMI hình')
     lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
     lyrics.freeshowSlide('127.0.0.1', fsSlide(1))
     top(null)
     expect(plan().screen?.visible()).toBe(false)
+    expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/Bấm 1 ô slide/), freeshowFix: false })
+    freeshowSetup.isRefused.mockReturnValue(true) // đã bảo chiếu mà không thấy cửa sổ: cho chỉnh lại
+    expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/1 màn hình/), freeshowFix: true })
+    freeshowSetup.isRefused.mockReturnValue(false)
+    freeshowSetup.api.mockReturnValue('off') // chưa có bảng slide để bấm
     expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/Ctrl \+ O/), freeshowFix: true })
     tops(null)
     expect(plan().screen?.visible()).toBe(false)
@@ -67,18 +72,43 @@ describe('localSlides, máy 1 màn hình (Daniel chốt 26/12)', () => {
   })
 
   it('FreeShow đặt cửa sổ chiếu ở màn hình chính: báo trước + nút chỉnh, chưa cần bấm chiếu; bấm nút thì chỉnh (Daniel chốt 26/12)', async () => {
-    const { top, lyrics, local, freeshowPlace, plan } = setup([MAIN])
+    const { top, lyrics, local, freeshowSetup, plan } = setup([MAIN])
     await plan().screen?.prepare('_HDMI hình')
     top(null)
-    freeshowPlace.isBlocked.mockReturnValue(true)
+    freeshowSetup.isBlocked.mockReturnValue(true)
     expect(local.getState().freeshowFix).toBe(false) // chưa mở FreeShow
     lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
     expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/1 màn hình/), freeshowFix: true })
     await local.fixFreeshow()
-    expect(freeshowPlace.fix).toHaveBeenCalledTimes(1)
+    expect(freeshowSetup.fix).toHaveBeenCalledWith(true)
     lyrics.pushLocalSlide(slide(1)) // đang chiếu PowerPoint thì đừng nhắc chuyện FreeShow
     top('powerpoint', 'M1')
     expect(local.getState()).toMatchObject({ problem: null, freeshowFix: false })
+  })
+
+  it('FreeShow chưa bật API: hiện nút chỉnh dù đang Tắt hay đang chiếu được, chỉ khi FreeShow đang mở (Daniel yêu cầu 26/12)', async () => {
+    const { top, store, lyrics, local, freeshowSetup, plan } = setup([MAIN])
+    await plan().screen?.prepare('_HDMI hình')
+    freeshowSetup.api.mockReturnValue('off')
+    top(null)
+    expect(local.getState().freeshowFix).toBe(false)
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    freeshowSetup.isBlocked.mockReturnValue(true) // 1 khung là đủ, khỏi thêm câu vàng thứ hai
+    expect(local.getState()).toMatchObject({ problem: null, freeshowFix: true, freeshowApi: 'off' })
+    store.updateLocal({ mode: 'off' })
+    expect(local.getState().freeshowFix).toBe(true)
+    freeshowSetup.api.mockReturnValue('starting')
+    expect(local.getState()).toMatchObject({ freeshowFix: false, freeshowApi: 'starting' })
+  })
+
+  it('có máy chiếu mà FreeShow chưa bật API: vẫn chỉnh được, không dời cửa sổ chiếu', async () => {
+    const { top, lyrics, local, freeshowSetup, plan } = setup()
+    await plan().screen?.prepare('_HDMI hình')
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    top('freeshow')
+    freeshowSetup.api.mockReturnValue('off')
+    await local.fixFreeshow()
+    expect(freeshowSetup.fix).toHaveBeenCalledWith(false)
   })
 
   it('FreeShow chiếu ở ngoài màn hình (chỗ máy chiếu đã rút): vẫn lấy hình, không cho chỉnh nữa (26/12)', async () => {

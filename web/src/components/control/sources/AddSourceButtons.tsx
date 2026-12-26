@@ -6,7 +6,8 @@ import { LiveChromeButton } from './LiveChromeButton'
 
 /**
  * Thêm nguồn cho buổi live (Daniel chốt 22/12): [Mở Chrome cho live] cạnh [Điện thoại làm camera], ngay dưới "Nguồn trong
- * cảnh" của thẻ Xem live (máy tính). Nguồn mới luôn thêm ở dạng ẩn: bấm nút nguồn đó ở trên để chiếu.
+ * cảnh" của thẻ Xem live (máy tính). Chrome và điện thoại thêm ở dạng ẩn: bấm nút nguồn đó ở trên để chiếu; ảnh / video thì
+ * chiếu luôn khi chưa phát sóng (26/12).
  * Câu Note rút gọn: Daniel chốt 24/12. Từ 26/12 có nút thứ 3 [Ảnh / video] đứng đầu + mục "Đã dùng" (file của buổi trước).
  */
 export function AddSourceButtons({ cameras, media, sources, obsReady }: { cameras: CameraView[]; media: MediaView[]; sources: ObsSources; obsReady: boolean }) {

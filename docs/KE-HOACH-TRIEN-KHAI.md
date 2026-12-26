@@ -752,6 +752,14 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Ảnh slide PowerPoint nét hơn (400 → 800 px) để phóng to không mờ.
 - [ ] Daniel thử trên máy thật.
 
+### T45. Ảnh / video chiếu luôn + nút gỡ, ô link mới, Chỉnh giúp FreeShow bật luôn API (Daniel yêu cầu 26/12)
+- [x] Thêm ảnh / video hoặc bấm Thêm lại: chưa phát sóng thì chiếu luôn; đang phát thì để ẩn, thông báo có nút [Chiếu ngay] (Daniel chốt).
+- [x] Nút ✕ ở cuối hàng ảnh / video, gỡ được cả khi đang chiếu (máy chiếu lại nguồn trước). Mục Đã dùng có nút [Xoá]: lần sau không gợi ý nữa.
+- [x] Thẻ Link xem live: link nằm trong ô có biểu tượng sao chép, link dự phòng 1 dòng.
+- [x] Nút Chỉnh giúp FreeShow bật cả API, nằm gọn trong khung "FreeShow chưa cho chuyển slide"; đã ở ngoài màn hình rồi thì thôi không bắt chỉnh lại.
+- [x] Thử với FreeShow 1.6.8 thật (hồ sơ tạm: API mở sau 7,4 giây) và OBS 33.0.3 thật (bản riêng: không có khung hình đen).
+- [ ] Daniel thử trên máy thật.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).
