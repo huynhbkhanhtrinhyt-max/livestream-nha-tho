@@ -18,6 +18,7 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 
 ## Cửa sổ chờ có logo (Daniel chốt 23/12, thay cửa sổ cmd)
 - `.cmd` gọi `man-hinh-cho.ps1 -Viec … -An` (tự mở lại chính mình với cửa sổ ẩn). Cửa sổ WPF chạy script thật bằng `powershell -NonInteractive` không cửa sổ, đọc tiến độ từ 1 file tạm (`LIVE_GIAO_DIEN`). Vẽ không được thì mở cửa sổ đen như cũ.
+- **Hình ở thanh dưới của Windows** (Daniel yêu cầu 26/12): đặt `$window.Icon` chưa đủ, Windows vẫn gom vào nhóm PowerShell và hiện hình PowerShell. Phải gọi `SetCurrentProcessExplicitAppUserModelID` trước khi vẽ cửa sổ (`man-hinh-cho.ps1`, dùng chung cho mở / cập nhật / cài đặt). Đọc file `.ico` kiểu `OnLoad` để `git pull` lúc cập nhật không bị kẹt file.
 - Script thật vẫn chạy tay được trong PowerShell. Báo tiến độ bằng `lib/giao-dien.ps1` (common.ps1 tự nạp): `Set-LiveStep '<mã>'` (mã phải có trong bảng `$jobs` của `man-hinh-cho.ps1`), `Write-Step/Ok/Warn` (Warn = khung vàng, cửa sổ giữ lại tới khi bấm Đóng), `Stop-WithError` (`-NoPhoto` khi người dùng tự xử lý được), kết thúc bằng `Send-LiveUi 'XONG'` hoặc `'BAO' @(tiêu đề, nội dung)`.
 - **Không gọi `Read-Host` trực tiếp** trong script có cửa sổ chờ: chạy ẩn thì không ai trả lời (`-NonInteractive` làm nó báo lỗi ngay thay vì treo). Dùng `if (Test-LiveUi) { Read-LiveChoice … } else { Read-Host … }`, chờ đóng thì `Wait-LiveEnter`.
 - Lúc cập nhật, cửa sổ và `cap-nhat.ps1` là **bản cũ** đang nằm trong bộ nhớ, còn các script nó gọi tiếp là **bản mới**: đổi định dạng tin phải để bản cũ vẫn hiểu.

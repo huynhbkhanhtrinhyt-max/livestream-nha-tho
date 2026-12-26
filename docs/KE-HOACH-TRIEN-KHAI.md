@@ -724,6 +724,11 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử với PowerPoint + FreeShow thật cùng mở (lúc làm máy đang phát nên chỉ đọc thử, chưa bấm chiếu).
 - [ ] Laptop dùng Live PowerPoint: tải lại file để có dấu hiệu cỡ chữ (file cũ vẫn chạy, chỉ thiếu dấu hiệu này).
 
+### T41. Hình nhà thờ ở thanh dưới, chiếu slide bằng 1 màn hình, thêm ảnh / video (Daniel yêu cầu 26/12)
+- [x] Cửa sổ mở / cập nhật / cài đặt: thanh dưới của Windows hiện logo nhà thờ thay hình PowerShell. Đã thử 2 cửa sổ thật (có và không có file .ico cạnh bên).
+- [ ] Máy này khi chỉ có 1 màn hình (không cắm HDMI): Cửa sổ nhỏ và Toàn màn hình vẫn lên live. Chờ Daniel chốt cách lấy hình.
+- [ ] Thẻ Xem live: thêm ảnh / video từ máy, không phải vào OBS. Chờ Daniel chốt giao diện.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

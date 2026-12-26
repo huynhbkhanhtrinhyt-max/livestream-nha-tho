@@ -52,6 +52,13 @@ if ($Viec -eq 'mo') {
 $state = @{ Phase = 'chay'; Step = -1; Offset = 0L; Warnings = @(); Log = New-Object Collections.Generic.List[string]; CloseAt = $null; Worker = $null; Slow = $false; LastNews = Get-Date }
 $pipe = Join-Path $env:TEMP ('live-nha-tho-' + [guid]::NewGuid().ToString('N') + '.txt')
 
+# Thanh dưới của Windows hiện logo nhà thờ thay hình PowerShell, cho cả mở / cập nhật / cài đặt (Daniel yêu cầu 26/12): tách cửa sổ này
+# khỏi nhóm "Windows PowerShell", phải gọi trước khi vẽ. Không được thì chỉ thiếu hình, việc vẫn chạy.
+try {
+    Add-Type -Namespace LiveStream -Name Taskbar -MemberDefinition '[DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);'
+    [void][LiveStream.Taskbar]::SetCurrentProcessExplicitAppUserModelID('LiveNhaTho.CuaSoCho')
+} catch { $state.Log.Add("Chưa đổi được hình ở thanh dưới: $($_.Exception.Message)") }
+
 try {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     [xml]$xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'man-hinh-cho.xaml'))
@@ -65,6 +72,9 @@ try {
         $ui.Logo.Source = $image; $window.Icon = $image
         break
     }
+    # Hình nhỏ ở thanh dưới: file .ico có sẵn từng cỡ nên nét hơn ảnh logo. Bộ cài tải rời không có file này thì dùng logo ở trên.
+    $icon = Join-Path $PSScriptRoot 'live-nha-tho.ico'
+    if (Test-Path -LiteralPath $icon) { $window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $icon), 'None', 'OnLoad') }
     . (Join-Path $PSScriptRoot 'man-hinh-cho-ve.ps1')
     Show-Running
 
