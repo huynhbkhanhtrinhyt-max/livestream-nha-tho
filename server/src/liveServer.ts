@@ -5,6 +5,7 @@ import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
 import { createDeviceController } from './controllers/deviceController'
 import { createLyricsController } from './controllers/lyricsController'
+import { createMediaController } from './controllers/mediaController'
 import { createSettingsController } from './controllers/settingsController'
 import { createStandbyController } from './controllers/standbyController'
 import { createStatusController } from './controllers/statusController'
@@ -22,6 +23,7 @@ import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
+import { createMediaRoutes } from './routes/mediaRoutes'
 import { createRemoteRoutes } from './routes/remoteRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
@@ -56,6 +58,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getLyricsDelay: lyricsDelay.get,
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
+    getMedia: s.media.list,
     getLag: s.obsHealth.getLag,
     getRemoteView: remote.service.getState,
   })
@@ -103,11 +106,14 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
+      createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
   })
   const server = createServer(app)
+  // Điện thoại gửi video lớn qua wifi có thể quá 5 phút (mức mặc định của Node), đừng cắt ngang.
+  server.requestTimeout = 30 * 60_000
   const hub = createHub(server, {
     presence: s.presence,
     getViewerState: s.status.getViewerState,
@@ -136,6 +142,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.freeshow.start()
       s.localSlides.sync()
       s.obsHealth.start()
+      s.media.start()
       monitor.start()
       void s.cameras.start()
     },
@@ -148,6 +155,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.localSlides.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
+      s.media.stop()
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()

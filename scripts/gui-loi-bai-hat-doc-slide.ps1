@@ -62,6 +62,8 @@ function Get-CurrentSlide {
         $window = $ppt.SlideShowWindows.Item(1)
         if (@(3, 4, 5) -contains $window.View.State) { return $NoShow }
         $slide = $window.View.Slide
+        # Đúng lúc đang thoát trình chiếu thì PowerPoint trả slide rỗng (gặp 26/12).
+        if (-not $slide.SlideIndex) { return $NoShow }
         $setup = $window.Presentation.PageSetup
         $area = $setup.SlideWidth * $setup.SlideHeight
         $lines = New-Object System.Collections.Generic.List[string]

@@ -6,15 +6,18 @@ import { mockScenes, MOCK_LAG } from '@/mocks/dashboardMock'
 import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
+import { mockMediaControls, tickMockMedia } from './mockMedia'
 import { mockLyricsDemo } from './mockProjectors'
 import { mockRemoteControls } from './mockRemoteView'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
+const TICK_MS = 2000
 let timer: ReturnType<typeof setInterval> | null = null
 
 function tick() {
   const now = Date.now()
+  tickMockMedia(TICK_MS)
   update((d) => ({
     ...d,
     // Giống server: máy mất kết nối chỉ hiện trong 1 phút rồi bỏ khỏi danh sách.
@@ -75,7 +78,7 @@ export const mockControlService: ControlService = {
     void onRevoked // mock không bao giờ bị cho thoát
     listeners.add(onData)
     onData(getDashboard())
-    timer ??= setInterval(tick, 2000)
+    timer ??= setInterval(tick, TICK_MS)
     mockLyricsDemo.start()
     if (scenario.obs === 'starting' && !startingScheduled) {
       startingScheduled = true
@@ -188,5 +191,6 @@ export const mockControlService: ControlService = {
   windowClosing() {},
 
   ...mockControlFeatures,
+  ...mockMediaControls,
   ...mockRemoteControls,
 }

@@ -1,7 +1,7 @@
 // Mỗi buổi live bắt đầu sạch (Daniel chốt 22/12). Tắt hệ thống live, và lần bật sau (phòng khi lúc tắt OBS đã đóng hoặc máy
 // tắt ngang): xoá hẳn điện thoại làm camera (danh sách + link, do liveCameras giữ) và gỡ khỏi OBS các nguồn phần mềm tự thêm
 // cho buổi live: "Điện thoại N (camera)", cảnh riêng kiểu cũ "Điện thoại N" (chỉ khi cảnh đó chỉ còn lớp tự động) và
-// "Chrome cho live". Không bao giờ ném lỗi: tắt/bật hệ thống không được kẹt vì OBS.
+// "Chrome cho live", ảnh / video đã thêm (file vẫn giữ trong data/media, 26/12). Không bao giờ ném lỗi: tắt/bật hệ thống không được kẹt vì OBS.
 import { z } from 'zod'
 import { LIVE_CHROME_SOURCE } from '../../../shared/protocol'
 import { log } from '../lib/log'
@@ -24,12 +24,14 @@ export interface SessionCleanupDeps {
   obsReady: () => boolean
   /** Xoá hẳn danh sách điện thoại (liveCameras.forgetAll), trả số điện thoại đã xoá. */
   forgetCameras: () => number
+  /** Tên nguồn của ảnh / video đã thêm (mediaService.names). */
+  mediaNames?: () => string[]
   timeoutMs?: number
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createSessionCleanup({ request, obsReady, forgetCameras, timeoutMs = CLEANUP_TIMEOUT_MS }: SessionCleanupDeps) {
+export function createSessionCleanup({ request, obsReady, forgetCameras, mediaNames = () => [], timeoutMs = CLEANUP_TIMEOUT_MS }: SessionCleanupDeps) {
   /** Gỡ 1 thứ; OBS báo lỗi thì ghi log rồi gỡ tiếp thứ khác. */
   async function remove(type: 'RemoveInput' | 'RemoveScene', data: Record<string, string>, label: string, removed: string[]) {
     try {
@@ -43,8 +45,9 @@ export function createSessionCleanup({ request, obsReady, forgetCameras, timeout
   async function removeSources(): Promise<string[]> {
     const removed: string[] = []
     const { inputs } = inputListSchema.parse(await request('GetInputList'))
+    const media = new Set(mediaNames())
     for (const { inputName } of inputs) {
-      if (inputName === LIVE_CHROME_SOURCE || PHONE_SOURCE.test(inputName)) await remove('RemoveInput', { inputName }, inputName, removed)
+      if (inputName === LIVE_CHROME_SOURCE || PHONE_SOURCE.test(inputName) || media.has(inputName)) await remove('RemoveInput', { inputName }, inputName, removed)
     }
     // Cảnh riêng kiểu cũ: chỉ gỡ khi trong đó không còn gì ngoài lớp tự động (người vận hành tự thêm gì vào thì giữ cảnh).
     const { scenes } = sceneListSchema.parse(await request('GetSceneList'))

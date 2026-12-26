@@ -14,6 +14,7 @@ import { createLocalSlides } from './services/localSlides'
 import { createLyricsService } from './services/lyricsService'
 import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
+import { createObsWindow } from './services/obsWindow'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
 export interface LiveSlidesDeps {
@@ -52,6 +53,7 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
   const localSlides = createLocalSlides({
     store,
     screen: createObsScreen(request),
+    window: createObsWindow(request),
     createReader: createLocalPowerpoint,
     getDevice: lyrics.localDevice,
     onSlide: lyrics.pushLocalSlide,

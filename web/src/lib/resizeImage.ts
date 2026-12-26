@@ -25,6 +25,9 @@ export const resizeForStandby = (file: Blob) => resize(file, coverSize, 'image/j
 /** Logo: PNG để giữ nền trong suốt. */
 export const resizeLogo = (file: Blob) => resize(file, containSize, 'image/png')
 
+/** Ảnh chiếu lên live (26/12): vừa khung 1080p; ảnh PNG giữ nền trong suốt. Vẽ lại nên ảnh điện thoại luôn đứng thẳng. */
+export const resizeForShow = (file: Blob) => resize(file, (width, height) => containSize(width, height, STANDBY_TARGET), file.type === 'image/png' ? 'image/png' : 'image/jpeg')
+
 /** Đọc ảnh người dùng chọn → ảnh đã thu nhỏ. Ảnh không đọc được (vd HEIC của iPhone) thì báo câu dễ hiểu. */
 async function resize(file: Blob, sizeOf: (width: number, height: number) => Size, type: 'image/jpeg' | 'image/png'): Promise<Blob> {
   let bitmap: ImageBitmap

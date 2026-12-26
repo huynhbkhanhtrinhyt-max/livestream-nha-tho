@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { lyricsDelaySchema } from './lyricsDelay'
+import { mediaViewSchema } from './media'
 import { obsSourcesSchema } from './obsSources'
 import { REMOTE_VIEW_OFF, remoteViewSchema } from './remoteView'
 import { controllerSchema, tickerPresetSchema } from './settings'
@@ -13,6 +14,7 @@ import { deviceInfoSchema, lostViewerSchema, tvIdSchema, tvPresenceSchema, viewe
 
 export * from './lyrics'
 export * from './lyricsDelay'
+export * from './media'
 export * from './obsSources'
 export * from './remoteView'
 export * from './settings'
@@ -92,6 +94,8 @@ export const dashboardSchema = z.object({
   studio: studioStateSchema,
   /** Nguồn của cảnh đang phát (thẻ Xem live: bấm 1 nguồn = chỉ chiếu nguồn đó, 21/12). */
   sources: obsSourcesSchema,
+  /** Ảnh / video đã thêm (26/12), kể cả file buổi trước chưa nằm trong cảnh; server bản cũ không gửi. */
+  media: z.array(mediaViewSchema).default([]),
   /** Link xem từ xa (24/12); server bản cũ không gửi thì coi như đang tắt. */
   remoteView: remoteViewSchema.default(REMOTE_VIEW_OFF),
 })

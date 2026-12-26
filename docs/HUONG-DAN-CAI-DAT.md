@@ -84,11 +84,11 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
    - Cách hiện và 2 cách lấy chữ cho Lời tự động: Hướng dẫn sử dụng mục 3.2.
 
 ### 3.5b Chiếu slide ngay trên máy chính (không có laptop trình chiếu)
-1. Cắm máy chiếu vào máy chính → **Windows + P** → **Extend** (Mở rộng).
+1. Cắm máy chiếu vào máy chính → **Windows + P** → **Extend** (Mở rộng). Không có máy chiếu thì bỏ qua bước 1 và 2, slide vẫn lên live.
 2. PowerPoint: tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả).
 3. FreeShow (nếu dùng): **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**, để trống mật khẩu. Tab **Stage** (Sân khấu) vẫn cần 1 layout không mật khẩu (Bước 4).
 4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Máy này** → **Toàn màn hình** → bắt đầu chiếu.
-   - ✓ Khung **Xem live** có slide. OBS tự có cảnh `_HDMI hình (tự động)` với nguồn `_Màn hình máy chiếu (tự động)`: **không xoá, không sửa**.
+   - ✓ Khung **Xem live** có slide. OBS tự có cảnh `_HDMI hình (tự động)` với nguồn `_Màn hình máy chiếu (tự động)` (máy 1 màn hình có thêm `_Cửa sổ trình chiếu (tự động)`): **không xoá, không sửa**.
    - ⚠ Máy có từ 3 màn hình: chọn đúng ở ô **Máy chiếu là màn hình**.
 - Cách dùng trong lễ: Hướng dẫn sử dụng mục 3.3.
 

@@ -1,7 +1,7 @@
 // Dữ liệu giả của kiểu "Máy này": PowerPoint đang chiếu ngay trên máy chính, máy chiếu là màn hình thứ 2.
 import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, type LocalState, type ProjectorView } from '@shared/protocol'
 
-/** ?slide=local (đang chiếu) · ?slide=onescreen (chưa cắm máy chiếu) · ?slide=idle (chưa mở phần mềm nào): vào thẳng kiểu "Máy này". */
+/** ?slide=local (đang chiếu) · ?slide=onescreen (máy 1 màn hình, slide vẫn lên live) · ?slide=idle (chưa mở phần mềm nào): vào thẳng kiểu "Máy này". */
 export type MockLocalScenario = 'local' | 'onescreen' | 'idle'
 
 export const MOCK_LOCAL_ID = 'ppt:Máy chính'
@@ -18,7 +18,7 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     screens: oneScreen ? SCREENS.slice(0, 1) : SCREENS,
     screenId: oneScreen ? null : 'man-hinh-2',
     deviceId: scenario === 'idle' ? null : MOCK_LOCAL_ID,
-    problem: oneScreen ? 'Máy này đang có 1 màn hình. Cắm máy chiếu rồi bấm phím Windows + P, chọn Extend (Mở rộng).' : null,
+    problem: null,
   }
 }
 

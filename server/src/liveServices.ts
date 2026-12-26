@@ -6,6 +6,7 @@ import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { log } from './lib/log'
 import { createLiveCameras } from './liveCameras'
+import { createLiveMedia } from './liveMedia'
 import { createLiveSlides } from './liveSlides'
 import { createSupportServices } from './liveSupport'
 import { readObsPassword } from './lib/obsConfig'
@@ -95,6 +96,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: pushDashboard,
     getFade: () => (settings.transition() === 'fade' ? sourceFade : null),
     getZoom: (scene, name, transform) => sourceRotation.zoomOf(scene, name, transform),
+    beforeShow: (name) => media.beforeShow(name),
   })
   const sourceRotation = createSourceRotation({
     request: obs.request,
@@ -106,6 +108,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     refresh: obsSources.refresh,
   })
   const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
+  const media = createLiveMedia({ request: obs.request, onRotated: sourceRotation.adopt, currentScene: readyScene, sources: obsSources.getState, onChange: pushDashboard })
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
   const chromeProfile = path.join(DATA_DIR, 'chrome-live')
@@ -134,6 +137,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     request: obs.request,
     obsReady: () => obs.getState().status === 'ready',
     forgetCameras: () => cameras.forgetAll(),
+    mediaNames: media.names,
   })
   const system = createSystemService({
     isStreaming: () => obs.getState().streaming,
@@ -161,7 +165,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, liveChrome, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, liveChrome, media, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

@@ -24,6 +24,7 @@ import { PREVIEW_REFUSED, unpackPreviewFrame } from '@shared/previewFrame'
 import { ApiError, apiRequest } from '@/lib/api'
 import { connectWs } from '@/lib/wsClient'
 import { act, fetchAs, token } from './controlApi'
+import { realMediaControls } from './mediaControls'
 import { realRemoteControls } from './realRemoteView'
 import type { ControlService, LoginResult, RevokeReason } from './types'
 
@@ -187,5 +188,6 @@ export const realControlService: ControlService = {
   updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
   updateLocal: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/local', patch),
   stepSlide: (step) => act('POST', '/lyrics/step', { step }),
+  ...realMediaControls,
   ...realRemoteControls,
 }

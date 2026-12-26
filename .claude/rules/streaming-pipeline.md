@@ -8,6 +8,9 @@ paths:
   - "server/src/services/*obs*"
   - "server/src/services/{cameraObs,cameraControl,studioService,sessionCleanup}.ts"
   - "server/src/services/{hdmi,liveChrome,source,local}*.ts"
+  - "server/src/services/media/**"
+  - "scripts/doc-powerpoint.ps1"
+  - "scripts/lib/man-hinh-chieu.ps1"
   - "server/src/live*.ts"
   - "server/src/lib/obs*.ts"
   - "server/src/ws/preview*.ts"
@@ -99,6 +102,12 @@ OBS ──WHIP──► MediaMTX path "live" (H264 baseline + Opus)
 
 - **Thử lệnh OBS mà không đụng OBS đang mở:** chép `C:\Program Files\obs-studio` ra thư mục tạm, ghi `config/obs-studio/plugin_config/obs-websocket/config.json` với cổng khác, chạy `obs64.exe --portable --multi --minimize-to-tray`.
 - **Kiểu "Máy này"** (25/12, `obsScreen.ts` · `localSlides.ts`): Display Capture `monitor_capture` tên `_Màn hình máy chiếu (tự động)` nằm trong cảnh phụ `_HDMI hình (tự động)`, dùng chung lớp với dây HDMI. Danh sách màn hình hỏi qua `GetInputPropertiesListPropertyItems` (`monitor_id`), màn hình chính luôn ở toạ độ `0,0`. Bật / tắt theo lúc trình chiếu bằng `obsHdmi.show` (~10 ms), không dựng lại cả lớp. `RemoveScene` của OBS mất khoảng 1 giây mới biến khỏi `GetSceneList`.
+- **"Máy này" khi máy có 1 màn hình** (Daniel chốt 26/12 "đừng để đứng hoặc đen", `obsWindow.ts`): Window Capture WGC (`method` 2, `priority` 1 = đúng tiêu đề) tên `_Cửa sổ trình chiếu (tự động)`, thay chỗ Display Capture trong cùng cảnh phụ; Display Capture vẫn giữ (ẩn) để hỏi danh sách màn hình. Đo với OBS 33.0.3 + PowerPoint 16 + FreeShow 1.6.8 thật, cửa sổ chiếu bị che 100%:
+  - Bị che: hình, hiệu ứng, video vẫn chạy đều. **Bị thu nhỏ: mất hình** → `man-hinh-chieu.ps1` (`Hold`) cho hiện lại nằm sau cùng, không giành bàn phím (mất 0–0,06 giây). FreeShow để "Always on top" thì bỏ kiểu đó, không là che kín màn hình duy nhất.
+  - Thoát rồi chiếu lại: cùng tiêu đề nhưng cửa sổ mới (`handle` khác) → `SetInputSettings` lại để OBS tìm ngay (0,28 giây so với 0,56).
+  - **PowerPoint trả lời chậm** khi slide có hiệu ứng lặp mãi (tới 3,4 giây; slide thường 3 ms, có video 0,27 giây): `doc-powerpoint.ps1` nhìn cửa sổ ở luồng riêng, không chờ PowerPoint; `busy` + có cửa sổ chiếu thì cho lên hình luôn.
+  - FreeShow từ chối mở cửa sổ chiếu khi cửa sổ chính của nó che hơn nửa màn hình đó.
+- **Ảnh / video thêm vào live** (Daniel chốt 26/12, `services/media/`): `ffmpeg_source` / `image_source`, luôn thêm đang ẩn. Hết video đứng ở hình cuối (`clear_on_media_end: false`), bấm lại là chạy từ đầu (`restart_on_activate`), đổi `looping` giữa chừng không chạy lại. **Đổi sang video không được loé đen:** OBS báo `PLAYING` sớm hơn khung hình đầu, nên `beforeShow` dừng video, chờ `sourceWidth` về 0, cho hiện, chờ `sourceWidth` > 0 rồi mới ẩn nguồn cũ (thử 32 lần không loé). OBS không tự xoay video điện thoại quay dọc: đọc góc bằng `ffmpeg -i` (ngược chiều với OBS). Không chuyển đổi video.
 - **Zoom nguồn** (25/12, `sourceZoom.ts`): cắt mép (`cropLeft`…) chứ không phóng khung, nên hình không tràn khỏi chỗ cũ. Chạy 8 khung hình bằng `obs.batch` khi nguồn đang hiện.
 
 ## Restream (ffmpeg) — `server/src/services/restreamService.ts`

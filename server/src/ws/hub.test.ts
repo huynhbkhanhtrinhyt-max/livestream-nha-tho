@@ -52,6 +52,7 @@ beforeEach(async () => {
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
     getSources: () => EMPTY_OBS_SOURCES,
+    getMedia: () => [],
     getLyricsDelay: () => null,
     getLag: () => null,
     getRemoteView: () => REMOTE_VIEW_OFF,

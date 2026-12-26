@@ -30,6 +30,7 @@ export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   lyricsDelay: null,
   studio: { audio: [{ name: 'Mixer', volumeDb: 0, muted: false }], cameras: [] },
   sources: EMPTY_OBS_SOURCES,
+  media: [],
   remoteView: REMOTE_VIEW_OFF,
   ...patch,
 })

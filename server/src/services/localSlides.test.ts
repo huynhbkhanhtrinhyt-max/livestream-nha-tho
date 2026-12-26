@@ -1,54 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LocalScreen, LyricsSlide } from '../../../shared/protocol'
-import { createLocalSlides, WATCH_MS } from './localSlides'
-import type { ProjectorTop } from './localPowerpoint'
-import { createLyricsService } from './lyricsService'
-import { createProjectorStore } from './projectors/projectorStore'
-
-const MAIN: LocalScreen = { id: 'm1', name: 'Màn hình máy (1920×1080)', primary: true }
-const BEAMER: LocalScreen = { id: 'm2', name: 'EPSON (1920×1080)', primary: false }
-const slide = (index: number | null, text = 'Đêm thánh vô cùng\nGiây phút tưng bừng'): LyricsSlide => ({ text: index ? text : '', index, total: index ? 5 : null, graphic: false })
-const fsSlide = (index: number | null) => ({ text: 'Chúa đến', index, total: 3, showName: 'Chúa đến', category: 'song', group: 'verse', isFirst: false, hasBackground: false, temp: false, mainLine: null, showing: index !== null })
-
-function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
-  const store = createProjectorStore()
-  store.setSource('local')
-  store.updateLocal({ mode: 'full' })
-  const lyrics = createLyricsService({
-    store,
-    getRoute: () => ({ source: store.source(), hdmiMode: store.local().mode }),
-    getLocalFront: () => local.front(),
-  })
-  let tops: (next: ProjectorTop[] | null) => void = () => {}
-  const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn() }
-  const screen = { ensure: vi.fn(async () => {}), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
-  const pictures: boolean[] = []
-  const stepFreeshow = vi.fn(async () => {})
-  const onScreens = vi.fn(async () => {})
-  const findFreeshow = vi.fn(async () => {})
-  const local = createLocalSlides({
-    store,
-    screen,
-    createReader: (events) => {
-      tops = events.onTops
-      return reader
-    },
-    getDevice: lyrics.localDevice,
-    onSlide: lyrics.pushLocalSlide,
-    onClosed: lyrics.closeLocal,
-    onFront: lyrics.refreshDisplay,
-    stepFreeshow,
-    findFreeshow,
-    obsReady: () => true,
-    showPicture: async (visible) => void pictures.push(visible()),
-    onScreens,
-  })
-  lyrics.onChange(local.slideChanged)
-  const plan = () => local.plan({ width: 1920, height: 1080 })
-  /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
-  const top = (app: ProjectorTop['app'] | null, screenId = 'M2') => tops(app ? [{ app, screen: screenId }] : [])
-  return { top, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, plan }
-}
+import type { LocalScreen } from '../../../shared/protocol'
+import { WATCH_MS } from './localSlides'
+import { BEAMER, fsSlide, MAIN, setup, slide } from './localSlides.testkit'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -82,16 +35,6 @@ describe('localSlides (kiểu "Máy này")', () => {
     screen.screens.mockResolvedValue([MAIN, BEAMER])
     await plan().screen?.prepare('_HDMI hình')
     expect(local.getState().screenId).toBe('m2')
-  })
-
-  it('chỉ có 1 màn hình: không bao giờ lấy màn hình chính, nhắc Windows + P', async () => {
-    const { lyrics, screen, local, pictures, plan } = setup([MAIN])
-    await plan().screen?.prepare('_HDMI hình')
-    lyrics.pushLocalSlide(slide(1))
-    expect(screen.use).not.toHaveBeenCalled()
-    expect(plan().screen?.visible()).toBe(false)
-    expect(pictures).toEqual([])
-    expect(local.getState().problem).toMatch(/Windows \+ P/)
   })
 
   it('Lời tự động: chữ lấy từ phần mềm trên máy chính, hình máy chiếu ẩn', async () => {

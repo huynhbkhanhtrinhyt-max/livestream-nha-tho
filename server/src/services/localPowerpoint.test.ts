@@ -52,13 +52,15 @@ describe('localPowerpoint', () => {
   it('báo cửa sổ trình chiếu nằm trên cùng, trước khi báo slide; không hỏi được Windows thì null', () => {
     const { ppt, readers, onSlide, onClosed, onTops } = setup()
     ppt.start()
-    const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507' }]
+    const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507', handle: 1234, window: 'Output 1:Chrome_WidgetWin_1:FreeShow.exe' }]
     readers[0].send(line({ tops, main: 'Ngài Đến' }))
-    expect(onTops).toHaveBeenLastCalledWith(tops)
-    expect(onSlide).toHaveBeenLastCalledWith(expect.objectContaining({ main: 'Ngài Đến' }))
+    expect(onTops).toHaveBeenLastCalledWith(tops, false)
+    readers[0].send(line({ tops, busy: true }))
+    expect(onTops).toHaveBeenLastCalledWith(tops, true)
+    expect(onSlide).toHaveBeenNthCalledWith(1, expect.objectContaining({ main: 'Ngài Đến' }))
     expect(onTops.mock.invocationCallOrder[0]).toBeLessThan(onSlide.mock.invocationCallOrder[0])
     readers[0].send(line({ open: false, tops: null }))
-    expect(onTops).toHaveBeenLastCalledWith(null)
+    expect(onTops).toHaveBeenLastCalledWith(null, false)
     expect(onClosed).toHaveBeenCalledTimes(1)
   })
 
@@ -69,6 +71,19 @@ describe('localPowerpoint', () => {
     ppt.step('next')
     ppt.step('previous')
     expect(readers[0].written).toEqual(['next\n', 'previous\n'])
+  })
+
+  it('máy 1 màn hình: giữ cửa sổ chiếu; phần đọc tự bật lại thì nhắc lại lệnh giữ', () => {
+    const { ppt, readers } = setup()
+    ppt.start()
+    ppt.hold(true)
+    ppt.hold(true)
+    readers[0].exit()
+    vi.advanceTimersByTime(RESTART_MS)
+    expect(readers[1].written).toEqual(['hold\n'])
+    ppt.hold(false)
+    expect(readers[0].written).toEqual(['hold\n'])
+    expect(readers[1].written).toEqual(['hold\n', 'release\n'])
   })
 
   it('tự thoát ngoài ý muốn: ẩn slide rồi bật lại; dừng thì đóng đường lệnh và không bật lại', () => {

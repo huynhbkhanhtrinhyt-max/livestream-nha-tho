@@ -1,5 +1,4 @@
-// Interface chung cho service giả (mock) và service thật. Hai bản phải cùng chữ ký.
-// Xem .claude/rules/mock-strategy.md
+// Interface chung cho service giả (mock) và service thật. Hai bản phải cùng chữ ký, xem .claude/rules/mock-strategy.md
 import type {
   AudioPatch,
   CameraQuality,
@@ -38,6 +37,7 @@ import type {
   ViewerQuality,
 } from '@shared/protocol'
 import type { PreviewFrame } from '@shared/previewFrame'
+import type { MediaControls } from './mediaControls'
 export type { RevokeReason }
 
 // ---------- Trang xem (TV) ----------
@@ -60,7 +60,7 @@ export type LoginResult =
   | { ok: true; isMainPc: boolean; deviceName: string; sessionId: string }
   | { ok: false; reason: 'pin-required' | 'wrong-pin' | 'too-many' | 'error'; message: string }
 
-export interface ControlService {
+export interface ControlService extends MediaControls {
   /** Vào lại phiên cũ (token trong sessionStorage) nếu còn hiệu lực. */
   resume(): Promise<LoginResult | null>
   /** Máy chính gọi không cần PIN; máy khác phải có PIN. */

@@ -1,6 +1,6 @@
 // Nhận slide qua dây HDMI (Daniel chốt 21/12): lưu lựa chọn (projectorStore → data/projectors.json), dựng lớp HDMI
 // trong OBS (obsHdmi), báo lyricsService tính lại thứ lên hình. Lời tự động lấy chữ qua mạng (đọc chữ trên hình bỏ 24/12).
-// Kiểu "Máy này" (25/12) dùng chung lớp đó, nguồn là màn hình máy chiếu (localSlides).
+// Kiểu "Máy này" (25/12) dùng chung lớp đó, nguồn là màn hình máy chiếu, hoặc cửa sổ đang chiếu nếu máy có 1 màn hình (localSlides).
 import { z } from 'zod'
 import type { HdmiInput, HdmiSettingsPatch, HdmiState, LocalSettingsPatch, LocalState, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
@@ -15,7 +15,7 @@ import type { ProjectorStore } from './projectors/projectorStore'
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string(), inputKind: z.string() })) })
 const videoSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
 const OBS_FAILED = 'OBS chưa làm theo được lớp hình HDMI. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
-const LOCAL_FAILED = 'OBS chưa lấy được hình màn hình máy chiếu. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
+const LOCAL_FAILED = 'OBS chưa lấy được hình trình chiếu trên máy này. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
 const SOURCE_NAME: Record<SlideSource, string> = { network: 'mạng nội bộ', hdmi: 'dây HDMI', local: 'máy này' }
 
 export interface HdmiServiceDeps {

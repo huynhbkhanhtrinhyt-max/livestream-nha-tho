@@ -13,6 +13,7 @@ import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 import { pinToCanvas } from './obsPin'
 import { SCREEN_INPUT } from './obsScreen'
+import { WINDOW_INPUT } from './obsWindow'
 
 export const HDMI_PICTURE_SCENE = '_HDMI hình (tự động)'
 /** Của dải "lọc chữ trắng" bản cũ, chỉ để gỡ (cảnh chứa cảnh khác trước). */
@@ -27,8 +28,11 @@ export interface HdmiPlan {
   /** Khung hình HDMI (Cửa sổ nhỏ / Toàn màn hình); null = ẩn. */
   picture: Box | null
   chroma: boolean
-  /** Kiểu "Máy này" (25/12): dựng nguồn màn hình máy chiếu trong cảnh phụ; chỉ hiện khi đang trình chiếu. */
-  screen?: { prepare: (sceneName: string) => Promise<void>; visible: () => boolean }
+  /**
+   * Kiểu "Máy này" (25/12): dựng nguồn trong cảnh phụ, chỉ hiện khi đang trình chiếu. Dựng xong mới biết lấy nguồn nào (`inputName`): màn hình
+   * máy chiếu, hoặc cửa sổ đang chiếu khi máy chỉ có 1 màn hình (26/12). `keep`: nguồn giữ lại (đang ẩn) để hỏi OBS danh sách màn hình.
+   */
+  screen?: { prepare: (sceneName: string) => Promise<void>; visible: () => boolean; inputName: () => string; keep: string[] }
 }
 
 const sceneListSchema = z.object({ scenes: z.array(z.object({ sceneName: z.string() })) })
@@ -63,11 +67,12 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     return new Set(sceneListSchema.parse(await request('GetSceneList')).scenes.map((scene) => scene.sceneName))
   }
 
-  /** Cảnh phụ chỉ chứa đúng `sourceName` (đổi nguồn HDMI thì bỏ nguồn cũ). Trả sceneItemId; null = không có nguồn. */
-  async function only(sceneName: string, sourceName: string | null): Promise<number | null> {
+  /** Cảnh phụ chỉ chứa đúng `sourceName` (đổi nguồn HDMI thì bỏ nguồn cũ), nguồn trong `keep` thì ẩn đi. Trả sceneItemId; null = không có nguồn. */
+  async function only(sceneName: string, sourceName: string | null, keep: string[] = []): Promise<number | null> {
     let id: number | null = null
     for (const item of await items(sceneName)) {
       if (item.sourceName === sourceName && id === null) id = item.sceneItemId
+      else if (keep.includes(item.sourceName)) await request('SetSceneItemEnabled', { sceneName, sceneItemId: item.sceneItemId, sceneItemEnabled: false })
       else await request('RemoveSceneItem', { sceneName, sceneItemId: item.sceneItemId })
     }
     return sourceName && id === null ? create(sceneName, sourceName, false) : id
@@ -116,7 +121,7 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     if (!existing.has(HDMI_PICTURE_SCENE)) await request('CreateScene', { sceneName: HDMI_PICTURE_SCENE })
 
     await plan.screen?.prepare(HDMI_PICTURE_SCENE)
-    const picture = await only(HDMI_PICTURE_SCENE, plan.inputName)
+    const picture = await only(HDMI_PICTURE_SCENE, plan.screen?.inputName() ?? plan.inputName, plan.screen?.keep)
     const visible = plan.picture !== null && (plan.screen?.visible() ?? true)
     if (picture !== null) await setItem(HDMI_PICTURE_SCENE, picture, boxTransform(plan.picture ?? full), visible)
     await ensureFilter(HDMI_PICTURE_SCENE, CHROMA_FILTER, 'chroma_key_filter_v2', { key_color_type: 'green' }, plan.chroma)
@@ -139,15 +144,15 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     remove: (): Promise<void> =>
       serial(async () => {
         placed.clear()
-        await removeHdmiLayers(request, { scenes: HDMI_SCENES, inputs: [...OLD_BAND.inputs, SCREEN_INPUT] })
+        await removeHdmiLayers(request, { scenes: HDMI_SCENES, inputs: [...OLD_BAND.inputs, SCREEN_INPUT, WINDOW_INPUT] })
       }),
     /** Dựng / cập nhật lớp HDMI theo `plan` trong mọi cảnh `scenes` (cảnh hiện trên nút). Lỗi thì ném ra. */
     apply: (plan: HdmiPlan, scenes: string[]): Promise<void> => serial(() => applyNow(plan, scenes)),
     /** Hiện / ẩn hình ngay (bắt đầu / thoát trình chiếu trên máy này), không dựng lại cả lớp. */
-    show: (visible: () => boolean): Promise<void> =>
+    show: (visible: (sourceName: string) => boolean): Promise<void> =>
       serial(async () => {
-        for (const { sceneItemId } of await items(HDMI_PICTURE_SCENE))
-          await request('SetSceneItemEnabled', { sceneName: HDMI_PICTURE_SCENE, sceneItemId, sceneItemEnabled: visible() })
+        for (const { sceneItemId, sourceName } of await items(HDMI_PICTURE_SCENE))
+          await request('SetSceneItemEnabled', { sceneName: HDMI_PICTURE_SCENE, sceneItemId, sceneItemEnabled: visible(sourceName) })
       }),
     markDisconnected: (): void => {
       placed.clear()

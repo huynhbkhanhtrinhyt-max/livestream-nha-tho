@@ -8,10 +8,10 @@ import { ROOT_DIR } from '../config'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 
-/** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id). */
-const topSchema = z.object({ app: projectorAppSchema, screen: z.string() })
+/** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS. */
+const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default('') })
 export type ProjectorTop = z.infer<typeof topSchema>
-const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), tops: z.array(topSchema).nullish() })
+const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish() })
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'doc-powerpoint.ps1')
 export const RESTART_MS = 5_000
 
@@ -32,8 +32,11 @@ export interface LocalPowerpointDeps {
   onSlide: (slide: LyricsSlide) => void
   /** Chưa mở PowerPoint, vừa đóng, hoặc thôi đọc. */
   onClosed: () => void
-  /** Cửa sổ trình chiếu trên cùng ở từng màn hình, gọi trước onSlide / onClosed; null = không hỏi được Windows. */
-  onTops?: (tops: ProjectorTop[] | null) => void
+  /**
+   * Cửa sổ trình chiếu trên cùng ở từng màn hình, gọi trước onSlide / onClosed; null = không hỏi được Windows. `busy`: PowerPoint đang bận
+   * (slide có hiệu ứng lặp mãi) nên chưa biết slide mấy, trong khi cửa sổ chiếu vẫn thấy được.
+   */
+  onTops?: (tops: ProjectorTop[] | null, busy: boolean) => void
   spawnFn?: () => ReaderProcess
   restartMs?: number
 }
@@ -42,6 +45,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
   let wanted = false
   let proc: ReaderProcess | null = null
   let restart: NodeJS.Timeout | undefined
+  let holding = false
 
   function handleLine(line: string): void {
     let raw: unknown
@@ -52,8 +56,8 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
     }
     const parsed = lineSchema.safeParse(raw)
     if (!parsed.success) return
-    const { open, failed, tops, ...slide } = parsed.data
-    onTops(tops ?? null)
+    const { open, failed, busy, tops, ...slide } = parsed.data
+    onTops(tops ?? null, busy)
     if (failed) log.warn('PowerPoint không nhận lệnh chuyển slide')
     if (open) onSlide(slide)
     else onClosed()
@@ -71,10 +75,11 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
       rest = lines.pop() ?? ''
       for (const line of lines) handleLine(line)
     })
+    if (holding) mine.stdin.write('hold\n')
     const gone = () => {
       if (proc !== mine) return
       proc = null
-      onTops(null)
+      onTops(null, false)
       onClosed()
       if (!wanted) return
       log.warn('Phần đọc PowerPoint trên máy này tự thoát, bật lại')
@@ -98,8 +103,14 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
       const old = proc
       proc = null
       old?.stdin.end()
-      onTops(null)
+      onTops(null, false)
       onClosed()
+    },
+    /** Máy 1 màn hình: giữ cửa sổ chiếu không bị thu nhỏ, không che kín màn hình (man-hinh-chieu.ps1). */
+    hold(on: boolean): void {
+      if (on === holding) return
+      holding = on
+      proc?.stdin.write(on ? 'hold\n' : 'release\n')
     },
     step(step: SlideStep): void {
       if (!proc) throw new ServiceError('not-ready', 'Chưa đọc được PowerPoint trên máy này. Chờ vài giây rồi bấm lại.')

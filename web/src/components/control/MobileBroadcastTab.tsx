@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { BroadcastActionButton } from './BroadcastActionButton'
 import { BroadcastStatus } from './BroadcastStatus'
 import { LyricsDelayNote } from './LyricsDelayNote'
+import { AddMediaButton } from './media/AddMediaButton'
+import { UsedMedia } from './media/UsedMedia'
 import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SceneButtons } from './SceneButtons'
@@ -16,7 +18,7 @@ import { CameraDialog } from './studio/CameraDialog'
 
 /**
  * Tab "Phát sóng" trên điện thoại (Daniel chọn 15/12): trạng thái → hình live → đổi camera (+ kiểu chuyển cảnh) → nguồn
- * trong cảnh → điện thoại làm camera. Nút BẮT ĐẦU/DỪNG PHÁT ghim ngay trên thanh tab, không phải cuộn (Daniel chốt 24/12). Nút
+ * trong cảnh → thêm ảnh / video (26/12) → điện thoại làm camera. Nút BẮT ĐẦU/DỪNG PHÁT ghim ngay trên thanh tab, không phải cuộn (Daniel chốt 24/12). Nút
  * loa = nghe thử + bàn âm thanh (Daniel chốt 22/12, bỏ tab Phòng phát).
  */
 export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard; active: boolean }) {
@@ -46,7 +48,9 @@ export function MobileBroadcastTab({ dashboard, active }: { dashboard: Dashboard
             obs={dashboard.obs}
             action={<SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={dashboard.studio} obsReady={obsReady} />}
           />
-          <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} />
+          <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={dashboard.studio.cameras} media={dashboard.media} />
+          <AddMediaButton className="w-full" />
+          <UsedMedia media={dashboard.media} sources={dashboard.sources} obsReady={obsReady} />
           <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
         </CardContent>
       </Card>

@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 — T41: hình nhà thờ ở thanh dưới, chiếu slide bằng 1 màn hình, thêm ảnh / video
+
+**Đã hoàn thành** (chi tiết ở mục T41 của kế hoạch):
+- Cửa sổ mở / cập nhật / cài đặt hiện logo nhà thờ ở thanh dưới của Windows thay hình PowerShell.
+- Máy này chạy được khi máy chỉ có 1 màn hình: OBS quay thẳng cửa sổ đang chiếu của PowerPoint / FreeShow.
+- Nút [Ảnh / video] ở thẻ Xem live và trên điện thoại, mục Đã dùng giữ file cho buổi sau.
+- Hướng dẫn .md + 2 PDF (mục 3.1, 3.3).
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử bằng bản OBS riêng, chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng để dựng bản mới). `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel thử theo mục T41. Hỏi Daniel gỡ `liveMonitor` (đã tự ngừng từ 26/12). Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** Daniel chọn quay cửa sổ thay vì lấy ảnh từng slide để giữ hiệu ứng. Điểm yếu là cửa sổ bị thu nhỏ thì mất hình, nên phần mềm tự cho nó hiện lại phía sau. Phần mềm không tự đẩy slide ra sau lúc bấm F5, vì máy chiếu để kiểu Nhân bản thì hội chúng đang nhìn đúng màn hình đó.
+
 ### 2026-12-25 (đêm) — T40: Máy này theo đúng máy chiếu, tựa đề hết lộn xộn, trễ theo ms
 
 **Đã hoàn thành** (chi tiết ở mục T40 của kế hoạch):
@@ -30,13 +44,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T38, T39 (FreeShow thật, iPhone, TV LG). Sau đó C8 (báo tiếng im trước khi phát). Từ 26/12 gỡ `liveMonitor`.
 
 **Quyết định quan trọng & lý do:** giữ cả 3 kiểu nhận slide, vì 1 máy mà treo thì mất cả máy chiếu lẫn live. TV trễ thì nhảy tới chứ không phát nhanh: phát nhanh đã thử 24/12, bị giật.
-
-### 2026-12-25 (sáng) — Lễ sáng Giáng sinh: phát 8:15–10:22 không mất hình, ghi biên bản
-
-**Đã hoàn thành:** theo dõi cả buổi bằng nhật ký; biên bản ở `docs/NHAT-KY-LIVE-2026-12-25.md` (9 mục gặp trong buổi, 3 đề nghị sửa mới D1–D3).
-
-**Trạng thái:** chưa sửa code nào từ buổi này. Máy nhà thờ đã chạy bản T37. `CLAUDE.md` trên máy dev có 7 chỗ sửa từ `/init` chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel duyệt mục C trong biên bản, ưu tiên C8 (báo tiếng im trước khi phát, bị hai buổi liền). Hỏi Daniel rồi gỡ `liveMonitor` + dừng script nhận nhật ký.
-
-**Quyết định quan trọng & lý do:** chưa kết luận vì sao TV thứ hai rời lúc 9:30, nhật ký không phân biệt được người tắt TV với TV tự thoát.

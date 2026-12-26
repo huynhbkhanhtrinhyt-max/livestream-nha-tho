@@ -13,6 +13,7 @@ import {
 } from '@shared/protocol'
 import type { MockLocalScenario } from './localSlidesMock'
 import { initialMockLyrics, type MockLyricsIssue } from './lyricsMock'
+import { initialMockMedia } from './mediaMock'
 import { initialMockSources } from './sourcesMock'
 import { initialMockStudio, mockLyricsDelay, type MockCameraScenario } from './studioMock'
 
@@ -91,6 +92,8 @@ export interface MockScenario {
   /** ?restream=retrying: Facebook mất kết nối đang thử lại, YouTube đang phát. */
   restreamRetrying: boolean
   serverLost: boolean
+  /** ?media=used: ảnh / video của buổi trước nằm ở mục Đã dùng. */
+  usedMedia: boolean
 }
 
 /** ?stream=lag */
@@ -104,7 +107,7 @@ export const MOCK_LAG: StreamLag = {
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
  * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?slide=local|onescreen|idle ?camera=lost|weak|4k ?stream=weak|lag
- * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost (xem .claude/rules/mock-strategy.md).
+ * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost ?media=used (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {
   const p = new URLSearchParams(search)
@@ -131,6 +134,7 @@ export function readScenario(search: string): MockScenario {
     audioLost: p.get('audio') === 'lost',
     restreamRetrying: p.get('restream') === 'retrying',
     serverLost: p.get('server') === 'lost',
+    usedMedia: p.get('media') === 'used',
   }
 }
 
@@ -189,6 +193,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue, s.slide),
     lyricsDelay: s.lyricsSlow ? mockLyricsDelay(s.camera) : null,
     studio: initialMockStudio(s.obs === 'ready', s.camera),
+    media: initialMockMedia(s.usedMedia),
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),
     remoteView: REMOTE_VIEW_OFF,
   }

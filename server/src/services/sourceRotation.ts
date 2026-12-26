@@ -132,6 +132,11 @@ export function createSourceRotation({ request, batch, getSources, rotatePhone, 
         if ('zoom' in body) log.info(`Zoom ${item.name}: ${zoom}%`)
       }),
 
+    /** Nguồn vừa thêm đã đặt sẵn góc (video điện thoại quay dọc, 26/12): nhớ vị trí lúc chưa xoay để nút ⟳ tính đúng. */
+    adopt(sceneName: string, sourceName: string, original: ItemTransform, degrees: number): void {
+      remember(`${sceneName}\n${sourceName}`, original, { ...WHOLE, degrees })
+    },
+
     /** Mức zoom để hiện trên màn hình điều khiển, suy từ vị trí thật trong OBS (sửa tay trong OBS thì về 100). */
     zoomOf(sceneName: string, sourceName: string, transform: unknown): number {
       const now = itemTransformSchema.safeParse(transform)

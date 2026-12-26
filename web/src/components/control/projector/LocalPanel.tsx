@@ -58,6 +58,10 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
         {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
       {problem && <ConnectionNote tone="weak">{problem}</ConnectionNote>}
+      {/* 1 màn hình (26/12): cửa sổ trình chiếu che kín cửa sổ này, người mới không biết quay lại bằng cách nào. */}
+      {screens.length === 1 && !problem && (
+        <p className="text-sm text-muted-foreground">Slide che kín màn hình thì bấm Alt + Tab để quay lại đây, slide vẫn ở trên live.</p>
+      )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" role="group" aria-label="Chuyển slide">
         <Button variant="outline" className="h-14 text-base font-semibold" disabled={!device?.online} onClick={() => void stepSlide('previous')}>
           <ChevronLeft /> Trước

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Smartphone } from 'lucide-react'
-import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type ObsSource, type SourceZoomBody } from '@shared/protocol'
+import { CAMERA_QUALITY_NAME, isHeavyMode, qualityOf, type CameraMode, type CameraQuality, type CameraView, type MediaView, type ObsSource, type SourceZoomBody } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ConnectionNote } from '../ConnectionNote'
+import { MediaRow } from '../media/MediaRow'
 import { CameraQualityRow } from './CameraQualityRow'
 import { RotateControl } from './RotateControl'
 import { LookRow, ZoomControl } from './ZoomControl'
@@ -30,6 +31,8 @@ interface Props {
   icon: LucideIcon
   /** Nguồn này là điện thoại làm camera. */
   camera?: CameraView
+  /** Nguồn này là ảnh / video thêm bằng nút [Ảnh / video]. */
+  media?: MediaView
   disabled: boolean
   onShow: () => void
   onRotate: (degrees: number) => void
@@ -39,9 +42,9 @@ interface Props {
 
 /**
  * 1 nguồn (Daniel chốt 24/12): bấm vào tên = chiếu; bên phải zoom (25/12) + xoay hình; đang zoom thì có hàng mũi tên dời chỗ nhìn;
- * điện thoại có thêm hàng giảm độ nét. Màn hình hẹp: 2 nhóm nút xuống hàng dưới tên.
+ * điện thoại có thêm hàng giảm độ nét, video có hàng tạm dừng / lặp (26/12). Màn hình hẹp: 2 nhóm nút xuống hàng dưới tên.
  */
-export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, onZoom, onLimit }: Props) {
+export function SourceTile({ source, icon, camera, media, disabled, onShow, onRotate, onZoom, onLimit }: Props) {
   const Icon = camera ? Smartphone : icon
   return (
     <div className={cn('overflow-hidden rounded-md border bg-background', source.visible && 'border-2 border-red-600')}>
@@ -68,6 +71,7 @@ export function SourceTile({ source, icon, camera, disabled, onShow, onRotate, o
           <RotateControl name={source.name} rotation={camera?.rotation ?? source.rotation} disabled={disabled} onRotate={onRotate} />
         </div>
       </div>
+      {media && <MediaRow item={media} visible={source.visible} disabled={disabled} />}
       <LookRow name={source.name} zoom={source.zoom} disabled={disabled} onZoom={onZoom} />
       {camera && <CameraQualityRow camera={camera} disabled={disabled} onLimit={onLimit} />}
     </div>

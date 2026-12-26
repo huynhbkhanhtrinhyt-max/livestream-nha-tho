@@ -60,11 +60,13 @@ export interface ObsSourcesDeps {
   getFade?: () => SourceFade | null
   /** Mức zoom của nguồn, suy từ vị trí hiện giờ trong OBS (sourceRotation.zoomOf). */
   getZoom?: (sceneName: string, sourceName: string, transform: unknown) => number
+  /** Sắp chiếu nguồn này (mediaService.beforeShow): trả hàm chờ video có hình đầu tiên, xong mới ẩn nguồn cũ; null = khỏi chờ. */
+  beforeShow?: (sourceName: string) => Promise<(() => Promise<void>) | null>
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsSources({ request, onChange = () => {}, getFade = () => null, getZoom = () => 100 }: ObsSourcesDeps) {
+export function createObsSources({ request, onChange = () => {}, getFade = () => null, getZoom = () => 100, beforeShow = async () => null }: ObsSourcesDeps) {
   let state: ObsSources = EMPTY_OBS_SOURCES
   let queue: Promise<unknown> = Promise.resolve()
   /** Mỗi cảnh: nguồn vừa bấm chiếu + các nguồn đang hiện ngay trước đó (để chiếu lại khi nguồn đó bị gỡ). */
@@ -146,7 +148,12 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
         if (previous.length > 0 || shownBefore.get(scene)?.name !== target.name) shownBefore.set(scene, { name: target.name, previous })
         const enable = (sceneItemId: number, sceneItemEnabled: boolean) =>
           request('SetSceneItemEnabled', { sceneName: scene, sceneItemId, sceneItemEnabled })
-        const showTarget = async () => void (target.visible || (await enable(id, true)))
+        const showTarget = async () => {
+          if (target.visible) return
+          const firstFrame = await beforeShow(target.name)
+          await enable(id, true)
+          await firstFrame?.()
+        }
         const hideOthers = async () => {
           for (const item of items) if (item.id !== id && item.visible) await enable(item.id, false)
         }

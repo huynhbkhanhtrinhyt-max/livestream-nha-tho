@@ -1,6 +1,7 @@
 // Phần mock của danh sách nguồn trong thẻ Xem live (bấm 1 nguồn = chỉ chiếu nguồn đó) và nút "Mở Chrome cho live"
 // (cùng chữ ký với realControlService). Nút Chrome tự thêm nguồn "Chrome cho live" (đang ẩn) vào cảnh đang phát.
 import { cameraSourceName, LIVE_CHROME_SOURCE, type ObsSource } from '@shared/protocol'
+import { playMockMedia } from './mockMedia'
 import { drawMockPreview } from './mockPreview'
 import { delay, getDashboard, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
@@ -38,6 +39,7 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' 
     if (obs.status !== 'ready' || !sources.scene) throw new ServiceError('OBS chưa sẵn sàng. Chờ vài giây rồi bấm lại.')
     if (!sources.items.some((item) => item.id === id)) throw new ServiceError('Không thấy nguồn này trong cảnh đang phát.')
     update((d) => ({ ...d, sources: { ...d.sources, items: d.sources.items.map((item) => ({ ...item, visible: item.id === id })) } }))
+    playMockMedia(sources.items.find((item) => item.id === id)?.name ?? '')
   },
 
   async zoomSource(id, body) {

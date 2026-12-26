@@ -59,7 +59,7 @@ describe('hdmiService', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     layers.apply.mockRejectedValueOnce(new Error('OBS lỗi'))
     await hdmi.refreshObs()
-    expect(hdmi.getState().local.problem).toMatch(/máy chiếu/)
+    expect(hdmi.getState().local.problem).toMatch(/trình chiếu trên máy này/)
     expect(hdmi.getState().hdmi.problem).toBeNull()
   })
 

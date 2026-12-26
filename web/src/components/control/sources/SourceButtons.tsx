@@ -1,5 +1,5 @@
 import { AppWindow, Camera, Clapperboard, Globe, Image, Layers, Monitor, Square, type LucideIcon } from 'lucide-react'
-import { CAMERA_QUALITY_NAME, cameraSourceName, type CameraView, type ObsSourceKind, type ObsSources, type ObsStatus } from '@shared/protocol'
+import { CAMERA_QUALITY_NAME, cameraSourceName, type CameraView, type MediaView, type ObsSourceKind, type ObsSources, type ObsStatus } from '@shared/protocol'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { SourceTile } from './SourceTile'
@@ -20,6 +20,8 @@ interface Props {
   sources: ObsSources
   /** Điện thoại làm camera: nút nguồn của điện thoại hiện mức đang gửi, "Mạng yếu", "Ngừng kết nối"… */
   cameras?: CameraView[]
+  /** Ảnh / video đã thêm: nút nguồn của nó có thêm hàng điều khiển. */
+  media?: MediaView[]
 }
 
 /**
@@ -28,7 +30,7 @@ interface Props {
  * chọn cảnh ngay trên đã báo). Có ở thẻ Xem live và tab Phát sóng (điện thoại): điện thoại làm camera và Chrome cho live
  * được tự thêm vào đây (đang ẩn). Mỗi nguồn 1 hàng, có nút xoay hình (Daniel chốt 24/12) và zoom gần / xa (25/12).
  */
-export function SourceButtons({ status, sources, cameras = [] }: Props) {
+export function SourceButtons({ status, sources, cameras = [], media = [] }: Props) {
   const { busy, run } = useRunAction()
   if (status !== 'ready' || !sources.scene) return null
   const visibleCount = sources.items.filter((item) => item.visible).length
@@ -40,7 +42,7 @@ export function SourceButtons({ status, sources, cameras = [] }: Props) {
         <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm tên để chỉ chiếu nguồn đó, − + để zoom, ⟳ để xoay</span>
       </h3>
       {sources.items.length === 0 && (
-        <p className="text-sm text-muted-foreground">Cảnh "{sources.scene}" chưa có nguồn hình nào (thêm trong OBS).</p>
+        <p className="text-sm text-muted-foreground">Cảnh "{sources.scene}" chưa có nguồn hình nào. Thêm bằng các nút bên dưới, hoặc trong OBS.</p>
       )}
       {sources.items.map((item) => {
         const camera = cameras.find(({ name }) => cameraSourceName(name) === item.name)
@@ -51,6 +53,7 @@ export function SourceButtons({ status, sources, cameras = [] }: Props) {
             source={item}
             icon={KIND_ICON[item.kind]}
             camera={camera}
+            media={media.find(({ name }) => name === item.name)}
             disabled={busy !== null}
             onShow={() => {
               if (!onlyOne) void run('source', () => controlService.showSource(item.id), `Đang chiếu: ${item.name}`)

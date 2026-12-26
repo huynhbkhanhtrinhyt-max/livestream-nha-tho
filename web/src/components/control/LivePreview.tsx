@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { LyricsDelay, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
+import type { LyricsDelay, MediaView, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CopyButton } from './CopyButton'
 import { LyricsDelayNote } from './LyricsDelayNote'
@@ -18,6 +18,8 @@ interface Props {
   lyricsDelay: LyricsDelay | null
   /** Nguồn của cảnh đang phát (bấm 1 nguồn = chỉ chiếu nguồn đó). */
   sources: ObsSources
+  /** Ảnh / video đã thêm vào live. */
+  media: MediaView[]
   /** Bàn âm thanh, điện thoại làm camera. */
   studio: StudioState
   /** Máy chính: đang phát vẫn xem hình thẳng từ OBS, gần như không trễ (xem PreviewVideo). */
@@ -34,7 +36,7 @@ interface Props {
  * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này). Dưới tiêu đề: câu nói hình này là gì (chữ thường), rồi Note in nghiêng có link
  * điều khiển bằng điện thoại (Daniel chốt 25/12).
  */
-export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio, isMainPc, lanUrl, children }: Props) {
+export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, studio, isMainPc, lanUrl, children }: Props) {
   const [muted, setMuted] = useState(true)
   const obsReady = obs.status === 'ready'
   const controlUrl = lanUrl && `${lanUrl}/dieu-khien`
@@ -75,8 +77,8 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, studio,
           {!muted && <EchoWarning />}
         </div>
         {children}
-        <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} />
-        <AddSourceButtons cameras={studio.cameras} obsReady={obsReady} />
+        <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} media={media} />
+        <AddSourceButtons cameras={studio.cameras} media={media} sources={sources} obsReady={obsReady} />
       </CardContent>
     </Card>
   )

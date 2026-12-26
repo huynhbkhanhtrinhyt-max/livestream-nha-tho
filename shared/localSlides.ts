@@ -1,5 +1,6 @@
 // Kiểu "Máy này" (Daniel chốt 25/12): máy chính vừa chiếu slide vừa phát live. Máy chiếu là màn hình thứ 2 (Windows + P → Extend),
-// OBS lấy thẳng hình ở màn hình đó nên có đủ hiệu ứng, video trong slide; chỉ hiện khi đang trình chiếu. Chữ cho Lời tự động đọc từ
+// OBS lấy thẳng hình ở màn hình đó nên có đủ hiệu ứng, video trong slide; chỉ hiện khi đang trình chiếu. Máy chỉ có 1 màn hình (hoặc để
+// Nhân bản) thì OBS quay thẳng cửa sổ đang chiếu, bị che vẫn có hình (Daniel chốt 26/12). Chữ cho Lời tự động đọc từ
 // PowerPoint (scripts/doc-powerpoint.ps1) hoặc FreeShow đang mở trên chính máy đó. lyrics.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
 import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
@@ -30,7 +31,7 @@ export const localScreenSchema = z.object({ id: z.string(), name: z.string(), pr
 export const localStateSchema = z.object({
   settings: localSettingsSchema,
   screens: z.array(localScreenSchema),
-  /** Màn hình đang dùng làm máy chiếu; null = chưa thấy màn hình thứ 2 (hoặc chưa hỏi được OBS). */
+  /** Màn hình đang dùng làm máy chiếu; null = máy có 1 màn hình (quay cửa sổ đang chiếu), hoặc chưa hỏi được OBS. */
   screenId: z.string().nullable(),
   /** Máy trong `projectors` đang chiếu trên máy chính (PowerPoint hoặc FreeShow); null = chưa mở phần mềm nào. */
   deviceId: z.string().nullable(),

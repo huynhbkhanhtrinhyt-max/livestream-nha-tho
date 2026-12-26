@@ -79,6 +79,18 @@ Mục **Nguồn trong cảnh** (thẻ **Xem live**, dưới nút cảnh) giống
    - Nguồn điện thoại làm camera (**Điện thoại N (camera)**) còn ghi **Chưa gửi hình** / **Mạng yếu** / **Ngừng kết nối** khi có chuyện.
    - Tên nguồn lấy từ OBS. Muốn tên dễ hiểu (vd "Camera bục giảng"): trong OBS chuột phải nguồn → **Rename** (Đổi tên).
 
+**Chiếu ảnh / video có sẵn trên máy** (không phải vào OBS):
+1. Chọn cảnh sẽ chiếu, rồi thẻ **Xem live** → bấm **Ảnh / video** (khung xám dưới **Nguồn trong cảnh**) → chọn file, chọn nhiều file cùng lúc được. Điện thoại: tab **Phát sóng**.
+   - ✓ **Nguồn trong cảnh** có thêm tên file đó, **đang ẩn**: chưa lên sóng.
+   - ⚠ Mỗi file tối đa 2 GB. Gửi video lớn từ điện thoại lúc đang phát dễ nghẽn wifi: nên thêm trước giờ lễ.
+2. Tới lúc chiếu: bấm **tên file**. ✓ Viền đỏ + **ĐANG HIỆN**; video ghi **Còn 1:20**. Tiếng của video ra TV và Facebook/YouTube, không ra loa máy chính.
+   - **Tạm dừng** / **Chiếu tiếp** · **Từ đầu** · **Lặp** (hết thì tự chiếu lại, hợp với video nền trước giờ lễ).
+3. ⚠ Hết video thì hình **đứng ở hình cuối**, chữ vàng nhắc. Bấm camera để trở lại.
+4. Không cần nữa: bấm nguồn khác, rồi bấm **Gỡ**.
+- Tắt hệ thống live thì file vẫn được giữ. Buổi sau: mục **Đã dùng** → **Thêm lại**. Bỏ hẳn: bấm hình **thùng rác** (file gốc trên máy vẫn còn).
+- Video điện thoại quay dọc được tự dựng thẳng. Vẫn sai thì bấm **⟳**.
+- ⚠ Ảnh iPhone (HEIC) báo không đọc được: chụp màn hình ảnh đó rồi chọn ảnh chụp màn hình.
+
 **Chiếu video YouTube.** Chrome thường ngừng vẽ khi bị cửa sổ khác che, nên quay về màn hình điều khiển là hình YouTube trên live đứng/đen. Luôn mở YouTube bằng nút riêng:
 1. Chọn cảnh sẽ chiếu YouTube, rồi thẻ **Xem live** → bấm **Mở Chrome cho live** (khung xám dưới **Nguồn trong cảnh**).
    - ✓ Trên máy chính mở 1 cửa sổ Chrome riêng, vào sẵn trang YouTube.
@@ -107,6 +119,7 @@ Laptop trình chiếu → **bộ chia HDMI** → 1 dây ra máy chiếu, 1 dây 
 ### 3.3 Chiếu slide ngay trên máy chính (1 máy vừa chiếu vừa phát)
 Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất cả máy chiếu lẫn live: lễ lớn nên dùng laptop riêng.
 1. Cắm máy chiếu vào máy chính → bấm phím **Windows + P** → **Extend** (Mở rộng). ✓ Cửa sổ **Live Nhà Thờ** nằm ở màn hình máy, máy chiếu là màn hình thứ 2.
+   - **Không có máy chiếu** (máy chỉ 1 màn hình): bỏ qua bước này, slide vẫn lên live. Xem thêm phần **Máy 1 màn hình** ở cuối mục.
 2. Mở bài trình chiếu trên máy chính:
    - **PowerPoint** (chỉnh 1 lần cho mỗi file): tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả) → bấm **F5**.
    - **FreeShow:** chiếu ra máy chiếu như bình thường (**Ctrl + O** để bật / tắt cửa sổ chiếu).
@@ -118,13 +131,19 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 - ✓ Đổi qua lại giữa PowerPoint và FreeShow: không phải bấm gì. Mở cả hai thì live lấy cái đang **nằm trên** ở máy chiếu.
   - FreeShow thường nằm trên PowerPoint. Muốn chiếu PowerPoint: bấm vào FreeShow → **Ctrl + O** để tắt cửa sổ chiếu của FreeShow.
 - ⚠ **FreeShow chưa mở cửa sổ chiếu ra máy chiếu**: bấm vào FreeShow → **Ctrl + O**.
-- ⚠ **Máy này đang có 1 màn hình**: làm lại bước 1.
 - ⚠ Đang phát thì đừng kéo cửa sổ khác sang máy chiếu: người xem live cũng thấy.
+
+**Máy 1 màn hình** (không cắm máy chiếu, hoặc máy chiếu để kiểu Nhân bản):
+1. PowerPoint: bấm **F5**. Slide che kín màn hình thì bấm **Alt + Tab** → chọn **Live Nhà Thờ**. ✓ Slide vẫn ở trên live dù bị cửa sổ khác che.
+2. FreeShow: thu cửa sổ FreeShow nhỏ lại (chưa tới nửa màn hình) → **Ctrl + O** để mở cửa sổ chiếu → **Alt + Tab** về **Live Nhà Thờ**.
+   - ⚠ FreeShow báo **Could not show output window on current display**: cửa sổ FreeShow còn to quá, thu nhỏ thêm rồi bấm lại **Ctrl + O**.
+3. Chuyển slide bằng **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại.
+- Cửa sổ chiếu lỡ bị thu nhỏ: máy tự cho hiện lại phía sau, live không mất slide.
 
 ## 4. Sau lễ
 1. **DỪNG PHÁT** → bấm xác nhận.
 2. Menu ☰ → **Tắt hệ thống live** → xác nhận. (Đang phát mà bấm luôn nút này cũng được: máy tự dừng phát rồi tắt.)
-   - ✓ Máy tự gỡ khỏi OBS các nguồn **Điện thoại N (camera)** + **Chrome cho live** và xoá danh sách điện thoại làm camera (buổi sau thêm lại, quét mã QR mới). Lỡ tắt máy ngang thì lần bật sau máy tự gỡ.
+   - ✓ Máy tự gỡ khỏi OBS các nguồn **Điện thoại N (camera)**, **Chrome cho live**, ảnh / video đã thêm, và xoá danh sách điện thoại làm camera (buổi sau thêm lại, quét mã QR mới). Ảnh / video vẫn còn ở mục **Đã dùng**. Lỡ tắt máy ngang thì lần bật sau máy tự gỡ.
 
 ## 5. Cài đặt (menu ☰ → Cài đặt)
 - **YouTube / Facebook:** dán stream key → **LƯU**. Lấy key: YouTube Studio → Phát trực tiếp → Khoá sự kiện; Facebook → Video trực tiếp → bật "Dùng khoá sự kiện cố định".

@@ -726,8 +726,11 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 
 ### T41. Hình nhà thờ ở thanh dưới, chiếu slide bằng 1 màn hình, thêm ảnh / video (Daniel yêu cầu 26/12)
 - [x] Cửa sổ mở / cập nhật / cài đặt: thanh dưới của Windows hiện logo nhà thờ thay hình PowerShell. Đã thử 2 cửa sổ thật (có và không có file .ico cạnh bên).
-- [ ] Máy này khi chỉ có 1 màn hình (không cắm HDMI): Cửa sổ nhỏ và Toàn màn hình vẫn lên live. Chờ Daniel chốt cách lấy hình.
-- [ ] Thẻ Xem live: thêm ảnh / video từ máy, không phải vào OBS. Chờ Daniel chốt giao diện.
+- [x] Máy này khi chỉ có 1 màn hình (không cắm HDMI, hoặc Nhân bản): Cửa sổ nhỏ và Toàn màn hình vẫn lên live. Daniel chọn quay thẳng cửa sổ đang chiếu, "test kĩ đừng để cho đứng hoặc đen". Thử với OBS riêng + PowerPoint thật + FreeShow 1.6.8 thật: bị che 100% vẫn chạy đều; thu nhỏ thì máy tự cho hiện lại, mất hình 0–0,06 giây; bấm chiếu tới lúc lên live khoảng 0,5 giây.
+- [x] Sửa kèm: slide có hiệu ứng lặp mãi làm PowerPoint trả lời chậm tới 3,4 giây, phần mềm không biết đang chiếu. Nay nhìn cửa sổ ở luồng riêng, có lợi cho cả kiểu 2 màn hình.
+- [x] Thẻ Xem live + điện thoại: nút thứ 3 [Ảnh / video], hết video đứng ở hình cuối, giữ file cho buổi sau (Daniel chốt). Đổi qua lại 32 lần không loé đen.
+- [ ] Daniel thử trên máy nhà thờ: PowerPoint và FreeShow với 1 màn hình; máy chiếu để kiểu Nhân bản.
+- [ ] Thử gửi ảnh, video từ điện thoại thật (iPhone, Android), gồm video quay dọc.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

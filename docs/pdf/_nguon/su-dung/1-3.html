@@ -111,6 +111,20 @@
     <li>Tên nguồn lấy từ OBS. Muốn tên dễ hiểu (vd "Camera bục giảng"): trong OBS chuột phải nguồn → <span class="menu">Rename</span> (Đổi tên).</li>
   </ul>
 
+  <h3>Chiếu ảnh / video có sẵn trên máy</h3>
+  <div class="anh-ben">
+    <ol class="buoc">
+      <li>Chọn cảnh sẽ chiếu → bấm <span class="nut">Ảnh / video</span> (số <span class="tron">1</span>) → chọn file, chọn nhiều file được. ✓ <b>Nguồn trong cảnh</b> có thêm tên file, <b>đang ẩn</b>. Không phải vào OBS.</li>
+      <li>Tới lúc chiếu: bấm <b>tên file</b> (số <span class="tron">2</span>). ✓ Viền đỏ + <b>ĐANG HIỆN</b>. Tiếng ra TV và Facebook/YouTube, không ra loa máy chính.</li>
+      <li><span class="nut">Lặp</span>: hết thì tự chiếu lại, hợp với video nền trước giờ lễ.</li>
+      <li>Không cần nữa: bấm nguồn khác rồi bấm <span class="nut">Gỡ</span>. Buổi sau: mục <b>Đã dùng</b> → <span class="nut">Thêm lại</span> (số <span class="tron">3</span>).</li>
+    </ol>
+    <figure><div class="anh-so"><img src="anh/anh-video.png">
+      <span class="tron" style="left:2.4%;top:55.8%">1</span><span class="tron" style="left:0.7%;top:4.5%">2</span><span class="tron" style="left:67.3%;top:80.9%">3</span></div>
+      <figcaption>Video đang chiếu; dưới cùng là file của buổi trước ở mục Đã dùng.</figcaption></figure>
+  </div>
+  <div class="hop luu-y"><span class="tieu">⚠ Hết video thì hình đứng ở hình cuối:</span> bấm camera để trở lại. Mỗi file tối đa 2 GB; gửi video lớn từ điện thoại lúc đang phát dễ nghẽn wifi, nên thêm trước giờ lễ.</div>
+
   <h3>Chiếu video YouTube</h3>
   <div class="hop"><span class="tieu">Vì sao dùng nút riêng:</span> Chrome thường ngừng vẽ khi bị cửa sổ khác che, nên quay về màn hình điều khiển là hình YouTube trên live đứng/đen. Cửa sổ mở bằng nút <b>Mở Chrome cho live</b> không bị vậy.</div>
   <ol class="buoc">
@@ -162,7 +176,7 @@
   <div class="hop luu-y"><span class="tieu">⚠ Máy này treo thì mất cả máy chiếu lẫn live:</span> lễ lớn nên dùng laptop trình chiếu riêng.</div>
   <div class="anh-ben">
     <ol class="buoc">
-      <li>Cắm máy chiếu vào máy chính → <span class="phim">Windows</span> + <span class="phim">P</span> → <span class="menu">Extend</span> (Mở rộng). ✓ Cửa sổ <b>Live Nhà Thờ</b> ở màn hình máy, máy chiếu là màn hình thứ 2.</li>
+      <li>Cắm máy chiếu vào máy chính → <span class="phim">Windows</span> + <span class="phim">P</span> → <span class="menu">Extend</span> (Mở rộng). ✓ Cửa sổ <b>Live Nhà Thờ</b> ở màn hình máy, máy chiếu là màn hình thứ 2.<br><b>Không có máy chiếu</b>: bỏ qua bước này, slide vẫn lên live.</li>
       <li>Mở bài trình chiếu.<br><b>PowerPoint</b>: tab <span class="menu">Slide Show</span> (Trình chiếu) → <span class="menu">Monitor</span> (Màn hình): chọn máy chiếu → bỏ dấu tick <span class="menu">Use Presenter View</span> (Dùng Chế độ xem Diễn giả) → <span class="phim">F5</span>.<br><b>FreeShow</b>: chiếu ra máy chiếu như bình thường.</li>
       <li>Thẻ <b>Thiết bị trình chiếu</b> → bấm <span class="nut">Máy này</span> (số <span class="tron">1</span>). ✓ Chấm xanh <b>PowerPoint đang chiếu trên máy chính</b>.</li>
       <li>Chọn cách hiện (số <span class="tron">2</span>). ✓ Khung <b>Xem live</b> có slide, kể cả hiệu ứng và video trong slide.</li>
@@ -174,6 +188,7 @@
   </div>
   <div class="hop dung"><span class="tieu">✓ Đúng là:</span> thoát trình chiếu thì slide tự ẩn khỏi live.</div>
   <div class="hop"><span class="tieu">Nút Trước / Sau với FreeShow:</span> làm 1 lần trong FreeShow <span class="menu">Settings</span> (Cài đặt) → <span class="menu">Connection</span> (Kết nối) → bật <b>API</b>. Chưa bật thì vẫn chuyển slide trong cửa sổ FreeShow được.</div>
-  <div class="hop luu-y"><span class="tieu">⚠ Báo "Máy này đang có 1 màn hình":</span> làm lại bước 1. <span class="tieu">Báo "FreeShow chưa mở cửa sổ chiếu":</span> bấm vào FreeShow rồi bấm <b>Ctrl + O</b>. Mở cả PowerPoint và FreeShow thì live lấy cái đang nằm trên ở máy chiếu.</div>
+  <div class="hop"><span class="tieu">Máy 1 màn hình:</span> slide che kín màn hình thì bấm <span class="phim">Alt</span> + <span class="phim">Tab</span> về <b>Live Nhà Thờ</b>, slide vẫn ở trên live. FreeShow: thu cửa sổ FreeShow nhỏ lại (chưa tới nửa màn hình) rồi mới bấm <b>Ctrl + O</b>. Cửa sổ chiếu lỡ bị thu nhỏ thì máy tự cho hiện lại phía sau.</div>
+  <div class="hop luu-y"><span class="tieu">⚠ Báo "FreeShow chưa mở cửa sổ chiếu":</span> bấm vào FreeShow rồi bấm <b>Ctrl + O</b>. Mở cả PowerPoint và FreeShow thì live lấy cái đang nằm trên ở máy chiếu.</div>
   <div class="hop luu-y"><span class="tieu">⚠ Đang phát</span> thì đừng kéo cửa sổ khác sang máy chiếu: người xem live cũng thấy.</div>
 </section>
