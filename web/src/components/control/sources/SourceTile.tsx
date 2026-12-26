@@ -61,7 +61,10 @@ export function SourceTile({ source, icon, camera, media, disabled, onShow, onRo
         >
           <Icon className="size-4 shrink-0" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            {source.name}
+            {/* Ảnh tải từ điện thoại hay có tên dài không dấu cách: cho ngắt giữa chữ, tối đa 2 dòng (26/12). */}
+            <span className="line-clamp-2 wrap-anywhere" title={source.name}>
+              {source.name}
+            </span>
             {camera && <CameraNotes camera={camera} />}
             {source.visible && <span className="text-xs font-bold">ĐANG HIỆN</span>}
           </span>

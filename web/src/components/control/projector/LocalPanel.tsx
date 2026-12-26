@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { toast } from 'sonner'
 import type { LocalSettingsPatch, LyricsState, SlideStep } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRunAction } from '@/hooks/useRunAction'
+import { toastError } from '@/lib/toastError'
 import { controlService } from '@/services/serviceFactory'
 import { ConnectionNote } from '../ConnectionNote'
 import { StatusDot } from '../StatusDot'
+import { FreeshowFix } from './FreeshowFix'
 import { describeLocal, describeLocalOnAir, localDevice, slidePosition } from './localText'
 import { ProjectorOptions } from './ProjectorOptions'
 
@@ -15,7 +16,7 @@ async function stepSlide(step: SlideStep): Promise<void> {
   try {
     await controlService.stepSlide(step)
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Có lỗi, hãy thử lại')
+    toastError(error)
   }
 }
 
@@ -25,9 +26,9 @@ async function stepSlide(step: SlideStep): Promise<void> {
  */
 export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady: boolean }) {
   const { busy, run } = useRunAction()
-  const { settings, screens, screenId, problem } = lyrics.local
+  const { settings, screens, screenId, problem, freeshowFix, offScreen } = lyrics.local
   const device = localDevice(lyrics)
-  const status = describeLocal(device)
+  const status = describeLocal(device, freeshowFix)
   const onAir = describeLocalOnAir(lyrics)
   const change = (patch: LocalSettingsPatch, done?: string) => void run('local', async () => void (await controlService.updateLocal(patch)), done)
 
@@ -58,9 +59,12 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
         {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
       {problem && <ConnectionNote tone="weak">{problem}</ConnectionNote>}
+      {freeshowFix && <FreeshowFix />}
       {/* 1 màn hình (26/12): cửa sổ trình chiếu che kín cửa sổ này, người mới không biết quay lại bằng cách nào. */}
       {screens.length === 1 && !problem && (
-        <p className="text-sm text-muted-foreground">Slide che kín màn hình thì bấm Alt + Tab để quay lại đây, slide vẫn ở trên live.</p>
+        <p className="text-sm text-muted-foreground">
+          {offScreen ? 'FreeShow đang chiếu thẳng lên live, không hiện trên màn hình máy này.' : 'Slide che kín màn hình thì bấm Alt + Tab để quay lại đây, slide vẫn ở trên live.'}
+        </p>
       )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" role="group" aria-label="Chuyển slide">
         <Button variant="outline" className="h-14 text-base font-semibold" disabled={!device?.online} onClick={() => void stepSlide('previous')}>

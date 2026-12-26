@@ -1,18 +1,51 @@
 // Câu nhắc người vận hành của kiểu "Máy này" khi đang chiếu mà live không lấy được hình, hoặc bấm Trước / Sau chưa được (tách khỏi
-// localSlides.ts cho gọn, 26/12).
+// localSlides.ts cho gọn, 26/12). Hàm thuần, localSlides gom số liệu rồi hỏi.
 import type { ProjectorApp } from '../../../shared/protocol'
+import type { FrontApp } from './projectors/localDevice'
 
 /** Windows không cho hỏi cửa sổ nào đang chiếu (hiếm): chỉ còn cách lấy hình ở màn hình thứ 2. */
 export const NO_WINDOWS = 'Máy này không quay được cửa sổ trình chiếu. Cắm thêm màn hình rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
 export const NOTHING_OPEN = 'Chưa thấy PowerPoint hay FreeShow trên máy chính. Mở lên và bắt đầu chiếu rồi bấm lại.'
 export const NOT_SHOWING = 'PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.'
 /** Có máy chiếu: đang chiếu mà không có cửa sổ nào ở màn hình máy chiếu. */
-export const NOT_ON_SCREEN: Record<ProjectorApp, string> = {
-  freeshow: 'FreeShow chưa mở cửa sổ chiếu ra máy chiếu. Bấm vào FreeShow rồi bấm Ctrl + O.',
+const NOT_ON_SCREEN: Record<ProjectorApp, string> = {
+  freeshow: 'FreeShow chưa mở cửa sổ chiếu ra máy chiếu. Bấm vào FreeShow rồi bấm Ctrl + O, chưa thấy thì bấm thêm lần nữa.',
   powerpoint: 'PowerPoint đang chiếu ở màn hình khác. Trong PowerPoint: Slide Show (Trình chiếu) → Monitor (Màn hình) → chọn máy chiếu.',
 }
-/** Máy 1 màn hình: FreeShow không chịu mở cửa sổ chiếu khi chính nó đang mở to hết cỡ (đọc mã + thử FreeShow 1.6.8). */
-export const NO_SHOW_WINDOW: Record<ProjectorApp, string> = {
-  freeshow: 'FreeShow chưa mở cửa sổ chiếu. Thu cửa sổ FreeShow nhỏ lại (chưa tới nửa màn hình) rồi bấm Ctrl + O trong FreeShow.',
+/** Máy 1 màn hình: đang chiếu mà không thấy cửa sổ chiếu. */
+const NO_SHOW_WINDOW: Record<ProjectorApp, string> = {
+  freeshow: 'FreeShow chưa mở cửa sổ chiếu. Bấm nút Present góc trên bên phải của FreeShow (Ctrl + O).',
   powerpoint: 'Chưa thấy cửa sổ trình chiếu của PowerPoint. Bấm F5 trong PowerPoint để chiếu lại.',
+}
+/** FreeShow đang đặt cửa sổ chiếu ở màn hình chính: bấm nút chiếu là nó báo lỗi (freeshowPlace.ts). */
+const FREESHOW_BLOCKED = 'Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu. Bấm nút dưới đây để chỉnh, chỉ làm 1 lần.'
+
+export interface LocalSituation {
+  /** Đang chọn kiểu "Máy này". */
+  active: boolean
+  /** Cách hiện cần hình (Cửa sổ nhỏ / Toàn màn hình). */
+  usesPicture: boolean
+  /** Số màn hình OBS thấy; 0 = chưa hỏi được. */
+  screens: number
+  oneScreen: boolean
+  /** Hỏi được Windows thứ tự cửa sổ. */
+  seesWindows: boolean
+  front: FrontApp
+  /** Phần mềm đang chiếu thật (có slide / hình nền); null = chưa chiếu gì. */
+  projecting: ProjectorApp | null
+  /** FreeShow đang mở trên máy chính. */
+  freeshowOpen: boolean
+  /** Cài đặt FreeShow đang để cửa sổ chiếu ở màn hình chính. */
+  freeshowBlocked: boolean
+}
+
+export function describeLocalProblem(s: LocalSituation): { problem: string | null; freeshowFix: boolean } {
+  const say = (problem: string | null, freeshowFix = false) => ({ problem, freeshowFix })
+  if (!s.active || !s.usesPicture || s.screens === 0) return say(null)
+  if (s.oneScreen && !s.seesWindows) return say(NO_WINDOWS)
+  if (s.front !== null) return say(null)
+  if (s.oneScreen && s.freeshowOpen && s.freeshowBlocked && s.projecting !== 'powerpoint') return say(FREESHOW_BLOCKED, true)
+  if (!s.projecting) return say(null)
+  // Chỉnh rồi mà FreeShow vẫn không mở (vừa chọn lại màn hình trong FreeShow, chưa kịp ghi file): vẫn cho bấm chỉnh lần nữa.
+  return say((s.oneScreen ? NO_SHOW_WINDOW : NOT_ON_SCREEN)[s.projecting], s.oneScreen && s.projecting === 'freeshow')
 }

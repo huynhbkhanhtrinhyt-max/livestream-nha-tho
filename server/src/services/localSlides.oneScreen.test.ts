@@ -60,10 +60,37 @@ describe('localSlides, máy 1 màn hình (Daniel chốt 26/12)', () => {
     lyrics.freeshowSlide('127.0.0.1', fsSlide(1))
     top(null)
     expect(plan().screen?.visible()).toBe(false)
-    expect(local.getState().problem).toMatch(/nhỏ lại.*Ctrl \+ O/)
+    expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/Ctrl \+ O/), freeshowFix: true })
     tops(null)
     expect(plan().screen?.visible()).toBe(false)
     expect(local.getState().problem).toMatch(/Windows \+ P/)
+  })
+
+  it('FreeShow đặt cửa sổ chiếu ở màn hình chính: báo trước + nút chỉnh, chưa cần bấm chiếu; bấm nút thì chỉnh (Daniel chốt 26/12)', async () => {
+    const { top, lyrics, local, freeshowPlace, plan } = setup([MAIN])
+    await plan().screen?.prepare('_HDMI hình')
+    top(null)
+    freeshowPlace.isBlocked.mockReturnValue(true)
+    expect(local.getState().freeshowFix).toBe(false) // chưa mở FreeShow
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    expect(local.getState()).toMatchObject({ problem: expect.stringMatching(/1 màn hình/), freeshowFix: true })
+    await local.fixFreeshow()
+    expect(freeshowPlace.fix).toHaveBeenCalledTimes(1)
+    lyrics.pushLocalSlide(slide(1)) // đang chiếu PowerPoint thì đừng nhắc chuyện FreeShow
+    top('powerpoint', 'M1')
+    expect(local.getState()).toMatchObject({ problem: null, freeshowFix: false })
+  })
+
+  it('FreeShow chiếu ở ngoài màn hình (chỗ máy chiếu đã rút): vẫn lấy hình, không cho chỉnh nữa (26/12)', async () => {
+    const { top, lyrics, window, local, pictures, plan } = setup([MAIN])
+    await plan().screen?.prepare('_HDMI hình')
+    lyrics.freeshowHost('127.0.0.1', 'Máy chính', 'online')
+    lyrics.freeshowSlide('127.0.0.1', fsSlide(1))
+    top('freeshow', 'M1', 7, false, true)
+    expect(window.use).toHaveBeenLastCalledWith('freeshow:lop:freeshow.exe')
+    expect(pictures).toEqual([true])
+    expect(local.getState()).toMatchObject({ problem: null, freeshowFix: false, offScreen: true })
+    await expect(local.fixFreeshow()).rejects.toThrow(/chiếu được rồi/)
   })
 
   it('cắm thêm máy chiếu giữa chừng: quay về lấy màn hình thứ 2, thôi giữ cửa sổ; Lời tự động cũng không đụng tới cửa sổ', async () => {

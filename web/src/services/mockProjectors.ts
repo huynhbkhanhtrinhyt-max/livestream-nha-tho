@@ -9,11 +9,15 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
-import { MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
+import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
 import { delay, getDashboard, scenario, update } from './mockStore'
+import type { SlideControls } from './slideControls'
 import { ServiceError, type ControlService } from './types'
 
 let imageVersion = 1
+/** Giống câu server trả khi FreeShow chưa bật API (freeshowStep.ts). */
+const FREESHOW_API_OFF =
+  'FreeShow chưa cho chuyển slide từ hệ thống live này.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API. Chỉ làm 1 lần.'
 
 function textDisplay(slide: NonNullable<LyricsState['projectors'][number]['slide']>): OverlayDisplay | null {
   if (slide.kind === 'lyrics') return { kind: 'lyrics', lines: layoutLyrics(slide.text) }
@@ -67,7 +71,7 @@ export const mockLyricsDemo = {
       setLyrics((l) => ({
         ...l,
         projectors: l.projectors.map((p) => {
-          if (p.id === MOCK_LOCAL_ID) return p // chỉ đổi khi bấm ◀ ▶
+          if (p.id === MOCK_LOCAL_ID || p.id === MOCK_LOCAL_FREESHOW_ID) return p // chỉ đổi khi bấm ◀ ▶
           const slides = p.id === MOCK_FREESHOW_ID ? MOCK_LYRIC_SLIDES : MOCK_PROGRAM_SLIDES
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT
@@ -90,10 +94,7 @@ type ProjectorFeatures = Pick<
   | 'removeProjector'
   | 'scanFreeshow'
   | 'addLyricsToObs'
-  | 'setSlideSource'
-  | 'updateHdmi'
-  | 'updateLocal'
-  | 'stepSlide'
+  | keyof SlideControls
 >
 
 export const mockProjectors: ProjectorFeatures = {
@@ -153,9 +154,15 @@ export const mockProjectors: ProjectorFeatures = {
 
   async stepSlide(step) {
     await delay(100)
+    if (getDashboard().lyrics.local.deviceId === MOCK_LOCAL_FREESHOW_ID) throw new ServiceError(FREESHOW_API_OFF)
     const index = getDashboard().lyrics.projectors.find((p) => p.id === MOCK_LOCAL_ID)?.slide?.index
     if (!index) throw new ServiceError('PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.')
     const next = Math.min(Math.max(index + (step === 'next' ? 1 : -1), 1), MOCK_LYRIC_SLIDES.length)
     patchDevice(MOCK_LOCAL_ID, (p) => ({ ...p, slide: mockSlide(MOCK_LYRIC_SLIDES, next, PPT_CONTEXT) }))
+  },
+
+  async fixFreeshow() {
+    await delay(2500)
+    setLyrics((l) => ({ ...l, local: { ...l.local, problem: null, freeshowFix: false, offScreen: true } }))
   },
 }

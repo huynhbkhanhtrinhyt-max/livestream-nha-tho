@@ -1,0 +1,33 @@
+// Những thứ kiểu "Máy này" (localSlides.ts) cần từ bên ngoài; test truyền bản giả (localSlides.testkit.ts).
+import type { LyricsSlide, SlideStep } from '../../../shared/protocol'
+import type { FreeshowPlace } from './freeshow/freeshowPlace'
+import type { LocalPowerpoint, LocalPowerpointDeps } from './localPowerpoint'
+import type { ObsScreen } from './obsScreen'
+import type { ObsWindow } from './obsWindow'
+import type { Device } from './projectors/projectorRegistry'
+import type { ProjectorStore } from './projectors/projectorStore'
+
+export interface LocalSlidesDeps {
+  store: ProjectorStore
+  screen: ObsScreen
+  window: ObsWindow
+  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops'>>) => LocalPowerpoint
+  /** PowerPoint / FreeShow trên máy chính (lyricsService.localDevice). */
+  getDevice: () => Device | null
+  onSlide: (slide: LyricsSlide) => void
+  onClosed: () => void
+  /** Cửa sổ trình chiếu nằm trên cùng vừa đổi: tính lại thứ lên hình (lyricsService.refreshDisplay). */
+  onFront: () => void
+  stepFreeshow: (step: SlideStep) => Promise<void>
+  /** FreeShow đang mở trên máy chính (lyricsService.localFreeshow). */
+  freeshowOpen: () => boolean
+  /** Chỗ đặt cửa sổ chiếu của FreeShow (nút [Chỉnh giúp FreeShow]). */
+  freeshowPlace: Pick<FreeshowPlace, 'check' | 'isBlocked' | 'fix'>
+  /** FreeShow vừa mở trên máy chính: thấy ngay, không chờ lượt quét mỗi phút. */
+  findFreeshow: () => Promise<void>
+  obsReady: () => boolean
+  /** Hiện / ẩn nhanh hình máy chiếu trong OBS (obsHdmi.show). */
+  showPicture: (visible: (sourceName: string) => boolean) => Promise<void>
+  /** Danh sách màn hình đổi: dựng lại lớp trong OBS (hdmiService.refreshObs). */
+  onScreens: () => Promise<void>
+}

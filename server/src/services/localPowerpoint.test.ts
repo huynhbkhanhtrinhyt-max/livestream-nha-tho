@@ -52,7 +52,7 @@ describe('localPowerpoint', () => {
   it('báo cửa sổ trình chiếu nằm trên cùng, trước khi báo slide; không hỏi được Windows thì null', () => {
     const { ppt, readers, onSlide, onClosed, onTops } = setup()
     ppt.start()
-    const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507', handle: 1234, window: 'Output 1:Chrome_WidgetWin_1:FreeShow.exe' }]
+    const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507', handle: 1234, window: 'Output 1:Chrome_WidgetWin_1:FreeShow.exe', off: true }]
     readers[0].send(line({ tops, main: 'Ngài Đến' }))
     expect(onTops).toHaveBeenLastCalledWith(tops, false)
     readers[0].send(line({ tops, busy: true }))

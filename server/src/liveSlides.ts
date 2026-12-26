@@ -1,10 +1,13 @@
 // Phần trình chiếu của server (tách khỏi liveServices.ts cho gọn, 25/12): máy PowerPoint / FreeShow trong mạng, slide qua dây HDMI,
 // và kiểu "Máy này" (chiếu ngay trên máy chính). Các service gọi nhau qua hàm nên thứ tự khai báo không quan trọng.
 import os from 'node:os'
+import path from 'node:path'
 import type { ObsState } from '../../shared/protocol'
-import { PROJECTORS_FILE } from './config'
+import { DATA_DIR, PROJECTORS_FILE } from './config'
+import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
+import { createFreeshowPlace } from './services/freeshow/freeshowPlace'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createFreeshowService } from './services/freeshow/freeshowService'
 import { stepFreeshow } from './services/freeshow/freeshowStep'
@@ -60,6 +63,12 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
     stepFreeshow,
+    freeshowOpen: lyrics.localFreeshow,
+    freeshowPlace: createFreeshowPlace({
+      file: path.join(process.env.APPDATA ?? '', 'freeshow', 'settings.json'),
+      backupDir: path.join(DATA_DIR, 'sao-luu-freeshow'),
+      app: freeshowApp,
+    }),
     findFreeshow: freeshow.findLocal,
     obsReady,
     showPicture: obsHdmi.show,

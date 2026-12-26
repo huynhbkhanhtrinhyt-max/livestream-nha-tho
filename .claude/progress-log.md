@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (chiều) — T42: FreeShow chiếu được ngay khi máy chỉ có 1 màn hình
+
+**Đã hoàn thành** (chi tiết ở mục T42 của kế hoạch):
+- Cửa sổ chiếu FreeShow nằm ngoài màn hình (chỗ máy chiếu đã rút) vẫn lên live, trước đây bị bỏ sót.
+- Nút [Chỉnh giúp FreeShow] cho máy bị FreeShow báo "Could not show output window on current display".
+- Câu báo chưa bật API theo chữ của Daniel; tên ảnh / video dài hết tràn.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử với FreeShow thật (hồ sơ tạm) + OBS riêng; chưa thử cắm lại máy chiếu. `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** T43 (Daniel chốt 26/12): bảng slide + chọn bài trong kiểu Máy này. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** đặt cửa sổ chiếu ra hẳn ngoài màn hình thay vì khoá nó ở màn hình chính, vì slide không che màn hình người vận hành và cắm máy chiếu vào thì FreeShow vẫn tự đưa sang. Lúc thử đã gọi nhầm API vào FreeShow thật của Daniel (tạo 1 bài thử, đổi slide), đã gỡ; từ nay bản thử phải dùng cổng API riêng.
+
 ### 2026-12-26 — T41: hình nhà thờ ở thanh dưới, chiếu slide bằng 1 màn hình, thêm ảnh / video
 
 **Đã hoàn thành** (chi tiết ở mục T41 của kế hoạch):
@@ -30,17 +43,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel bấm lại biểu tượng rồi thử mục T38, T40. FreeShow đang tắt tăng tốc phần cứng nên video nền ăn nhiều CPU, OBS từng bỏ 27–49% khung hình lúc 19:07–19:08: hỏi Daniel có bật lại không.
 
 **Quyết định quan trọng & lý do:** không đoán phần mềm nào đang chiếu theo dữ liệu của nó mà hỏi Windows cửa sổ nào nằm trên cùng, vì FreeShow mặc định luôn nằm trên PowerPoint và vẫn báo "đang chiếu" cả khi cửa sổ chiếu đã tắt.
-
-### 2026-12-25 (tối) — T38 + T39: 1 máy vừa chiếu vừa phát, zoom, giao diện tối, TV hết trễ dồn
-
-**Đã hoàn thành** (Daniel chốt qua 2 hộp câu hỏi, chi tiết ở mục T38, T39 của kế hoạch):
-- Kiểu nhận slide **Máy này** + nút Trước / Sau (máy tính, điện thoại). Thử với PowerPoint thật và 1 bản OBS riêng.
-- Phóng to hình xem live thả tay vẫn giữ; zoom gần / xa từng nguồn trên sóng; giao diện tối.
-- Đo được TV xem bằng HLS bị trễ dồn 6,6 giây sau 1 lần nghẽn, đã sửa; mỗi thiết bị hiện độ trễ + nút Về hiện tại.
-- Hướng dẫn .md + 2 PDF có mục 3.3 (Máy này).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Hệ thống đang mở trên máy dev vẫn là bản cũ tới khi bấm lại biểu tượng. `CLAUDE.md` có chỗ sửa từ `/init` chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel thử theo mục T38, T39 (FreeShow thật, iPhone, TV LG). Sau đó C8 (báo tiếng im trước khi phát). Từ 26/12 gỡ `liveMonitor`.
-
-**Quyết định quan trọng & lý do:** giữ cả 3 kiểu nhận slide, vì 1 máy mà treo thì mất cả máy chiếu lẫn live. TV trễ thì nhảy tới chứ không phát nhanh: phát nhanh đã thử 24/12, bị giật.

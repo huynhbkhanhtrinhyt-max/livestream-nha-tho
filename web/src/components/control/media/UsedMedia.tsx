@@ -28,8 +28,10 @@ export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; so
           return (
             <li key={item.id} className="flex items-center gap-1.5 rounded-md border bg-background py-1.5 pr-1.5 pl-3">
               <Icon className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1 text-sm font-medium break-words">
-                {item.name}
+              <span className="min-w-0 flex-1 text-sm font-medium">
+                <span className="line-clamp-2 wrap-anywhere" title={item.name}>
+                  {item.name}
+                </span>
                 <span className="block text-xs font-normal text-muted-foreground">
                   {item.seconds !== null && `${clock(item.seconds)} · `}
                   {fileSize(item.bytes)}

@@ -130,13 +130,16 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
 - ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
 - ✓ Đổi qua lại giữa PowerPoint và FreeShow: không phải bấm gì. Mở cả hai thì live lấy cái đang **nằm trên** ở máy chiếu.
   - FreeShow thường nằm trên PowerPoint. Muốn chiếu PowerPoint: bấm vào FreeShow → **Ctrl + O** để tắt cửa sổ chiếu của FreeShow.
-- ⚠ **FreeShow chưa mở cửa sổ chiếu ra máy chiếu**: bấm vào FreeShow → **Ctrl + O**.
+- ⚠ **FreeShow chưa mở cửa sổ chiếu ra máy chiếu**: bấm vào FreeShow → **Ctrl + O**, chưa thấy thì bấm thêm lần nữa.
 - ⚠ Đang phát thì đừng kéo cửa sổ khác sang máy chiếu: người xem live cũng thấy.
 
-**Máy 1 màn hình** (không cắm máy chiếu, hoặc máy chiếu để kiểu Nhân bản):
+**Máy 1 màn hình** (không cắm máy chiếu; máy chiếu đang để kiểu Nhân bản thì đổi sang **Extend** như bước 1):
 1. PowerPoint: bấm **F5**. Slide che kín màn hình thì bấm **Alt + Tab** → chọn **Live Nhà Thờ**. ✓ Slide vẫn ở trên live dù bị cửa sổ khác che.
-2. FreeShow: thu cửa sổ FreeShow nhỏ lại (chưa tới nửa màn hình) → **Ctrl + O** để mở cửa sổ chiếu → **Alt + Tab** về **Live Nhà Thờ**.
-   - ⚠ FreeShow báo **Could not show output window on current display**: cửa sổ FreeShow còn to quá, thu nhỏ thêm rồi bấm lại **Ctrl + O**.
+2. FreeShow: bấm nút **Present** góc trên bên phải (**Ctrl + O**) → chọn slide. ✓ Slide lên thẳng live, không che màn hình máy. Thẻ ghi **FreeShow đang chiếu thẳng lên live**.
+   - ⚠ FreeShow báo **Could not show output window on current display**, hoặc thẻ ghi **Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu**: bấm **Chỉnh giúp FreeShow** trong thẻ → chờ FreeShow mở lại xong → bấm **Present**. Chỉ làm 1 lần.
+   - Nút đó đổi gì: trong FreeShow, bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → **Can't find the display?** → **Position** (Vị trí): ô **X** thành **10000**. Tự gõ tay cũng được.
+   - Muốn đổi lại: bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → bấm vào màn hình muốn chiếu.
+   - Cắm máy chiếu vào sau: trong FreeShow bấm **Ctrl + O** để tắt, bấm lần nữa để chiếu ra máy chiếu.
 3. Chuyển slide bằng **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại.
 - Cửa sổ chiếu lỡ bị thu nhỏ: máy tự cho hiện lại phía sau, live không mất slide.
 

@@ -19,8 +19,8 @@ export interface LyricsControllerDeps {
   >
   /** Nhận slide qua HDMI (21/12). */
   hdmi: Pick<HdmiService, 'setSource' | 'update' | 'updateLocal'>
-  /** Chuyển slide trên máy chính (25/12). */
-  local: Pick<LocalSlides, 'step'>
+  /** Chuyển slide trên máy chính (25/12), chỉnh FreeShow cho máy 1 màn hình (26/12). */
+  local: Pick<LocalSlides, 'step' | 'fixFreeshow'>
   lock: Pick<ControlLock, 'session'>
   overlay: Pick<ObsOverlay, 'ensure'>
   /** Các cảnh đang hiện trên nút (OBS đã nối). */
@@ -95,6 +95,11 @@ export function createLyricsController({ lyrics, hdmi, local, lock, overlay, get
     /** POST /api/lyrics/step {step}: nút ◀ ▶ của kiểu "Máy này". Slide mới tới qua dashboard. */
     step: handle(async (req, res) => {
       await local.step((req.body as { step: SlideStep }).step)
+      res.status(204).end()
+    }),
+    /** POST /api/lyrics/freeshow-fix: đóng FreeShow, đặt cửa sổ chiếu ra ngoài màn hình, mở lại (khoảng 10 giây). */
+    fixFreeshow: handle(async (_req, res) => {
+      await local.fixFreeshow()
       res.status(204).end()
     }),
     /** POST /api/lyrics/obs: thêm lớp lời bài hát vào mọi cảnh OBS. */

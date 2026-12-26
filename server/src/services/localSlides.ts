@@ -3,42 +3,20 @@
 // nằm trên cùng (`front`). Hình chỉ hiện khi cửa sổ đó đang có gì để xem: thoát slide, FreeShow trống hoặc tắt cửa sổ chiếu là ẩn ngay,
 // không để lộ màn hình nền lên live. hdmiService dựng lớp trong OBS theo `plan`.
 // Máy chỉ có 1 màn hình, hoặc máy chiếu để kiểu Nhân bản (Daniel chốt 26/12): OBS quay thẳng cửa sổ đang chiếu (obsWindow), bị che vẫn có hình.
-import type { LocalScreen, LocalState, LyricsSlide, SlideStep } from '../../../shared/protocol'
+import type { LocalScreen, LocalState, SlideStep } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
-import type { LocalPowerpoint, LocalPowerpointDeps, ProjectorTop } from './localPowerpoint'
+import type { ProjectorTop } from './localPowerpoint'
 import type { HdmiPlan } from './obsHdmi'
-import { NO_SHOW_WINDOW, NO_WINDOWS, NOT_ON_SCREEN, NOT_SHOWING, NOTHING_OPEN } from './localProblems'
-import { pickScreen, SCREEN_INPUT, type ObsScreen } from './obsScreen'
-import { WINDOW_INPUT, type ObsWindow } from './obsWindow'
+import { describeLocalProblem, NOT_SHOWING, NOTHING_OPEN } from './localProblems'
+import type { LocalSlidesDeps } from './localSlidesDeps'
+import { pickScreen, SCREEN_INPUT } from './obsScreen'
+import { WINDOW_INPUT } from './obsWindow'
 import { isProjecting, type FrontApp } from './projectors/localDevice'
-import type { Device } from './projectors/projectorRegistry'
-import type { ProjectorStore } from './projectors/projectorStore'
 
 /** Cắm / rút máy chiếu, mở FreeShow giữa chừng: xem lại mỗi chừng này. */
 export const WATCH_MS = 5_000
-
-export interface LocalSlidesDeps {
-  store: ProjectorStore
-  screen: ObsScreen
-  window: ObsWindow
-  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops'>>) => LocalPowerpoint
-  /** PowerPoint / FreeShow trên máy chính (lyricsService.localDevice). */
-  getDevice: () => Device | null
-  onSlide: (slide: LyricsSlide) => void
-  onClosed: () => void
-  /** Cửa sổ trình chiếu nằm trên cùng vừa đổi: tính lại thứ lên hình (lyricsService.refreshDisplay). */
-  onFront: () => void
-  stepFreeshow: (step: SlideStep) => Promise<void>
-  /** FreeShow vừa mở trên máy chính: thấy ngay, không chờ lượt quét mỗi phút. */
-  findFreeshow: () => Promise<void>
-  obsReady: () => boolean
-  /** Hiện / ẩn nhanh hình máy chiếu trong OBS (obsHdmi.show). */
-  showPicture: (visible: (sourceName: string) => boolean) => Promise<void>
-  /** Danh sách màn hình đổi: dựng lại lớp trong OBS (hdmiService.refreshObs). */
-  onScreens: () => Promise<void>
-}
 
 export function createLocalSlides(deps: LocalSlidesDeps) {
   const { store, screen, window, getDevice, stepFreeshow } = deps
@@ -98,13 +76,19 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     return isProjecting(device) || (front() === 'freeshow' && Boolean(device?.problem))
   }
 
-  /** Câu cho người vận hành khi đang chiếu mà live không lấy được hình. */
-  function problem(): string | null {
-    if (!usesPicture() || screens.length === 0) return null
-    if (oneScreen() && active() && tops === null) return NO_WINDOWS
+  function trouble() {
     const device = getDevice()
-    if (!active() || front() !== null || !device || !isProjecting(device)) return null
-    return (oneScreen() ? NO_SHOW_WINDOW : NOT_ON_SCREEN)[device.app]
+    return describeLocalProblem({
+      active: active(),
+      usesPicture: usesPicture(),
+      screens: screens.length,
+      oneScreen: oneScreen(),
+      seesWindows: tops !== null,
+      front: front(),
+      projecting: device && isProjecting(device) ? device.app : null,
+      freeshowOpen: deps.freeshowOpen(),
+      freeshowBlocked: deps.freeshowPlace.isBlocked(),
+    })
   }
 
   async function prepare(sceneName: string): Promise<void> {
@@ -128,7 +112,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     if (watching) return
     watching = true
     try {
-      await deps.findFreeshow()
+      await Promise.all([deps.findFreeshow(), deps.freeshowPlace.check()])
       if (!deps.obsReady()) return
       const next = await screen.screens().catch(() => null) // nguồn bị xoá trong OBS: dựng lại
       if (JSON.stringify(next) !== JSON.stringify(screens)) await deps.onScreens()
@@ -143,6 +127,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   function sync(): void {
     if (active()) {
       reader.start()
+      void deps.freeshowPlace.check()
       timer ??= setInterval(() => void watch(), WATCH_MS)
       return
     }
@@ -161,7 +146,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), chroma, screen: layer }
     },
     getState(): LocalState {
-      return { settings: store.local(), screens, screenId: screenId(), deviceId: active() ? (getDevice()?.id ?? null) : null, problem: problem() }
+      const deviceId = active() ? (getDevice()?.id ?? null) : null
+      return { settings: store.local(), screens, screenId: screenId(), deviceId, offScreen: active() && oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {
@@ -178,6 +164,11 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       // Đã qua slide cuối (màn đen "hết bài") thì vẫn cho bấm Trước để quay lại.
       if (step === 'next' && !isProjecting(device)) throw new ServiceError('not-ready', NOT_SHOWING)
       reader.step(step)
+    },
+    /** POST /api/lyrics/freeshow-fix */
+    async fixFreeshow(): Promise<void> {
+      if (!trouble().freeshowFix) throw new ServiceError('conflict', 'FreeShow đang chiếu được rồi, không cần chỉnh.')
+      await deps.freeshowPlace.fix()
     },
     /** Mất OBS: chưa biết có màn hình nào. */
     markDisconnected(): void {

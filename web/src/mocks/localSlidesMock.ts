@@ -1,10 +1,15 @@
 // Dữ liệu giả của kiểu "Máy này": PowerPoint đang chiếu ngay trên máy chính, máy chiếu là màn hình thứ 2.
 import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, type LocalState, type ProjectorView } from '@shared/protocol'
 
-/** ?slide=local (đang chiếu) · ?slide=onescreen (máy 1 màn hình, slide vẫn lên live) · ?slide=idle (chưa mở phần mềm nào): vào thẳng kiểu "Máy này". */
-export type MockLocalScenario = 'local' | 'onescreen' | 'idle'
+/**
+ * Vào thẳng kiểu "Máy này": ?slide=local (đang chiếu) · onescreen (máy 1 màn hình, slide vẫn lên live) · freeshow (1 màn hình, FreeShow không
+ * chịu chiếu, có nút [Chỉnh giúp FreeShow]) · idle (chưa mở phần mềm nào).
+ */
+export const MOCK_LOCAL_SCENARIOS = ['local', 'onescreen', 'freeshow', 'idle'] as const
+export type MockLocalScenario = (typeof MOCK_LOCAL_SCENARIOS)[number]
 
 export const MOCK_LOCAL_ID = 'ppt:Máy chính'
+export const MOCK_LOCAL_FREESHOW_ID = 'freeshow:127.0.0.1'
 
 const SCREENS: LocalState['screens'] = [
   { id: 'man-hinh-1', name: 'Màn hình máy (1920×1080)', primary: true },
@@ -12,21 +17,24 @@ const SCREENS: LocalState['screens'] = [
 ]
 
 export function initialMockLocal(scenario: MockLocalScenario | null): LocalState {
-  const oneScreen = scenario === 'onescreen'
+  const freeshow = scenario === 'freeshow'
+  const oneScreen = scenario === 'onescreen' || freeshow
   return {
     settings: { ...DEFAULT_LOCAL_SETTINGS, mode: oneScreen ? 'full' : 'off' },
     screens: oneScreen ? SCREENS.slice(0, 1) : SCREENS,
     screenId: oneScreen ? null : 'man-hinh-2',
-    deviceId: scenario === 'idle' ? null : MOCK_LOCAL_ID,
-    problem: null,
+    deviceId: scenario === 'idle' ? null : freeshow ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID,
+    problem: freeshow ? 'Máy chỉ có 1 màn hình nên FreeShow sẽ không chịu chiếu. Bấm nút dưới đây để chỉnh, chỉ làm 1 lần.' : null,
+    freeshowFix: freeshow,
+    offScreen: false,
   }
 }
 
-/** PowerPoint trên máy chính: server chỉ đưa vào danh sách khi đang chọn "Máy này". */
-export const mockLocalProjector = (slide: ProjectorView['slide']): ProjectorView => ({
-  id: MOCK_LOCAL_ID,
+/** Phần mềm trình chiếu trên máy chính (PowerPoint: server chỉ đưa vào danh sách khi đang chọn "Máy này"). */
+export const mockLocalProjector = (slide: ProjectorView['slide'], app: ProjectorView['app'] = 'powerpoint'): ProjectorView => ({
+  id: app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID,
   name: 'Máy chính',
-  app: 'powerpoint',
+  app,
   online: true,
   problem: null,
   settings: { ...DEFAULT_PROJECTOR_SETTINGS },

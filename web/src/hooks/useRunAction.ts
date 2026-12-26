@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
+import { toastError } from '@/lib/toastError'
 
 /**
  * Chạy một thao tác của người vận hành: khoá nút trong lúc chờ, báo kết quả bằng toast.
@@ -14,7 +15,7 @@ export function useRunAction() {
       await action()
       if (successMessage) toast.success(successMessage)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Có lỗi, hãy thử lại')
+      toastError(error)
     } finally {
       setBusy(null)
     }

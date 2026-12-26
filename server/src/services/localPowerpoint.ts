@@ -8,8 +8,8 @@ import { ROOT_DIR } from '../config'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 
-/** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS. */
-const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default('') })
+/** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS, `off`: nằm ngoài mọi màn hình. */
+const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default(''), off: z.boolean().default(false) })
 export type ProjectorTop = z.infer<typeof topSchema>
 const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish() })
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'doc-powerpoint.ps1')

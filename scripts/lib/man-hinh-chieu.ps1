@@ -1,6 +1,6 @@
 ﻿# Mỗi màn hình đang có cửa sổ trình chiếu nào NẰM TRÊN CÙNG: PowerPoint hay FreeShow (kiểu "Máy này", Daniel chốt 25/12: máy chiếu thấy gì
 # thì live thấy vậy). Chỉ hỏi Windows thứ tự cửa sổ, không đụng vào phần mềm nào. Mã màn hình trùng với mã OBS dùng (monitor_id).
-# Dùng: . lib/man-hinh-chieu.ps1; if ($TopsReady) { $tops = @(Get-TopProjector) }  → @{ app; screen; window (chuỗi cho Window Capture của OBS); handle }
+# Dùng: . lib/man-hinh-chieu.ps1; if ($TopsReady) { $tops = @(Get-TopProjector) }  → @{ app; screen; window (chuỗi cho Window Capture của OBS); handle; off (nằm ngoài mọi màn hình) }
 # [LiveProjector]::Hold = $true (máy 1 màn hình, 26/12): giữ cho OBS luôn quay được cửa sổ chiếu, xem KeepDrawable.
 $TopsReady = $false
 try {
@@ -83,7 +83,9 @@ public static class LiveProjector {
         return string.Equals(ExeOf(window), "FreeShow.exe", StringComparison.OrdinalIgnoreCase) ? "freeshow" : null;
     }
 
-    // Mỗi màn hình 1 dòng "phần mềm<TAB>mã màn hình<TAB>mã cửa sổ<TAB>chuỗi cửa sổ cho OBS" của cửa sổ trình chiếu trên cùng (phủ từ nửa màn hình trở lên).
+    // Mỗi màn hình 1 dòng "phần mềm<TAB>mã màn hình<TAB>mã cửa sổ<TAB>1 nếu nằm ngoài màn hình<TAB>chuỗi cửa sổ cho OBS" của cửa sổ trình chiếu
+    // trên cùng (phủ từ nửa màn hình trở lên). FreeShow đặt cửa sổ chiếu ở chỗ máy chiếu đã rút (hoặc nút [Chỉnh giúp FreeShow] đặt ra ngoài,
+    // 26/12): không ai thấy nhưng OBS quay được, tính là ở màn hình chính.
     public static string[] Tops() {
         List<string> tops = new List<string>();
         HashSet<IntPtr> seen = new HashSet<IntPtr>();
@@ -98,14 +100,18 @@ public static class LiveProjector {
             // Đang được cho hiện lại (chưa tới 0,2 giây): vẫn tính là đang chiếu, để hình trên live không bị ẩn rồi hiện.
             IntPtr monitor = MonitorFromWindow(window, minimized ? 1u : 0u);
             MONITORINFOEX info = new MONITORINFOEX(); info.Size = Marshal.SizeOf(typeof(MONITORINFOEX));
+            bool off = monitor == IntPtr.Zero && app == "freeshow";
+            if (off) monitor = MonitorFromWindow(window, 1u);
             RECT w;
             if (monitor == IntPtr.Zero || seen.Contains(monitor) || !GetMonitorInfo(monitor, ref info) || !GetWindowRect(window, out w)) return true;
             RECT m = info.Monitor;
             double wide = Math.Max(0, Math.Min(w.R, m.R) - Math.Max(w.L, m.L)), high = Math.Max(0, Math.Min(w.B, m.B) - Math.Max(w.T, m.T));
+            // Quay thẳng cửa sổ thì ló ra ngoài màn hình bao nhiêu cũng được, chỉ cần chính nó đủ lớn.
+            if (off || Hold) { wide = w.R - w.L; high = w.B - w.T; }
             if (!minimized && wide * high * 2 < (double)(m.R - m.L) * (m.B - m.T)) return true;
             seen.Add(monitor);
             DISPLAY_DEVICE display = new DISPLAY_DEVICE(); display.Size = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
-            tops.Add(app + "\t" + (EnumDisplayDevices(info.Device, 0, ref display, 1) ? display.Id : "") + "\t" + window.ToInt64() + "\t" + ObsWindow(window));
+            tops.Add(app + "\t" + (EnumDisplayDevices(info.Device, 0, ref display, 1) ? display.Id : "") + "\t" + window.ToInt64() + "\t" + (off ? "1" : "0") + "\t" + ObsWindow(window));
             return true;
         }, IntPtr.Zero);
         return tops.ToArray();
@@ -118,7 +124,7 @@ public static class LiveProjector {
 
 function Get-TopProjector {
     foreach ($line in [LiveProjector]::Tops()) {
-        $app, $screen, $handle, $window = $line -split "`t", 4
-        [ordered]@{ app = $app; screen = $screen; handle = [long]$handle; window = $window }
+        $app, $screen, $handle, $off, $window = $line -split "`t", 5
+        [ordered]@{ app = $app; screen = $screen; handle = [long]$handle; off = $off -eq '1'; window = $window }
     }
 }

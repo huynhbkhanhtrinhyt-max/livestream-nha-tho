@@ -6,7 +6,7 @@ import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_PROJECTOR_SETTINGS } f
 import type { HdmiState, LocalState, LyricsSlide, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
-import { LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice, type FrontApp } from './projectors/localDevice'
+import { LOCAL_FREESHOW_ID, LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice, type FrontApp } from './projectors/localDevice'
 import { NETWORK_ROUTE, routedDisplay, toView, type DisplayRoute } from './projectors/projectorDisplay'
 import { createProjectorRegistry, FREESHOW_PREFIX, type Device } from './projectors/projectorRegistry'
 import { createProjectorStore, type ProjectorStore } from './projectors/projectorStore'
@@ -115,6 +115,8 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
 
     /** Kiểu "Máy này" (25/12): PowerPoint / FreeShow mở ngay trên máy chính. */
     localDevice,
+    /** FreeShow đang mở trên máy chính (dù PowerPoint đang nằm trên, hay Stage khoá bằng mật khẩu). */
+    localFreeshow: (): boolean => Boolean(devices.get(LOCAL_FREESHOW_ID)?.online || devices.get(LOCAL_FREESHOW_ID)?.problem),
     pushLocalSlide: (slide: LyricsSlide): void => registry.pushSlide(LOCAL_PPT_NAME, slide),
     closeLocal(): void {
       if (devices.delete(LOCAL_PPT_ID)) refresh()

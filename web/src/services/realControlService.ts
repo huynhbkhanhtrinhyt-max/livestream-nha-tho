@@ -26,6 +26,7 @@ import { connectWs } from '@/lib/wsClient'
 import { act, fetchAs, token } from './controlApi'
 import { realMediaControls } from './mediaControls'
 import { realRemoteControls } from './realRemoteView'
+import { realSlideControls } from './slideControls'
 import type { ControlService, LoginResult, RevokeReason } from './types'
 
 /** Giữ phiên điều khiển: server mất liên lạc quá 30 giây thì cho thoát. */
@@ -184,10 +185,7 @@ export const realControlService: ControlService = {
   uploadStandbyVideo: (video) => act('POST', '/standby-video', video),
   uploadStandbyLogo: (image) => act('PUT', '/standby-logo', image),
   removeStandbyLogo: () => act('DELETE', '/standby-logo'),
-  setSlideSource: (source) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/source', { source }),
-  updateHdmi: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/hdmi', patch),
-  updateLocal: (patch) => fetchAs(lyricsStateSchema, 'PUT', '/lyrics/local', patch),
-  stepSlide: (step) => act('POST', '/lyrics/step', { step }),
   ...realMediaControls,
+  ...realSlideControls,
   ...realRemoteControls,
 }

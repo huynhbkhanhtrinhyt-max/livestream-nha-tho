@@ -124,7 +124,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /api/standby-video` | công khai (TV đọc) | MP4, có Range · 404 |
 | `PUT /api/lyrics/source` `{source: 'network'\|'hdmi'\|'local'}` | Bearer | 200 `LyricsState` (nhận slide qua mạng nội bộ / dây HDMI / chiếu ngay trên máy chính) |
 | `PUT /api/lyrics/local` `{screenId?, mode?, chroma?, corner?, size?}` | Bearer | 200 `LyricsState` (kiểu "Máy này", 25/12) |
-| `POST /api/lyrics/step` `{step: 'next'\|'previous'}` | Bearer | 204: chuyển slide PowerPoint / FreeShow trên máy chính · 409 không phải kiểu Máy này · 503 chưa mở phần mềm, chưa F5, FreeShow chưa bật API |
+| `POST /api/lyrics/step` `{step: 'next'\|'previous'}` | Bearer | 204: chuyển slide PowerPoint / FreeShow trên máy chính · 409 không phải kiểu Máy này · 503 chưa mở phần mềm, chưa F5, FreeShow chưa bật API (câu lỗi nhiều dòng: dòng đầu là lỗi, sau là "Cách setting", web hiện nhỏ in nghiêng) |
+| `POST /api/lyrics/freeshow-fix` | Bearer | 204: máy 1 màn hình, đóng FreeShow → đặt cửa sổ chiếu ra ngoài màn hình → mở lại (tới 20 giây) · 409 đang chiếu được rồi / FreeShow có nhiều cửa sổ chiếu · 503 FreeShow chưa chịu đóng (đang hỏi lưu bài) |
 | `PUT /api/lyrics/hdmi` `{inputName?, mode?, chroma?, corner?, size?}` | Bearer | 200 `LyricsState` · 400 nguồn không có trong OBS |
 | `GET /api/slide-image.jpg` | công khai (OBS đọc) | ảnh slide mới nhất · 404 |
 | `GET /live-powerpoint.cmd` (ngoài `/api`; tên cũ `/gui-loi-bai-hat.cmd` vẫn chạy) | công khai | file `Live-PowerPoint.cmd` cho laptop trình chiếu, đã điền địa chỉ máy live |

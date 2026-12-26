@@ -732,6 +732,13 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Daniel thử trên máy nhà thờ: PowerPoint và FreeShow với 1 màn hình; máy chiếu để kiểu Nhân bản.
 - [ ] Thử gửi ảnh, video từ điện thoại thật (iPhone, Android), gồm video quay dọc.
 
+### T42. FreeShow chiếu được ngay khi máy chỉ có 1 màn hình (Daniel yêu cầu 26/12)
+- [x] Nguyên nhân live không có slide FreeShow: cửa sổ chiếu nằm ở chỗ máy chiếu đã rút (ngoài màn hình), phần mềm bỏ sót. Nay vẫn lấy hình, đo với OBS riêng: chạy đều, không đứng, không đen.
+- [x] Nút [Chỉnh giúp FreeShow] (Daniel chọn): FreeShow báo "Could not show output window on current display" thì bấm 1 lần, từ đó bấm Present là chiếu luôn, slide chỉ lên live, không che màn hình. Note trên thẻ ghi rõ đổi gì, ở đâu trong FreeShow. Thử với FreeShow 1.6.8 thật, hồ sơ tạm.
+- [x] Câu báo chưa bật API đổi theo chữ của Daniel, phần "Cách setting" nhỏ, in nghiêng.
+- [x] Tên ảnh / video dài không dấu cách: hết tràn đè lên nút zoom, xuống tối đa 2 dòng (máy tính, điện thoại).
+- [ ] Daniel thử trên FreeShow của mình; cắm lại máy chiếu xem slide có tự ra máy chiếu không (chưa thử được vì máy dev đang có 1 màn hình).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

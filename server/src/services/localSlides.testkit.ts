@@ -30,6 +30,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   const stepFreeshow = vi.fn(async () => {})
   const onScreens = vi.fn(async () => {})
   const findFreeshow = vi.fn(async () => {})
+  const freeshowPlace = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), fix: vi.fn(async () => {}) }
   const local = createLocalSlides({
     store,
     screen,
@@ -44,6 +45,8 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     onFront: lyrics.refreshDisplay,
     stepFreeshow,
     findFreeshow,
+    freeshowOpen: lyrics.localFreeshow,
+    freeshowPlace,
     obsReady: () => true,
     // Nguồn nào trong cảnh phụ đang được cho hiện (giống obsHdmi.show duyệt từng nguồn).
     showPicture: async (visible) => void pictures.push([SCREEN_INPUT, WINDOW_INPUT].some(visible)),
@@ -52,7 +55,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   lyrics.onChange(local.slideChanged)
   const plan = () => local.plan({ width: 1920, height: 1080 })
   /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
-  const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false) =>
-    tops(app ? [{ app, screen: screenId, handle, window: `${app}:lop:${app}.exe` }] : [], busy)
-  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, plan }
+  const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false, off = false) =>
+    tops(app ? [{ app, screen: screenId, handle, off, window: `${app}:lop:${app}.exe` }] : [], busy)
+  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowPlace, plan }
 }

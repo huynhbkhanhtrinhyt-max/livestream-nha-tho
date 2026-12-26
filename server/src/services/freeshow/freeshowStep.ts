@@ -6,8 +6,9 @@ import { ServiceError } from '../../lib/serviceError'
 const API_URL = 'http://127.0.0.1:5506/'
 const TIMEOUT_MS = 3_000
 const ACTION: Record<SlideStep, string> = { next: 'next_slide', previous: 'previous_slide' }
-const TURN_ON = 'FreeShow chưa cho chuyển slide từ đây. Trong FreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API. Chỉ làm 1 lần.'
-const HAS_PASSWORD = 'API của FreeShow đang đặt mật khẩu. Trong FreeShow: Settings (Cài đặt) → Connection (Kết nối) → API, xoá ô mật khẩu.'
+// Dòng đầu là lỗi, các dòng sau là cách chỉnh: web hiện nhỏ, in nghiêng ở dưới (Daniel chốt 26/12, web/src/lib/toastError.tsx).
+const TURN_ON = 'FreeShow chưa cho chuyển slide từ hệ thống live này.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → bật API. Chỉ làm 1 lần.'
+const HAS_PASSWORD = 'API của FreeShow đang đặt mật khẩu.\nCách setting:\nFreeShow: Settings (Cài đặt) → Connection (Kết nối) → API, xoá ô mật khẩu.'
 
 export async function stepFreeshow(step: SlideStep, fetchFn: typeof fetch = fetch): Promise<void> {
   let status: number

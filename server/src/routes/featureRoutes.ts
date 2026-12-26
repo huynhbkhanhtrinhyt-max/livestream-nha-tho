@@ -55,6 +55,7 @@ export function createFeatureRoutes(c: FeatureControllers, requireControl: Reque
   router.put('/lyrics/hdmi', validateBody(hdmiSettingsPatchSchema), c.lyrics.hdmi)
   router.put('/lyrics/local', validateBody(localSettingsPatchSchema), c.lyrics.local)
   router.post('/lyrics/step', validateBody(slideStepBodySchema), c.lyrics.step)
+  router.post('/lyrics/freeshow-fix', c.lyrics.fixFreeshow)
   router.get('/slide-image.jpg', c.lyrics.image)
 
   router.put('/standby-image', requireControl, standbyImageBody, c.standby.background.save)

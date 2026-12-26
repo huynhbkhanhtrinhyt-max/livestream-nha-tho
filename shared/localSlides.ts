@@ -37,9 +37,13 @@ export const localStateSchema = z.object({
   deviceId: z.string().nullable(),
   /** Câu cho người vận hành khi có trục trặc. */
   problem: z.string().nullable(),
+  /** Máy 1 màn hình, FreeShow không chịu mở cửa sổ chiếu: hiện nút [Chỉnh giúp FreeShow] (26/12). */
+  freeshowFix: z.boolean().default(false),
+  /** FreeShow đang chiếu ở ngoài màn hình: slide chỉ có trên live, trên màn hình máy chính không thấy gì (26/12). */
+  offScreen: z.boolean().default(false),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, problem: null }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, problem: null, freeshowFix: false, offScreen: false }
 
 /** POST /api/lyrics/step: nút ◀ ▶ chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })

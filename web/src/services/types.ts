@@ -6,9 +6,7 @@ import type {
   Dashboard,
   DeviceReport,
   GoLiveResult,
-  HdmiSettingsPatch,
   LiveChromeResult,
-  LocalSettingsPatch,
   LyricsState,
   OverlayDisplay,
   PlaybackMode,
@@ -26,8 +24,6 @@ import type {
   ServerToViewerMessage,
   SettingsPatch,
   SettingsView,
-  SlideSource,
-  SlideStep,
   SourceZoomBody,
   StreamVariant,
   StudioState,
@@ -38,6 +34,7 @@ import type {
 } from '@shared/protocol'
 import type { PreviewFrame } from '@shared/previewFrame'
 import type { MediaControls } from './mediaControls'
+import type { SlideControls } from './slideControls'
 export type { RevokeReason }
 
 // ---------- Trang xem (TV) ----------
@@ -60,7 +57,7 @@ export type LoginResult =
   | { ok: true; isMainPc: boolean; deviceName: string; sessionId: string }
   | { ok: false; reason: 'pin-required' | 'wrong-pin' | 'too-many' | 'error'; message: string }
 
-export interface ControlService extends MediaControls {
+export interface ControlService extends MediaControls, SlideControls {
   /** Vào lại phiên cũ (token trong sessionStorage) nếu còn hiệu lực. */
   resume(): Promise<LoginResult | null>
   /** Máy chính gọi không cần PIN; máy khác phải có PIN. */
@@ -144,14 +141,6 @@ export interface ControlService extends MediaControls {
   admitRemote(id: string): Promise<void>
   /** Từ chối người đang chờ, hoặc cho người đang xem thoát (họ xin vào lại được). */
   removeRemote(id: string): Promise<void>
-  /** Nhận slide qua mạng nội bộ, dây HDMI hay từ chính máy này. */
-  setSlideSource(source: SlideSource): Promise<LyricsState>
-  /** Đổi cài đặt hình HDMI: nguồn OBS, cách hiện. */
-  updateHdmi(patch: HdmiSettingsPatch): Promise<LyricsState>
-  /** Kiểu "Máy này": màn hình máy chiếu, cách hiện. */
-  updateLocal(patch: LocalSettingsPatch): Promise<LyricsState>
-  /** Chuyển slide PowerPoint / FreeShow đang chiếu trên máy chính. */
-  stepSlide(step: SlideStep): Promise<void>
 }
 
 // ---------- Cập nhật phần mềm (menu ☰ → Cài đặt) ----------
