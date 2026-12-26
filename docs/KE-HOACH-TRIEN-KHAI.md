@@ -769,6 +769,12 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử trên 1 máy Windows mới tinh thật.
 - [ ] Máy nhà thờ cập nhật bản mới.
 
+### T47. Nhật ký không quá nặng (Daniel yêu cầu + chốt qua hộp câu hỏi 26/12)
+- [x] Thư mục `logs/` quá 20 MB thì mỗi lần bật hệ thống tự xoá phần cũ, còn khoảng 10 MB mới nhất (`scripts/lib/don-nhat-ky.ps1`). Thử với file giả 27 MB trên PowerShell 5.1: còn 10 MB, không vỡ chữ tiếng Việt, file đang bị khoá thì bỏ qua.
+- [x] Theo dõi từ xa đã tự ngừng từ 0 giờ 26/12, để tắt tới khi Daniel yêu cầu.
+- [x] Tách CLAUDE.md: chi tiết từng tính năng sang `.claude/rules/`.
+- [ ] Bật lại hệ thống thật bằng biểu tượng 1 lần.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

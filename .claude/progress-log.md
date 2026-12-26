@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (tối, đợt 2) — T47: giới hạn dung lượng nhật ký, tách CLAUDE.md
+
+**Đã hoàn thành** (chi tiết ở mục T47 của kế hoạch):
+- Thư mục `logs/` quá 20 MB thì lúc bật hệ thống tự xoá phần cũ, còn khoảng 10 MB.
+- Tách CLAUDE.md thành 4 file rule theo tính năng.
+
+**Trạng thái:** đã lên `main` (Daniel yêu cầu 26/12). Đã thử với file giả, chưa bật lại hệ thống thật.
+
+**Bước tiếp theo:** Daniel bấm lại biểu tượng 1 lần. Máy nhà thờ cập nhật trong Cài đặt. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** chỉ dọn lúc bật (Daniel chọn), vì file đang ghi bị Windows khoá. Theo dõi từ xa để tắt nhưng giữ code, chỉ bật lại khi Daniel yêu cầu.
+
 ### 2026-12-26 (tối) — T46: phím ← → qua slide, viết lại 2 hướng dẫn, đưa lên `main`
 
 **Đã hoàn thành** (chi tiết ở mục T46 của kế hoạch):
@@ -30,17 +42,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T42–T45. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** đang phát thì không tự chiếu ảnh vừa thêm (Daniel chọn), vì khung Xem live lúc đó chính là hình trên TV. Biết API của FreeShow bật hay tắt thì thử nối cổng 5506, không tin file cài đặt: FreeShow chỉ ghi file lúc thoát.
-
-### 2026-12-26 (chiều) — T44: bảng slide nằm ngang hình Xem live, trải hết bề ngang
-
-**Đã hoàn thành** (chi tiết ở mục T44 của kế hoạch):
-- Thẻ Thiết bị trình chiếu lên đầu cột phải và xếp gọn; bảng slide nằm ngang hình Xem live.
-- Màn hình điều khiển trải gần hết bề ngang, kéo thanh giữa để chia 2 cột, nút − + đổi cỡ slide, máy tự nhớ.
-- Gỡ hẳn Xoá nền xanh lá (cả phần tự gỡ bộ lọc cũ trong OBS).
-- Hướng dẫn .md + 2 PDF, chụp lại 7 ảnh.
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Mới xem bằng dữ liệu giả ở 1920, 1366, 1024 và 390 px; chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng). `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel thử theo mục T42, T43, T44. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** Daniel chọn thêm thanh kéo dù người mới dễ lỡ tay, nên có mức tối thiểu 460 px mỗi cột và bấm đúp để về mặc định. Cỡ slide tính bằng số ô mỗi hàng (không phải phần trăm) để lúc nào ô cũng xếp vừa khung.

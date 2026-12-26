@@ -2,7 +2,9 @@
 # Biểu tượng Live Nhà Thờ gọi qua bat-he-thong-live.ps1. Chạy lại không sao: phần nào đang chạy thì bỏ qua.
 # Tắt: trên trang điều khiển (menu > Tắt hệ thống live), hoặc scripts\stop-all.ps1
 . "$PSScriptRoot\lib\common.ps1"
+. "$PSScriptRoot\lib\don-nhat-ky.ps1"
 Initialize-Log 'start-all'
+Limit-LogFolder $LogDir
 Write-Step 'Đang khởi động hệ thống live...'
 Update-SessionPath
 

@@ -39,6 +39,7 @@ Người bấm các script này là **thành viên nhà thờ không biết code
   }
   ```
 - **Ghi log** vào `logs/<tên-script>.log` (thư mục `logs/` bị gitignore), có ngày giờ mỗi dòng. Server/MediaMTX chạy ẩn thì đẩy stdout/stderr vào `logs/server.log`, `logs/mediamtx.log`.
+- **Nhật ký tối đa 20 MB** (Daniel chốt 26/12, `lib/don-nhat-ky.ps1`): `start-all.ps1` gọi `Limit-LogFolder` mỗi lần bật; các file `.log` cộng lại quá 20 MB thì còn khoảng 10 MB mới nhất. Chỉ dọn lúc bật, file đang bị khoá thì bỏ qua. `server.log` và `mediamtx.log` vốn ghi mới lại mỗi lần bật.
 - **Thông báo tiếng Việt**, có màu (`Write-Host -ForegroundColor Green/Yellow/Red`).
 - Khi lỗi: in lý do ngắn gọn + **"Hãy chụp màn hình này gửi anh Daniel"**, rồi `Read-Host "Bấm Enter để đóng"` để cửa sổ không tự tắt mất.
 - Không tự `git reset`, không xoá thư mục của người dùng. `Cap-nhat` chỉ `git pull --ff-only origin main`, và **từ chối khi đang phát sóng**.
