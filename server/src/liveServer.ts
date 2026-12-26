@@ -5,6 +5,7 @@ import { createActionsController } from './controllers/actionsController'
 import { createControlController } from './controllers/controlController'
 import { createDeviceController } from './controllers/deviceController'
 import { createLyricsController } from './controllers/lyricsController'
+import { createDeckController } from './controllers/deckController'
 import { createMediaController } from './controllers/mediaController'
 import { createSettingsController } from './controllers/settingsController'
 import { createStandbyController } from './controllers/standbyController'
@@ -23,6 +24,7 @@ import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
+import { createDeckRoutes } from './routes/deckRoutes'
 import { createMediaRoutes } from './routes/mediaRoutes'
 import { createRemoteRoutes } from './routes/remoteRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
@@ -106,6 +108,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
+      createDeckRoutes(createDeckController(s.slideDeck), requireControl),
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
     ],

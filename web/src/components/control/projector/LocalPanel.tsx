@@ -8,6 +8,7 @@ import { controlService } from '@/services/serviceFactory'
 import { ConnectionNote } from '../ConnectionNote'
 import { StatusDot } from '../StatusDot'
 import { FreeshowFix } from './FreeshowFix'
+import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { describeLocal, describeLocalOnAir, localDevice, slidePosition } from './localText'
 import { ProjectorOptions } from './ProjectorOptions'
 
@@ -66,6 +67,7 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
           {offScreen ? 'FreeShow đang chiếu thẳng lên live, không hiện trên màn hình máy này.' : 'Slide che kín màn hình thì bấm Alt + Tab để quay lại đây, slide vẫn ở trên live.'}
         </p>
       )}
+      <SlideDeckPanel lyrics={lyrics} />
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" role="group" aria-label="Chuyển slide">
         <Button variant="outline" className="h-14 text-base font-semibold" disabled={!device?.online} onClick={() => void stepSlide('previous')}>
           <ChevronLeft /> Trước

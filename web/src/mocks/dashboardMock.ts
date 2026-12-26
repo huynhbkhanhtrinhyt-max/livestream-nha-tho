@@ -77,7 +77,7 @@ export interface MockScenario {
   lyricsIssue: MockLyricsIssue | null
   /** ?lyrics=slow: lời từ FreeShow về chậm (lý do: xem mockLyricsDelay). */
   lyricsSlow: boolean
-  /** ?slide=local|onescreen|freeshow|idle: đang chọn kiểu "Máy này". */
+  /** ?slide=local|onescreen|freeshow|both|idle: đang chọn kiểu "Máy này". */
   slide: MockLocalScenario | null
   /** ?camera=lost|weak|4k: điện thoại làm camera ngừng kết nối / mạng yếu / đang gửi 4K. */
   camera: MockCameraScenario | null
@@ -106,7 +106,7 @@ export const MOCK_LAG: StreamLag = {
 
 /**
  * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
- * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?slide=local|onescreen|freeshow|idle ?camera=lost|weak|4k ?stream=weak|lag
+ * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?slide=local|onescreen|freeshow|both|idle ?camera=lost|weak|4k ?stream=weak|lag
  * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost ?media=used (xem .claude/rules/mock-strategy.md).
  */
 export function readScenario(search: string): MockScenario {

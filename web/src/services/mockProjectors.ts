@@ -9,6 +9,7 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
+import { mockDeck, mockPicture } from '@/mocks/deckMock'
 import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
 import { delay, getDashboard, scenario, update } from './mockStore'
 import type { SlideControls } from './slideControls'
@@ -154,15 +155,44 @@ export const mockProjectors: ProjectorFeatures = {
 
   async stepSlide(step) {
     await delay(100)
-    if (getDashboard().lyrics.local.deviceId === MOCK_LOCAL_FREESHOW_ID) throw new ServiceError(FREESHOW_API_OFF)
-    const index = getDashboard().lyrics.projectors.find((p) => p.id === MOCK_LOCAL_ID)?.slide?.index
+    if (scenario.slide === 'freeshow') throw new ServiceError(FREESHOW_API_OFF)
+    const { projectors, local } = getDashboard().lyrics
+    const device = projectors.find((p) => p.id === local.deviceId)
+    const index = device?.slide?.index
     if (!index) throw new ServiceError('PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.')
     const next = Math.min(Math.max(index + (step === 'next' ? 1 : -1), 1), MOCK_LYRIC_SLIDES.length)
-    patchDevice(MOCK_LOCAL_ID, (p) => ({ ...p, slide: mockSlide(MOCK_LYRIC_SLIDES, next, PPT_CONTEXT) }))
+    patchDevice(device.id, (p) => ({ ...p, slide: mockSlide(MOCK_LYRIC_SLIDES, next, p.app === 'freeshow' ? freeshowContext(next) : PPT_CONTEXT) }))
   },
 
   async fixFreeshow() {
     await delay(2500)
     setLyrics((l) => ({ ...l, local: { ...l.local, problem: null, freeshowFix: false, offScreen: true } }))
+  },
+
+  async loadDeck(app, show) {
+    await delay(200)
+    if (app === 'freeshow' && scenario.slide === 'freeshow') throw new ServiceError(FREESHOW_API_OFF)
+    return mockDeck(app, show)
+  },
+
+  async deckPicture(_show, index) {
+    await delay(80)
+    return mockPicture(index)
+  },
+
+  async showDeck({ app, showId, index }) {
+    await delay(150)
+    const { slides, title } = mockDeck(app, showId)
+    const id = app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID
+    const at = index || 1
+    const ctx = app === 'freeshow' ? { ...freeshowContext(at), showName: title } : PPT_CONTEXT
+    patchDevice(id, (p) => ({ ...p, slide: mockSlide(slides.map(({ text }, i) => text || `Slide ${i + 1}`), at, ctx) }))
+    setLyrics((l) => ({ ...l, local: { ...l.local, front: app, deviceId: id } }))
+  },
+
+  async stopDeck(app) {
+    await delay(150)
+    patchDevice(app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID, (p) => ({ ...p, slide: null }))
+    setLyrics((l) => ({ ...l, local: { ...l.local, front: null } }))
   },
 }

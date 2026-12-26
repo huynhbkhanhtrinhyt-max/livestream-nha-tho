@@ -23,7 +23,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     getLocalFront: () => local.front(),
   })
   let tops: (next: ProjectorTop[] | null, busy: boolean) => void = () => {}
-  const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn(), hold: vi.fn() }
+  const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn(), hold: vi.fn(), ask: vi.fn(async () => ({})) }
   const screen = { ensure: vi.fn(async () => {}), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
   const window = { ensure: vi.fn(async () => {}), use: vi.fn(async () => {}) }
   const pictures: boolean[] = []
@@ -45,7 +45,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     onFront: lyrics.refreshDisplay,
     stepFreeshow,
     findFreeshow,
-    freeshowOpen: lyrics.localFreeshow,
+    openApps: lyrics.localApps,
     freeshowPlace,
     obsReady: () => true,
     // Nguồn nào trong cảnh phụ đang được cho hiện (giống obsHdmi.show duyệt từng nguồn).

@@ -3,7 +3,7 @@
 // /loi-bai-hat (lớp trong OBS) vẽ theo `display` (projectorDisplay); qua HDMI thì hdmiService quyết định (getRoute).
 import { EventEmitter } from 'node:events'
 import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_PROJECTOR_SETTINGS } from '../../../shared/protocol'
-import type { HdmiState, LocalState, LyricsSlide, LyricsState, OverlayDisplay, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
+import type { HdmiState, LocalState, LyricsSlide, LyricsState, OverlayDisplay, ProjectorApp, ProjectorSettingsPatch, SlideSource } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { LOCAL_FREESHOW_ID, LOCAL_PPT_ID, LOCAL_PPT_NAME, pickLocalDevice, type FrontApp } from './projectors/localDevice'
@@ -115,8 +115,11 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
 
     /** Kiểu "Máy này" (25/12): PowerPoint / FreeShow mở ngay trên máy chính. */
     localDevice,
-    /** FreeShow đang mở trên máy chính (dù PowerPoint đang nằm trên, hay Stage khoá bằng mật khẩu). */
-    localFreeshow: (): boolean => Boolean(devices.get(LOCAL_FREESHOW_ID)?.online || devices.get(LOCAL_FREESHOW_ID)?.problem),
+    /** Phần mềm đang mở trên máy chính (FreeShow khoá Stage bằng mật khẩu vẫn tính). */
+    localApps(): ProjectorApp[] {
+      const freeshow = devices.get(LOCAL_FREESHOW_ID)
+      return [...(devices.get(LOCAL_PPT_ID)?.online ? (['powerpoint'] as const) : []), ...(freeshow?.online || freeshow?.problem ? (['freeshow'] as const) : [])]
+    },
     pushLocalSlide: (slide: LyricsSlide): void => registry.pushSlide(LOCAL_PPT_NAME, slide),
     closeLocal(): void {
       if (devices.delete(LOCAL_PPT_ID)) refresh()

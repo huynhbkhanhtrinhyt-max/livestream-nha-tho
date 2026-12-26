@@ -7,6 +7,7 @@ import { lyricsSlideBodySchema, projectorAppSchema, type LyricsSlide, type Slide
 import { ROOT_DIR } from '../config'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
+import { createReaderAsks } from './readerAsks'
 
 /** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS, `off`: nằm ngoài mọi màn hình. */
 const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default(''), off: z.boolean().default(false) })
@@ -46,6 +47,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
   let proc: ReaderProcess | null = null
   let restart: NodeJS.Timeout | undefined
   let holding = false
+  const asks = createReaderAsks((line) => Boolean(proc && (proc.stdin.write(line), true)))
 
   function handleLine(line: string): void {
     let raw: unknown
@@ -54,6 +56,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
     } catch {
       return
     }
+    if (asks.take(raw)) return
     const parsed = lineSchema.safeParse(raw)
     if (!parsed.success) return
     const { open, failed, busy, tops, ...slide } = parsed.data
@@ -79,6 +82,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
     const gone = () => {
       if (proc !== mine) return
       proc = null
+      asks.closeAll()
       onTops(null, false)
       onClosed()
       if (!wanted) return
@@ -103,6 +107,7 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
       const old = proc
       proc = null
       old?.stdin.end()
+      asks.closeAll()
       onTops(null, false)
       onClosed()
     },
@@ -112,6 +117,8 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
       holding = on
       proc?.stdin.write(on ? 'hold\n' : 'release\n')
     },
+    /** Bảng slide: danh sách file, ảnh slide, chiếu slide bất kỳ (scripts/lib/bang-slide.ps1). */
+    ask: asks.ask,
     step(step: SlideStep): void {
       if (!proc) throw new ServiceError('not-ready', 'Chưa đọc được PowerPoint trên máy này. Chờ vài giây rồi bấm lại.')
       proc.stdin.write(`${step}\n`)

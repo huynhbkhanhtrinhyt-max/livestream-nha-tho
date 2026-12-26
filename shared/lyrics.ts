@@ -6,21 +6,20 @@
 import { z } from 'zod'
 import { hdmiStateSchema, slideSourceSchema } from './hdmi'
 import { localStateSchema } from './localSlides'
-import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
+import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 import { rotationSchema } from './rotation'
 import { isTitleCase } from './titleParts'
 
 export * from './hdmi'
 export * from './localSlides'
 export * from './projectorModes'
+export * from './slideDeck'
 
 /** File cho laptop PowerPoint tải từ máy live (Daniel đổi tên 24/12, link cũ /gui-loi-bai-hat.cmd vẫn tải được). */
 export const POWERPOINT_FILE_PATH = '/live-powerpoint.cmd'
 
 /** Số dòng lời tối đa trên hình (Daniel chọn "dải mờ, 2 dòng"). */
 export const LYRICS_MAX_LINES = 2
-
-export const projectorAppSchema = z.enum(['powerpoint', 'freeshow'])
 
 /** Cách hiện của 1 máy trình chiếu. `chroma`: xoá nền xanh lá của slide (Cửa sổ nhỏ / Toàn màn hình). */
 export const projectorSettingsSchema = z.object({

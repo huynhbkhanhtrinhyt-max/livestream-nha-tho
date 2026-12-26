@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { stepFreeshow } from './freeshowStep'
+import { createFreeshowCall } from './freeshowApi'
+import { createFreeshowStep } from './freeshowStep'
+
+const stepFreeshow = (step: 'next' | 'previous', fetchFn: typeof fetch) => createFreeshowStep(createFreeshowCall(fetchFn))(step)
 
 const reply = (status: number) => vi.fn(async () => new Response(null, { status })) as unknown as typeof fetch
 

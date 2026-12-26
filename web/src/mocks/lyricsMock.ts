@@ -88,8 +88,8 @@ export function initialMockLyrics(
           slide: null,
         },
       ]
-  if (slide === 'freeshow') projectors.push(mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2)), 'freeshow'))
-  else if (slide && slide !== 'idle') projectors.push(mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, PPT_CONTEXT)))
+  if (slide === 'freeshow' || slide === 'both') projectors.push(mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, freeshowContext(2)), 'freeshow'))
+  if (slide && slide !== 'idle' && slide !== 'freeshow') projectors.push(mockLocalProjector(mockSlide(MOCK_LYRIC_SLIDES, 2, PPT_CONTEXT)))
   return {
     activeId: noLyrics ? null : MOCK_FREESHOW_ID,
     projectors,

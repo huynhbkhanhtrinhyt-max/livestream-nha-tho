@@ -47,7 +47,7 @@ Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nố
 - `?stream=lag`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Hình đang giật" + nút [Giảm camera xuống 30]; bấm xong thì hết.
 - `?stream=weak`: bấm BẮT ĐẦU PHÁT xong có dòng vàng "Kết nối kém" dưới khung hình live (thẻ Xem live, tab Phát sóng trên điện thoại). Dòng đỏ "Mất kết nối" của luồng thì dùng `?obs=nosignal` (hiện sau 12 giây).
 - `?lyrics=offline`: máy đang lên hình (FreeShow) mất kết nối. `?lyrics=noimage`: FreeShow ở Cửa sổ nhỏ nhưng chưa gửi ảnh slide, sau 4 giây hiện dòng vàng kèm cách làm.
-- `?slide=local|onescreen|freeshow|idle` (25/12): vào thẳng kiểu "Máy này": PowerPoint đang chiếu (bấm Trước / Sau đổi slide) · máy chỉ có 1 màn hình (slide vẫn lên live) · FreeShow không chịu chiếu, có nút [Chỉnh giúp FreeShow], bấm Trước / Sau hiện câu chưa bật API · chưa mở phần mềm nào.
+- `?slide=local|onescreen|freeshow|both|idle` (25/12): vào thẳng kiểu "Máy này": PowerPoint đang chiếu (bấm Trước / Sau đổi slide) · máy chỉ có 1 màn hình (slide vẫn lên live) · FreeShow không chịu chiếu, có nút [Chỉnh giúp FreeShow], bấm Trước / Sau hiện câu chưa bật API · mở cả PowerPoint và FreeShow (bảng slide có 2 nút chuyển, `mocks/deckMock.ts`) · chưa mở phần mềm nào.
 - `?media=used` (26/12): 4 ảnh / video của buổi trước ở mục Đã dùng. Bấm [Ảnh / video] chọn file nào cũng được (`mockMedia.ts`): "gửi" khoảng 1 giây, video giả dài 12 giây để thấy lúc hết.
 - `?audio=lost`: sau 8 giây nguồn "Bàn mixer" ngưng báo mức tiếng, sau thêm 5 giây hiện đỏ "Mất kết nối" (bấm nút loa của thẻ Xem live để xem).
 - `?update=latest` (Cài đặt báo đã là bản mới nhất) · `?update=offline` (không hỏi được GitHub). Mặc định có 3 thay đổi mới; bấm cập nhật thì "server" tắt 4 giây rồi bật lại bản mới (`mockUpdateService.ts`).

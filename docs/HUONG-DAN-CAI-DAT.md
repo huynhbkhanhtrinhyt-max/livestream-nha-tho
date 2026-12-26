@@ -86,7 +86,7 @@ Cần: **bộ chia HDMI** (HDMI splitter, 1 vào 2 ra) + **card thu HDMI** cắm
 ### 3.5b Chiếu slide ngay trên máy chính (không có laptop trình chiếu)
 1. Cắm máy chiếu vào máy chính → **Windows + P** → **Extend** (Mở rộng). Không có máy chiếu thì bỏ qua bước 1 và 2, slide vẫn lên live.
 2. PowerPoint: tab **Slide Show** (Trình chiếu) → **Monitor** (Màn hình): chọn máy chiếu → bỏ dấu tick **Use Presenter View** (Dùng Chế độ xem Diễn giả).
-3. FreeShow (nếu dùng): **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**, để trống mật khẩu. Tab **Stage** (Sân khấu) vẫn cần 1 layout không mật khẩu (Bước 4).
+3. FreeShow (nếu dùng): **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**, để trống mật khẩu (cần cho bảng slide và nút **Trước** / **Sau**). Tab **Stage** (Sân khấu) vẫn cần 1 layout không mật khẩu (Bước 4).
    - Máy không có máy chiếu: ở bước 4 bấm thêm **Chỉnh giúp FreeShow** trong thẻ, chỉ 1 lần. Bản cài đặt cũ của FreeShow được giữ ở `data/sao-luu-freeshow`.
 4. Màn hình điều khiển: thẻ **Thiết bị trình chiếu** → **Máy này** → **Toàn màn hình** → bắt đầu chiếu.
    - ✓ Khung **Xem live** có slide. OBS tự có cảnh `_HDMI hình (tự động)` với nguồn `_Màn hình máy chiếu (tự động)` (máy 1 màn hình có thêm `_Cửa sổ trình chiếu (tự động)`): **không xoá, không sửa**.

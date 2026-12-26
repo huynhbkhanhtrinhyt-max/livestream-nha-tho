@@ -3,7 +3,7 @@
 // nằm trên cùng (`front`). Hình chỉ hiện khi cửa sổ đó đang có gì để xem: thoát slide, FreeShow trống hoặc tắt cửa sổ chiếu là ẩn ngay,
 // không để lộ màn hình nền lên live. hdmiService dựng lớp trong OBS theo `plan`.
 // Máy chỉ có 1 màn hình, hoặc máy chiếu để kiểu Nhân bản (Daniel chốt 26/12): OBS quay thẳng cửa sổ đang chiếu (obsWindow), bị che vẫn có hình.
-import type { LocalScreen, LocalState, SlideStep } from '../../../shared/protocol'
+import { DEFAULT_LOCAL_STATE, type LocalScreen, type LocalState, type SlideStep } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { pictureBox, type Canvas } from './hdmiLayout'
@@ -86,7 +86,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       seesWindows: tops !== null,
       front: front(),
       projecting: device && isProjecting(device) ? device.app : null,
-      freeshowOpen: deps.freeshowOpen(),
+      freeshowOpen: deps.openApps().includes('freeshow'),
       freeshowBlocked: deps.freeshowPlace.isBlocked(),
     })
   }
@@ -140,14 +140,20 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   return {
     sync,
     front,
+    active,
+    /** Bảng slide hỏi PowerPoint (powerpointDeck.ts). */
+    askPowerpoint: reader.ask,
+    /** Bấm chiếu là FreeShow báo lỗi: máy 1 màn hình mà cửa sổ chiếu của nó còn đặt ở màn hình chính. */
+    freeshowBlocked: (): boolean => oneScreen() && deps.freeshowPlace.isBlocked(),
     plan(canvas: Canvas): HdmiPlan {
       const { mode, corner, size, chroma } = store.local()
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), chroma, screen: layer }
     },
     getState(): LocalState {
-      const deviceId = active() ? (getDevice()?.id ?? null) : null
-      return { settings: store.local(), screens, screenId: screenId(), deviceId, offScreen: active() && oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
+      const base = { settings: store.local(), screens, screenId: screenId() }
+      if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
+      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {

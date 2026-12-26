@@ -739,6 +739,12 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Tên ảnh / video dài không dấu cách: hết tràn đè lên nút zoom, xuống tối đa 2 dòng (máy tính, điện thoại).
 - [ ] Daniel thử trên FreeShow của mình; cắm lại máy chiếu xem slide có tự ra máy chiếu không (chưa thử được vì máy dev đang có 1 màn hình).
 
+### T43. Bảng slide + chọn bài ngay trong thẻ Thiết bị trình chiếu (Daniel yêu cầu 26/12)
+- [x] Kiểu Máy này: xem hết slide của bài đang mở (PowerPoint: ảnh, FreeShow: chữ), bấm slide nào chiếu slide đó, chọn bài khác, Bắt đầu / Dừng chiếu; có cả trên điện thoại. Daniel chọn mức "Slide + chọn bài" (không đưa kho media vào) và duyệt giao diện.
+- [x] Máy 1 màn hình: bấm chiếu PowerPoint từ thẻ thì cửa sổ chiếu tự nằm phía sau, không che Live Nhà Thờ.
+- [x] Thử với PowerPoint thật + FreeShow 1.6.8 thật (hồ sơ tạm) + OBS riêng: đổi slide PowerPoint 0,16 giây, FreeShow chiếu đúng bài đúng slide, OBS vẫn có hình khi bị che.
+- [ ] Daniel thử với bài thật; thử khi có máy chiếu (PowerPoint và FreeShow đổi qua lại trên máy chiếu).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

@@ -3,7 +3,7 @@
 // Nhân bản) thì OBS quay thẳng cửa sổ đang chiếu, bị che vẫn có hình (Daniel chốt 26/12). Chữ cho Lời tự động đọc từ
 // PowerPoint (scripts/doc-powerpoint.ps1) hoặc FreeShow đang mở trên chính máy đó. lyrics.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
-import { projectionModeSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
+import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
 export const localSettingsSchema = z.object({
   /** Màn hình người vận hành chọn là máy chiếu; null = tự lấy màn hình không phải màn hình chính. */
@@ -35,6 +35,10 @@ export const localStateSchema = z.object({
   screenId: z.string().nullable(),
   /** Máy trong `projectors` đang chiếu trên máy chính (PowerPoint hoặc FreeShow); null = chưa mở phần mềm nào. */
   deviceId: z.string().nullable(),
+  /** Phần mềm đang mở trên máy chính (bảng slide có nút chuyển khi mở cả hai). */
+  openApps: z.array(projectorAppSchema).default([]),
+  /** Phần mềm đang có cửa sổ chiếu nằm trên cùng; null = chưa chiếu. */
+  front: projectorAppSchema.nullable().default(null),
   /** Câu cho người vận hành khi có trục trặc. */
   problem: z.string().nullable(),
   /** Máy 1 màn hình, FreeShow không chịu mở cửa sổ chiếu: hiện nút [Chỉnh giúp FreeShow] (26/12). */
@@ -43,7 +47,7 @@ export const localStateSchema = z.object({
   offScreen: z.boolean().default(false),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, problem: null, freeshowFix: false, offScreen: false }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, offScreen: false }
 
 /** POST /api/lyrics/step: nút ◀ ▶ chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })

@@ -1,0 +1,50 @@
+// Hỏi – trả lời với scripts/doc-powerpoint.ps1 (bảng slide, 26/12): mỗi câu hỏi 1 dòng JSON có số `ask`, câu trả lời mang lại đúng số đó.
+import { z } from 'zod'
+import { ServiceError } from '../lib/serviceError'
+
+export interface PowerpointAsk {
+  do: 'deck' | 'picture' | 'show' | 'stop'
+  /** Đường dẫn file PowerPoint; trống = file đang chiếu / đang mở trên cùng. */
+  id: string
+  index: number
+}
+export type AskPowerpoint = (request: PowerpointAsk) => Promise<unknown>
+
+/** Slide có hiệu ứng lặp mãi làm mỗi lệnh mất tới 5 giây, lấy ảnh nhiều slide thì phải xếp hàng. */
+export const ASK_TIMEOUT_MS = 30_000
+const FAILED = 'PowerPoint chưa làm được. Đóng hộp thoại đang mở trong PowerPoint (nếu có) rồi bấm lại.'
+const CLOSED = 'Chưa đọc được PowerPoint trên máy này. Chờ vài giây rồi bấm lại.'
+
+const replySchema = z.looseObject({ ask: z.number().int(), ok: z.boolean() })
+
+export function createReaderAsks(write: (line: string) => boolean) {
+  const waiting = new Map<number, { done: (reply: unknown) => void; fail: (error: Error) => void }>()
+  let count = 0
+
+  return {
+    ask: (request: PowerpointAsk): Promise<unknown> =>
+      new Promise((resolve, reject) => {
+        const id = ++count
+        const timer = setTimeout(() => waiting.get(id)?.fail(new ServiceError('not-ready', FAILED)), ASK_TIMEOUT_MS)
+        const settle = () => {
+          clearTimeout(timer)
+          waiting.delete(id)
+        }
+        waiting.set(id, { done: (reply) => (settle(), resolve(reply)), fail: (error) => (settle(), reject(error)) })
+        if (!write(`${JSON.stringify({ ask: id, ...request })}\n`)) waiting.get(id)?.fail(new ServiceError('not-ready', CLOSED))
+      }),
+    /** Dòng này có phải câu trả lời không. */
+    take(line: unknown): boolean {
+      const reply = replySchema.safeParse(line)
+      if (!reply.success) return false
+      const asker = waiting.get(reply.data.ask)
+      if (reply.data.ok) asker?.done(reply.data)
+      else asker?.fail(new ServiceError('not-ready', FAILED))
+      return true
+    },
+    /** Script thoát: không ai trả lời nữa. */
+    closeAll(): void {
+      for (const asker of [...waiting.values()]) asker.fail(new ServiceError('not-ready', CLOSED))
+    },
+  }
+}

@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (chiều) — T43: bảng slide + chọn bài trong thẻ Thiết bị trình chiếu
+
+**Đã hoàn thành** (chi tiết ở mục T43 của kế hoạch):
+- Kiểu Máy này: xem hết slide của bài đang mở trong PowerPoint / FreeShow, bấm slide nào chiếu slide đó, chọn bài khác, Bắt đầu / Dừng chiếu, có cả trên điện thoại. Daniel duyệt giao diện.
+- Bấm chiếu PowerPoint từ thẻ trên máy 1 màn hình thì cửa sổ chiếu tự nằm phía sau.
+- Hướng dẫn .md + 2 PDF (mục 3.3).
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử bằng mã server thật với PowerPoint (file thử), FreeShow hồ sơ tạm và OBS riêng; chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng), chưa thử với máy chiếu. `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
+
+**Bước tiếp theo:** Daniel thử theo mục T42, T43. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** ô slide FreeShow là chữ, không phải ảnh, vì FreeShow mất 6,6 giây cho 1 ảnh và phải mở thêm cửa sổ ẩn, nặng máy đang phát. Không đưa kho media của FreeShow vào (Daniel chọn mức "Slide + chọn bài").
+
 ### 2026-12-26 (chiều) — T42: FreeShow chiếu được ngay khi máy chỉ có 1 màn hình
 
 **Đã hoàn thành** (chi tiết ở mục T42 của kế hoạch):
@@ -30,16 +43,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T41. Hỏi Daniel gỡ `liveMonitor` (đã tự ngừng từ 26/12). Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** Daniel chọn quay cửa sổ thay vì lấy ảnh từng slide để giữ hiệu ứng. Điểm yếu là cửa sổ bị thu nhỏ thì mất hình, nên phần mềm tự cho nó hiện lại phía sau. Phần mềm không tự đẩy slide ra sau lúc bấm F5, vì máy chiếu để kiểu Nhân bản thì hội chúng đang nhìn đúng màn hình đó.
-
-### 2026-12-25 (đêm) — T40: Máy này theo đúng máy chiếu, tựa đề hết lộn xộn, trễ theo ms
-
-**Đã hoàn thành** (chi tiết ở mục T40 của kế hoạch):
-- Kiểu Máy này: lấy đúng phần mềm đang nằm trên ở máy chiếu (PowerPoint hay FreeShow); FreeShow chỉ có video nền cũng lên live.
-- Tựa đề "Lời tự động": nhận thể loại / đơn ca / người hát / tên bài bằng từ khoá + cỡ chữ + họ tên người Việt, luôn 1 mẫu.
-- Thiết bị xem live: số trễ ms có màu + nút Tất cả về hiện tại.
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Lúc làm hệ thống trên máy dev đang phát nên chỉ đọc thử với FreeShow thật, chưa bấm chiếu PowerPoint + FreeShow cùng lúc. `CLAUDE.md` có chỗ sửa từ `/init` chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel bấm lại biểu tượng rồi thử mục T38, T40. FreeShow đang tắt tăng tốc phần cứng nên video nền ăn nhiều CPU, OBS từng bỏ 27–49% khung hình lúc 19:07–19:08: hỏi Daniel có bật lại không.
-
-**Quyết định quan trọng & lý do:** không đoán phần mềm nào đang chiếu theo dữ liệu của nó mà hỏi Windows cửa sổ nào nằm trên cùng, vì FreeShow mặc định luôn nằm trên PowerPoint và vẫn báo "đang chiếu" cả khi cửa sổ chiếu đã tắt.

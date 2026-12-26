@@ -10,7 +10,9 @@ import { localIpv4s } from './lib/lanAddress'
 import { createFreeshowPlace } from './services/freeshow/freeshowPlace'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createFreeshowService } from './services/freeshow/freeshowService'
-import { stepFreeshow } from './services/freeshow/freeshowStep'
+import { createFreeshowCall } from './services/freeshow/freeshowApi'
+import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
+import { createFreeshowStep } from './services/freeshow/freeshowStep'
 import { createHdmiService } from './services/hdmiService'
 import { createLocalPowerpoint } from './services/localPowerpoint'
 import { createLocalSlides } from './services/localSlides'
@@ -18,6 +20,8 @@ import { createLyricsService } from './services/lyricsService'
 import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
+import { createPowerpointDeck } from './services/powerpointDeck'
+import { createSlideDeck } from './services/slideDeck'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
 export interface LiveSlidesDeps {
@@ -51,6 +55,12 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     getHdmi: () => hdmi.getState(),
     getLocalFront: () => localSlides.front(),
   })
+  const callFreeshow = createFreeshowCall()
+  const freeshowPlace = createFreeshowPlace({
+    file: path.join(process.env.APPDATA ?? '', 'freeshow', 'settings.json'),
+    backupDir: path.join(DATA_DIR, 'sao-luu-freeshow'),
+    app: freeshowApp,
+  })
   // Nhận slide qua HDMI (21/12) hoặc từ chính máy này (25/12): cùng 1 lớp hình trong OBS.
   const obsHdmi = createObsHdmi({ request, onRemoved: () => void hdmi.refreshObs() })
   const localSlides = createLocalSlides({
@@ -62,13 +72,9 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     onSlide: lyrics.pushLocalSlide,
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
-    stepFreeshow,
-    freeshowOpen: lyrics.localFreeshow,
-    freeshowPlace: createFreeshowPlace({
-      file: path.join(process.env.APPDATA ?? '', 'freeshow', 'settings.json'),
-      backupDir: path.join(DATA_DIR, 'sao-luu-freeshow'),
-      app: freeshowApp,
-    }),
+    stepFreeshow: createFreeshowStep(callFreeshow),
+    openApps: lyrics.localApps,
+    freeshowPlace,
     findFreeshow: freeshow.findLocal,
     obsReady,
     showPicture: obsHdmi.show,
@@ -85,5 +91,14 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
   })
   lyrics.onChange(localSlides.slideChanged)
 
-  return { freeshow, lyrics, obsHdmi, hdmi, localSlides }
+  // Bảng slide của kiểu "Máy này" (26/12): xem hết slide, bấm slide nào chiếu slide đó.
+  const slideDeck = createSlideDeck({
+    freeshow: createFreeshowDeck(callFreeshow),
+    powerpoint: createPowerpointDeck(localSlides.askPowerpoint),
+    active: localSlides.active,
+    front: localSlides.front,
+    freeshowBlocked: localSlides.freeshowBlocked,
+  })
+
+  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck }
 }

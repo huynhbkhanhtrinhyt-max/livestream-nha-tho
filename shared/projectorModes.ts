@@ -2,6 +2,9 @@
 // lyrics.ts xuất lại, nên web/server import qua protocol.ts như cũ.
 import { z } from 'zod'
 
+/** Phần mềm trình chiếu. */
+export const projectorAppSchema = z.enum(['powerpoint', 'freeshow'])
+
 /** Tắt · Lời tự động (chỉ tựa đề + lời, dải đáy) · Cửa sổ nhỏ (ảnh slide ở góc) · Toàn màn hình (ảnh slide phủ kín). */
 export const projectionModeSchema = z.enum(['off', 'lyrics', 'window', 'full'])
 export const windowCornerSchema = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right'])

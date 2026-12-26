@@ -125,8 +125,13 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
    - **FreeShow:** chiếu ra máy chiếu như bình thường (**Ctrl + O** để bật / tắt cửa sổ chiếu).
 3. Thẻ **Thiết bị trình chiếu** → **Nhận slide qua:** bấm **Máy này**. ✓ Dòng chấm xanh **PowerPoint đang chiếu trên máy chính**. Không cần mở Live PowerPoint.
 4. Chọn cách hiện: **Tắt** · **Lời tự động** · **Cửa sổ nhỏ** · **Toàn màn hình**. ✓ Khung **Xem live** có slide, kể cả hiệu ứng và video trong slide.
-5. Chuyển slide: bấm **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại ở tab **Chữ**.
-   - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì vẫn chuyển slide trong cửa sổ FreeShow được.
+5. Chiếu slide ngay trong thẻ này, hoặc trên điện thoại ở tab **Chữ**:
+   - **Bảng slide:** bấm ô nào là chiếu slide đó. ✓ Ô viền đỏ **ĐANG CHIẾU**. Chưa mở cửa sổ chiếu thì máy tự mở.
+   - **Chọn bài khác:** bấm ô tên bài → chọn (gõ không dấu cũng tìm được). Chọn bài chưa phải là chiếu: bấm slide mới lên hình.
+   - **Bắt đầu chiếu** = chiếu từ slide đầu. **Dừng chiếu** = tắt cửa sổ chiếu. **Trước** / **Sau** = qua từng slide.
+   - Mở cả PowerPoint và FreeShow: bấm nút **PowerPoint** / **FreeShow** phía trên bảng để đổi (chấm đỏ = đang chiếu).
+   - PowerPoint: vừa sửa file thì bấm nút ⟳ cạnh **Bắt đầu chiếu** để tải lại ảnh slide.
+   - FreeShow: làm 1 lần trong FreeShow **Settings** (Cài đặt) → **Connection** (Kết nối) → bật **API**. Chưa bật thì không có bảng slide, vẫn chuyển slide trong cửa sổ FreeShow được.
 - ✓ Thoát trình chiếu là slide tự ẩn khỏi live.
 - ✓ Đổi qua lại giữa PowerPoint và FreeShow: không phải bấm gì. Mở cả hai thì live lấy cái đang **nằm trên** ở máy chiếu.
   - FreeShow thường nằm trên PowerPoint. Muốn chiếu PowerPoint: bấm vào FreeShow → **Ctrl + O** để tắt cửa sổ chiếu của FreeShow.
@@ -140,7 +145,7 @@ Dùng khi không có laptop trình chiếu riêng. ⚠ Máy này treo thì mất
    - Nút đó đổi gì: trong FreeShow, bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → **Can't find the display?** → **Position** (Vị trí): ô **X** thành **10000**. Tự gõ tay cũng được.
    - Muốn đổi lại: bấm chuột phải nút **Present** → **Choose screen** (Chọn màn hình) → bấm vào màn hình muốn chiếu.
    - Cắm máy chiếu vào sau: trong FreeShow bấm **Ctrl + O** để tắt, bấm lần nữa để chiếu ra máy chiếu.
-3. Chuyển slide bằng **Trước** / **Sau** trong thẻ này, hoặc trên điện thoại.
+3. Bấm **Bắt đầu chiếu** hoặc bấm slide ngay trong thẻ thì PowerPoint tự nằm phía sau, không che **Live Nhà Thờ**, khỏi phải **Alt + Tab**.
 - Cửa sổ chiếu lỡ bị thu nhỏ: máy tự cho hiện lại phía sau, live không mất slide.
 
 ## 4. Sau lễ

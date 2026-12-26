@@ -1,7 +1,8 @@
 ﻿# Đọc PowerPoint đang chiếu NGAY TRÊN MÁY CHÍNH cho kiểu "Máy này" (Daniel chốt 25/12). Server (services/localPowerpoint.ts) bật ẩn
 # file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed}; `tops`: mỗi màn hình đang có
 # cửa sổ trình chiếu nào nằm trên cùng, PowerPoint hay FreeShow (null = không hỏi được Windows); `busy`: PowerPoint đang bận, chưa biết slide mấy.
-# Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12).
+# Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12), hoặc JSON
+# {ask, do: deck | picture | show | stop, id, index} của bảng slide (lib/bang-slide.ps1); trả lời bằng 1 dòng {ask, ...} riêng.
 # 2 luồng (26/12): slide có hiệu ứng lặp mãi làm PowerPoint trả lời chậm tới 3,4 giây (slide thường 3 ms, có video 0,27 giây), nên việc nhìn cửa
 # sổ nằm ở luồng chính, không bao giờ chờ PowerPoint; đọc chữ + chuyển slide ở luồng riêng.
 # Server tắt (kể cả tắt đột ngột) thì đường lệnh đóng lại và file này tự thoát, không chạy sót.
@@ -13,15 +14,20 @@ $ErrorActionPreference = 'Stop'
 $FastMs = 120
 $IdleMs = 1000
 $BusyMs = 400
+# Server đang chờ trả lời (bảng slide): xem lại nhanh hơn, không để mỗi ảnh chờ thêm 1 nhịp.
+$AskMs = 30
 $HeartbeatSeconds = 5
 
 # Bảng dùng chung 2 luồng. Since: lúc bắt đầu hỏi PowerPoint ($null = không đang chờ). Không để đối tượng PowerPoint nào vào đây.
 $S = [hashtable]::Synchronized(@{ Slide = $null; Since = $null; Failed = $false
-        Steps = [Collections.Queue]::Synchronized((New-Object Collections.Queue)); Wake = New-Object Threading.AutoResetEvent $false })
+        Steps = [Collections.Queue]::Synchronized((New-Object Collections.Queue)); Asks = [Collections.Queue]::Synchronized((New-Object Collections.Queue))
+        Urgent = [Collections.Queue]::Synchronized((New-Object Collections.Queue))
+        Replies = [Collections.Queue]::Synchronized((New-Object Collections.Queue)); Wake = New-Object Threading.AutoResetEvent $false })
 
 $ReadPowerPoint = {
     param($S, [string]$Folder, [int]$FastMs, [int]$IdleMs, [bool]$TopsReady)
     . "$Folder\gui-loi-bai-hat-doc-slide.ps1"
+    . "$Folder\lib\bang-slide.ps1"
     # Thả tham chiếu tới PowerPoint đều đặn, không thì tắt PowerPoint bị kẹt lại trong máy.
     $ReleaseMs = 1000
 
@@ -34,9 +40,26 @@ $ReadPowerPoint = {
         return $true
     }
 
+    function Get-Reply($Ask) {
+        try {
+            switch ($Ask.do) {
+                'deck' { $reply = Get-Deck $Ask.id }
+                'picture' { $reply = @{ picture = Get-SlidePicture $Ask.id $Ask.index } }
+                'show' { Start-Show $Ask.id $Ask.index; $reply = @{} }
+                'stop' { Stop-Show; $reply = @{} }
+            }
+            $reply.ok = $true
+        } catch { $reply = @{ ok = $false } }
+        $reply.ask = $Ask.ask
+        return $reply
+    }
+
     $released = [DateTime]::MinValue
     while ($true) {
         $open = $false
+        # Bấm chiếu / dừng thì làm ngay. Ảnh thì mỗi vòng 1 tấm: lấy ảnh cả bài không được làm chậm việc xem đang chiếu slide nào.
+        while ($S.Urgent.Count -gt 0) { $S.Replies.Enqueue((Get-Reply $S.Urgent.Dequeue())) }
+        if ($S.Asks.Count -gt 0) { $S.Replies.Enqueue((Get-Reply $S.Asks.Dequeue())) }
         try {
             $S.Since = [DateTime]::UtcNow
             while ($S.Steps.Count -gt 0) { try { if (-not (Move-Slide $S.Steps.Dequeue())) { $S.Failed = $true } } catch { $S.Failed = $true } }
@@ -54,7 +77,7 @@ $ReadPowerPoint = {
             [GC]::Collect(); [GC]::WaitForPendingFinalizers()
             $released = [DateTime]::UtcNow
         }
-        [void]$S.Wake.WaitOne($(if ($open) { $FastMs } else { $IdleMs }))
+        if ($S.Asks.Count -eq 0) { [void]$S.Wake.WaitOne($(if ($open) { $FastMs } else { $IdleMs })) }
     }
 }
 $runspace = [runspacefactory]::CreateRunspace()
@@ -71,6 +94,7 @@ $out.AutoFlush = $true
 $in = New-Object IO.StreamReader ([Console]::OpenStandardInput()), $utf8
 
 $command = $in.ReadLineAsync()
+$waiting = 0
 $last = ''
 $lastSent = [DateTime]::MinValue
 while ($true) {
@@ -80,8 +104,16 @@ while ($true) {
         if ($null -eq $line) { [Environment]::Exit(0) }
         if ($TopsReady -and @('hold', 'release') -contains $line) { [LiveProjector]::Hold = $line -eq 'hold' }
         if (@('next', 'previous') -contains $line) { $S.Steps.Enqueue($line); [void]$S.Wake.Set() }
+        if ($line.StartsWith('{')) {
+            # Đừng gán "$queue = if (...) { $S.Asks }": PowerShell bung hàng đợi rỗng thành $null.
+            $ask = $line | ConvertFrom-Json
+            if ($ask.do -eq 'picture') { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
+            $waiting++
+            [void]$S.Wake.Set()
+        }
         $command = $in.ReadLineAsync()
     }
+    while ($S.Replies.Count -gt 0) { $waiting--; try { $out.WriteLine(($S.Replies.Dequeue() | ConvertTo-Json -Compress -Depth 4)) } catch { [Environment]::Exit(0) } }
     $tops = $null
     if ($TopsReady) { $tops = @(Get-TopProjector) }
     $since = $S.Since
@@ -96,5 +128,5 @@ while ($true) {
         $last = $json; $lastSent = Get-Date
     }
     # Chờ tới nhịp sau, có lệnh mới thì dậy ngay.
-    [void]$command.Wait($(if ($slide.open -or $tops) { $FastMs } else { $IdleMs }))
+    [void]$command.Wait($(if ($waiting -gt 0) { $AskMs } elseif ($slide.open -or $tops) { $FastMs } else { $IdleMs }))
 }

@@ -56,6 +56,19 @@ public static class LiveProjector {
         else if ((GetWindowLong(window, -20) & 8) != 0) SetWindowPos(window, (IntPtr)(-2), 0, 0, 0, 0, KEEP);
     }
 
+    // Vừa bấm chiếu PowerPoint từ màn hình điều khiển (26/12): cửa sổ chiếu của FreeShow đang nằm trên thì đưa xuống ngay dưới PowerPoint. Máy 1
+    // màn hình (Hold): PowerPoint vừa mở cũng xuống dưới mọi cửa sổ, người bấm đang ở Live Nhà Thờ, OBS vẫn quay được khi bị che.
+    // PowerPoint đang bận (hiệu ứng lặp mãi) thì vài giây sau mới chịu đổi chỗ, nên Tops xem lại thứ tự trong 10 giây.
+    static DateTime powerPointFirst = DateTime.MinValue;
+    public static void BringPowerPoint(bool fresh) {
+        powerPointFirst = DateTime.UtcNow.AddSeconds(10);
+        if (!Hold || !fresh) return;
+        EnumWindows(delegate(IntPtr window, IntPtr data) {
+            if (IsWindowVisible(window) && AppOf(window) == "powerpoint") SetWindowPos(window, (IntPtr)1, 0, 0, 0, 0, 0x4013);
+            return true;
+        }, IntPtr.Zero);
+    }
+
     static string ExeOf(IntPtr window) {
         uint id; GetWindowThreadProcessId(window, out id);
         IntPtr process = OpenProcess(0x1000, false, id);
@@ -89,6 +102,8 @@ public static class LiveProjector {
     public static string[] Tops() {
         List<string> tops = new List<string>();
         HashSet<IntPtr> seen = new HashSet<IntPtr>();
+        IntPtr freeshow = IntPtr.Zero;
+        bool reorder = DateTime.UtcNow < powerPointFirst;
         EnumWindows(delegate(IntPtr window, IntPtr data) {
             if (!IsWindowVisible(window)) return true;
             bool minimized = IsIconic(window);
@@ -97,6 +112,12 @@ public static class LiveProjector {
             if (app == null) return true;
             int cloaked; if (DwmGetWindowAttribute(window, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
             if (Hold) KeepDrawable(window);
+            if (reorder && app == "freeshow" && freeshow == IntPtr.Zero) freeshow = window;
+            else if (reorder && app == "powerpoint" && freeshow != IntPtr.Zero) {
+                SetWindowPos(freeshow, (IntPtr)(-2), 0, 0, 0, 0, 0x4013);
+                SetWindowPos(freeshow, window, 0, 0, 0, 0, 0x4013);
+                reorder = false;
+            }
             // Đang được cho hiện lại (chưa tới 0,2 giây): vẫn tính là đang chiếu, để hình trên live không bị ẩn rồi hiện.
             IntPtr monitor = MonitorFromWindow(window, minimized ? 1u : 0u);
             MONITORINFOEX info = new MONITORINFOEX(); info.Size = Marshal.SizeOf(typeof(MONITORINFOEX));
