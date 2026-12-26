@@ -17,7 +17,7 @@ export function describeLocal(device: ProjectorView | null, noWindow = false): {
   return { tone: 'ok', text: `${app} đang chiếu trên máy chính${device.slide.showName ? ` · ${device.slide.showName}` : ''}` }
 }
 
-/** Số slide giữa 2 nút ◀ ▶. */
+/** Số slide dưới bảng slide. */
 export function slidePosition(device: ProjectorView | null): string {
   const slide = device?.slide
   if (!slide?.index) return '–'

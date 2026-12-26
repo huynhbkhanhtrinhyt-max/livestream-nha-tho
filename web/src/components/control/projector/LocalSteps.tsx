@@ -17,6 +17,7 @@ export function LocalSteps() {
       </HelpStep>
       <HelpStep n={3} title="Chọn cách hiện lên hình">
         <ModeGuide />
+        <p>Qua slide: bấm ô slide, hoặc bấm phím ← → trên bàn phím.</p>
         <p>Slide chỉ lên hình khi đang trình chiếu. Thoát trình chiếu là tự ẩn.</p>
         <p>Có máy chiếu: lúc đang phát, đừng kéo cửa sổ khác sang đó, người xem live cũng thấy.</p>
       </HelpStep>

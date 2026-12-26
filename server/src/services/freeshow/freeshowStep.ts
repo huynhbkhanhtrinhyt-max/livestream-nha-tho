@@ -1,4 +1,4 @@
-// Chuyển slide FreeShow trên máy chính bằng nút ◀ ▶ (Daniel chốt 25/12), qua API của FreeShow (freeshowApi.ts).
+// Chuyển slide FreeShow trên máy chính bằng phím ← → (Daniel chốt 25/12, đổi từ nút sang phím 26/12), qua API của FreeShow (freeshowApi.ts).
 import type { SlideStep } from '../../../../shared/protocol'
 import type { FreeshowCall } from './freeshowApi'
 

@@ -17,7 +17,7 @@ interface Props {
 
 /**
  * Khung báo FreeShow cần chỉnh (Daniel chốt 26/12): câu báo bên trái, nút bên phải, Note bấm mới mở. Bấm 1 lần là phần mềm bật API (bảng slide,
- * Trước / Sau) và, trên máy 1 màn hình, đặt cửa sổ chiếu ra ngoài màn hình (không thì FreeShow báo "Could not show output window on current
+ * phím ← →) và, trên máy 1 màn hình, đặt cửa sổ chiếu ra ngoài màn hình (không thì FreeShow báo "Could not show output window on current
  * display"). Note ghi rõ đổi gì, ở đâu, để người vận hành biết và tự đổi lại được; tên nút theo FreeShow 1.6.8.
  */
 export function FreeshowFix({ title, showing }: Props) {

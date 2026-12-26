@@ -1,4 +1,4 @@
-// Câu nhắc người vận hành của kiểu "Máy này" khi đang chiếu mà live không lấy được hình, hoặc bấm Trước / Sau chưa được (tách khỏi
+// Câu nhắc người vận hành của kiểu "Máy này" khi đang chiếu mà live không lấy được hình, hoặc bấm phím ← → chưa được (tách khỏi
 // localSlides.ts cho gọn, 26/12). Hàm thuần, localSlides gom số liệu rồi hỏi.
 import type { FreeshowApi, ProjectorApp } from '../../../shared/protocol'
 import type { FrontApp } from './projectors/localDevice'

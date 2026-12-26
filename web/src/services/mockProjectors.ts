@@ -1,5 +1,5 @@
 // Phần mock của "Thiết bị trình chiếu" (cùng chữ ký với realControlService): chọn máy lên hình, đổi cách hiện,
-// gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Bảng slide + Trước / Sau ở mockSlideDeck.ts.
+// gỡ máy, tìm máy FreeShow, thêm lớp vào OBS. Bảng slide + phím ← → ở mockSlideDeck.ts.
 import {
   freeshowContext,
   MOCK_FREESHOW_ID,
@@ -26,7 +26,7 @@ export const mockLyricsDemo = {
       setLyrics((l) => ({
         ...l,
         projectors: l.projectors.map((p) => {
-          if (p.id === MOCK_LOCAL_ID || p.id === MOCK_LOCAL_FREESHOW_ID) return p // chỉ đổi khi bấm ◀ ▶
+          if (p.id === MOCK_LOCAL_ID || p.id === MOCK_LOCAL_FREESHOW_ID) return p // chỉ đổi khi bấm phím ← → hoặc ô slide
           const slides = p.id === MOCK_FREESHOW_ID ? MOCK_LYRIC_SLIDES : MOCK_PROGRAM_SLIDES
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT

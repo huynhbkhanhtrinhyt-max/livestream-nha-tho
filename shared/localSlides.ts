@@ -26,7 +26,7 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 /** 1 màn hình của máy chính (OBS báo). `primary`: màn hình chính, nơi để cửa sổ Live Nhà Thờ. */
 export const localScreenSchema = z.object({ id: z.string(), name: z.string(), primary: z.boolean() })
 
-/** API của FreeShow trên máy chính (bảng slide, Trước / Sau cần nó): `starting` = đã bật, chờ FreeShow mở xong; `off` = chưa bật, cần [Chỉnh giúp FreeShow]. */
+/** API của FreeShow trên máy chính (bảng slide, phím ← → cần nó): `starting` = đã bật, chờ FreeShow mở xong; `off` = chưa bật, cần [Chỉnh giúp FreeShow]. */
 export const freeshowApiSchema = z.enum(['on', 'starting', 'off'])
 
 export const localStateSchema = z.object({
@@ -51,7 +51,7 @@ export const localStateSchema = z.object({
 
 export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false }
 
-/** POST /api/lyrics/step: nút ◀ ▶ chuyển slide của PowerPoint / FreeShow trên máy chính. */
+/** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })
 
 export type LocalSettings = z.infer<typeof localSettingsSchema>

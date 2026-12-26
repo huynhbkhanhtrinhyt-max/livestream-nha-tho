@@ -1,5 +1,5 @@
 // Nút [Chỉnh giúp FreeShow] (Daniel chốt 26/12): FreeShow trên máy chính đã sẵn sàng cho kiểu "Máy này" chưa, chưa thì đóng nó, sửa cài đặt rồi
-// mở lại. Hai thứ cần chỉnh nằm ở freeshowSettings.ts: chỗ đặt cửa sổ chiếu (máy 1 màn hình) và API (bảng slide, Trước / Sau).
+// mở lại. Hai thứ cần chỉnh nằm ở freeshowSettings.ts: chỗ đặt cửa sổ chiếu (máy 1 màn hình) và API (bảng slide, phím ← →).
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { FreeshowApi } from '../../../../shared/protocol'

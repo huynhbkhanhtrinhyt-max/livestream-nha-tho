@@ -92,7 +92,7 @@ export function createLyricsController({ lyrics, hdmi, local, lock, overlay, get
       await hdmi.updateLocal(req.body as LocalSettingsPatch)
       res.json(lyrics.getState())
     }),
-    /** POST /api/lyrics/step {step}: nút ◀ ▶ của kiểu "Máy này". Slide mới tới qua dashboard. */
+    /** POST /api/lyrics/step {step}: phím ← → của kiểu "Máy này". Slide mới tới qua dashboard. */
     step: handle(async (req, res) => {
       await local.step((req.body as { step: SlideStep }).step)
       res.status(204).end()

@@ -1,4 +1,4 @@
-// Phần mock của bảng slide, Trước / Sau và nút [Chỉnh giúp FreeShow] (kiểu "Máy này"), cùng chữ ký với slideControls.ts. ?slide=freeshow: FreeShow
+// Phần mock của bảng slide, phím ← → và nút [Chỉnh giúp FreeShow] (kiểu "Máy này"), cùng chữ ký với slideControls.ts. ?slide=freeshow: FreeShow
 // chưa bật API; bấm chỉnh thì nó đóng, mở lại rồi có bảng slide.
 import { mockDeck, mockPicture } from '@/mocks/deckMock'
 import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID } from '@/mocks/localSlidesMock'

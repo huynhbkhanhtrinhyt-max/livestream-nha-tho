@@ -1,33 +1,25 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { LocalSettingsPatch, LyricsState, SlideStep } from '@shared/protocol'
-import { Button } from '@/components/ui/button'
+import type { LocalSettingsPatch, LyricsState } from '@shared/protocol'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRunAction } from '@/hooks/useRunAction'
-import { toastError } from '@/lib/toastError'
+import { useSlideKeys } from '@/hooks/useSlideKeys'
 import { controlService } from '@/services/serviceFactory'
 import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { LocalNotes } from './LocalNotes'
 import { localDevice, slidePosition } from './localText'
 import { ProjectorOptions } from './ProjectorOptions'
 
-/** Không khoá nút trong lúc chờ: người chiếu hay bấm nhanh nhiều lần để qua vài slide. */
-async function stepSlide(step: SlideStep): Promise<void> {
-  try {
-    await controlService.stepSlide(step)
-  } catch (error) {
-    toastError(error)
-  }
-}
+const KEY = 'rounded border bg-muted px-1.5 font-semibold text-foreground'
 
 /**
  * Kiểu "Máy này" (Daniel chốt 25/12): máy chính vừa chiếu slide vừa phát live. Xếp gọn 26/12 để bảng slide nằm ngang hình Xem live: phần mềm nào
- * đang chiếu (LocalStatus, dưới tên thẻ) → cách hiện lên hình → bảng slide → nút ◀ ▶ (bấm vào cửa sổ này thì phím mũi tên không còn tới PowerPoint) → câu báo và nút
- * chỉnh ở cuối. Điện thoại cũng bấm được.
+ * đang chiếu (LocalStatus, dưới tên thẻ) → cách hiện lên hình → bảng slide → câu báo và nút chỉnh ở cuối. Qua slide: bấm ô slide, hoặc phím ← →
+ * trên bàn phím (Daniel chốt 26/12, bỏ 2 nút Trước / Sau).
  */
 export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady: boolean }) {
   const { busy, run } = useRunAction()
   const { settings, screens, screenId } = lyrics.local
   const device = localDevice(lyrics)
+  useSlideKeys(device?.online === true)
   const change = (patch: LocalSettingsPatch, done?: string) => void run('local', async () => void (await controlService.updateLocal(patch)), done)
 
   return (
@@ -54,15 +46,14 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
         {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
       <SlideDeckPanel lyrics={lyrics} />
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" role="group" aria-label="Chuyển slide">
-        <Button variant="outline" className="h-12 text-base font-semibold" disabled={!device?.online} onClick={() => void stepSlide('previous')}>
-          <ChevronLeft /> Trước
-        </Button>
-        <span className="min-w-14 text-center text-base font-semibold tabular-nums">{slidePosition(device)}</span>
-        <Button variant="outline" className="h-12 text-base font-semibold" disabled={!device?.online} onClick={() => void stepSlide('next')}>
-          Sau <ChevronRight />
-        </Button>
-      </div>
+      {!!device?.slide?.index && (
+        <p className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span className="tabular-nums">Slide {slidePosition(device)}</span>
+          <span className="max-md:hidden">
+            Phím <kbd className={KEY}>←</kbd> <kbd className={KEY}>→</kbd> trên bàn phím để qua slide
+          </span>
+        </p>
+      )}
       <LocalNotes lyrics={lyrics} />
     </div>
   )

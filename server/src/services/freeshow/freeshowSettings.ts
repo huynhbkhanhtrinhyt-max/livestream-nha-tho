@@ -4,7 +4,7 @@
 //   window on current display". Đặt hẳn ra NGOÀI màn hình thì bấm nút chiếu là chiếu luôn, không che gì, OBS vẫn quay được cửa sổ đó (đã đo:
 //   chạy đều, không đen). Cắm máy chiếu vào thì FreeShow thấy chỗ đó không thuộc màn hình nào nên tự đưa sang màn hình thứ 2 (chỉ khi có đúng
 //   1 cửa sổ chiếu).
-// - API (bảng slide, Trước / Sau): FreeShow tự mở cổng 5505 / 5506 khoảng 3 giây sau khi nạp cài đặt có `serverData.companion.enabled`.
+// - API (bảng slide, phím ← →): FreeShow tự mở cổng 5505 / 5506 khoảng 3 giây sau khi nạp cài đặt có `serverData.companion.enabled`.
 import { z } from 'zod'
 import { ServiceError } from '../../lib/serviceError'
 

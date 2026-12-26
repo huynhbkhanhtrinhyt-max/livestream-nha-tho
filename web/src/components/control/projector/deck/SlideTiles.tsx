@@ -47,7 +47,7 @@ interface Props {
 
 /**
  * Lưới slide (Daniel chốt 26/12): bấm ô nào chiếu slide đó. PowerPoint là ảnh, FreeShow là chữ của slide (to nhỏ theo ô). Slide đang chiếu tự
- * cuộn vào giữa. Máy tính: khung cao tới gần đáy cửa sổ (`--box`) để vẫn thấy nút Trước / Sau; 1 ô không bao giờ cao hơn khung.
+ * cuộn vào giữa. Máy tính: khung cao tới gần đáy cửa sổ (`--box`); 1 ô không bao giờ cao hơn khung.
  */
 export function SlideTiles({ deck, current, columns, version, onShow }: Props) {
   const list = useRef<HTMLDivElement>(null)
@@ -61,7 +61,7 @@ export function SlideTiles({ deck, current, columns, version, onShow }: Props) {
   return (
     <div
       ref={list}
-      className="relative grid max-h-(--box) w-full gap-2 overflow-y-auto rounded-md border bg-muted/40 p-2 [--box:20rem] md:[--box:max(14rem,calc(100svh-29.5rem))]"
+      className="relative grid max-h-(--box) w-full gap-2 overflow-y-auto rounded-md border bg-muted/40 p-2 [--box:20rem] md:[--box:max(14rem,calc(100svh-27.5rem))]"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } as CSSProperties}
       role="group"
       aria-label={`Slide của ${deck.title}`}
