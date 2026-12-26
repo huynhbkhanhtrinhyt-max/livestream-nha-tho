@@ -238,7 +238,7 @@ if ($ip) {
 Write-Step 'Việc tiếp theo:'
 Write-Step "  1. Bấm đúp biểu tượng Live Nhà Thờ (logo nhà thờ) trên Desktop (mất biểu tượng: mở thư mục $LiveRoot)."
 Write-Step '  2. Trên màn hình điều khiển: bấm menu (3 gạch) > Cài đặt, dán stream key Facebook/YouTube; chữ màn chờ sửa ở thẻ Màn chờ trên TV.'
-Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (Bước 3).'
+Write-Step '  3. Chỉnh OBS theo tài liệu docs\HUONG-DAN-CAI-DAT.md (mục A4).'
 $linkText = if ($ip) { "Link xem live cho TV: http://$($ip)$portSuffix" } else { 'Cắm dây mạng để TV xem được.' }
 Send-LiveUi 'BAO' @('Đã cài xong', "Bấm đúp biểu tượng Live Nhà Thờ trên Desktop để mở.`n$linkText")
 Wait-LiveEnter

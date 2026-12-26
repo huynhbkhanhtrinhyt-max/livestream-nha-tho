@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-26 (tối) — T46: phím ← → qua slide, viết lại 2 hướng dẫn, đưa lên `main`
+
+**Đã hoàn thành** (chi tiết ở mục T46 của kế hoạch):
+- Bỏ 2 nút Trước / Sau dưới bảng slide, thay bằng phím ← → hoặc bấm ô slide.
+- Viết lại 2 hướng dẫn cho người ít rành máy: phần bắt buộc lên đầu, phần khi cần để sau, mỗi bước 1 câu + ảnh khoanh số. PDF nay dựng thẳng từ file .md.
+- Chạy lại từng bước từ máy trống: bộ cài (Node 26.15.1), OBS 33.0.3 và FreeShow 1.6.8 như mới cài, rồi cả 1 buổi live trên hệ thống thật của Daniel (Daniel cho phép).
+
+**Trạng thái:** đã lên `main` (Daniel yêu cầu 26/12). Chưa thử trên máy Windows mới tinh thật (chưa chạy được hộp hỏi quyền, winget, tường lửa), chưa thử với máy chiếu, dây HDMI, TV thật.
+
+**Bước tiếp theo:** máy nhà thờ cập nhật bản mới trong Cài đặt. Hỏi Daniel xoá 39 ảnh + 6 file HTML + `tach.css` cũ trong `docs/pdf/_nguon/` không còn dùng; gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** OBS mới cài đã đúng sẵn hình 720p 30 hình/giây, 48 kHz, không trễ, nên hướng dẫn chỉ còn 4 ô phải sửa (Bitrate, Keyframe, Profile, Tune); máy có card NVIDIA thì `obs-nen-hinh.ps1` tự đổi. Tiếng mixer chọn ngay ở Mic/Aux có sẵn, không thêm nguồn mới: thêm nguồn thì micro laptop vẫn lên live.
+
 ### 2026-12-26 (chiều) — T45: ảnh / video chiếu luôn + nút gỡ, ô link mới, Chỉnh giúp FreeShow bật luôn API
 
 **Đã hoàn thành** (chi tiết ở mục T45 của kế hoạch):
@@ -31,16 +44,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử theo mục T42, T43, T44. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** Daniel chọn thêm thanh kéo dù người mới dễ lỡ tay, nên có mức tối thiểu 460 px mỗi cột và bấm đúp để về mặc định. Cỡ slide tính bằng số ô mỗi hàng (không phải phần trăm) để lúc nào ô cũng xếp vừa khung.
-
-### 2026-12-26 (chiều) — T43: bảng slide + chọn bài trong thẻ Thiết bị trình chiếu
-
-**Đã hoàn thành** (chi tiết ở mục T43 của kế hoạch):
-- Kiểu Máy này: xem hết slide của bài đang mở trong PowerPoint / FreeShow, bấm slide nào chiếu slide đó, chọn bài khác, Bắt đầu / Dừng chiếu, có cả trên điện thoại. Daniel duyệt giao diện.
-- Bấm chiếu PowerPoint từ thẻ trên máy 1 màn hình thì cửa sổ chiếu tự nằm phía sau.
-- Hướng dẫn .md + 2 PDF (mục 3.3).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử bằng mã server thật với PowerPoint (file thử), FreeShow hồ sơ tạm và OBS riêng; chưa chạy trên hệ thống thật của Daniel (phải bấm lại biểu tượng), chưa thử với máy chiếu. `CLAUDE.md` có chỗ sửa chưa commit, chờ Daniel xem.
-
-**Bước tiếp theo:** Daniel thử theo mục T42, T43. Hỏi Daniel gỡ `liveMonitor`. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** ô slide FreeShow là chữ, không phải ảnh, vì FreeShow mất 6,6 giây cho 1 ảnh và phải mở thêm cửa sổ ẩn, nặng máy đang phát. Không đưa kho media của FreeShow vào (Daniel chọn mức "Slide + chọn bài").

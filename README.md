@@ -22,24 +22,24 @@ Tiến độ chi tiết: [docs/KE-HOACH-TRIEN-KHAI.md](docs/KE-HOACH-TRIEN-KHAI.
 
 ## Hướng dẫn nhanh
 
-Từng bước chi tiết (tên menu OBS/FreeShow, chỉnh trễ thấp): [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md). **Bản PDF có ảnh để in:** [docs/pdf/Huong-dan-Cai-dat.pdf](docs/pdf/Huong-dan-Cai-dat.pdf).
-
 ### Cài máy chính (1 lần)
-1. Mở `https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd` → bấm **⤓ Download raw file**.
-2. Tắt OBS (nếu đang mở) → bấm đúp `Cai-dat.cmd` → **More info → Run anyway** → **Yes**. Chờ dòng xanh **CÀI ĐẶT XONG** (10–20 phút).
-   - Người kỹ thuật có Git: `git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream` rồi bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd`.
-3. Có biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop và trong thư mục `C:\LiveStream` (dự phòng).
-4. Chỉnh OBS 1 lần (OBS 30+, tải ở https://obsproject.com/download): Settings → Stream: **WHIP**, `http://127.0.0.1:8889/live/whip`; Output: CBR 3500 Kbps, keyframe 2 s, baseline, B-frames 0, tuning trễ thấp.
-5. Laptop trình chiếu: FreeShow 1.6.4+ (https://freeshow.app), bật **Settings → Other → Disable hardware acceleration**, tab **Stage** có layout không mật khẩu + mục **Output window** (bấm nút tròn +). Hoặc PowerPoint + `Live-PowerPoint.cmd` (tải ở `http://<IP máy chính>/live-powerpoint.cmd`).
-6. Tuỳ chọn: slide qua dây HDMI (bộ chia HDMI + card thu HDMI cắm USB, thêm vào OBS bằng **Video Capture Device**); chiếu video YouTube (cài **Google Chrome**, mở bằng nút **Mở Chrome cho live**). Chi tiết: mục 3.5–3.6 của hướng dẫn cài đặt.
+1. Mở `https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho/blob/main/scripts/Cai-dat.cmd`, bấm nút **⤓ Download raw file**.
+2. Bấm đúp `Cai-dat.cmd` → **More info** → **Run anyway** → **Yes**. Chờ 10–20 phút tới khi hiện **Đã cài xong**.
+3. Mở OBS, chỉnh 1 lần theo ảnh: địa chỉ gửi hình, 4 ô nén hình, camera, tiếng.
+4. Bấm đúp biểu tượng **Live Nhà Thờ** trên Desktop, chạy thử.
+
+Từng bước có ảnh: [docs/HUONG-DAN-CAI-DAT.md](docs/HUONG-DAN-CAI-DAT.md) · [bản PDF để in](docs/pdf/Huong-dan-Cai-dat.pdf). FreeShow, PowerPoint, dây HDMI, YouTube nằm ở phần B, có thì mới làm.
+
+Người kỹ thuật đã có Git: `git clone --branch main https://github.com/huynhbkhanhtrinhyt-max/livestream-nha-tho.git C:\LiveStream` rồi bấm đúp `C:\LiveStream\scripts\Cai-dat.cmd` (phải đúng thư mục `C:\LiveStream`, đúng nhánh `main`).
 
 ### Mỗi lần live
-1. Bấm đúp biểu tượng **Live Nhà Thờ** (logo nhà thờ) trên Desktop (máy tự đóng OBS và phần mềm cũ còn chạy, rồi mở lại cho sạch).
-2. Cửa sổ **Live Nhà Thờ** mở ra → **BẮT ĐẦU PHÁT**.
-3. TV/laptop/điện thoại (không cài gì): mở link xem live (vd `http://192.168.1.10`) → nhập tên → **XEM LIVE**.
-4. Xong lễ: **DỪNG PHÁT** → menu ☰ → **Tắt hệ thống live**.
+1. Bấm đúp biểu tượng **Live Nhà Thờ**, chờ dòng **OBS đã sẵn sàng**.
+2. Bấm **BẮT ĐẦU PHÁT**.
+3. Trên TV: mở link xem live (vd `http://192.168.1.10`) → đặt tên → **XEM LIVE**.
+4. Đổi hình: bấm tên hình muốn chiếu.
+5. Xong lễ: **DỪNG PHÁT** → menu ☰ → **Tắt hệ thống live**.
 
-Chi tiết và bảng "Nếu… thì…": [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md). **Bản PDF có ảnh:** [docs/pdf/Huong-dan-Su-dung.pdf](docs/pdf/Huong-dan-Su-dung.pdf).
+Từng bước có ảnh và bảng "Bị lỗi thì làm gì?": [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md) · [bản PDF để in](docs/pdf/Huong-dan-Su-dung.pdf).
 
 ### Cập nhật phần mềm
 - Trên trang điều khiển (máy chính): menu ☰ → **Cài đặt** → **Cập nhật phần mềm** → **CẬP NHẬT HỆ THỐNG LIVE**. Hệ thống tự tắt, lấy bản mới, tự bật lại (2–5 phút).
@@ -49,9 +49,9 @@ Chi tiết và bảng "Nếu… thì…": [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG
 
 ## Tài liệu
 
-- [Hướng dẫn cài đặt](docs/HUONG-DAN-CAI-DAT.md): GitHub → bộ cài → OBS → FreeShow/PowerPoint → đo trễ, cập nhật.
-- [Hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md): các bước trong đêm lễ, dùng điện thoại, bảng "Nếu… thì…".
-- Bản PDF có ảnh từng bước (in cho người vận hành): [Cài đặt](docs/pdf/Huong-dan-Cai-dat.pdf) · [Sử dụng](docs/pdf/Huong-dan-Su-dung.pdf). Dựng lại: `node docs/pdf/_nguon/build.mjs` (cần Playwright + Edge).
+- [Hướng dẫn cài đặt](docs/HUONG-DAN-CAI-DAT.md): phần A ai cũng làm (tải → cài → chỉnh OBS → chạy thử), phần B chỉ làm nếu có.
+- [Hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md): 5 việc mỗi buổi lễ, các việc khi cần, bảng "Bị lỗi thì làm gì?".
+- Bản PDF có ảnh từng bước (in cho người vận hành): [Cài đặt](docs/pdf/Huong-dan-Cai-dat.pdf) · [Sử dụng](docs/pdf/Huong-dan-Su-dung.pdf). PDF dựng thẳng từ 2 file .md: sửa .md rồi chạy `node docs/pdf/_nguon/build.mjs` (cần Playwright + Edge).
 - [Kế hoạch triển khai](docs/KE-HOACH-TRIEN-KHAI.md): dành cho người phát triển.
 
 ## Dành cho người phát triển

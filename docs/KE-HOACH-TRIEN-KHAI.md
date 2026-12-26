@@ -760,6 +760,15 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Thử với FreeShow 1.6.8 thật (hồ sơ tạm: API mở sau 7,4 giây) và OBS 33.0.3 thật (bản riêng: không có khung hình đen).
 - [ ] Daniel thử trên máy thật.
 
+### T46. Phím ← → qua slide, viết lại 2 hướng dẫn, đưa lên main (Daniel yêu cầu 26/12)
+- [x] Bỏ 2 nút Trước / Sau dưới bảng slide; phím ← → trên bàn phím qua slide (đang gõ chữ, kéo thanh, mở hộp thoại thì phím giữ việc cũ). Thử với PowerPoint thật: 0,7–1,7 giây.
+- [x] Hướng dẫn sử dụng: "5 việc mỗi buổi lễ" lên đầu, các việc khác khi cần mới đọc. Hướng dẫn cài đặt: phần A bắt buộc, phần B chỉ làm nếu có.
+- [x] Mỗi bước 1 câu ngắn + ảnh khoanh đỏ có số. PDF dựng thẳng từ .md (`docs/pdf/_nguon/md-html.mjs`), mục lục có số trang.
+- [x] Chạy lại từng bước từ máy trống. Chỗ hướng dẫn cũ thiếu / sai đã sửa: OBS hỏi đổi sang Opus phải bấm Yes; hộp Add Source mới của OBS 33; tên menu tiếng Việt của OBS (Thiết đặt, Hủy, Đồng ý…); hộp Welcome + Skip của FreeShow. Bước thừa đã bỏ: mục Video / Audio / Advanced của OBS, tạo layout Stage.
+- [x] Đưa `dev` lên `main`.
+- [ ] Thử trên 1 máy Windows mới tinh thật.
+- [ ] Máy nhà thờ cập nhật bản mới.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

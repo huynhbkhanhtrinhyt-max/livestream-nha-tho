@@ -19,7 +19,9 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
   const { busy, run } = useRunAction()
   const { settings, screens, screenId } = lyrics.local
   const device = localDevice(lyrics)
-  useSlideKeys(device?.online === true)
+  /** FreeShow chưa bật API thì phím chưa qua slide được: khung [Chỉnh giúp FreeShow] đang thay chỗ bảng slide. */
+  const canStep = device?.online === true && (device.app !== 'freeshow' || lyrics.local.freeshowApi === 'on')
+  useSlideKeys(canStep)
   const change = (patch: LocalSettingsPatch, done?: string) => void run('local', async () => void (await controlService.updateLocal(patch)), done)
 
   return (
@@ -46,7 +48,7 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
         {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
       <SlideDeckPanel lyrics={lyrics} />
-      {!!device?.slide?.index && (
+      {canStep && device.slide?.index && (
         <p className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
           <span className="tabular-nums">Slide {slidePosition(device)}</span>
           <span className="max-md:hidden">

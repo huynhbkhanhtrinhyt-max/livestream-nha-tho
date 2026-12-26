@@ -64,7 +64,7 @@ function Test-ObsNvidia([string]$ObsExe) {
     return (Get-IniValue $text 'general' 'nvenc_supported') -eq 'true' -and (Get-IniValue $text 'h264' 'codec_supported') -eq '1'
 }
 
-# Đổi 1 profile sang card NVIDIA, giữ mức Mbps đang đặt. Thông số như docs\HUONG-DAN-CAI-DAT.md mục 3.2. Hỏng giữa chừng thì trả lại file cũ.
+# Đổi 1 profile sang card NVIDIA, giữ mức Mbps đang đặt. Thông số như docs\HUONG-DAN-CAI-DAT.md mục A4. Hỏng giữa chừng thì trả lại file cũ.
 function Convert-ObsProfile([string]$ProfileDir, [string]$BackupDir) {
     $iniFile = Join-Path $ProfileDir 'basic.ini'
     $jsonFile = Join-Path $ProfileDir 'streamEncoder.json'
@@ -98,7 +98,7 @@ function Set-ObsNvidiaEncoder {
         if (-not $obsExe -or -not $profileDir) { return }
         $ini = [IO.File]::ReadAllText((Join-Path $profileDir 'basic.ini'))
         if ((Get-IniValue $ini 'Output' 'Mode') -ne 'Advanced') {
-            Write-LogLine 'INFO' 'OBS đang ở Output Mode Simple: không tự đổi kiểu nén hình (xem docs\HUONG-DAN-CAI-DAT.md mục 3.2).'
+            Write-LogLine 'INFO' 'OBS đang ở Output Mode Simple: không tự đổi kiểu nén hình (xem docs\HUONG-DAN-CAI-DAT.md mục A4).'
             return
         }
         $encoder = Get-IniValue $ini 'AdvOut' 'Encoder'
