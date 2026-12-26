@@ -1,6 +1,8 @@
 ---
 paths:
   - "scripts/**"
+  - "server/src/services/updateService*.ts"
+  - "server/src/lib/updater.ts"
 ---
 # Quy ước script Windows (PowerShell + .cmd)
 
@@ -73,3 +75,9 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 - Cổng đang nghe: `Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue`.
 - IP LAN: `Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' }`, bỏ adapter tên chứa `vEthernet|VirtualBox|VMware|WSL|Hyper-V`.
 - Chờ server sẵn sàng: `Invoke-WebRequest -UseBasicParsing http://127.0.0.1/api/status`, thử lại có giới hạn số lần.
+
+## Mở, bấm lại biểu tượng, cập nhật (tách từ `CLAUDE.md` 26/12/2026)
+- **Cửa sổ chờ có logo** (Daniel chốt 23/12, thay cửa sổ cmd khi mở / cập nhật / cài): `.cmd` → `man-hinh-cho.ps1 -Viec mo|cap-nhat|cap-nhat-web|cai-dat` (WPF; phần vẽ ở `man-hinh-cho-ve.ps1` + `.xaml`) chạy script thật **ẩn** với `-NonInteractive`, nhận tiến độ qua `lib/giao-dien.ps1`. Thiếu Git/Node/OBS: `lib/phan-mem.ps1`. Luật khi sửa script: [windows-scripts.md](windows-scripts.md).
+- **Bấm biểu tượng khi đang mở sẵn** (Daniel chốt 24/12): `lib/cua-so.ps1` đưa cửa sổ đang có trên taskbar lên (lỡ đóng thì mở lại), không tắt/bật gì; hệ thống hỏng mới khởi động đầy đủ như dòng dưới. **Máy dev** (nhánh khác `main`, sửa 24/12, `lib/ban-moi.ps1`): code mới hơn bản đang chạy và không phát sóng thì bấm biểu tượng là tự dựng lại `web/dist` + khởi động lại; nhánh `main` không bao giờ tự làm. Bấm đúng biểu tượng trong `D:\CodeProject\LiveStream`: biểu tượng trên Desktop máy dev có thể trỏ vào bản cài thử `C:\LiveStream` (`main`, cũ hơn).
+- Biểu tượng "Live Nhà Thờ" (logo `scripts/live-nha-tho.ico`; Desktop + bản dự phòng trong thư mục phần mềm; cập nhật tự đổi biểu tượng tên cũ "BẬT HỆ THỐNG LIVE" đã có, không tạo thêm) = `Bat-he-thong-live.cmd` → cửa sổ chờ → `bat-he-thong-live.ps1` → dọn tiến trình cũ (`lib/don-tien-trinh.ps1`: đóng OBS, tắt node/MediaMTX/ffmpeg sót, hỏi trước khi đóng phần mềm lạ giữ cổng; đang phát thì hỏi Y) → `start-all.ps1` (MediaMTX + server chạy ẩn, log ở `logs/`: `server.log`, `server.err.log` (cảnh báo + lỗi), `mediamtx.log`; đặt `LAN_IP` + `MTX_WEBRTCADDITIONALHOSTS`) → OBS đang nén bằng CPU mà máy có card NVIDIA thì tự chuyển sang NVENC (`lib/obs-nen-hinh.ps1`, Daniel chốt 25/12; cài đặt cũ ở `data/sao-luu-obs/`, `.env` `OBS_NVENC=0` để tắt) → mở OBS → mở `/dieu-khien` bằng Edge chế độ ứng dụng. Dừng: `stop-all.ps1` (taskkill cả cây tiến trình).
+- Cập nhật từ web (menu ☰ → Cài đặt): `updateService` (`GET/POST /api/update`, POST chỉ máy chính) mở cửa sổ chờ (`-Viec cap-nhat-web`, chạy ẩn `cap-nhat.ps1 -TuWeb`) qua `cmd /c start` (không là con của server nên `stop-all` không tắt nhầm) → cập nhật xong tự chạy `bat-he-thong-live.ps1 -KhongMoTrang`. Trang web chờ `/api/status` (có `version`) tắt rồi bật lại thì tự tải lại.
