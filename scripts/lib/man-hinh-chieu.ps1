@@ -69,6 +69,12 @@ public static class LiveProjector {
         }, IntPtr.Zero);
     }
 
+    // Đổi bài PowerPoint (27/12, Start-Show trong bang-slide.ps1): giữ cửa sổ bài cũ trên cùng trong lúc bài mới mở phía sau; xong thì thả xuống
+    // dưới mọi cửa sổ (cũng bỏ luôn kiểu "luôn trên cùng"), bài mới lộ ra ngay, không phải chờ PowerPoint thoát bài cũ.
+    public static void Cover(long window, bool on) {
+        SetWindowPos((IntPtr)window, (IntPtr)(on ? -1 : 1), 0, 0, 0, 0, on ? 0x13u : 0x4013u);
+    }
+
     static string ExeOf(IntPtr window) {
         uint id; GetWindowThreadProcessId(window, out id);
         IntPtr process = OpenProcess(0x1000, false, id);

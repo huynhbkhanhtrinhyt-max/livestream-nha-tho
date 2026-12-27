@@ -40,18 +40,42 @@ function Get-SlidePicture([string]$Id, [int]$Index) {
     } finally { Remove-Item $file -ErrorAction SilentlyContinue }
 }
 
-# Chiếu file $Id, tới slide $Index (0 = chiếu từ đầu, đang chiếu rồi thì giữ nguyên slide). Đang chiếu file khác thì thoát file đó trước.
+# Vẽ xong slide đầu của bài vừa mở: thời lượng hiệu ứng chuyển slide + chừng này (đo 27/12: hết đoạn đen sau ~0,1 giây).
+$DrawMs = 250
+
+# Chiếu file $Id, tới slide $Index (0 = chiếu từ đầu, đang chiếu rồi thì giữ nguyên slide).
+# Đổi bài (27/12): giữ bài cũ nằm trên cùng, bài mới mở và vẽ ở phía sau rồi mới cắt sang và thoát bài cũ. Thoát bài cũ trước thì máy chiếu lộ
+# màn hình nền 0,23 giây rồi đen 0,17 giây. Chờ bằng giờ, đừng hỏi View.State để biết vẽ xong chưa: lúc đang chạy hiệu ứng PowerPoint trả lời
+# thất thường, có lần 3 giây. FreeShow đang nằm trên thì không giữ, không thì lộ ra bài cũ đang bị nó che.
 function Start-Show([string]$Id, [int]$Index) {
     $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
     $show = Get-Show $ppt $Id
     if (-not $show) { throw 'Không thấy file' }
     $window = $null
-    foreach ($one in @($ppt.SlideShowWindows)) { if ($one.Presentation.FullName -eq $show.FullName) { $window = $one } else { $one.View.Exit() } }
+    $others = @()
+    foreach ($one in @($ppt.SlideShowWindows)) { if ($one.Presentation.FullName -eq $show.FullName) { $window = $one } else { $others += $one } }
     $fresh = $null -eq $window
-    if ($fresh) { $window = $show.SlideShowSettings.Run() }
+    if ($fresh) {
+        $settings = $show.SlideShowSettings
+        $effect = $show.Slides.Item([Math]::Max(1, $Index)).SlideShowTransition
+        # Mở lên là đã đứng ở slide 1: khỏi tới lại, không thì hiệu ứng chạy thêm lần nữa.
+        $there = $Index -eq 0 -or ($Index -eq 1 -and $settings.RangeType -eq 1 -and $effect.Hidden -eq 0)
+        $wait = $DrawMs
+        if ($effect.EntryEffect -ne 0) { $wait += [int](1000 * [Math]::Min(2, [double]$effect.Duration)) }
+        $covers = @()
+        if ($TopsReady -and $others.Count -gt 0 -and -not [LiveProjector]::Hold) { $covers = @(Get-TopProjector | Where-Object { $_.app -eq 'powerpoint' } | ForEach-Object { $_.handle }) }
+        try {
+            foreach ($cover in $covers) { [LiveProjector]::Cover($cover, $true) }
+            $window = $settings.Run()
+            if (-not $there) { $window.View.GotoSlide($Index) }
+            if ($covers.Count -gt 0) { Start-Sleep -Milliseconds $wait }
+        } finally { foreach ($cover in $covers) { [LiveProjector]::Cover($cover, $false) } }
+    }
     # Đang ở màn đen "hết bài" thì cũng quay lại được.
-    if ($Index -gt 0) { $window.View.GotoSlide($Index) } elseif ($window.View.State -eq 5) { $window.View.First() }
+    elseif ($Index -gt 0) { $window.View.GotoSlide($Index) }
+    elseif ($window.View.State -eq 5) { $window.View.First() }
     if ($TopsReady) { [LiveProjector]::BringPowerPoint($fresh) }
+    foreach ($one in $others) { $one.View.Exit() }
 }
 
 function Stop-Show {

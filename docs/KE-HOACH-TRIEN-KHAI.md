@@ -775,6 +775,12 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Tách CLAUDE.md: chi tiết từng tính năng sang `.claude/rules/`.
 - [ ] Bật lại hệ thống thật bằng biểu tượng 1 lần.
 
+### T48. Đổi bài PowerPoint không lộ màn hình nền (Daniel yêu cầu 27/12)
+- [x] Kiểu "Máy này", 2 màn hình: chọn bài khác rồi bấm chiếu thì bài cũ giữ nguyên trên máy chiếu, bài mới mở và vẽ ở phía sau rồi cắt thẳng sang (`Start-Show` trong `scripts/lib/bang-slide.ps1`, `Cover` trong `man-hinh-chieu.ps1`). Trước đó thoát bài cũ trước: lộ màn hình nền 0,23 giây rồi đen 0,17 giây.
+- [x] Đo trên PowerPoint thật + máy chiếu HDMI của Daniel, 10 bài đang mở, chụp liên tục màn HDMI: 5/5 lần đổi bài không còn màn hình nền hay đen. Từ lúc bấm tới lúc sang bài mới 1,4–1,9 giây (nhảy thẳng tới slide giữa bài: 2,5 giây).
+- [ ] Daniel bấm lại biểu tượng rồi đổi bài từ màn hình điều khiển (mới đo bằng cách gọi thẳng hàm chiếu, chưa bấm qua giao diện).
+- [ ] Thử khi FreeShow và PowerPoint cùng mở, và khi máy chỉ có 1 màn hình (code giữ cách cũ là không che, chỉ đổi thứ tự mở / thoát).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).
