@@ -69,10 +69,25 @@ public static class LiveProjector {
         }, IntPtr.Zero);
     }
 
-    // Đổi bài PowerPoint (27/12, Start-Show trong bang-slide.ps1): giữ cửa sổ bài cũ trên cùng trong lúc bài mới mở phía sau; xong thì thả xuống
-    // dưới mọi cửa sổ (cũng bỏ luôn kiểu "luôn trên cùng"), bài mới lộ ra ngay, không phải chờ PowerPoint thoát bài cũ.
-    public static void Cover(long window, bool on) {
-        SetWindowPos((IntPtr)window, (IntPtr)(on ? -1 : 1), 0, 0, 0, 0, on ? 0x13u : 0x4013u);
+    // Đổi bài PowerPoint (27/12, Start-Show trong bang-slide.ps1). Cover: bài cũ đang nằm trên cùng (không bị FreeShow che) thì giữ nó trên cùng
+    // trong lúc bài mới mở phía sau; trả $false nếu không có gì để giữ. Uncover: thả xuống dưới mọi cửa sổ (bỏ luôn kiểu "luôn trên cùng"), bài
+    // mới lộ ra ngay, không phải chờ PowerPoint thoát bài cũ. Để ở đây vì luồng nói chuyện với PowerPoint không có hàm Get-TopProjector.
+    static readonly List<IntPtr> covers = new List<IntPtr>();
+    public static bool Cover() {
+        covers.Clear();
+        if (Hold) return false;
+        foreach (string top in Tops()) {
+            string[] parts = top.Split('\t');
+            if (parts[0] != "powerpoint") continue;
+            IntPtr window = (IntPtr)long.Parse(parts[2]);
+            covers.Add(window);
+            SetWindowPos(window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+        }
+        return covers.Count > 0;
+    }
+    public static void Uncover() {
+        foreach (IntPtr window in covers) SetWindowPos(window, (IntPtr)1, 0, 0, 0, 0, 0x4013);
+        covers.Clear();
     }
 
     static string ExeOf(IntPtr window) {

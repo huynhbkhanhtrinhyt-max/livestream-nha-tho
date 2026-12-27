@@ -4,7 +4,9 @@
 # lib\cua-so.ps1 tự nạp file này. Cần common.ps1.
 
 $WebSources = @('web\src', 'web\public', 'web\index.html', 'web\vite.config.ts', 'web\.env.production', 'shared', 'package-lock.json')
-$ServerSources = @('server\src', 'shared', 'mediamtx\mediamtx.yml')
+# Script do server tự chạy ngầm (đọc PowerPoint) cũng tính: 27/12 sửa mà bấm biểu tượng vẫn chạy bản cũ.
+$ServerSources = @('server\src', 'shared', 'mediamtx\mediamtx.yml', 'scripts\doc-powerpoint.ps1', 'scripts\gui-loi-bai-hat-doc-slide.ps1',
+    'scripts\lib\bang-slide.ps1', 'scripts\lib\man-hinh-chieu.ps1')
 
 function Test-DevCopy {
     $head = Join-Path $LiveRoot '.git\HEAD'

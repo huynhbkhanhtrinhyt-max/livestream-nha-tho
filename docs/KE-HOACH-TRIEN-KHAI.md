@@ -778,7 +778,10 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 ### T48. Đổi bài PowerPoint không lộ màn hình nền (Daniel yêu cầu 27/12)
 - [x] Kiểu "Máy này", 2 màn hình: chọn bài khác rồi bấm chiếu thì bài cũ giữ nguyên trên máy chiếu, bài mới mở và vẽ ở phía sau rồi cắt thẳng sang (`Start-Show` trong `scripts/lib/bang-slide.ps1`, `Cover` trong `man-hinh-chieu.ps1`). Trước đó thoát bài cũ trước: lộ màn hình nền 0,23 giây rồi đen 0,17 giây.
 - [x] Đo trên PowerPoint thật + máy chiếu HDMI của Daniel, 10 bài đang mở, chụp liên tục màn HDMI: 5/5 lần đổi bài không còn màn hình nền hay đen. Từ lúc bấm tới lúc sang bài mới 1,4–1,9 giây (nhảy thẳng tới slide giữa bài: 2,5 giây).
-- [ ] Daniel bấm lại biểu tượng rồi đổi bài từ màn hình điều khiển (mới đo bằng cách gọi thẳng hàm chiếu, chưa bấm qua giao diện).
+- [x] Sửa lỗi của bản đầu (95db37f): gọi thẳng hàm thì chạy, nhưng trong phần mềm thật bấm đổi bài bị báo lỗi, vì luồng nói chuyện với PowerPoint không có hàm `Get-TopProjector`. Chuyển thành `[LiveProjector]::Cover/Uncover`. Đo lại qua API của nút bấm (`POST /api/lyrics/deck/show`): 3/3 lần sạch, sang bài mới sau khoảng 1,6–2,5 giây.
+- [x] Bấm biểu tượng lúc phần mềm đang chạy mà OBS đã tắt: tự mở lại OBS (`scripts/lib/mo-obs.ps1`), khung Xem live thấy lại slide. Trước đó chỉ mở lại cửa sổ điều khiển (gặp 16 giờ 59 ngày 27/12). Bật hệ thống từ đầu thì vẫn tự mở OBS như cũ.
+- [x] Máy dev: sửa script đọc PowerPoint rồi bấm biểu tượng thì tự khởi động lại (`$ServerSources` trong `ban-moi.ps1`), trước đó vẫn chạy bản cũ.
+- [ ] Daniel đổi bài thử trên màn hình điều khiển.
 - [ ] Thử khi FreeShow và PowerPoint cùng mở, và khi máy chỉ có 1 màn hình (code giữ cách cũ là không che, chỉ đổi thứ tự mở / thoát).
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)

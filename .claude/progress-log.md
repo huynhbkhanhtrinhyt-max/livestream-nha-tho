@@ -4,14 +4,16 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
-### 2026-12-27 — T48: đổi bài PowerPoint không lộ màn hình nền
+### 2026-12-27 — T48: đổi bài PowerPoint không lộ màn hình nền, bấm biểu tượng tự mở lại OBS
 
 **Đã hoàn thành** (chi tiết ở mục T48 của kế hoạch):
 - Kiểu "Máy này": bấm chiếu bài khác thì bài cũ giữ trên máy chiếu tới khi bài mới vẽ xong phía sau, rồi cắt thẳng sang.
+- Bấm biểu tượng lúc OBS đã tắt thì tự mở lại OBS; máy dev sửa script đọc PowerPoint thì tự khởi động lại.
+- Bản đầu (95db37f) bị lỗi trong phần mềm thật vì chỉ thử bằng cách gọi thẳng hàm; đã sửa và đo lại qua API của nút bấm.
 
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã đo trên PowerPoint + màn HDMI thật của Daniel (gọi thẳng hàm chiếu). Chưa bấm qua màn hình điều khiển, chưa thử chung với FreeShow và máy 1 màn hình.
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã đo trên PowerPoint + màn HDMI thật của Daniel. Chưa thử PowerPoint chung với FreeShow và máy 1 màn hình.
 
-**Bước tiếp theo:** Daniel bấm lại biểu tượng rồi đổi bài thử; được thì đưa lên `main` cho máy nhà thờ. Sau đó C8 (báo tiếng im trước khi phát).
+**Bước tiếp theo:** Daniel đổi bài thử trên màn hình điều khiển; được thì đưa lên `main` cho máy nhà thờ. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** chờ theo thời lượng hiệu ứng ghi trong file + 0,25 giây, không hỏi PowerPoint "vẽ xong chưa" vì lúc chạy hiệu ứng nó trả lời thất thường.
 

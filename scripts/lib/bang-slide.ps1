@@ -62,14 +62,12 @@ function Start-Show([string]$Id, [int]$Index) {
         $there = $Index -eq 0 -or ($Index -eq 1 -and $settings.RangeType -eq 1 -and $effect.Hidden -eq 0)
         $wait = $DrawMs
         if ($effect.EntryEffect -ne 0) { $wait += [int](1000 * [Math]::Min(2, [double]$effect.Duration)) }
-        $covers = @()
-        if ($TopsReady -and $others.Count -gt 0 -and -not [LiveProjector]::Hold) { $covers = @(Get-TopProjector | Where-Object { $_.app -eq 'powerpoint' } | ForEach-Object { $_.handle }) }
+        $covered = $TopsReady -and $others.Count -gt 0 -and [LiveProjector]::Cover()
         try {
-            foreach ($cover in $covers) { [LiveProjector]::Cover($cover, $true) }
             $window = $settings.Run()
             if (-not $there) { $window.View.GotoSlide($Index) }
-            if ($covers.Count -gt 0) { Start-Sleep -Milliseconds $wait }
-        } finally { foreach ($cover in $covers) { [LiveProjector]::Cover($cover, $false) } }
+            if ($covered) { Start-Sleep -Milliseconds $wait }
+        } finally { if ($covered) { [LiveProjector]::Uncover() } }
     }
     # Đang ở màn đen "hết bài" thì cũng quay lại được.
     elseif ($Index -gt 0) { $window.View.GotoSlide($Index) }

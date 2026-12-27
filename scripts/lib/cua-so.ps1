@@ -2,6 +2,7 @@
 # đang có trên taskbar lên trước; lỡ bấm X thì mở lại cửa sổ. Hệ thống hỏng hoặc chưa chạy thì trả $false để khởi động đầy đủ.
 # Dùng sau common.ps1:  . "$PSScriptRoot\lib\cua-so.ps1"
 . "$PSScriptRoot\ban-moi.ps1"
+. "$PSScriptRoot\mo-obs.ps1"
 
 # Khớp CONTROL_TITLE / CONTROL_CLOSED_TITLE trong web/src/config.ts. Chỉ nhận đúng nguyên tiêu đề: cửa sổ Edge thường của
 # người dùng (nhiều tab) có thêm "- Microsoft Edge" ở đuôi, không bao giờ được đóng nhầm.
@@ -157,6 +158,8 @@ function Show-RunningLive {
     $problem = Get-LiveProblem
     if ($problem) { Write-LogLine 'INFO' "Khởi động đầy đủ: $problem."; return $false }
     Close-ControlWindows @($ControlClosedTitle)
+    # OBS lỡ bị tắt thì mở lại luôn, trước khi hiện cửa sổ để OBS không che lên trên (27/12).
+    if (-not (Test-ObsRunning)) { Open-LiveObs | Out-Null }
     $window = [LiveControlWindow]::Find($ControlTitle) | Select-Object -First 1
     if ($window) {
         $shown = [LiveControlWindow]::Show($window)
