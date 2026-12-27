@@ -9,6 +9,7 @@ const INPUT_KIND = 'monitor_capture'
 
 const inputsSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
 const settingsSchema = z.object({ inputSettings: z.object({ monitor_id: z.string().optional() }) })
+const monitorsSchema = z.object({ monitors: z.array(z.unknown()) })
 const itemsSchema = z.object({ propertyItems: z.array(z.object({ itemName: z.string().nullable(), itemValue: z.unknown() })) })
 
 type Request = (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
@@ -35,7 +36,18 @@ export function createObsScreen(request: Request) {
       const inputSettings = { capture_cursor: false }
       await request('CreateInput', { sceneName, inputName: SCREEN_INPUT, inputKind: INPUT_KIND, inputSettings, sceneItemEnabled: false })
     },
-    /** Các màn hình đang cắm (nguồn phải có rồi). */
+    /**
+     * Cách xếp màn hình lúc này: khác lần trước = vừa cắm / rút / đổi màn hình. Nguồn bị xoá trong OBS thì ném lỗi. Hỏi đều đặn thì hỏi câu
+     * này, đừng gọi `screens()`.
+     */
+    async layout(): Promise<string> {
+      await request('GetInputSettings', { inputName: SCREEN_INPUT })
+      return JSON.stringify(monitorsSchema.parse(await request('GetMonitorList')).monitors)
+    },
+    /**
+     * Các màn hình đang cắm, kèm mã để trỏ nguồn vào (nguồn phải có rồi). Mỗi lần hỏi là OBS quay lại màn hình từ đầu, hình đen 1 khung (đo
+     * 27/12: hỏi 6 lần thì 5 lần đen), cả trên TV: chỉ hỏi khi `layout()` đổi.
+     */
     async screens(): Promise<LocalScreen[]> {
       const data = await request('GetInputPropertiesListPropertyItems', { inputName: SCREEN_INPUT, propertyName: 'monitor_id' })
       return itemsSchema.parse(data).propertyItems.flatMap(({ itemName, itemValue }) => {

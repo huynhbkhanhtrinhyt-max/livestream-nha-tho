@@ -24,7 +24,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   })
   let tops: (next: ProjectorTop[] | null, busy: boolean) => void = () => {}
   const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn(), hold: vi.fn(), ask: vi.fn(async () => ({})) }
-  const screen = { ensure: vi.fn(async () => {}), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
+  const screen = { ensure: vi.fn(async () => {}), layout: vi.fn(async () => 'như lúc đầu'), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
   const window = { ensure: vi.fn(async () => {}), use: vi.fn(async () => {}) }
   const pictures: boolean[] = []
   const stepFreeshow = vi.fn(async () => {})

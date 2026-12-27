@@ -20,6 +20,19 @@ describe('obsScreen', () => {
     expect(pickScreen(screens.slice(0, 1), null)).toBeNull()
   })
 
+  it('cách xếp màn hình: hỏi câu không đụng tới nguồn; nguồn bị xoá thì báo lỗi', async () => {
+    const monitors = [{ monitorName: 'EPSON PJ(1)', monitorPositionX: 1920 }]
+    const request = vi.fn(async (type: string): Promise<unknown> => (type === 'GetMonitorList' ? { monitors } : { inputSettings: {} }))
+    const screen = createObsScreen(request)
+    const before = await screen.layout()
+    expect(await screen.layout()).toBe(before)
+    monitors.pop()
+    expect(await screen.layout()).not.toBe(before)
+    expect(request).not.toHaveBeenCalledWith('GetInputPropertiesListPropertyItems', expect.anything())
+    request.mockRejectedValueOnce(new Error('không có nguồn'))
+    await expect(screen.layout()).rejects.toThrow()
+  })
+
   it('tạo nguồn đang ẩn, không quay con trỏ chuột; đúng màn hình rồi thì không đặt lại', async () => {
     let current = 'DUMMY'
     const request = vi.fn(async (type: string, data?: Record<string, unknown>): Promise<unknown> => {

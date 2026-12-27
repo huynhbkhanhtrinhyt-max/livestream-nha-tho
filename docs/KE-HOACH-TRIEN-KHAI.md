@@ -784,6 +784,12 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Daniel đổi bài thử trên màn hình điều khiển.
 - [ ] Thử khi FreeShow và PowerPoint cùng mở, và khi máy chỉ có 1 màn hình (code giữ cách cũ là không che, chỉ đổi thứ tự mở / thoát).
 
+### T49. Hình xem trước chớp đen mỗi 5 giây ở kiểu "Máy này" (Daniel báo 27/12)
+- [x] Nguyên nhân: mỗi 5 giây `localSlides.watch` hỏi OBS danh sách màn hình (`GetInputPropertiesListPropertyItems` của nguồn quay màn hình) để biết máy chiếu vừa cắm / rút. Hỏi câu này là OBS quay lại màn hình từ đầu, hình đen 1 khung (đo: hỏi 6 lần thì 5 lần đen). Lớp slide nằm trong cảnh đang phát nên TV và Facebook / YouTube cũng dính, từ lúc có kiểu "Máy này" (25/12).
+- [x] Sửa: hỏi đều bằng `obsScreen.layout()` (`GetInputSettings` + `GetMonitorList`, không gây đen), cách xếp màn hình đổi mới hỏi danh sách. Đo lại lúc chuyển slide và đổi bài: 4 hình đen → 0 hình trong ~20 giây; slide đứng yên 40 giây cũng 0.
+- [x] Đã loại trừ: OBS (30 hình/giây, không hụt khung), trình duyệt (vẽ kịp từng hình).
+- [ ] Rút rồi cắm lại dây máy chiếu lúc đang chiếu: slide tự lên lại trong khoảng 5 giây (mới có test tự động, chưa rút dây thật).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

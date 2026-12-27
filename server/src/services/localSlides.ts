@@ -21,6 +21,7 @@ export const WATCH_MS = 5_000
 export function createLocalSlides(deps: LocalSlidesDeps) {
   const { store, screen, window, getDevice, stepFreeshow } = deps
   let screens: LocalScreen[] = []
+  let layout: string | null = null // cách xếp màn hình lúc hỏi `screens` (obsScreen.layout)
   /** Cửa sổ trình chiếu trên cùng ở từng màn hình; null = chưa hỏi được Windows. */
   let tops: ProjectorTop[] | null = null
   /** PowerPoint đang bận: cửa sổ chiếu có đó mà chưa đọc được slide mấy. */
@@ -95,6 +96,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
 
   async function prepare(sceneName: string): Promise<void> {
     await screen.ensure(sceneName)
+    layout = await screen.layout()
     screens = await screen.screens()
     const id = screenId()
     if (id) await screen.use(id)
@@ -117,8 +119,11 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       await deps.findFreeshow()
       await deps.freeshowSetup.check(freeshowOpen())
       if (!deps.obsReady()) return
-      const next = await screen.screens().catch(() => null) // nguồn bị xoá trong OBS: dựng lại
+      const now = await screen.layout().catch(() => null) // null: nguồn bị xoá trong OBS, dựng lại
+      if (now !== null && now === layout) return
+      const next = now === null ? null : await screen.screens().catch(() => null)
       if (JSON.stringify(next) !== JSON.stringify(screens)) await deps.onScreens()
+      layout = now ?? layout // dựng lại bị lỗi thì không tới đây: lượt sau thử lại
     } catch (error) {
       log.warn(`Xem lại màn hình máy chiếu bị lỗi: ${error instanceof Error ? error.message : String(error)}`)
     } finally {
