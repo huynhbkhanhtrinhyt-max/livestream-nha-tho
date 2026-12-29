@@ -841,6 +841,14 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Đổi bài FreeShow rồi không chỉnh được nền: 4 bài ghi nền ở `D:\video loop` không còn file, nền hỏng đó vẫn thắng nền chọn ở tab Media. Giờ file không còn thì bỏ qua, bấm Media luôn thắng.
 - [ ] Daniel nhìn máy chiếu thật, thử với camera.
 
+### T54. Hết nhấp nháy khi vừa cắm HDMI vừa live, tự nhận biết cắm / rút HDMI (Daniel báo 29/12)
+
+- [x] Nhấp nháy khi đổi bài: tấm che không nạp được từ T53 và slide nhảy lên trên gương. Đo với PowerPoint thật, 16 lần đổi bài: 5 lần đè → 0.
+- [x] Rút HDMI lúc đang live, khung Xem live đứng hình: tấm hình cũ đè lên video.
+- [x] Tự nhận biết cắm / rút: rút thì slide xuống dưới màn hình điều khiển, live vẫn đủ slide ở cả 3 kiểu; cắm lại thì slide về máy chiếu.
+- [x] Test bắt lỗi script Windows không nạp được.
+- [ ] Daniel nhìn máy chiếu thật, rút / cắm dây thật (mới thử bằng lệnh đổi màn hình của Windows, chỉ với PowerPoint, chưa thử FreeShow).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

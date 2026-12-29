@@ -62,14 +62,14 @@ public static class LiveProjector {
     }
 
     // Vừa bấm chiếu PowerPoint từ màn hình điều khiển (26/12): cửa sổ chiếu của FreeShow đang nằm trên thì đưa xuống ngay dưới PowerPoint. Máy 1
-    // màn hình (Hold): PowerPoint vừa mở cũng xuống dưới mọi cửa sổ, người bấm đang ở Live Nhà Thờ, OBS vẫn quay được khi bị che.
+    // màn hình (Hold): PowerPoint vừa mở (hoặc bài giữ sẵn vừa hiện lại) cũng xuống dưới mọi cửa sổ, người bấm đang ở Live Nhà Thờ, OBS vẫn quay được khi bị che.
     // PowerPoint đang bận (hiệu ứng lặp mãi) thì vài giây sau mới chịu đổi chỗ, nên Tops xem lại thứ tự trong 10 giây.
     static DateTime powerPointFirst = DateTime.MinValue;
     // Người vận hành vừa bấm chiếu bằng FreeShow: thôi giữ PowerPoint ở trên, không thì bấm mà máy chiếu không đổi (29/12).
     public static void LetFreeshowFront() { powerPointFirst = DateTime.MinValue; }
-    public static void BringPowerPoint(bool fresh) {
+    public static void BringPowerPoint() {
         powerPointFirst = DateTime.UtcNow.AddSeconds(10);
-        if (!Hold || !fresh) return;
+        if (!Hold) return;
         EnumWindows(delegate(IntPtr window, IntPtr data) {
             if (IsWindowVisible(window) && AppOf(window) == "powerpoint") SetWindowPos(window, (IntPtr)1, 0, 0, 0, 0, 0x4013);
             return true;
@@ -94,14 +94,12 @@ public static class LiveProjector {
     public static bool Exists(long window) { return window != 0 && IsWindow((IntPtr)window); }
     public static int Screens() { return GetSystemMetrics(80); }
     public static void Hide(long window) { if (window != 0) ShowWindow((IntPtr)window, 0); }
-    // `below`: tấm che hoặc gương đang nằm trên máy chiếu (LiveCover.Above; 0 = không có), chỉ được lên tới ngay dưới nó. Lên trên cùng rồi mới bỏ thì
-    // PowerPoint đang bận vẽ có khi 0,2 giây sau mới chịu bỏ: slide mới lộ ra, tấm che (hình bài cũ) hiện lại rồi mới tan, thấy như nhấp nháy (Daniel báo 29/12).
-    public static void Raise(long window, long below) {
+    // Đang có tấm che hoặc gương ở trên thì dùng LiveScreens.RaiseUnder (doi-man-hinh.ps1), đừng dùng hàm này.
+    public static void Raise(long window) {
         if (window == 0) return;
-        if (below != 0) SetWindowPos((IntPtr)window, (IntPtr)below, 0, 0, 0, 0, 0x13);
         ShowWindow((IntPtr)window, 8);
         if (Hold) return;
-        SetWindowPos((IntPtr)window, below != 0 ? (IntPtr)below : (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+        SetWindowPos((IntPtr)window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
         SetWindowPos((IntPtr)window, (IntPtr)(-2), 0, 0, 0, 0, 0x13);
     }
     static long Top(string app) {

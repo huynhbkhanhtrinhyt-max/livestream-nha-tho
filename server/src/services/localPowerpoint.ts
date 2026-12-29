@@ -12,7 +12,7 @@ import { createReaderAsks } from './readerAsks'
 /** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS, `off`: nằm ngoài mọi màn hình. */
 const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default(''), off: z.boolean().default(false) })
 export type ProjectorTop = z.infer<typeof topSchema>
-const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish(), show: z.string().nullish() })
+const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish(), show: z.string().nullish(), screens: z.string().nullish() })
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'doc-powerpoint.ps1')
 export const RESTART_MS = 5_000
 
@@ -38,15 +38,18 @@ export interface LocalPowerpointDeps {
    * (slide có hiệu ứng lặp mãi) nên chưa biết slide mấy, trong khi cửa sổ chiếu vẫn thấy được. `playing`: đường dẫn bài đang chiếu.
    */
   onTops?: (tops: ProjectorTop[] | null, busy: boolean, playing?: string | null) => void
+  /** Vừa cắm / rút dây HDMI, hoặc bấm Windows + P. */
+  onScreens?: () => void
   spawnFn?: () => ReaderProcess
   restartMs?: number
 }
 
-export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
+export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, onScreens = () => {}, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
   let wanted = false
   let proc: ReaderProcess | null = null
   let restart: NodeJS.Timeout | undefined
   let holding = false
+  let layout: string | null = null
   const asks = createReaderAsks((line) => Boolean(proc && (proc.stdin.write(line), true)))
 
   function handleLine(line: string): void {
@@ -59,7 +62,10 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, sp
     if (asks.take(raw)) return
     const parsed = lineSchema.safeParse(raw)
     if (!parsed.success) return
-    const { open, failed, busy, tops, show, ...slide } = parsed.data
+    const { open, failed, busy, tops, show, screens, ...slide } = parsed.data
+    const before = layout
+    layout = screens ?? layout
+    if (before !== null && layout !== before) onScreens()
     onTops(tops ?? null, busy, (open && slide.index !== null && show) || null)
     if (failed) log.warn('PowerPoint không nhận lệnh chuyển slide')
     if (open) onSlide(slide)

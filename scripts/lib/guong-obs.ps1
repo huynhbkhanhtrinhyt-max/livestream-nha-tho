@@ -31,6 +31,10 @@ public static class LiveMirror {
     [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr window, uint key, byte alpha, uint flags);
     [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    delegate void EventProc(IntPtr hook, uint kind, IntPtr window, int item, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, EventProc callback, uint process, uint thread, uint flags);
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint which);
     [DllImport("dwmapi.dll")] static extern int DwmRegisterThumbnail(IntPtr dest, IntPtr source, out IntPtr thumb);
     [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr thumb);
     [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr thumb, ref THUMB properties);
@@ -59,6 +63,8 @@ public static class LiveMirror {
             try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch (EntryPointNotFoundException) { }
             glass = new Glass();
             handle = glass.Handle;
+            watcher = delegate { Guard(); };
+            foreach (uint kind in new uint[] { 0x3, 0x8002, 0x8004 }) SetWinEventHook(kind, kind, IntPtr.Zero, watcher, 0, 0, 0);
             ready.Set();
             Application.Run();
         });
@@ -66,6 +72,25 @@ public static class LiveMirror {
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         ready.WaitOne(3000);
+        // Tin của Windows có khi trễ vài mili giây (đo 29/12: 34 lần đè còn lọt 4): xem thêm mỗi mili giây, chỉ lúc gương đang hiện.
+        Thread guard = new Thread(delegate() { timeBeginPeriod(1); while (true) { Thread.Sleep(On ? 1 : 50); Guard(); } });
+        guard.IsBackground = true;
+        guard.Priority = ThreadPriority.Highest;
+        guard.Start();
+    }
+
+    // PowerPoint cứ mở, đổi hoặc ẩn 1 bài là tự đưa cửa sổ chiếu lên trên cùng, đè cả gương: slide to loé kín máy chiếu 1-3 khung hình (Daniel quay lại 29/12, xem
+    // lại mỗi 0,2 giây thì không kịp). Windows báo ngay khi thứ tự cửa sổ đổi (watcher), có gì đè lên là đưa gương lên lại trước khi màn hình kịp vẽ.
+    static EventProc watcher; // giữ tham chiếu, không thì .NET dọn mất
+    static void Guard() {
+        RECT mine, other;
+        if (!On || !GetWindowRect(handle, out mine)) return;
+        for (IntPtr above = GetWindow(handle, 3); above != IntPtr.Zero; above = GetWindow(above, 3)) {
+            if (!IsWindowVisible(above) || !GetWindowRect(above, out other)) continue;
+            if (other.L >= mine.R || other.R <= mine.L || other.T >= mine.B || other.B <= mine.T) continue;
+            KeepTop();
+            return;
+        }
     }
 
     // Cửa sổ chiếu của OBS: không khung, to từ 640 trở lên.
@@ -138,6 +163,7 @@ public static class LiveMirror {
         double t = 0;
         while (t < 1) {
             DwmFlush();
+            Guard();
             t = ms <= 0 ? 1 : Math.Min(1, watch.Elapsed.TotalMilliseconds / ms);
             alpha = (byte)(from + (target - from) * t * t * (3 - 2 * t));
             SetLayeredWindowAttributes(handle, 0, alpha, 2);

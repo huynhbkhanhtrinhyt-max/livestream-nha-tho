@@ -1,5 +1,5 @@
 ﻿# Đọc PowerPoint đang chiếu NGAY TRÊN MÁY CHÍNH cho kiểu "Máy này" (Daniel chốt 25/12). Server (services/localPowerpoint.ts) bật ẩn
-# file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed}; `tops`: mỗi màn hình đang có
+# file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed, screens}; `screens`: cách xếp màn hình, đổi là vừa cắm / rút dây HDMI; `tops`: mỗi màn hình đang có
 # cửa sổ trình chiếu nào nằm trên cùng, PowerPoint hay FreeShow (null = không hỏi được Windows); `busy`: PowerPoint đang bận, chưa biết slide mấy.
 # Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12), hoặc JSON
 # {ask, do: warm | deck | picture | ready | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1
@@ -11,6 +11,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\man-hinh-chieu.ps1"
 . "$PSScriptRoot\lib\man-che.ps1"
 . "$PSScriptRoot\lib\cho-freeshow.ps1"
+. "$PSScriptRoot\lib\doi-man-hinh.ps1"
 
 # Nhịp nhanh: thoát trình chiếu là phải ẩn slide ngay, không để lộ màn hình nền lên live. Chưa mở PowerPoint thì hỏi PowerPoint thưa hơn,
 # nhưng đang có cửa sổ chiếu (FreeShow) thì vẫn xem thứ tự cửa sổ theo nhịp nhanh.
@@ -112,6 +113,10 @@ $command = $in.ReadLineAsync()
 $waiting = 0
 $last = ''
 $lastSent = [DateTime]::MinValue
+$screens = $(if ($ScreensReady) { [LiveScreens]::Layout() } else { $null })
+# Vừa cắm / rút: Windows và PowerPoint còn tự xếp lại cửa sổ thêm vài giây (đo 29/12: hạ slide xuống 1 lần thì nó lại ngoi lên), nên làm lại mấy lần.
+$FixAfterMs = @(100, 600, 1200, 2500)
+$fixAt = @()
 while ($true) {
     if ($leave.WaitOne(0)) { Exit-Reader }
     while ($command.IsCompleted) {
@@ -134,6 +139,17 @@ while ($true) {
         $command = $in.ReadLineAsync()
     }
     while ($S.Replies.Count -gt 0) { $waiting--; try { $out.WriteLine(($S.Replies.Dequeue() | ConvertTo-Json -Compress -Depth 4)) } catch { [Environment]::Exit(0) } }
+    if ($ScreensReady) {
+        $layout = [LiveScreens]::Layout()
+        if ($layout -ne $screens) {
+            $screens = $layout
+            $fixAt = @($FixAfterMs | ForEach-Object { [DateTime]::UtcNow.AddMilliseconds($_) })
+        }
+        if ($fixAt.Count -gt 0 -and [DateTime]::UtcNow -ge $fixAt[0]) {
+            $fixAt = @($fixAt | Select-Object -Skip 1)
+            if ([LiveProjector]::Screens() -lt 2) { [LiveScreens]::Lower() } else { [LiveScreens]::ToProjector() }
+        }
+    }
     $tops = $null
     if ($TopsReady) { $tops = @(Get-TopProjector) }
     $since = $S.Since
@@ -142,7 +158,7 @@ while ($true) {
     if ($null -eq $slide) { $slide = @{ open = $false; text = ''; index = $null; total = $null; graphic = $false; main = $null; show = $null } }
     $failed = $S.Failed
     if ($failed) { $S.Failed = $false }
-    $json = [ordered]@{ open = $slide.open; text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic; main = $slide.main; show = $slide.show; tops = $tops; busy = $busy; failed = $failed } | ConvertTo-Json -Compress -Depth 4
+    $json = [ordered]@{ open = $slide.open; text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic; main = $slide.main; show = $slide.show; tops = $tops; busy = $busy; failed = $failed; screens = $screens } | ConvertTo-Json -Compress -Depth 4
     if ($json -ne $last -or ((Get-Date) - $lastSent).TotalSeconds -ge $HeartbeatSeconds) {
         try { $out.WriteLine($json) } catch { [Environment]::Exit(0) }
         $last = $json; $lastSent = Get-Date

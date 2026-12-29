@@ -11,7 +11,7 @@ export interface LocalSlidesDeps {
   store: ProjectorStore
   screen: ObsScreen
   window: ObsWindow
-  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops'>>) => LocalPowerpoint
+  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops' | 'onScreens'>>) => LocalPowerpoint
   /** PowerPoint / FreeShow trên máy chính (lyricsService.localDevice). */
   getDevice: () => Device | null
   onSlide: (slide: LyricsSlide) => void

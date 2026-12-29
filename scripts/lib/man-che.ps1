@@ -31,7 +31,9 @@ public static class LiveCover {
     // Gương máy chiếu (guong-obs.ps1, tiến trình khác) đang hiện thì mọi thứ khác nằm dưới nó.
     static IntPtr Mirror() { IntPtr found = FindWindow(null, "Gương máy chiếu · Live Nhà Thờ"); return found != IntPtr.Zero && IsWindowVisible(found) ? found : IntPtr.Zero; }
     static volatile bool shown;
-    public static long Above() { return shown ? sheet.Known.ToInt64() : Mirror().ToInt64(); }
+    // Để ở đây, đừng để trong Sheet: PowerShell coi cảnh báo của trình dịch là lỗi, cả tấm che không nạp được (T53, tới 29/12 mới thấy: đổi bài hết mờ dần, nhấp nháy).
+    static IntPtr known; // Handle chỉ hỏi được từ luồng của chính nó
+    public static long Above() { return shown ? known.ToInt64() : Mirror().ToInt64(); }
 
     // Hai lần gọi ra cùng 1 số = cửa sổ vẫn y nguyên hình cũ. 0 = không chụp được.
     public static long Print(long window) {
@@ -54,7 +56,6 @@ public static class LiveCover {
     // Không giành bàn phím, không hiện trong Alt + Tab, chuột bấm xuyên qua.
     class Sheet : Form {
         public Bitmap Picture;
-        public IntPtr Known; // Handle chỉ hỏi được từ luồng của chính nó
         public Sheet() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true); }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x80000 | 0x8000000 | 0x80 | 0x20 | 0x8; return p; } }
@@ -71,7 +72,7 @@ public static class LiveCover {
             // Toạ độ thật của màn hình, kể cả khi 2 màn hình phóng chữ khác nhau.
             try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch (EntryPointNotFoundException) { }
             sheet = new Sheet();
-            sheet.Known = sheet.Handle;
+            known = sheet.Handle;
             ready.Set();
             Application.Run();
         });
@@ -104,11 +105,13 @@ public static class LiveCover {
             Bitmap picture = new Bitmap(m.R - m.L, m.B - m.T);
             using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(m.L, m.T, 0, 0, picture.Size);
             Bitmap old = sheet.Picture; sheet.Picture = picture; if (old != null) old.Dispose();
-            SetLayeredWindowAttributes(sheet.Handle, 0, 255, 2);
             IntPtr mirror = Mirror(), after = mirror != IntPtr.Zero ? mirror : (IntPtr)(-1);
+            // Vừa hiện ra thì Windows đặt nó trên cả gương vài mili giây (đo 29/12): để trong suốt tới khi xếp xong chỗ.
+            if (mirror != IntPtr.Zero && !shown) SetLayeredWindowAttributes(sheet.Handle, 0, 0, 2);
             SetWindowPos(sheet.Handle, after, m.L, m.T, picture.Width, picture.Height, 0x10);
             ShowWindow(sheet.Handle, 8);
             if (mirror != IntPtr.Zero) SetWindowPos(sheet.Handle, after, 0, 0, 0, 0, 0x13);
+            SetLayeredWindowAttributes(sheet.Handle, 0, 255, 2);
             shown = true;
             sheet.Refresh();
             DwmFlush(); DwmFlush();

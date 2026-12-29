@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LocalScreen } from '../../../shared/protocol'
-import { WATCH_MS } from './localSlides'
+import { AGAIN_MS, WATCH_MS } from './screenWatch'
 import { BEAMER, fsSlide, MAIN, setup, slide } from './localSlides.testkit'
 
 beforeEach(() => {
@@ -194,5 +194,18 @@ describe('phần mềm đang tự chiếu bài FreeShow (29/12)', () => {
     top(null)
     top('powerpoint')
     expect(onTakeover).toHaveBeenCalledOnce()
+  })
+
+  it('Windows báo vừa rút dây HDMI: dựng lại ngay, OBS thấy màn hình mới trễ một chút cũng không phải chờ 5 giây (29/12)', async () => {
+    const { local, screen, onScreens, screensMoved, plan } = setup([MAIN, BEAMER])
+    await plan().screen?.prepare('_HDMI hình')
+    local.sync()
+    screensMoved()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(onScreens).not.toHaveBeenCalled()
+    screen.layout.mockResolvedValue('đã rút máy chiếu')
+    screen.screens.mockResolvedValue([MAIN])
+    await vi.advanceTimersByTimeAsync(AGAIN_MS[0])
+    expect(onScreens).toHaveBeenCalledTimes(1)
   })
 })

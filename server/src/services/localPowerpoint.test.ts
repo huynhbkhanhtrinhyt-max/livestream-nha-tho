@@ -20,12 +20,13 @@ function setup() {
   const onSlide = vi.fn()
   const onClosed = vi.fn()
   const onTops = vi.fn()
+  const onScreens = vi.fn()
   const spawnFn = () => {
     const reader = fakeReader()
     readers.push(reader)
     return reader.proc
   }
-  return { ppt: createLocalPowerpoint({ onSlide, onClosed, onTops, spawnFn }), readers, onSlide, onClosed, onTops }
+  return { ppt: createLocalPowerpoint({ onSlide, onClosed, onTops, onScreens, spawnFn }), readers, onSlide, onClosed, onTops, onScreens }
 }
 const line = (patch: object) => `${JSON.stringify({ open: true, text: 'Chúa là tình yêu', index: 3, total: 12, graphic: false, failed: false, ...patch })}\r\n`
 
@@ -47,6 +48,17 @@ describe('localPowerpoint', () => {
     expect(onSlide).toHaveBeenCalledWith({ text: 'Chúa là tình yêu', index: 3, total: 12, graphic: false })
     readers[0].send(line({ open: false, text: '', index: null, total: null }))
     expect(onClosed).toHaveBeenCalledTimes(1)
+  })
+
+  it('cách xếp màn hình đổi (cắm / rút dây HDMI) thì báo 1 lần; lần đầu biết thì chưa tính là đổi (29/12)', () => {
+    const { ppt, readers, onScreens } = setup()
+    ppt.start()
+    readers[0].send(line({ screens: '0,0,1920x1080 1920,0,1920x1080' }))
+    readers[0].send(line({}))
+    expect(onScreens).not.toHaveBeenCalled()
+    readers[0].send(line({ screens: '0,0,1920x1080' }))
+    readers[0].send(line({ screens: '0,0,1920x1080' }))
+    expect(onScreens).toHaveBeenCalledTimes(1)
   })
 
   it('báo cửa sổ trình chiếu nằm trên cùng, trước khi báo slide; không hỏi được Windows thì null', () => {

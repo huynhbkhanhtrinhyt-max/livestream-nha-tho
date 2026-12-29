@@ -106,7 +106,9 @@ function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered) 
             $to = [Math]::Max(1, $Index)
             $again = $deck.seen[$to]
             if ($fresh) { Open-Show $deck $to } else { Enter-Slide $deck $to; $deck.win.Activate() }
-            [LiveProjector]::Raise($deck.handle, $(if ($CoverReady) { [LiveCover]::Above() } else { 0 }))
+            # Cắm máy chiếu giữa buổi: gọi bài mở sẵn lên là PowerPoint kéo nó về màn hình chính (đo 29/12).
+            [LiveScreens]::Place($deck.handle)
+            if ($CoverReady -and [LiveCover]::Above() -ne 0 -and -not [LiveProjector]::Hold) { [LiveScreens]::RaiseUnder($deck.handle) } else { [LiveProjector]::Raise($deck.handle) }
             Set-Position $deck $to $(if ($again) { 400 } else { $deck.info[$to].effectMs + 300 })
             if ($Covered) { if ($fresh) { Start-Sleep -Milliseconds $DrawMs } else { Wait-Redraw $deck $to } }
         } catch {
@@ -115,7 +117,7 @@ function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered) 
             throw
         }
     } finally { if ($Covered) { [LiveCover]::Fade($FadeMs) } }
-    [LiveProjector]::BringPowerPoint($fresh)
+    [LiveProjector]::BringPowerPoint()
     if ($old -and $old -ne $deck) { Hide-Deck $old }
     if ($user) { try { $user.View.Exit() } catch { } }
 }

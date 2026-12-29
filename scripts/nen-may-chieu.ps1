@@ -75,7 +75,8 @@ function Update-Window {
     }
     $state = Update-Edge
     [LiveMirror]::Hide($(if ($box) { $FadeMs } else { 0 }))
-    if (-not $order.mirror) { [LiveMirror]::CloseSource() }
+    # Rút máy chiếu thì đóng luôn cửa sổ chiếu của OBS: Windows có thể kéo nó về che màn hình chính. Cắm lại thì nhờ OBS mở cái mới.
+    if (-not $order.mirror -or -not $box) { [LiveMirror]::CloseSource() }
     Send-State $state
 }
 

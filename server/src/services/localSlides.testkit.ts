@@ -23,6 +23,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     getLocalFront: () => local.front(),
   })
   let tops: (next: ProjectorTop[] | null, busy: boolean) => void = () => {}
+  let screensMoved: () => void = () => {}
   const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn(), hold: vi.fn(), ask: vi.fn(async () => ({})) }
   const screen = { ensure: vi.fn(async () => {}), layout: vi.fn(async () => 'như lúc đầu'), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
   const window = { ensure: vi.fn(async () => {}), use: vi.fn(async () => {}) }
@@ -39,6 +40,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     window,
     createReader: (events) => {
       tops = events.onTops
+      screensMoved = events.onScreens
       return reader
     },
     getDevice: lyrics.localDevice,
@@ -61,5 +63,5 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
   const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false, off = false) =>
     tops(app ? [{ app, screen: screenId, handle, off, window: `${app}:lop:${app}.exe` }] : [], busy)
-  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, own, onTakeover, plan }
+  return { top, screensMoved: () => screensMoved(), tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, own, onTakeover, plan }
 }

@@ -15,9 +15,7 @@ import { pickScreen, SCREEN_INPUT } from './obsScreen'
 import { WINDOW_INPUT } from './obsWindow'
 import { findFront } from './projectors/frontWindow'
 import { isProjecting, type FrontApp } from './projectors/localDevice'
-
-/** Cắm / rút máy chiếu, mở FreeShow giữa chừng: xem lại mỗi chừng này. */
-export const WATCH_MS = 5_000
+import { createScreenWatch } from './screenWatch'
 
 export function createLocalSlides(deps: LocalSlidesDeps) {
   const { store, screen, window, getDevice, own } = deps
@@ -31,6 +29,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   const reader = deps.createReader({
     onSlide: deps.onSlide,
     onClosed: deps.onClosed,
+    onScreens: () => screenWatch.now(),
     onTops(next, nextBusy, nextPlaying = null) {
       if (nextBusy === busy && nextPlaying === playing && JSON.stringify(next) === JSON.stringify(tops)) return
       busy = nextBusy
@@ -43,7 +42,6 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       deps.onFront()
     },
   })
-  let timer: NodeJS.Timeout | null = null
   let [shown, watching] = [false, false]
 
   const active = () => store.source() === 'local'
@@ -130,17 +128,17 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     }
   }
 
-  const stopWatch = () => void (timer && clearInterval(timer), (timer = null))
+  const screenWatch = createScreenWatch(watch)
   /** Bật / tắt phần đọc theo kiểu nhận slide đang chọn. */
   function sync(): void {
     if (active()) {
       reader.start()
       void deps.freeshowSetup.check(freeshowOpen())
-      timer ??= setInterval(() => void watch(), WATCH_MS)
+      screenWatch.start()
       return
     }
     reader.stop()
-    stopWatch()
+    screenWatch.stop()
     shown = false
   }
 
@@ -192,7 +190,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     markDisconnected: (): void => void ((screens = []), holdWindow()),
     stop(): void {
       reader.stop()
-      stopWatch()
+      screenWatch.stop()
     },
   }
 }

@@ -54,7 +54,8 @@ export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime
   return (
     <div data-guide="picture" className={cn('@container relative aspect-video w-full overflow-hidden rounded-lg bg-black', className)}>
       {show && <VideoStage videoRef={videoRef} mock={USE_MOCK} playing muted={muted} />}
-      {direct && <canvas ref={canvasRef} role="img" aria-label="Hình từ OBS" className="absolute inset-0 size-full object-contain" />}
+      {/* Server thôi gửi hình thẳng (OBS hụt hình, hay gặp lúc rút dây HDMI) thì phải ẩn tấm hình cuối, không thì nó đè lên video: người vận hành thấy hình đứng yên (29/12). */}
+      {direct && <canvas ref={canvasRef} role="img" aria-label="Hình từ OBS" className={cn('absolute inset-0 size-full object-contain', !painted && 'invisible')} />}
       {painted && !online && <Badge text="XEM TRƯỚC · CHƯA PHÁT" />}
       {painted && show && !playing && <Badge text="Đang kết nối hình…" />}
       {!online && !painted && (obsReady ? <Overlay text="Đang lấy hình từ OBS…" /> : active && <OfflinePreview {...offline} />)}
