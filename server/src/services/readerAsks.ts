@@ -3,9 +3,12 @@ import { z } from 'zod'
 import { ServiceError } from '../lib/serviceError'
 
 export interface PowerpointAsk {
-  do: 'deck' | 'picture' | 'show' | 'stop'
-  /** Đường dẫn file PowerPoint; trống = file đang chiếu / đang mở trên cùng. */
+  /** `warm`: mở sẵn PowerPoint ngầm · `quit`: đóng mọi bài phần mềm đã mở. */
+  do: 'warm' | 'deck' | 'picture' | 'show' | 'stop' | 'quit'
+  /** Đường dẫn file PowerPoint. */
   id: string
+  /** File đang ở bản nào: đổi là vừa được sửa, phải mở lại. */
+  stamp: string
   index: number
 }
 export type AskPowerpoint = (request: PowerpointAsk) => Promise<unknown>
@@ -15,7 +18,14 @@ export const ASK_TIMEOUT_MS = 30_000
 const FAILED = 'PowerPoint chưa làm được. Đóng hộp thoại đang mở trong PowerPoint (nếu có) rồi bấm lại.'
 const CLOSED = 'Chưa đọc được PowerPoint trên máy này. Chờ vài giây rồi bấm lại.'
 
-const replySchema = z.looseObject({ ask: z.number().int(), ok: z.boolean() })
+const replySchema = z.looseObject({ ask: z.number().int(), ok: z.boolean(), why: z.string().optional() })
+/** Câu báo theo lỗi của PowerPoint / script. */
+const REASONS: Array<[RegExp, string]> = [
+  [/Không thấy file/, 'Không thấy file này nữa. Xem lại thư mục PowerPoint (nút thư mục cạnh nút tải lại).'],
+  [/chưa có slide/, 'File này chưa có slide nào.'],
+  [/80040154|class not registered|Retrieving the COM class/i, 'Máy chính chưa cài PowerPoint.'],
+]
+const explain = (why = '') => REASONS.find(([pattern]) => pattern.test(why))?.[1] ?? FAILED
 
 export function createReaderAsks(write: (line: string) => boolean) {
   const waiting = new Map<number, { done: (reply: unknown) => void; fail: (error: Error) => void }>()
@@ -39,7 +49,7 @@ export function createReaderAsks(write: (line: string) => boolean) {
       if (!reply.success) return false
       const asker = waiting.get(reply.data.ask)
       if (reply.data.ok) asker?.done(reply.data)
-      else asker?.fail(new ServiceError('not-ready', FAILED))
+      else asker?.fail(new ServiceError('not-ready', explain(reply.data.why)))
       return true
     },
     /** Script thoát: không ai trả lời nữa. */

@@ -7,12 +7,12 @@ import { DATA_DIR, PROJECTORS_FILE } from './config'
 import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
+import { createLiveDecks } from './liveDecks'
 import { isPortOpen } from './lib/portOpen'
 import { createFreeshowSetup } from './services/freeshow/freeshowSetup'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
 import { createFreeshowService } from './services/freeshow/freeshowService'
 import { createFreeshowCall, FREESHOW_API_PORT } from './services/freeshow/freeshowApi'
-import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
 import { createFreeshowStep } from './services/freeshow/freeshowStep'
 import { createHdmiService } from './services/hdmiService'
 import { createLocalPowerpoint } from './services/localPowerpoint'
@@ -21,10 +21,8 @@ import { createLyricsService } from './services/lyricsService'
 import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
-import { createPowerpointDeck } from './services/powerpointDeck'
 import { createBackdropFeed, type BackdropFeedDeps } from './services/projectors/backdropFeed'
 import { createProjectorBackdrop } from './services/projectors/projectorBackdrop'
-import { createSlideDeck } from './services/slideDeck'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
 export interface LiveSlidesDeps {
@@ -96,7 +94,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lo
     store,
     request,
     layers: obsHdmi,
-    local: { ...localSlides, getState: () => ({ ...localSlides.getState(), backdrop: backdrop.getState() }) },
+    local: { ...localSlides, getState: () => ({ ...localSlides.getState(), backdrop: backdrop.getState(), folderStamp: decks.prep.stamp(), music: decks.freeshowFiles.music() }) },
     getScenes: () => (obsReady() ? getObs().scenes : null),
     onRoute: () => lyrics.refreshDisplay(),
     onChange: () => lyrics.notifyChange(),
@@ -115,15 +113,8 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lo
   lyrics.onChange(() => backdrop.update())
   lyrics.onChange(localSlides.slideChanged)
 
-  // Bảng slide của kiểu "Máy này" (26/12): xem hết slide, bấm slide nào chiếu slide đó.
-  const slideDeck = createSlideDeck({
-    freeshow: createFreeshowDeck(callFreeshow),
-    powerpoint: createPowerpointDeck(localSlides.askPowerpoint),
-    active: localSlides.active,
-    front: localSlides.front,
-    freeshowBlocked: localSlides.freeshowBlocked,
-    freeshowRefused: freeshowSetup.setRefused,
-  })
+  // Bảng slide của kiểu "Máy này" (26/12) + thư mục PowerPoint, FreeShow (29/12): liveDecks.ts.
+  const decks = createLiveDecks({ local: localSlides, callFreeshow, freeshowSetup, isStreaming: () => getObs().streaming, onChange: () => lyrics.notifyChange() })
 
-  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed }
+  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed }
 }

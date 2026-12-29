@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FrontApp } from './projectors/localDevice'
 import { createFreeshowDeck } from './freeshow/freeshowDeck'
-import { createPowerpointDeck } from './powerpointDeck'
+import type { PowerpointDeck } from './powerpointDeck'
 import { createSlideDeck, OPEN_WAIT_MS } from './slideDeck'
 
 const line = (value: string) => ({ lines: [{ text: [{ value }] }] })
@@ -23,16 +23,15 @@ const SHOWS = {
 
 function setup({ front = null as FrontApp, blocked = false, output = null as unknown, opens = true } = {}) {
   const refused = vi.fn()
-  const call = vi.fn(async (action: string): Promise<unknown> => {
+  const call = vi.fn(async (action: string, _data?: Record<string, unknown>): Promise<unknown> => {
     if (action === 'toggle_output_windows' && opens) front = 'freeshow'
     return ({ get_shows: SHOWS, get_output: output, get_show: SHOW } as Record<string, unknown>)[action] ?? null
   })
-  const ask = vi.fn(async (request: { do: string }): Promise<unknown> =>
-    request.do === 'deck' ? { id: 'C:\\a.pptx', total: 2, shows: [{ id: 'C:\\a.pptx', name: 'a' }] } : { picture: 'QUJD' },
-  )
-  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint: createPowerpointDeck(ask), active: () => true, front: () => front, freeshowBlocked: () => blocked, freeshowRefused: refused })
+  const freeshowFiles = { playMedia: vi.fn(async (id: string) => void (await call('play_media', { path: id }))) }
+  const powerpoint = { load: vi.fn(), picture: vi.fn(), show: vi.fn(async () => {}), stop: vi.fn(async () => {}), quit: vi.fn(() => new Promise<void>(() => {})), warm: vi.fn(), prepare: vi.fn() } as unknown as PowerpointDeck
+  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, active: () => true, front: () => front, freeshowBlocked: () => blocked, freeshowRefused: refused })
   const sent = () => call.mock.calls.filter(([action]) => !action.startsWith('get_'))
-  return { deck, call, ask, sent, refused }
+  return { deck, call, powerpoint, sent, refused }
 }
 const freeshow = { app: 'freeshow', show: '', fresh: '0' } as const
 afterEach(() => vi.useRealTimers())
@@ -86,20 +85,22 @@ describe('bảng slide (Daniel chốt 26/12)', () => {
     expect(fine.refused).toHaveBeenLastCalledWith(false)
   })
 
-  it('PowerPoint: số slide + file đang mở; ảnh chụp 1 lần rồi nhớ, bấm tải lại thì chụp lại', async () => {
-    const { deck, ask } = setup()
-    const powerpoint = { app: 'powerpoint', show: '', fresh: '0' } as const
-    expect(await deck.load(powerpoint)).toMatchObject({ showId: 'C:\\a.pptx', title: 'a', slides: [{ text: '' }, { text: '' }] })
-    const pictures = () => ask.mock.calls.filter(([request]) => request.do === 'picture').length
-    expect(await deck.picture('C:\\a.pptx', 1)).toBe('data:image/jpeg;base64,QUJD')
-    await deck.picture('C:\\a.pptx', 1)
-    await deck.load(powerpoint)
-    await deck.picture('C:\\a.pptx', 1)
-    expect(pictures()).toBe(1)
-    await deck.load({ ...powerpoint, fresh: '1' })
-    await deck.picture('C:\\a.pptx', 1)
-    expect(pictures()).toBe(2)
+  it('FreeShow: bấm ảnh / video nền thì phát rồi mở cửa sổ chiếu nếu chưa mở (29/12)', async () => {
+    const closed = setup()
+    await closed.deck.playMedia('C:\\nen.mp4')
+    expect(closed.sent()).toEqual([['play_media', { path: 'C:\\nen.mp4' }], ['toggle_output_windows', { value: true }]])
+    const opened = setup({ front: 'freeshow' })
+    await opened.deck.playMedia('C:\\nen.mp4')
+    expect(opened.sent()).toEqual([['play_media', { path: 'C:\\nen.mp4' }]])
+  })
+
+  it('PowerPoint: chiếu / dừng giao cho powerpointDeck; tắt hệ thống mà PowerPoint treo thì không chờ mãi', async () => {
+    vi.useFakeTimers()
+    const { deck, powerpoint } = setup()
     await deck.show({ app: 'powerpoint', showId: 'C:\\a.pptx', index: 2 })
-    expect(ask).toHaveBeenLastCalledWith({ do: 'show', id: 'C:\\a.pptx', index: 2 })
+    expect(powerpoint.show).toHaveBeenCalledWith('C:\\a.pptx', 2)
+    const quitting = deck.quit()
+    await vi.advanceTimersByTimeAsync(4_000)
+    await expect(quitting).resolves.toBeUndefined()
   })
 })

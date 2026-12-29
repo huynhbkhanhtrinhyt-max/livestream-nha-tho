@@ -42,6 +42,8 @@ export function createFreeshowDeck(call: FreeshowCall) {
       else await call('index_select_slide', { showId, layoutId: (await readShow(showId)).layoutId, index })
       if (!opened) await call('toggle_output_windows', { value: true })
     },
+    /** Mở cửa sổ chiếu (chiếu ảnh / video nền mà chưa chiếu bài nào). */
+    open: async (): Promise<void> => void (await call('toggle_output_windows', { value: true })),
     async stop(): Promise<void> {
       await call('toggle_output_windows', { value: false })
     },

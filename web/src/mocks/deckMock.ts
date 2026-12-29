@@ -6,8 +6,8 @@ const GROUPS = ['intro', 'verse', 'chorus', 'verse']
 const SONG_ID = 'bai-1'
 const OTHER_SONGS = ['Chúa đến', 'Đêm huy hoàng', 'Giê-xu Chúa bình an', 'Huyền diệu đêm thánh', 'Liên khúc Giáng sinh', 'Ngài đến', 'Thi ca', 'Vinh danh Thiên Chúa trên các tầng trời, bình an cho người dưới thế']
 
-export const MOCK_PPT_FILE = 'C:\\Bai\\BTC Duy Nhất Giêsu.pptx'
-const MOCK_OTHER_FILE = 'C:\\Bai\\Thông báo tuần này.pptx'
+export const MOCK_PPT_FILE = 'C:\\Bai\\1. BTC Duy Nhất Giêsu.pptx'
+const MOCK_OTHER_FILE = 'C:\\Bai\\2. Thông báo tuần này.pptx'
 
 export function mockDeck(app: SlideDeck['app'], show: string): SlideDeck {
   if (app === 'powerpoint') {

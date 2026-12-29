@@ -8,7 +8,7 @@ export const localDevice = (lyrics: LyricsState): ProjectorView | null => lyrics
 
 /** Dòng trạng thái đầu bảng: phần mềm nào đang chiếu. `noWindow`: đã chọn slide nhưng FreeShow chưa mở được cửa sổ chiếu. */
 export function describeLocal(device: ProjectorView | null, noWindow = false): { tone: Tone; text: string } {
-  if (!device) return { tone: 'off', text: 'Chưa mở PowerPoint hay FreeShow trên máy chính' }
+  if (!device) return { tone: 'off', text: 'Chưa chiếu slide nào trên máy chính' }
   if (device.problem) return { tone: 'warn', text: device.problem }
   const app = APP_LABEL[device.app]
   if (noWindow) return { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }

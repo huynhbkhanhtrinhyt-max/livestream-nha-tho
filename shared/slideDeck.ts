@@ -13,7 +13,7 @@ export const slideDeckSchema = z.object({
   showId: z.string().nullable(),
   /** Tên bài, trùng `slide.showName` của máy khi FreeShow đang chiếu chính bài đó. */
   title: z.string(),
-  /** Các bài chọn được: mọi bài trong FreeShow, hoặc các file PowerPoint đang mở. */
+  /** Các bài chọn được: mọi bài trong FreeShow, hoặc các file trong thư mục PowerPoint (29/12), xếp theo tên. */
   shows: z.array(z.object({ id: z.string(), name: z.string() })),
   /** Theo đúng thứ tự chiếu. `group`: đoạn của bài hát trong FreeShow (verse, chorus…). PowerPoint: chữ trống, xem bằng ảnh. */
   slides: z.array(z.object({ text: z.string(), group: z.string().nullable() })),

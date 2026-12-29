@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { LyricsState } from '@shared/protocol'
 import { localDevice } from '@/components/control/projector/localText'
-import { playingKey } from '@/components/control/projector/deck/deckText'
 import { slidePictures } from '@/components/control/projector/deck/pictures'
-import { controlService } from '@/services/serviceFactory'
 
 /** `picture`: ảnh slide PowerPoint (null = đang lấy). `text`: chữ của slide FreeShow (FreeShow không cho lấy ảnh nhanh). */
 export type ShownSlide = { kind: 'picture'; src: string | null } | { kind: 'text'; text: string }
@@ -17,20 +15,17 @@ export function useShownSlide(lyrics: LyricsState): ShownSlide | null {
   const showing = device?.online && (device.slide !== null || device.showing) ? device : null
   const powerpoint = showing?.app === 'powerpoint'
   const index = showing?.slide?.index ?? null
-  /** Người chiếu mở file khác thì đổi. */
-  const playing = powerpoint ? playingKey(showing) : null
+  const playing = powerpoint ? lyrics.local.playing : null
   const [picture, setPicture] = useState<string | null>(null)
 
-  // Mỗi lần đổi slide đều hỏi lại file nào đang chiếu (vài chục mili giây): 2 file cùng số slide thì nhìn số slide không biết được.
   useEffect(() => {
     if (playing === null || index === null) return
     let gone = false
     const load = async () => {
       try {
-        const { showId } = await controlService.loadDeck('powerpoint', '', false)
-        const taken = showId && !gone ? await slidePictures.get(showId, index) : null
+        const taken = await slidePictures.get(playing, index)
         // Giữ ảnh cũ tới khi có ảnh mới, đổi slide không chớp đen.
-        if (!gone && taken) setPicture(taken)
+        if (!gone) setPicture(taken)
       } catch {
         // PowerPoint đang bận hoặc vừa đóng: giữ ảnh cũ, slide sau lấy lại
       }

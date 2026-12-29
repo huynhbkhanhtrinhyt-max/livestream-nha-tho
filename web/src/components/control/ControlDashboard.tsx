@@ -123,7 +123,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
             }
             right={
               <>
-                <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+                <LyricsCard isMainPc={isMainPc} lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
                 {/* Màn rộng: Link và Thiết bị nằm cạnh nhau. Laptop nhỏ: chỉ Link, Thiết bị xuống hàng dưới, không thì cột này dài quá, bên trái trống. */}
                 <div className="@container flex-1">
                   <div className={cn('grid h-full gap-4', isWide && '@[52rem]:grid-cols-2')}>

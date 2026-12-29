@@ -20,13 +20,13 @@ const LOCAL_ID: Record<ProjectorApp, string> = { powerpoint: 'ppt:Máy chính', 
 export const deviceOf = (lyrics: LyricsState, app: ProjectorApp): ProjectorView | null => lyrics.projectors.find((p) => p.id === LOCAL_ID[app]) ?? null
 
 /** Đổi là người chiếu vừa mở bài / file khác: bảng slide tải lại theo. */
-export const playingKey = (device: ProjectorView | null): string => `${device?.slide?.showName ?? ''}|${device?.slide?.total ?? ''}`
+export const playingKey = (device: ProjectorView | null, playing: string | null): string => (device?.app === 'freeshow' ? `${device.slide?.showName ?? ''}|${device.slide?.total ?? ''}` : (playing ?? ''))
 
 /** Slide nào của bảng đang nằm trên cửa sổ chiếu (đếm từ 1); null = không slide nào của bài này. */
-export function currentIndex(deck: SlideDeck, device: ProjectorView | null): number | null {
+export function currentIndex(deck: SlideDeck, device: ProjectorView | null, playing: string | null): number | null {
   const slide = device?.slide
   if (!slide?.index || slide.total !== deck.slides.length) return null
-  if (deck.app === 'freeshow' && slide.showName !== deck.title) return null
+  if (deck.app === 'freeshow' ? slide.showName !== deck.title : playing?.toLowerCase() !== deck.showId?.toLowerCase()) return null
   return slide.index
 }
 

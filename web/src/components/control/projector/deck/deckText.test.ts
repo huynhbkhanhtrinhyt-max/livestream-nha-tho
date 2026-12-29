@@ -11,11 +11,14 @@ describe('bảng slide', () => {
   })
 
   it('chỉ đánh dấu slide đang chiếu khi đúng bài đang xem', () => {
-    expect(currentIndex(deck(), device({ index: 2, total: 3, showName: 'Chúa đến' }))).toBe(2)
-    expect(currentIndex(deck(), device({ index: 2, total: 3, showName: 'Thi ca' }))).toBeNull()
-    expect(currentIndex(deck({ app: 'powerpoint', title: 'BTC' }), device({ index: 2, total: 3, showName: null }))).toBe(2)
-    expect(currentIndex(deck({ app: 'powerpoint' }), device({ index: 2, total: 9 }))).toBeNull()
-    expect(currentIndex(deck(), device(null))).toBeNull()
+    expect(currentIndex(deck(), device({ index: 2, total: 3, showName: 'Chúa đến' }), null)).toBe(2)
+    expect(currentIndex(deck(), device({ index: 2, total: 3, showName: 'Thi ca' }), null)).toBeNull()
+    expect(currentIndex(deck(), device(null), null)).toBeNull()
+    const powerpoint = deck({ app: 'powerpoint', showId: 'C:\\Le\\1. BTC.pptx' })
+    expect(currentIndex(powerpoint, device({ index: 2, total: 3 }), 'c:\\le\\1. btc.pptx')).toBe(2)
+    // Bài khác cùng số slide: không được tô nhầm (29/12).
+    expect(currentIndex(powerpoint, device({ index: 2, total: 3 }), 'C:\\Le\\2. Thánh ca.pptx')).toBeNull()
+    expect(currentIndex(powerpoint, device({ index: 2, total: 9 }), 'C:\\Le\\1. BTC.pptx')).toBeNull()
   })
 
   it('tìm bài không cần gõ dấu', () => {

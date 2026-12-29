@@ -1,44 +1,111 @@
-// Bảng slide PowerPoint (Daniel chốt 26/12): file đang mở, ảnh nhỏ từng slide, bấm slide nào chiếu slide đó. Việc với PowerPoint do
-// scripts/lib/bang-slide.ps1 làm. Ảnh giữ lại ở đây: đang chiếu slide có hiệu ứng lặp mãi thì chụp 1 ảnh mất tới 5 giây (thường 50 ms).
+// Bảng slide PowerPoint (Daniel chốt 26/12, lấy bài từ thư mục từ 29/12): danh sách file trong thư mục, ảnh nhỏ từng slide, bấm slide nào chiếu slide đó. Việc
+// với PowerPoint do scripts/lib/bang-slide.ps1 + chieu-slide.ps1 làm, file mở ngầm. Ảnh chụp 1 lần rồi giữ trên đĩa (slideCache).
+import { stat } from 'node:fs/promises'
+import path from 'node:path'
 import { z } from 'zod'
 import type { SlideDeck } from '../../../shared/protocol'
+import type { FolderFile } from '../lib/folderFiles'
+import { ServiceError } from '../lib/serviceError'
 import type { AskPowerpoint } from './readerAsks'
+import type { SlideCache } from './slideCache'
 
-const MAX_PICTURES = 400
-const deckSchema = z.object({ id: z.string().nullable(), total: z.number().int().min(0), shows: z.array(z.object({ id: z.string(), name: z.string() })) })
+const deckSchema = z.object({ total: z.number().int().min(0) })
 const pictureSchema = z.object({ picture: z.string().min(1) })
+const GONE = 'Không thấy file này nữa. Xem lại thư mục PowerPoint (nút thư mục cạnh nút tải lại).'
 
-export function createPowerpointDeck(ask: AskPowerpoint) {
-  const pictures = new Map<string, Promise<string>>()
+export interface PowerpointDeckDeps {
+  ask: AskPowerpoint
+  /** File trong thư mục PowerPoint, đã xếp theo tên. */
+  files: () => Promise<FolderFile[]>
+  cache: SlideCache
+  /** Bài đang nằm trên máy chiếu; người dùng tự chiếu bằng F5 thì có thể nằm ngoài thư mục. */
+  playing: () => string | null
+}
 
-  async function takePicture(show: string, index: number): Promise<string> {
-    const { picture } = pictureSchema.parse(await ask({ do: 'picture', id: show, index }))
-    return `data:image/jpeg;base64,${picture}`
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointDeckDeps) {
+  /** Bài xem / chiếu gần nhất: mở lại trang thì vẫn ở bài đó. */
+  let last: string | null = null
+  const taking = new Map<string, Promise<Buffer>>()
+
+  async function outside(file: string): Promise<FolderFile | null> {
+    if (!path.isAbsolute(file)) return null // file mới soạn, chưa lưu
+    const info = await stat(file).catch(() => null)
+    return info?.isFile() ? { path: file, name: path.basename(file, path.extname(file)), stamp: `${Math.round(info.mtimeMs)}-${info.size}` } : null
+  }
+  /** File trong thư mục, cộng bài đang chiếu nếu nó nằm ngoài. */
+  async function entries(): Promise<FolderFile[]> {
+    const list = await files()
+    const now = playing()
+    if (!now || list.some((file) => same(file.path, now))) return list
+    const extra = await outside(now)
+    return extra ? [...list, extra] : list
+  }
+  /** Chỉ mở file có trong danh sách: máy điều khiển khác không bắt máy chính mở file bất kỳ được. */
+  async function find(id: string): Promise<FolderFile> {
+    const file = (await entries()).find((entry) => same(entry.path, id))
+    if (!file) throw new ServiceError('bad-request', GONE)
+    return file
+  }
+
+  async function totalOf(file: FolderFile): Promise<number> {
+    const known = await cache.total(file)
+    if (known !== null) return known
+    const { total } = deckSchema.parse(await ask({ do: 'deck', id: file.path, stamp: file.stamp, index: 0 }))
+    await cache.setTotal(file, total)
+    return total
+  }
+
+  function takePicture(file: FolderFile, index: number): Promise<Buffer> {
+    const key = `${index}|${file.stamp}|${file.path}`
+    const running = taking.get(key)
+    if (running) return running
+    const taken = (async () => {
+      const known = await cache.picture(file, index)
+      if (known) return known
+      const { picture } = pictureSchema.parse(await ask({ do: 'picture', id: file.path, stamp: file.stamp, index }))
+      const jpeg = Buffer.from(picture, 'base64')
+      await cache.setPicture(file, index, jpeg)
+      return jpeg
+    })().finally(() => taking.delete(key))
+    taking.set(key, taken)
+    return taken
   }
 
   return {
     async load(wanted: string, fresh: boolean): Promise<SlideDeck> {
-      if (fresh) pictures.clear()
-      let deck = deckSchema.parse(await ask({ do: 'deck', id: wanted, index: 0 }))
-      if (wanted && !deck.id) deck = deckSchema.parse(await ask({ do: 'deck', id: '', index: 0 })) // file vừa bị đóng
-      const title = deck.shows.find((show) => show.id === deck.id)?.name ?? ''
-      return { app: 'powerpoint', showId: deck.id, title, shows: deck.shows, slides: Array.from({ length: deck.total }, () => ({ text: '', group: null })) }
+      const list = await entries()
+      const pick = (id: string | null) => (id ? list.find((file) => same(file.path, id)) : undefined)
+      const file = pick(wanted) ?? pick(playing()) ?? pick(last) ?? list[0]
+      const shows = list.map(({ path: id, name }) => ({ id, name }))
+      if (!file) return { app: 'powerpoint', showId: null, title: '', shows, slides: [] }
+      if (fresh) await cache.forget(file)
+      const total = await totalOf(file)
+      last = file.path
+      return { app: 'powerpoint', showId: file.path, title: file.name, shows, slides: Array.from({ length: total }, () => ({ text: '', group: null })) }
     },
-    picture(show: string, index: number): Promise<string> {
-      const key = `${index}|${show}`
-      const known = pictures.get(key)
-      if (known) return known
-      if (pictures.size >= MAX_PICTURES) pictures.clear()
-      const taken = takePicture(show, index)
-      pictures.set(key, taken)
-      taken.catch(() => pictures.delete(key)) // chụp hỏng thì lần sau chụp lại
-      return taken
+    async picture(show: string, index: number): Promise<string> {
+      return `data:image/jpeg;base64,${(await takePicture(await find(show), index)).toString('base64')}`
     },
     async show(showId: string, index: number): Promise<void> {
-      await ask({ do: 'show', id: showId, index })
+      const file = await find(showId)
+      await ask({ do: 'show', id: file.path, stamp: file.stamp, index })
+      last = file.path
     },
-    async stop(): Promise<void> {
-      await ask({ do: 'stop', id: '', index: 0 })
+    stop: async (): Promise<void> => void (await ask({ do: 'stop', id: '', stamp: '', index: 0 })),
+    /** Tắt hệ thống live: đóng mọi bài phần mềm đã mở ngầm. */
+    quit: async (): Promise<void> => void (await ask({ do: 'quit', id: '', stamp: '', index: 0 })),
+    warm: async (): Promise<void> => void (await ask({ do: 'warm', id: '', stamp: '', index: 0 })),
+
+    /** Chụp sẵn ảnh 1 bài lúc rảnh, từng tấm một; `busy()` thành true (vừa bấm chiếu) là dừng ngay. Trả `true` khi đủ ảnh. */
+    async prepare(file: FolderFile, busy: () => boolean): Promise<boolean> {
+      const total = await totalOf(file)
+      for (let index = 1; index <= total; index++) {
+        if (busy()) return false
+        if (!(await cache.hasPicture(file, index))) await takePicture(file, index)
+      }
+      return true
     },
   }
 }

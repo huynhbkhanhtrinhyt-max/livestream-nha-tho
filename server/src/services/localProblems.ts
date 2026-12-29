@@ -5,8 +5,8 @@ import type { FrontApp } from './projectors/localDevice'
 
 /** Windows không cho hỏi cửa sổ nào đang chiếu (hiếm): chỉ còn cách lấy hình ở màn hình thứ 2. */
 export const NO_WINDOWS = 'Máy này không quay được cửa sổ trình chiếu. Cắm thêm màn hình rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
-export const NOTHING_OPEN = 'Chưa thấy PowerPoint hay FreeShow trên máy chính. Mở lên và bắt đầu chiếu rồi bấm lại.'
-export const NOT_SHOWING = 'PowerPoint chưa trình chiếu (hoặc đã hết bài). Bấm F5 trong PowerPoint để chiếu.'
+export const NOTHING_OPEN = 'Chưa chiếu slide nào. Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
+export const NOT_SHOWING = 'Chưa chiếu slide nào (hoặc đã hết bài). Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
 /** Có máy chiếu: đang chiếu mà không có cửa sổ nào ở màn hình máy chiếu. */
 const NOT_ON_SCREEN: Record<ProjectorApp, string> = {
   freeshow: 'FreeShow chưa mở cửa sổ chiếu ra máy chiếu. Bấm vào FreeShow rồi bấm Ctrl + O, chưa thấy thì bấm thêm lần nữa.',
@@ -15,7 +15,7 @@ const NOT_ON_SCREEN: Record<ProjectorApp, string> = {
 /** Máy 1 màn hình: đang chiếu mà không thấy cửa sổ chiếu. */
 const NO_SHOW_WINDOW: Record<ProjectorApp, string> = {
   freeshow: 'FreeShow chưa mở cửa sổ chiếu. Bấm nút Present góc trên bên phải của FreeShow (Ctrl + O).',
-  powerpoint: 'Chưa thấy cửa sổ trình chiếu của PowerPoint. Bấm F5 trong PowerPoint để chiếu lại.',
+  powerpoint: 'Chưa thấy cửa sổ trình chiếu của PowerPoint. Bấm lại ô slide muốn chiếu.',
 }
 /** Đã có bảng slide: khỏi phải sang cửa sổ FreeShow. */
 const CLICK_A_SLIDE = 'FreeShow chưa mở cửa sổ chiếu. Bấm 1 ô slide ở trên là chiếu luôn.'

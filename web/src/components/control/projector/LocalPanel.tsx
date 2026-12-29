@@ -4,6 +4,7 @@ import { useRunAction } from '@/hooks/useRunAction'
 import { useSlideKeys } from '@/hooks/useSlideKeys'
 import { controlService } from '@/services/serviceFactory'
 import { BackdropChoice } from './BackdropChoice'
+import { MusicBar } from './deck/MusicBar'
 import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { LocalNotes } from './LocalNotes'
 import { localDevice, slidePosition } from './localText'
@@ -16,7 +17,7 @@ const KEY = 'rounded border bg-muted px-1.5 font-semibold text-foreground'
  * đang chiếu (LocalStatus, dưới tên thẻ) → cách hiện lên hình → bảng slide → câu báo và nút chỉnh ở cuối. Qua slide: bấm ô slide, hoặc phím ← →
  * trên bàn phím (Daniel chốt 26/12, bỏ 2 nút Trước / Sau).
  */
-export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady: boolean }) {
+export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState; obsReady: boolean; isMainPc: boolean }) {
   const { busy, run } = useRunAction()
   const { settings, screens, screenId } = lyrics.local
   const device = localDevice(lyrics)
@@ -48,7 +49,8 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
         )}
         {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
-      <SlideDeckPanel lyrics={lyrics} />
+      <SlideDeckPanel lyrics={lyrics} isMainPc={isMainPc} />
+      {lyrics.local.music && <MusicBar music={lyrics.local.music} />}
       {canStep && device.slide?.index && (
         <p className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
           <span className="tabular-nums">Slide {slidePosition(device)}</span>

@@ -27,6 +27,7 @@ interface Props {
   /** Link máy live (http://IP) để máy PowerPoint tải file gửi lời. */
   lanUrl: string
   obsReady: boolean
+  isMainPc: boolean
 }
 
 /**
@@ -38,7 +39,7 @@ interface Props {
  * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt. Thẻ xếp thật gọn (Daniel chốt 26/12)
  * để bảng slide lên cao, ngang hình Xem live: thêm gì mới thì đặt ở cuối thẻ.
  */
-export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
+export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
   const { busy, run } = useRunAction()
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
@@ -115,7 +116,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady }: Props) {
           </div>
         )}
 
-        {source === 'local' && <LocalPanel lyrics={lyrics} obsReady={obsReady} />}
+        {source === 'local' && <LocalPanel lyrics={lyrics} obsReady={obsReady} isMainPc={isMainPc} />}
         {source === 'hdmi' && (
           <HdmiPanel
             hdmi={lyrics.hdmi}

@@ -47,6 +47,24 @@ function Get-MainLine($Slide, [string]$Key) {
 
 $NoShow = @{ text = ''; index = $null; total = $null; graphic = $false; main = $null; window = 0; slide = $null; width = 16; height = 9 }
 
+# Cửa sổ chiếu đang xem. Kiểu "Máy này" giữ sẵn nhiều bài nên lib/chieu-slide.ps1 thay hàm này bằng bản của nó.
+function Get-ShowWindow($Ppt) { return $Ppt.SlideShowWindows.Item(1) }
+
+# Chữ của 1 slide: @{ text; graphic (có ảnh phủ từ nửa slide); main (dòng to hẳn) }.
+function Read-SlideInfo($Slide, $Setup) {
+    $area = $Setup.SlideWidth * $Setup.SlideHeight
+    $lines = New-Object System.Collections.Generic.List[string]
+    $graphic = $false
+    foreach ($shape in @($Slide.Shapes | Sort-Object { $_.Top }, { $_.Left })) {
+        Add-ShapeText $shape $lines
+        if (Test-BigPicture $shape $area) { $graphic = $true }
+    }
+    $text = $lines -join "`n"
+    $main = $null
+    $count = @($text -split "[`r`n`v]" | Where-Object { $_.Trim() }).Count
+    if ($count -ge 2 -and $count -le 6) { try { $main = Get-MainLine $Slide "$($Slide.SlideID)|$text" } catch { $main = $null } }
+    return @{ text = $text; graphic = $graphic; main = $main }
+}
 # Slide đang chiếu: @{ text; index; total; graphic; main; window (mã cửa sổ trình chiếu); slide (đối tượng PowerPoint để chụp ảnh); width; height }.
 # Không trình chiếu / màn đen / hết bài → $NoShow (máy live ẩn). $null = chưa mở PowerPoint hoặc PowerPoint đang bận.
 function Get-CurrentSlide {
@@ -59,28 +77,19 @@ function Get-CurrentSlide {
             if ($ppt.Visible -eq 0 -and $ppt.Windows.Count -lt 1) { return $null }
             return $NoShow
         }
-        $window = $ppt.SlideShowWindows.Item(1)
+        $window = Get-ShowWindow $ppt
+        if (-not $window) { return $NoShow }
         if (@(3, 4, 5) -contains $window.View.State) { return $NoShow }
         $slide = $window.View.Slide
         # Đúng lúc đang thoát trình chiếu thì PowerPoint trả slide rỗng (gặp 26/12).
         if (-not $slide.SlideIndex) { return $NoShow }
         $setup = $window.Presentation.PageSetup
-        $area = $setup.SlideWidth * $setup.SlideHeight
-        $lines = New-Object System.Collections.Generic.List[string]
-        $graphic = $false
-        foreach ($shape in @($slide.Shapes | Sort-Object { $_.Top }, { $_.Left })) {
-            Add-ShapeText $shape $lines
-            if (Test-BigPicture $shape $area) { $graphic = $true }
-        }
-        $text = $lines -join "`n"
-        $main = $null
-        $count = @($text -split "[`r`n`v]" | Where-Object { $_.Trim() }).Count
-        if ($count -ge 2 -and $count -le 6) { try { $main = Get-MainLine $slide "$($slide.SlideID)|$text" } catch { $main = $null } }
+        $info = Read-SlideInfo $slide $setup
         $handle = 0
         try { $handle = [long]$window.HWND } catch { $handle = 0 }
         return @{
-            text = $text; window = $handle; index = [int]$slide.SlideIndex; total = [int]$window.Presentation.Slides.Count
-            graphic = $graphic; main = $main; slide = $slide; width = $setup.SlideWidth; height = $setup.SlideHeight
+            text = $info.text; window = $handle; index = [int]$slide.SlideIndex; total = [int]$window.Presentation.Slides.Count
+            graphic = $info.graphic; main = $info.main; slide = $slide; showWindow = $window; width = $setup.SlideWidth; height = $setup.SlideHeight
         }
     } catch { return $null }
 }

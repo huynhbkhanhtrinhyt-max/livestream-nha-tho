@@ -3,12 +3,14 @@
 import type { DeckQuery, DeckShowBody, ProjectorApp, SlideDeck } from '../../../shared/protocol'
 import { ServiceError } from '../lib/serviceError'
 import type { FreeshowDeck } from './freeshow/freeshowDeck'
+import type { FreeshowFilesService } from './freeshow/freeshowFiles'
 import type { PowerpointDeck } from './powerpointDeck'
 import type { FrontApp } from './projectors/localDevice'
 
 export interface SlideDeckDeps {
   freeshow: FreeshowDeck
   powerpoint: PowerpointDeck
+  freeshowFiles: Pick<FreeshowFilesService, 'playMedia'>
   /** Đang chọn kiểu "Máy này". */
   active: () => boolean
   /** Cửa sổ chiếu nằm trên cùng (localSlides.front). */
@@ -22,8 +24,9 @@ export interface SlideDeckDeps {
 /** FreeShow mở cửa sổ chiếu mất ~1 giây. */
 export const OPEN_WAIT_MS = 4_000
 const OPEN_CHECK_MS = 200
+const QUIT_WAIT_MS = 4_000
 
-export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowBlocked, freeshowRefused }: SlideDeckDeps) {
+export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, active, front, freeshowBlocked, freeshowRefused }: SlideDeckDeps) {
   const check = () => {
     if (!active()) throw new ServiceError('conflict', 'Bảng slide chỉ dùng khi chọn "Máy này".')
   }
@@ -39,6 +42,14 @@ export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowB
     freeshowRefused(false)
   }
 
+  /** Bảo FreeShow chiếu; cửa sổ chiếu của nó chưa mở thì mở. */
+  async function onFreeshow(task: (opened: boolean) => Promise<void>): Promise<void> {
+    if (freeshowBlocked() && front() !== 'freeshow') throw new ServiceError('conflict', 'Máy chỉ có 1 màn hình nên FreeShow chưa chiếu được. Bấm Chỉnh giúp FreeShow trước.')
+    const opened = front() === 'freeshow'
+    await task(opened)
+    if (!opened) await untilOpened()
+  }
+
   return {
     async load({ app, show, fresh }: DeckQuery): Promise<SlideDeck> {
       check()
@@ -52,10 +63,20 @@ export function createSlideDeck({ freeshow, powerpoint, active, front, freeshowB
     async show({ app, showId, index }: DeckShowBody): Promise<void> {
       check()
       if (app === 'powerpoint') return powerpoint.show(showId, index)
-      if (freeshowBlocked() && front() !== 'freeshow') throw new ServiceError('conflict', 'Máy chỉ có 1 màn hình nên FreeShow chưa chiếu được. Bấm Chỉnh giúp FreeShow trước.')
-      const opened = front() === 'freeshow'
-      await freeshow.show(showId, index, opened)
-      if (!opened) await untilOpened()
+      await onFreeshow((opened) => freeshow.show(showId, index, opened))
+    },
+    /** POST /api/lyrics/freeshow-media/:id/play: ảnh / video nền của FreeShow (29/12). */
+    async playMedia(id: string): Promise<void> {
+      check()
+      await onFreeshow(async (opened) => {
+        await freeshowFiles.playMedia(id)
+        if (!opened) await freeshow.open()
+      })
+    },
+    /** Tắt hệ thống live: đóng các bài PowerPoint đã mở ngầm. PowerPoint treo thì thôi, không chờ mãi. */
+    async quit(): Promise<void> {
+      if (!active()) return
+      await Promise.race([powerpoint.quit().catch(() => {}), new Promise((resolve) => setTimeout(resolve, QUIT_WAIT_MS))])
     },
     async stop(app: ProjectorApp): Promise<void> {
       check()

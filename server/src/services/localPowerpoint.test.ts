@@ -54,13 +54,15 @@ describe('localPowerpoint', () => {
     ppt.start()
     const tops = [{ app: 'freeshow', screen: '\\\\?\\DISPLAY#HPN3507', handle: 1234, window: 'Output 1:Chrome_WidgetWin_1:FreeShow.exe', off: true }]
     readers[0].send(line({ tops, main: 'Ngài Đến' }))
-    expect(onTops).toHaveBeenLastCalledWith(tops, false)
+    expect(onTops).toHaveBeenLastCalledWith(tops, false, null)
     readers[0].send(line({ tops, busy: true }))
-    expect(onTops).toHaveBeenLastCalledWith(tops, true)
+    expect(onTops).toHaveBeenLastCalledWith(tops, true, null)
+    readers[0].send(line({ tops, show: 'C:\\Le\\1. Bài.pptx' }))
+    expect(onTops).toHaveBeenLastCalledWith(tops, false, 'C:\\Le\\1. Bài.pptx')
     expect(onSlide).toHaveBeenNthCalledWith(1, expect.objectContaining({ main: 'Ngài Đến' }))
     expect(onTops.mock.invocationCallOrder[0]).toBeLessThan(onSlide.mock.invocationCallOrder[0])
     readers[0].send(line({ open: false, tops: null }))
-    expect(onTops).toHaveBeenLastCalledWith(null, false)
+    expect(onTops).toHaveBeenLastCalledWith(null, false, null)
     expect(onClosed).toHaveBeenCalledTimes(1)
   })
 

@@ -1,38 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import type { SlideDeck } from '@shared/protocol'
 import { cn } from '@/lib/utils'
-import { slidePictures } from './pictures'
 import { groupLabel } from './deckText'
-
-/** Ảnh 1 slide PowerPoint, chỉ xin khi ô đó cuộn tới (bài 100 slide không phải chụp hết một lần). */
-function SlidePicture({ show, index }: { show: string; index: number }) {
-  const box = useRef<HTMLSpanElement>(null)
-  const [picture, setPicture] = useState<string | null>(null)
-
-  useEffect(() => {
-    let gone = false
-    const watcher = new IntersectionObserver(
-      async ([entry]) => {
-        if (!entry.isIntersecting) return
-        watcher.disconnect()
-        const taken = await slidePictures.get(show, index).catch(() => null)
-        if (!gone) setPicture(taken)
-      },
-      { rootMargin: '120px' },
-    )
-    if (box.current) watcher.observe(box.current)
-    return () => {
-      gone = true
-      watcher.disconnect()
-    }
-  }, [show, index])
-
-  return (
-    <span ref={box} className="absolute inset-0 bg-zinc-200 dark:bg-zinc-700">
-      {picture && <img src={picture} alt="" className="size-full object-contain" draggable={false} />}
-    </span>
-  )
-}
+import { LazyPicture } from './LazyPicture'
+import { slidePictures } from './pictures'
 
 interface Props {
   deck: SlideDeck
@@ -85,7 +56,7 @@ export function SlideTiles({ deck, current, columns, version, onShow }: Props) {
           >
             <span className="@container relative flex aspect-video items-center justify-center overflow-hidden bg-zinc-900 text-center text-white">
               {deck.app === 'powerpoint' ? (
-                <SlidePicture key={version} show={deck.showId ?? ''} index={index} />
+                <LazyPicture key={`${version}|${deck.showId}`} take={() => slidePictures.get(deck.showId ?? '', index)} />
               ) : (
                 <span className="line-clamp-5 px-[3cqw] text-[max(10px,6.4cqw)] leading-tight whitespace-pre-line">{slide.text.trim() || 'Chỉ có hình'}</span>
               )}

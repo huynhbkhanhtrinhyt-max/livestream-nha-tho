@@ -124,9 +124,9 @@ describe('localSlides (kiểu "Máy này")', () => {
 
   it('hết bài: Sau thì báo, Trước vẫn quay lại được; chưa mở phần mềm hoặc kiểu khác thì báo', async () => {
     const { store, lyrics, local, reader } = setup()
-    await expect(local.step('next')).rejects.toThrow(/Chưa thấy PowerPoint/)
+    await expect(local.step('next')).rejects.toThrow(/Chưa chiếu slide nào/)
     lyrics.pushLocalSlide(slide(null))
-    await expect(local.step('next')).rejects.toThrow(/F5/)
+    await expect(local.step('next')).rejects.toThrow(/đã hết bài/)
     await local.step('previous')
     expect(reader.step).toHaveBeenCalledWith('previous')
     store.setSource('network')

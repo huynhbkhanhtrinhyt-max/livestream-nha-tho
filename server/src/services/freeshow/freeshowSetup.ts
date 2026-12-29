@@ -62,7 +62,25 @@ export function createFreeshowSetup({ file, backupDir, app, apiOpen, now = Date.
     await rename(temp, file)
   }
 
+  /** Đóng FreeShow nếu đang mở (nó ghi đè file cài đặt lúc thoát), làm việc này rồi mở lại. */
+  async function whileClosed(task: () => Promise<void>): Promise<void> {
+    if (fixing) throw new ServiceError('conflict', 'Đang chỉnh FreeShow, chờ vài giây.')
+    fixing = true
+    try {
+      const running = await app.find()
+      if (running) await closeApp(running.pid)
+      try {
+        await task()
+      } finally {
+        if (running) app.open(running.exe)
+      }
+    } finally {
+      fixing = false
+    }
+  }
+
   return {
+    whileClosed,
     /** Cửa sổ chiếu đang đặt ở màn hình chính (theo lần xem gần nhất): bấm chiếu là FreeShow báo lỗi. */
     isBlocked: () => onMainScreen,
     /** Đã bảo chiếu mà không thấy cửa sổ chiếu nào mở ra (vd vừa chọn lại màn hình trong FreeShow, chưa ghi file). */
@@ -82,28 +100,18 @@ export function createFreeshowSetup({ file, backupDir, app, apiOpen, now = Date.
     },
     /** Đóng FreeShow → bật API, máy 1 màn hình thì dời cửa sổ chiếu nếu cần → mở lại. */
     async fix(oneScreen: boolean): Promise<void> {
-      if (fixing) throw new ServiceError('conflict', 'Đang chỉnh FreeShow, chờ vài giây.')
-      fixing = true
       const better = (settings: FreeshowSettings) => improve(settings, oneScreen && (refused || isOnMainScreen(settings)))
-      try {
-        const before = await read().catch(() => null)
-        if (!before) throw new ServiceError('not-ready', NO_SETTINGS)
-        better(before) // không chỉnh được thì báo ngay, đừng đóng FreeShow
-        const running = await app.find()
-        if (running) await closeApp(running.pid)
-        try {
-          await save(better(await read())) // đọc lại: FreeShow vừa ghi file lúc thoát
-          onMainScreen = false
-          refused = false
-          api = 'starting'
-          startingSince = now()
-          log.info(`FreeShow: đã bật API${oneScreen ? ', cửa sổ chiếu không nằm ở màn hình chính' : ''}`)
-        } finally {
-          if (running) app.open(running.exe)
-        }
-      } finally {
-        fixing = false
-      }
+      const before = fixing ? null : await read().catch(() => null)
+      if (!before && !fixing) throw new ServiceError('not-ready', NO_SETTINGS)
+      if (before) better(before) // không chỉnh được thì báo ngay, đừng đóng FreeShow
+      await whileClosed(async () => {
+        await save(better(await read())) // đọc lại: FreeShow vừa ghi file lúc thoát
+        onMainScreen = false
+        refused = false
+        api = 'starting'
+        startingSince = now()
+        log.info(`FreeShow: đã bật API${oneScreen ? ', cửa sổ chiếu không nằm ở màn hình chính' : ''}`)
+      })
     },
   }
 }

@@ -27,12 +27,14 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   let tops: ProjectorTop[] | null = null
   /** PowerPoint đang bận: cửa sổ chiếu có đó mà chưa đọc được slide mấy. */
   let busy = false
+  let playing: string | null = null // đường dẫn bài PowerPoint đang chiếu
   const reader = deps.createReader({
     onSlide: deps.onSlide,
     onClosed: deps.onClosed,
-    onTops(next, nextBusy) {
-      if (nextBusy === busy && JSON.stringify(next) === JSON.stringify(tops)) return
+    onTops(next, nextBusy, nextPlaying = null) {
+      if (nextBusy === busy && nextPlaying === playing && JSON.stringify(next) === JSON.stringify(tops)) return
       busy = nextBusy
+      playing = nextPlaying
       const before = showWindow()
       tops = next
       if (!active()) return
@@ -40,9 +42,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       deps.onFront()
     },
   })
-  let shown = false
   let timer: NodeJS.Timeout | null = null
-  let watching = false
+  let [shown, watching] = [false, false]
 
   const active = () => store.source() === 'local'
   const screenId = () => pickScreen(screens, store.local().screenId)
@@ -127,6 +128,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     }
   }
 
+  const stopWatch = () => void (timer && clearInterval(timer), (timer = null))
   /** Bật / tắt phần đọc theo kiểu nhận slide đang chọn. */
   function sync(): void {
     if (active()) {
@@ -136,8 +138,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       return
     }
     reader.stop()
-    if (timer) clearInterval(timer)
-    timer = null
+    stopWatch()
     shown = false
   }
 
@@ -149,6 +150,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     slideWindow: (): number | null => (projecting() ? (frontWindow()?.handle ?? 0) : null),
     /** Bảng slide hỏi PowerPoint (powerpointDeck.ts). */
     askPowerpoint: reader.ask,
+    playing: (): string | null => playing,
     /** Bấm chiếu là FreeShow báo lỗi: máy 1 màn hình mà cửa sổ chiếu của nó còn đặt ở màn hình chính. */
     freeshowBlocked: (): boolean => oneScreen() && deps.freeshowSetup.isBlocked(),
     plan(canvas: Canvas): HdmiPlan {
@@ -156,11 +158,11 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
-    /** `backdrop`: liveSlides ghép vào (projectorBackdrop). */
-    getState(): Omit<LocalState, 'backdrop'> {
+    /** `backdrop`, `folderStamp`, `music`: liveSlides ghép vào. */
+    getState(): Omit<LocalState, 'backdrop' | 'folderStamp' | 'music'> {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
-      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, freeshowApi: deps.freeshowSetup.api(), offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
+      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, playing, freeshowApi: deps.freeshowSetup.api(), offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {
@@ -183,15 +185,14 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       if (!trouble().freeshowFix) throw new ServiceError('conflict', 'FreeShow đang chiếu được rồi, không cần chỉnh.')
       await deps.freeshowSetup.fix(oneScreen())
     },
-    /** Mất OBS: chưa biết có màn hình nào. */
+    /** Mất OBS. */
     markDisconnected(): void {
       screens = []
       holdWindow()
     },
     stop(): void {
       reader.stop()
-      if (timer) clearInterval(timer)
-      timer = null
+      stopWatch()
     },
   }
 }

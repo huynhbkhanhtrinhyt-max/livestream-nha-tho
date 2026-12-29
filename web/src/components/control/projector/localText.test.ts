@@ -25,7 +25,7 @@ const state = (p: ProjectorView | null, mode: ProjectionMode, display: LyricsSta
 
 describe('localText', () => {
   it('dòng trạng thái + số slide', () => {
-    expect(describeLocal(null).text).toMatch(/Chưa mở/)
+    expect(describeLocal(null).text).toMatch(/Chưa chiếu slide nào/)
     expect(describeLocal(device({ slide: null }))).toEqual({ tone: 'warn', text: 'PowerPoint trên máy chính đã mở, chưa trình chiếu' })
     expect(describeLocal(device({ app: 'freeshow', slide: null, showing: true })).text).toBe('FreeShow đang chiếu hình nền trên máy chính (không có chữ)')
     expect(describeLocalOnAir(state(device({ slide: null, showing: true }), 'full'))).toBe('')

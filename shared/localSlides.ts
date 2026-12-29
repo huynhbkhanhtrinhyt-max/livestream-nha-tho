@@ -3,6 +3,7 @@
 // Nhân bản) thì OBS quay thẳng cửa sổ đang chiếu, bị che vẫn có hình (Daniel chốt 26/12). Chữ cho Lời tự động đọc từ
 // PowerPoint (scripts/doc-powerpoint.ps1) hoặc FreeShow đang mở trên chính máy đó. lyrics.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
+import { freeshowMusicSchema } from './slideFolders'
 import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
 const idleSchema = z.enum(['none', 'media'])
@@ -55,9 +56,14 @@ export const localStateSchema = z.object({
   offScreen: z.boolean().default(false),
   /** Máy chiếu lúc tắt slide (29/12): `off` không bật · `showing` đang hiện ảnh / video · `behind` đang nằm sau slide · `no-screen` chưa cắm máy chiếu · `failed` file này máy không chiếu được. */
   backdrop: z.enum(['off', 'showing', 'behind', 'no-screen', 'failed']).default('off'),
+  /** Bài PowerPoint đang nằm trên máy chiếu (`showId` của bảng slide); null = không có. */
+  playing: z.string().nullable().default(null),
+  /** Đổi khi thêm / bớt / sửa file trong thư mục PowerPoint, hoặc đổi thư mục: bảng slide tải lại (29/12). */
+  folderStamp: z.string().default(''),
+  music: freeshowMusicSchema.nullable().default(null),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, backdrop: 'off' }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, backdrop: 'off', playing: null, folderStamp: '', music: null }
 
 /** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })

@@ -14,6 +14,7 @@ export * from './hdmi'
 export * from './localSlides'
 export * from './projectorModes'
 export * from './slideDeck'
+export * from './slideFolders'
 
 /** File cho laptop PowerPoint tải từ máy live (Daniel đổi tên 24/12, link cũ /gui-loi-bai-hat.cmd vẫn tải được). */
 export const POWERPOINT_FILE_PATH = '/live-powerpoint.cmd'

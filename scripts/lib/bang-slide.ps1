@@ -1,82 +1,76 @@
-﻿# Bảng slide PowerPoint cho kiểu "Máy này" (Daniel chốt 26/12): danh sách file đang mở, ảnh nhỏ từng slide, bấm slide nào chiếu slide đó.
-# doc-powerpoint.ps1 nạp file này ở luồng nói chuyện với PowerPoint. Cần gui-loi-bai-hat-doc-slide.ps1 và man-hinh-chieu.ps1 nạp trước.
-# Hàm nào cũng ném lỗi khi PowerPoint không làm được; người gọi báo lại cho server.
+﻿# Mở file PowerPoint cho kiểu "Máy này" (Daniel chốt 26/12, đổi sang thư mục 29/12): server đọc danh sách file trong thư mục rồi đưa đường dẫn, ở đây
+# mở ngầm (không cửa sổ soạn bài), đếm slide, chụp ảnh nhỏ. Chiếu / dừng / qua slide: chieu-slide.ps1. doc-powerpoint.ps1 nạp 2 file này ở luồng nói
+# chuyện với PowerPoint. Cần gui-loi-bai-hat-doc-slide.ps1 và man-hinh-chieu.ps1 nạp trước. Hàm nào cũng ném lỗi khi PowerPoint không làm được.
+# File nào cũng mở bằng bản sao trong bộ nhớ (Untitled): file gốc không bị khoá, người dùng vẫn mở ra sửa, đổi tên, xoá được (thử 29/12).
 
 # Đủ nét khi phóng to tới 1 slide mỗi hàng (26/12). Đo: 800 px ~30 ms, ~16 KB / ảnh, không chậm hơn 400 px.
 $PictureWidth = 800
+# Dấu ghi vào bản sao do phần mềm mở: "đường dẫn|bản nào". Còn dấu này thì phần mềm bật lại vẫn nhận ra bài đang chiếu.
+$DeckTag = 'LIVENHATHO'
 
-# Các file đang mở có cửa sổ (file mở ngầm, khung xem trước của File Explorer thì bỏ).
-function Get-OpenShows($Ppt) {
-    foreach ($show in @($Ppt.Presentations)) { if ($show.Windows.Count -gt 0) { $show } }
+# Bài đang mở: đường dẫn → @{ path; stamp; pres; total; win + view (cửa sổ chiếu, $null = mới mở để xem); handle; info (chữ từng slide đã đọc); media ($true: có nhạc / video) }.
+$Decks = @{}
+$Power = @{ App = $null; Mine = $false }
+
+# PowerPoint đang chạy thì dùng luôn, chưa thì tự mở ngầm. Giữ tham chiếu suốt lúc dùng kiểu "Máy này", không thì PowerPoint mở ngầm tự thoát.
+function Get-PowerPoint([switch]$OnlyRunning) {
+    if ($Power.App) {
+        try { [void]$Power.App.Presentations.Count; return $Power.App } catch { $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null }
+    }
+    try { $Power.App = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application'); $Power.Mine = $false } catch {
+        if ($OnlyRunning) { return $null }
+        $Power.App = New-Object -ComObject PowerPoint.Application
+        $Power.Mine = $true
+    }
+    return $Power.App
 }
 
-# File cần dùng: đúng mã server hỏi; không có thì file đang chiếu, rồi tới file đang mở trên cùng.
-function Get-Show($Ppt, [string]$Id) {
-    $open = @(Get-OpenShows $Ppt)
-    if ($Id) { return $open | Where-Object { $_.FullName -eq $Id } | Select-Object -First 1 }
-    if ($Ppt.SlideShowWindows.Count -gt 0) { return $Ppt.SlideShowWindows.Item(1).Presentation }
-    if ($open.Count -eq 0) { return $null }
-    $active = $Ppt.ActiveWindow.Presentation
-    return $(if ($active) { $active } else { $open[0] })
+function Close-Deck($Deck) {
+    if ($Decks[$Deck.path] -eq $Deck) { $Decks.Remove($Deck.path) }
+    try { if ($Deck.win) { $Deck.win.View.Exit() } else { $Deck.pres.Saved = -1; $Deck.pres.Close() } } catch { }
 }
 
-function Get-Deck([string]$Id) {
-    $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-    $shows = @(Get-OpenShows $ppt | ForEach-Object { @{ id = [string]$_.FullName; name = [IO.Path]::GetFileNameWithoutExtension([string]$_.Name) } })
-    $show = Get-Show $ppt $Id
-    if (-not $show) { return @{ shows = $shows; id = $null; total = 0 } }
-    return @{ shows = $shows; id = [string]$show.FullName; total = [int]$show.Slides.Count }
+# Bài $Path ở bản $Stamp (đổi khi file vừa được sửa). Đang mở sẵn đúng bản đó thì dùng lại; mỗi lúc chỉ giữ 1 bài "mở để xem" cho nhẹ máy.
+function Open-Deck([string]$Path, [string]$Stamp) {
+    $deck = $Decks[$Path]
+    if ($deck -and $deck.stamp -eq $Stamp) { try { [void]$deck.pres.Name; return $deck } catch { $Decks.Remove($Path) } }
+    if (-not (Test-Path -LiteralPath $Path)) { throw 'Không thấy file' }
+    $ppt = Get-PowerPoint
+    foreach ($old in @($Decks.Values)) { if (-not $old.win) { Close-Deck $old } }
+    # Không chạy macro của file, không hiện hộp hỏi (nó nằm khuất, PowerPoint đứng chờ). Trả lại ngay: đây là cài đặt chung, để nguyên thì PowerPoint
+    # không hỏi lưu file người dùng đang soạn.
+    $alerts = $ppt.DisplayAlerts; $macros = $ppt.AutomationSecurity
+    try {
+        $ppt.DisplayAlerts = 1; $ppt.AutomationSecurity = 3
+        $pres = $ppt.Presentations.Open($Path, -1, -1, 0)
+    } finally { $ppt.DisplayAlerts = $alerts; $ppt.AutomationSecurity = $macros }
+    [void]$pres.Tags.Add($DeckTag, "$Path|$Stamp")
+    $deck = @{ path = $Path; stamp = $Stamp; pres = $pres; total = [int]$pres.Slides.Count; win = $null; view = $null; handle = [long]0; info = @{}; media = Test-Media $Path }
+    $Decks[$Path] = $deck
+    return $deck
 }
 
 # Ảnh nhỏ của 1 slide (JPEG, base64). Chụp ra file tạm vì PowerPoint không trả ảnh thẳng.
-function Get-SlidePicture([string]$Id, [int]$Index) {
-    $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-    $show = Get-Show $ppt $Id
-    $setup = $show.PageSetup
+function Get-SlidePicture($Deck, [int]$Index) {
+    $setup = $Deck.pres.PageSetup
     $file = Join-Path ([IO.Path]::GetTempPath()) "live-nha-tho-slide-$PID.jpg"
     try {
-        $show.Slides.Item($Index).Export($file, 'JPG', $PictureWidth, [int]($PictureWidth * $setup.SlideHeight / $setup.SlideWidth))
+        $Deck.pres.Slides.Item($Index).Export($file, 'JPG', $PictureWidth, [int]($PictureWidth * $setup.SlideHeight / $setup.SlideWidth))
         return [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
     } finally { Remove-Item $file -ErrorAction SilentlyContinue }
 }
 
-# Vẽ xong slide đầu của bài vừa mở: thời lượng hiệu ứng chuyển slide + chừng này (đo 27/12: hết đoạn đen sau ~0,1 giây).
-$DrawMs = 250
-
-# Chiếu file $Id, tới slide $Index (0 = chiếu từ đầu, đang chiếu rồi thì giữ nguyên slide).
-# Đổi bài (27/12): giữ bài cũ nằm trên cùng, bài mới mở và vẽ ở phía sau rồi mới cắt sang và thoát bài cũ. Thoát bài cũ trước thì máy chiếu lộ
-# màn hình nền 0,23 giây rồi đen 0,17 giây. Chờ bằng giờ, đừng hỏi View.State để biết vẽ xong chưa: lúc đang chạy hiệu ứng PowerPoint trả lời
-# thất thường, có lần 3 giây. FreeShow đang nằm trên thì không giữ, không thì lộ ra bài cũ đang bị nó che.
-function Start-Show([string]$Id, [int]$Index) {
-    $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-    $show = Get-Show $ppt $Id
-    if (-not $show) { throw 'Không thấy file' }
-    $window = $null
-    $others = @()
-    foreach ($one in @($ppt.SlideShowWindows)) { if ($one.Presentation.FullName -eq $show.FullName) { $window = $one } else { $others += $one } }
-    $fresh = $null -eq $window
-    if ($fresh) {
-        $settings = $show.SlideShowSettings
-        $effect = $show.Slides.Item([Math]::Max(1, $Index)).SlideShowTransition
-        # Mở lên là đã đứng ở slide 1: khỏi tới lại, không thì hiệu ứng chạy thêm lần nữa.
-        $there = $Index -eq 0 -or ($Index -eq 1 -and $settings.RangeType -eq 1 -and $effect.Hidden -eq 0)
-        $wait = $DrawMs
-        if ($effect.EntryEffect -ne 0) { $wait += [int](1000 * [Math]::Min(2, [double]$effect.Duration)) }
-        $covered = $TopsReady -and $others.Count -gt 0 -and [LiveProjector]::Cover()
+# Có nhạc / video trong bài: rời bài thì phải thoát hẳn, giữ lại phía sau là nó vẫn kêu. Xem tên file nằm trong file .pptx (vài mili giây); hỏi PowerPoint
+# từng hình thì mất 2–3 giây, trong lúc đó phím qua slide phải chờ (đo 29/12). File .ppt đời cũ không xem kiểu này được: coi như có cho chắc.
+function Test-Media([string]$Path) {
+    if ($Path -match '\.pp[st]$') { return $true }
+    try {
+        Add-Type -AssemblyName System.IO.Compression
+        $stream = New-Object IO.FileStream $Path, 'Open', 'Read', 'ReadWrite, Delete'
         try {
-            $window = $settings.Run()
-            if (-not $there) { $window.View.GotoSlide($Index) }
-            if ($covered) { Start-Sleep -Milliseconds $wait }
-        } finally { if ($covered) { [LiveProjector]::Uncover() } }
-    }
-    # Đang ở màn đen "hết bài" thì cũng quay lại được.
-    elseif ($Index -gt 0) { $window.View.GotoSlide($Index) }
-    elseif ($window.View.State -eq 5) { $window.View.First() }
-    if ($TopsReady) { [LiveProjector]::BringPowerPoint($fresh) }
-    foreach ($one in $others) { $one.View.Exit() }
-}
-
-function Stop-Show {
-    $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-    foreach ($one in @($ppt.SlideShowWindows)) { $one.View.Exit() }
+            $zip = New-Object IO.Compression.ZipArchive $stream
+            foreach ($entry in $zip.Entries) { if ($entry.FullName -match '^ppt/media/.+\.(mp4|m4v|mov|wmv|avi|mpe?g|mkv|mp3|wav|m4a|wma|aac|mid)$') { return $true } }
+            return $false
+        } finally { $stream.Dispose() }
+    } catch { return $true }
 }

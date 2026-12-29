@@ -1,4 +1,5 @@
 // Dữ liệu giả của kiểu "Máy này": PowerPoint đang chiếu ngay trên máy chính, máy chiếu là màn hình thứ 2.
+import { MOCK_PPT_FILE } from './deckMock'
 import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, type LocalState, type ProjectorView } from '@shared/protocol'
 
 /**
@@ -32,6 +33,9 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     freeshowApi: freeshow ? 'off' : 'on',
     offScreen: false,
     backdrop: 'off',
+    playing: scenario === 'idle' || onFreeshow ? null : MOCK_PPT_FILE,
+    folderStamp: '1',
+    music: null,
   }
 }
 

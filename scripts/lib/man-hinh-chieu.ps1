@@ -35,6 +35,7 @@ public static class LiveProjector {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window, int command);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE display, uint flags);
@@ -69,26 +70,36 @@ public static class LiveProjector {
         }, IntPtr.Zero);
     }
 
-    // Đổi bài PowerPoint (27/12, Start-Show trong bang-slide.ps1). Cover: bài cũ đang nằm trên cùng (không bị FreeShow che) thì giữ nó trên cùng
-    // trong lúc bài mới mở phía sau; trả $false nếu không có gì để giữ. Uncover: thả xuống dưới mọi cửa sổ (bỏ luôn kiểu "luôn trên cùng"), bài
-    // mới lộ ra ngay, không phải chờ PowerPoint thoát bài cũ. Để ở đây vì luồng nói chuyện với PowerPoint không có hàm Get-TopProjector.
-    static readonly List<IntPtr> covers = new List<IntPtr>();
-    public static bool Cover() {
-        covers.Clear();
-        if (Hold) return false;
-        foreach (string top in Tops()) {
-            string[] parts = top.Split('\t');
-            if (parts[0] != "powerpoint") continue;
-            IntPtr window = (IntPtr)long.Parse(parts[2]);
-            covers.Add(window);
-            SetWindowPos(window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
-        }
-        return covers.Count > 0;
+    // Cửa sổ chiếu PowerPoint: tìm, ẩn, đưa lên trên cùng (chieu-slide.ps1, 29/12). Để ở đây vì luồng nói chuyện với PowerPoint không có hàm
+    // Get-TopProjector. Đưa lên bằng "luôn trên cùng" rồi bỏ ngay: Windows không cho phần mềm chạy ngầm đưa cửa sổ lên theo cách thường.
+    public static long[] Shows() {
+        List<long> found = new List<long>();
+        EnumWindows(delegate(IntPtr window, IntPtr data) {
+            StringBuilder name = new StringBuilder(64); GetClassName(window, name, 64);
+            if (name.ToString() == "screenClass") found.Add(window.ToInt64());
+            return true;
+        }, IntPtr.Zero);
+        return found.ToArray();
     }
-    public static void Uncover() {
-        foreach (IntPtr window in covers) SetWindowPos(window, (IntPtr)1, 0, 0, 0, 0, 0x4013);
-        covers.Clear();
+    // Người dùng tự chiếu bằng F5 trong PowerPoint: có cửa sổ chiếu không phải của phần mềm.
+    public static bool HasOtherShow(long[] mine) { foreach (long window in Shows()) if (Array.IndexOf(mine, window) < 0 && IsShown(window)) return true; return false; }
+    public static bool IsShown(long window) { return IsWindowVisible((IntPtr)window); }
+    public static void Hide(long window) { if (window != 0) ShowWindow((IntPtr)window, 0); }
+    public static void Raise(long window) {
+        if (window == 0) return;
+        ShowWindow((IntPtr)window, 8);
+        if (Hold) return;
+        SetWindowPos((IntPtr)window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+        SetWindowPos((IntPtr)window, (IntPtr)(-2), 0, 0, 0, 0, 0x13);
     }
+    static long Top(string app) {
+        foreach (string top in Tops()) { string[] parts = top.Split('\t'); if (app == null || parts[0] == app) return long.Parse(parts[2]); }
+        return 0;
+    }
+    public static long TopHandle() { return Top(null); }
+    public static long TopPowerPoint() { return Top("powerpoint"); }
+    // Có slide trên máy chiếu (PowerPoint hay FreeShow) thì mới che để mờ dần. Máy 1 màn hình (Hold): OBS quay thẳng cửa sổ, che không có tác dụng.
+    public static bool CanCover() { return !Hold && TopHandle() != 0; }
 
     static string ExeOf(IntPtr window) {
         uint id; GetWindowThreadProcessId(window, out id);

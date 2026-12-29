@@ -90,7 +90,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: pushDashboard,
   })
   // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
-  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed } = createLiveSlides({
+  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed } = createLiveSlides({
     request: obs.request,
     getObs: obs.getState,
     getInObs: overlay.inObs,
@@ -165,7 +165,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed, liveChrome, media, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed, liveChrome, media, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

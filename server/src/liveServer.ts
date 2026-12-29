@@ -54,9 +54,10 @@ export function createLiveServer(env: Env, lanUrl: string) {
     hostUp: () => s.mediamtx.getState().mediamtxUp,
     onChange: () => link.hub?.pushDashboard(),
   })
-  const shutdown = () => {
+  const shutdown = async () => {
     autoStart.cancel()
     s.backdrop.stop()
+    await s.decks.slideDeck.quit()
     return s.system.shutdown()
   }
 
@@ -128,7 +129,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
-      createDeckRoutes(createDeckController(s.slideDeck), requireControl),
+      createDeckRoutes(createDeckController(s.decks), requireControl),
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
       createBackdropRoutes(s.backdropFeed),
@@ -165,6 +166,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lyrics.start()
       s.freeshow.start()
       s.localSlides.sync()
+      s.decks.prep.start()
       s.obsHealth.start()
       s.media.start()
       monitor.start()
@@ -179,6 +181,8 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.internet.stop()
       s.lock.stop()
       s.localSlides.stop()
+      s.decks.prep.stop()
+      s.decks.freeshowFiles.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
       s.media.stop()

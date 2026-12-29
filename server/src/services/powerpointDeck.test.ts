@@ -1,0 +1,93 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FolderFile } from '../lib/folderFiles'
+import { createDeckPrep } from './deckPrep'
+import { createPowerpointDeck } from './powerpointDeck'
+import { createSlideCache } from './slideCache'
+
+const file = (name: string, stamp = '1'): FolderFile => ({ path: `C:\\Le\\${name}.pptx`, name, stamp })
+let dir = ''
+beforeEach(() => {
+  dir = mkdtempSync(path.join(os.tmpdir(), 'live-slide-'))
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+function setup(list = [file('1. Bài A'), file('2. Bài B')]) {
+  let playing: string | null = null
+  const ask = vi.fn(async ({ do: what, id }: { do: string; id: string }): Promise<unknown> => {
+    if (id.includes('hỏng')) throw new Error('không mở được')
+    return what === 'deck' ? { total: 2 } : what === 'picture' ? { picture: 'QUJD' } : {}
+  })
+  const files = vi.fn(async () => list)
+  const cache = createSlideCache(dir)
+  const deck = createPowerpointDeck({ ask, files, cache, playing: () => playing })
+  const asked = (what: string) => ask.mock.calls.filter(([request]) => request.do === what)
+  return { deck, ask, asked, files, cache, setList: (next: FolderFile[]) => void (list = next), setPlaying: (next: string | null) => void (playing = next) }
+}
+
+describe('bảng slide PowerPoint lấy từ thư mục (Daniel chốt 29/12)', () => {
+  it('mặc định bài đầu trong thư mục; đang chiếu bài nào thì mở bài đó; xem bài nào thì lần sau vẫn ở bài đó', async () => {
+    const { deck, setPlaying } = setup()
+    expect(await deck.load('', false)).toMatchObject({ title: '1. Bài A', shows: [{ name: '1. Bài A' }, { name: '2. Bài B' }], slides: [{ text: '' }, { text: '' }] })
+    await deck.load('C:\\Le\\2. Bài B.pptx', false)
+    expect((await deck.load('', false)).title).toBe('2. Bài B')
+    setPlaying('c:\\le\\1. bài a.pptx')
+    expect((await deck.load('', false)).title).toBe('1. Bài A')
+  })
+
+  it('ảnh chụp 1 lần rồi giữ trên đĩa, bật lại phần mềm vẫn còn; sửa file thì chụp lại', async () => {
+    const first = setup()
+    expect(await first.deck.picture('C:\\Le\\1. Bài A.pptx', 1)).toBe('data:image/jpeg;base64,QUJD')
+    await first.deck.picture('C:\\Le\\1. Bài A.pptx', 1)
+    expect(first.asked('picture')).toHaveLength(1)
+    const again = setup()
+    await again.deck.picture('C:\\Le\\1. Bài A.pptx', 1)
+    expect(again.asked('picture')).toHaveLength(0)
+    again.setList([file('1. Bài A', '2')])
+    await again.deck.picture('C:\\Le\\1. Bài A.pptx', 1)
+    expect(again.asked('picture')).toEqual([[{ do: 'picture', id: 'C:\\Le\\1. Bài A.pptx', stamp: '2', index: 1 }]])
+  })
+
+  it('chỉ mở file có trong danh sách; thư mục trống thì không có bài nào', async () => {
+    const { deck, ask, setList } = setup()
+    await expect(deck.show('C:\\Windows\\la.pptx', 1)).rejects.toThrow(/Không thấy file/)
+    expect(ask).not.toHaveBeenCalled()
+    await deck.show('C:\\Le\\2. Bài B.pptx', 3)
+    expect(ask).toHaveBeenLastCalledWith({ do: 'show', id: 'C:\\Le\\2. Bài B.pptx', stamp: '1', index: 3 })
+    setList([])
+    expect(await deck.load('', false)).toMatchObject({ showId: null, slides: [] })
+  })
+})
+
+describe('chuẩn bị sẵn lúc rảnh', () => {
+  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, onChange = vi.fn()) =>
+    ({ onChange, run: createDeckPrep({ active: () => true, busy, files: s.files, deck: s.deck, sweep: async () => {}, onChange }) })
+
+  it('mở sẵn PowerPoint, chụp đủ ảnh cả thư mục; file hỏng thì bỏ qua, không thử lại hoài', async () => {
+    const s = setup([file('hỏng'), file('1. Bài A')])
+    const { run, onChange } = prep(s, () => false)
+    await run.refresh()
+    await run.refresh()
+    expect(s.asked('warm')).toHaveLength(1)
+    expect(s.asked('deck')).toHaveLength(2)
+    expect(s.asked('picture')).toHaveLength(2)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    s.setList([file('1. Bài A'), file('3. Bài mới')])
+    await run.refresh()
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(s.asked('picture')).toHaveLength(4)
+  })
+
+  it('vừa bấm chiếu thì dừng ngay, chiếu xong mới làm tiếp', async () => {
+    const s = setup()
+    let busy = false
+    const { run } = prep(s, () => busy || (s.asked('picture').length === 1 && (busy = true)))
+    await run.refresh()
+    expect(s.asked('picture')).toHaveLength(1)
+    await run.refresh()
+    expect(s.asked('picture')).toHaveLength(1)
+  })
+})

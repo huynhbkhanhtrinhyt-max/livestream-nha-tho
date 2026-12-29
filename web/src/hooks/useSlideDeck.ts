@@ -7,13 +7,15 @@ const RETRY_MS = 5_000
 
 /**
  * Slide của bài đang mở trong 1 phần mềm trên máy chính. `playing` đổi (người chiếu mở bài khác) thì tải lại theo bài đó; người vận hành chọn
- * bài khác để chuẩn bị thì giữ bài đã chọn tới lúc đó.
+ * bài khác để chuẩn bị thì giữ bài đã chọn tới lúc đó. `stamp` đổi (thư mục có file mới, file vừa sửa): tải lại đúng bài đang xem.
  */
-export function useSlideDeck(app: ProjectorApp, playing: string) {
+export function useSlideDeck(app: ProjectorApp, playing: string, stamp: string) {
   const [deck, setDeck] = useState<SlideDeck | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const turn = useRef(0)
+  const viewing = useRef('')
+  const seenStamp = useRef(stamp)
 
   const load = useCallback(
     async (show = '', fresh = false) => {
@@ -23,6 +25,7 @@ export function useSlideDeck(app: ProjectorApp, playing: string) {
         const next = await controlService.loadDeck(app, show, fresh)
         if (mine !== turn.current) return
         setDeck(next)
+        viewing.current = next.showId ?? ''
         setError(null)
       } catch (cause) {
         if (mine !== turn.current) return
@@ -39,6 +42,13 @@ export function useSlideDeck(app: ProjectorApp, playing: string) {
     const first = setTimeout(() => void load(), 0)
     return () => clearTimeout(first)
   }, [load, playing])
+
+  useEffect(() => {
+    if (seenStamp.current === stamp) return
+    seenStamp.current = stamp
+    const again = setTimeout(() => void load(viewing.current), 0)
+    return () => clearTimeout(again)
+  }, [load, stamp])
 
   useEffect(() => {
     if (!error) return

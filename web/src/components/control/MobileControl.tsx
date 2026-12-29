@@ -34,7 +34,7 @@ export function MobileControl({ dashboard, tab, onTab, onOpenSettings, isMainPc 
           <MobileBroadcastTab dashboard={dashboard} active={tab === 'broadcast'} isMainPc={isMainPc} />
         </div>
         <div hidden={tab !== 'ticker'} className="space-y-4">
-          <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
+          <LyricsCard isMainPc={isMainPc} lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
           <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
           <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
         </div>

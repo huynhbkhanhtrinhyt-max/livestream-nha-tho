@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { LoaderCircle, Play, RefreshCw, Square } from 'lucide-react'
+import type { LyricsState, ProjectorApp } from '@shared/protocol'
+import { Button } from '@/components/ui/button'
+import { useRunAction } from '@/hooks/useRunAction'
+import type { useSlideColumns } from '@/hooks/useSlideColumns'
+import { useSlideDeck } from '@/hooks/useSlideDeck'
+import { toastError } from '@/lib/toastError'
+import { controlService } from '@/services/serviceFactory'
+import { FreeshowFix } from '../FreeshowFix'
+import { currentIndex, deviceOf, playingKey } from './deckText'
+import { slidePictures } from './pictures'
+import { ShowPicker } from './ShowPicker'
+import { SlideSizeControl } from './SlideSizeControl'
+import { SlideTiles } from './SlideTiles'
+
+const Waiting = ({ text }: { text: string }) => (
+  <p className="flex w-full items-center gap-2 text-sm text-muted-foreground">
+    <LoaderCircle className="size-4 animate-spin" /> {text}
+  </p>
+)
+
+const EMPTY: Record<ProjectorApp, string> = {
+  powerpoint: 'Thư mục chưa có file PowerPoint nào. Bấm nút thư mục để mở ra chép file vào, hoặc chọn thư mục khác.',
+  freeshow: 'Chưa có bài nào trong FreeShow.',
+}
+
+interface AppDeckProps {
+  app: ProjectorApp
+  lyrics: LyricsState
+  size: ReturnType<typeof useSlideColumns>
+  /** Nút thư mục: lúc nào cũng có, kể cả khi chưa đọc được bài nào. */
+  folder: ReactNode
+}
+
+/** Slide của 1 phần mềm: chọn bài, chiếu / dừng, ô slide. Các phần tử xếp tiếp trong hàng của `SlideDeckPanel`; phần nào cần nguyên hàng thì `w-full`. */
+export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
+  const device = deviceOf(lyrics, app)
+  /** API của FreeShow: chưa bật thì khung chỉnh thay chỗ bảng slide; vừa bật xong thì tải bảng ngay. */
+  const api = app === 'freeshow' ? lyrics.local.freeshowApi : 'on'
+  const { playing, folderStamp } = lyrics.local
+  const stamp = app === 'powerpoint' ? folderStamp : ''
+  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}`, stamp)
+  const { busy, run } = useRunAction()
+  const [version, setVersion] = useState(0)
+  const showing = lyrics.local.front === app
+  const seen = useRef(stamp)
+
+  // File trong thư mục vừa được sửa: ảnh cũ bỏ đi.
+  useEffect(() => {
+    if (seen.current === stamp) return
+    seen.current = stamp
+    slidePictures.clear()
+    setVersion((n) => n + 1)
+  }, [stamp])
+
+  if (api === 'off') return <FreeshowFix title="FreeShow chưa cho chuyển slide từ hệ thống live này." showing={showing} />
+  if (api === 'starting') return <Waiting text="Đang chờ FreeShow mở xong…" />
+  if (error) {
+    const [title, ...howTo] = error.split('\n')
+    return (
+      <div className="flex w-full items-start gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{title}</p>
+          {howTo.length > 0 && <p className="mt-0.5 text-[13px] leading-snug whitespace-pre-line text-muted-foreground italic">{howTo.join('\n')}</p>}
+        </div>
+        {folder}
+      </div>
+    )
+  }
+  if (!deck) return <Waiting text="Đang đọc slide…" />
+
+  /** Không khoá nút: người chiếu hay bấm nhanh. */
+  const show = async (index: number) => {
+    if (!deck.showId) return
+    try {
+      await controlService.showDeck({ app, showId: deck.showId, index })
+    } catch (cause) {
+      toastError(cause)
+    }
+  }
+
+  return (
+    <>
+      <ShowPicker deck={deck} onPick={(id) => void load(id)} />
+      {showing ? (
+        <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('stop', () => controlService.stopDeck(app))}>
+          <Square /> Dừng chiếu
+        </Button>
+      ) : (
+        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => controlService.showDeck({ app, showId: deck.showId ?? '', index: 0 }))}>
+          {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />} Bắt đầu chiếu
+        </Button>
+      )}
+      {app === 'powerpoint' && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-10"
+          disabled={loading}
+          aria-label="Tải lại ảnh slide"
+          title="Tải lại ảnh slide"
+          onClick={() => {
+            slidePictures.clear()
+            setVersion((n) => n + 1)
+            void load(deck.showId ?? '', true)
+          }}
+        >
+          <RefreshCw className={loading ? 'animate-spin' : undefined} />
+        </Button>
+      )}
+      {folder}
+      {deck.slides.length > 0 && <SlideSizeControl canZoomIn={size.canZoomIn} canZoomOut={size.canZoomOut} onZoom={size.zoom} />}
+      {deck.slides.length === 0 ? (
+        <p className="w-full text-sm text-muted-foreground">{deck.showId ? 'Bài này chưa có slide nào.' : EMPTY[app]}</p>
+      ) : (
+        <SlideTiles deck={deck} current={showing ? currentIndex(deck, device, playing) : null} columns={size.columns} version={version} onShow={(index) => void show(index)} />
+      )}
+    </>
+  )
+}
+
