@@ -59,8 +59,8 @@ function Open-Ready([string]$Path, [string]$Stamp, [bool]$Covered) {
     [LiveProjector]::Preparing = $true
     try {
         Open-Show $deck 1
+        # Hiệu ứng của slide 1 chạy lại từ đầu lúc chiếu thật (Enter-Slide), giờ cho đứng yên kẻo tốn máy. Ẩn trước: hỏi PowerPoint có khi phải chờ.
         [LiveProjector]::Hide($deck.handle)
-        # Hiệu ứng của slide 1 chạy lại từ đầu lúc chiếu thật (Enter-Slide), giờ cho đứng yên kẻo tốn máy.
         try { (Get-View $deck).State = 2 } catch { }
     } finally {
         Invoke-Later
@@ -73,7 +73,7 @@ function Open-Ready([string]$Path, [string]$Stamp, [bool]$Covered) {
 function Hide-Deck($Deck) {
     if ($Showing.Deck -eq $Deck) { $Showing.Deck = $null; Invoke-Later }
     Repair-Slide $Deck 0
-    if ($Deck.media -or $Decks[$Deck.path] -ne $Deck) { Close-Deck $Deck } else { [LiveProjector]::Hide($Deck.handle) }
+    if ($Deck.media -or $Decks[$Deck.path] -ne $Deck) { Close-Deck $Deck } else { Hide-Window $Deck }
 }
 
 # Bấm slide trong chính bài đang nằm trên máy chiếu: chuyển như trong PowerPoint, không che.
@@ -106,9 +106,9 @@ function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered) 
             $to = [Math]::Max(1, $Index)
             $again = $deck.seen[$to]
             if ($fresh) { Open-Show $deck $to } else { Enter-Slide $deck $to; $deck.win.Activate() }
-            [LiveProjector]::Raise($deck.handle)
+            [LiveProjector]::Raise($deck.handle, $(if ($CoverReady) { [LiveCover]::Above() } else { 0 }))
             Set-Position $deck $to $(if ($again) { 400 } else { $deck.info[$to].effectMs + 300 })
-            if ($Covered -and $fresh) { Start-Sleep -Milliseconds $DrawMs }
+            if ($Covered) { if ($fresh) { Start-Sleep -Milliseconds $DrawMs } else { Wait-Redraw $deck $to } }
         } catch {
             # Không mở được bài mới: bài cũ chạy tiếp.
             if ($old) { try { (Get-View $old).State = 1 } catch { } }

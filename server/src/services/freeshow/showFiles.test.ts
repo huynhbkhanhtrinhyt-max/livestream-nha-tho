@@ -61,8 +61,9 @@ describe('tự chiếu bài FreeShow', () => {
     const files: Record<string, string> = { a: song('s1', 'Chúa đến') }
     let stamp = '1'
     const onSlide = vi.fn()
-    const own = createOwnShow({ shows: createShowFiles(async () => [{ path: 'a', name: 'a', stamp }], async (file) => files[file]), onSlide })
-    return { own, onSlide, edit: (text: string) => ((files.a = text), (stamp += '1')), said: () => onSlide.mock.calls.at(-1)?.[0] }
+    const gone = new Set<string>()
+    const own = createOwnShow({ shows: createShowFiles(async () => [{ path: 'a', name: 'a', stamp }], async (file) => files[file]), onSlide, exists: (file) => !gone.has(file) })
+    return { own, gone, onSlide, edit: (text: string) => ((files.a = text), (stamp += '1')), said: () => onSlide.mock.calls.at(-1)?.[0] }
   }
 
   it('chiếu, qua slide, hết bài thì đứng yên, dừng', async () => {
@@ -91,6 +92,29 @@ describe('tự chiếu bài FreeShow', () => {
     await own.show('s1', 1)
     own.clearMedia()
     expect(own.current()).toMatchObject({ background: null, info: { text: 'Đêm nay' } })
+  })
+
+  it('bài có nền riêng vẫn đổi, tắt được nền; giữ tới hết bài, mở bài khác thì theo nền của bài đó', async () => {
+    const { own } = setup()
+    await own.show('s1', 3)
+    expect(own.media()).toBe('C:\\Nen\\sao.mp4')
+    own.playMedia({ path: 'C:\\x.mp4', kind: 'video', loop: true })
+    expect(own.current()?.background?.path).toBe('C:\\x.mp4')
+    await own.show('s1', 4)
+    expect(own.media()).toBe('C:\\x.mp4')
+    own.clearMedia()
+    expect(own.current()?.background).toBeNull()
+    own.stop()
+    await own.show('s1', 3)
+    expect(own.current()?.background?.path).toBe('C:\\Nen\\sao.mp4')
+  })
+
+  it('file nền ghi trong bài không còn: giữ nền đang chọn ở tab Media, không để màn hình đen', async () => {
+    const { own, gone } = setup()
+    gone.add('C:\\Nen\\sao.mp4')
+    own.playMedia({ path: 'C:\\x.mp4', kind: 'video', loop: true })
+    await own.show('s1', 3)
+    expect(own.current()?.background?.path).toBe('C:\\x.mp4')
   })
 
   it('sửa bài trong FreeShow lúc đang chiếu: đổi theo bản mới, giữ chỗ', async () => {

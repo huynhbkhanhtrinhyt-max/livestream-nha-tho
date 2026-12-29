@@ -11,7 +11,7 @@ function setup() {
   let enabled = true
   let slide: number | null = null
   let picture: IdlePicture | null = PHOTO
-  let plan: StagePlan = { on: true, front: true, picture: true, display: null }
+  let plan: StagePlan = { on: true, front: true, picture: true, display: null, mirror: false }
   let clock = 0
   let reply: (chunk: string) => void = () => {}
   const sent: Array<Record<string, unknown>> = []
@@ -22,11 +22,12 @@ function setup() {
     on: () => {},
   }))
   const onChange = vi.fn()
+  const openMirror = vi.fn(async () => {})
   const feed = createBackdropFeed({ picture: () => picture, onChange, now: () => clock, key: 'khoa' })
-  const backdrop = createProjectorBackdrop({ enabled: () => enabled, plan: () => plan, screenId: () => null, slideWindow: () => slide, feed, pageUrl: 'http://127.0.0.1/nen-may-chieu?key=khoa', onChange, spawnFn })
+  const backdrop = createProjectorBackdrop({ enabled: () => enabled, plan: () => plan, screenId: () => null, slideWindow: () => slide, feed, pageUrl: 'http://127.0.0.1/nen-may-chieu?key=khoa', onChange, spawnFn, openMirror })
   const seen: StageView[] = []
   return {
-    backdrop, feed, sent, end, spawnFn, seen,
+    backdrop, openMirror, feed, sent, end, spawnFn, seen,
     listen: () => feed.listen((view) => seen.push(view)),
     set: (next: { enabled?: boolean; slide?: number | null; picture?: IdlePicture | null; plan?: Partial<StagePlan> }) => {
       if (next.enabled !== undefined) enabled = next.enabled

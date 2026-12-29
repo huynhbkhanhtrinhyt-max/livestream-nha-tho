@@ -3,17 +3,17 @@ paths:
   - "server/src/services/{lyrics*,hdmi*,local*,slide*,powerpointDeck*,deckPrep*,readerAsks*}.ts"
   - "server/src/services/{obsHdmi*,obsOverlay*,obsPin*,obsScreen*,obsWindow*}.ts"
   - "server/src/services/{freeshow,projectors}/**"
-  - "server/src/live{Slides,Decks}.ts"
+  - "server/src/live{Slides,Decks,Stage}.ts"
   - "server/src/lib/{lyricsSender,freeshowApp,folderFiles,pickFolder}*.ts"
   - "server/src/controllers/{lyrics,deck}Controller.ts"
-  - "shared/{lyrics,hdmi,localSlides,projectorModes,slideDeck,slideFolders,slideKind,titleParts,titleWords}*.ts"
+  - "shared/{lyrics,hdmi,localSlides,projectorModes,slideDeck,slideFolders,slideKind,titleParts,titleWords,showSlide,projectorStage}*.ts"
   - "web/src/components/overlay/**"
   - "web/src/components/control/projector/**"
   - "web/src/pages/LyricsOverlayPage.tsx"
   - "scripts/{gui-loi-bai-hat*,doc-powerpoint,nen-may-chieu,chon-thu-muc}.ps1"
   - "server/src/routes/backdropRoutes.ts"
   - "web/src/{pages/BackdropPage,components/idle/IdlePicture}.tsx"
-  - "scripts/lib/{man-hinh-chieu,bang-slide,chieu-slide,vi-tri-slide,man-che,cho-freeshow}.ps1"
+  - "scripts/lib/{man-hinh-chieu,bang-slide,chieu-slide,vi-tri-slide,man-che,cho-freeshow,guong-obs,cua-so-may-chieu}.ps1"
 ---
 # Trình chiếu: lời bài hát, slide PowerPoint / FreeShow, dây HDMI, Máy này
 
@@ -26,10 +26,10 @@ Tách từ `CLAUDE.md` 26/12/2026. Đổi hành vi thì sửa luôn ở đây.
   - **Bài đã chiếu giữ sẵn tới khi tắt hệ thống** (Daniel chốt, ~37 MB / bài): cửa sổ chiếu của bài cũ bị **ẩn** (không chỉ nằm sau: bấm Esc là lộ bài cũ), quay lại thì hiện ra. Bài có nhạc / video thì thoát hẳn (`Test-Media` đọc tên file trong .pptx).
   - **Mở sẵn mọi bài** (Daniel chốt 29/12): lúc chưa chiếu gì, `deckPrep.ts` ra lệnh `ready` cho từng bài: mở cửa sổ chiếu rồi ẩn ngay, che máy chiếu trong lúc đó. Còn dưới 1,5 GB RAM thì thôi; máy 1 màn hình và bài có nhạc / video thì không mở sẵn. Đo trên máy dev với 10 file thật: bấm xong 0,06–0,2 giây là bắt đầu đổi (trước 0,7–1,4), 0 khung đen.
   - Slide đầu của bài mở sẵn: lần chiếu đầu phải `GotoSlide(…, -1)` cho hiệu ứng chữ chạy lại; đã xem rồi (`seen`) thì hiện đủ chữ luôn.
-  - **Đổi bài mờ dần, giữ hiệu ứng chữ của slide đầu** (Daniel chốt): `man-che.ps1` chụp hình đang có trên máy chiếu làm tấm che, bài mới đưa lên phía sau, rồi cho tan trong 0,3 giây. Luồng chính của `doc-powerpoint.ps1` che ngay khi nhận lệnh, không chờ luồng PowerPoint. Không có slide nào đang chiếu thì không che (kẻo giữ lại màn hình nền trên live).
+  - **Đổi bài mờ dần, giữ hiệu ứng chữ của slide đầu** (Daniel chốt): `man-che.ps1` chụp hình đang có trên máy chiếu làm tấm che, bài mới đưa lên phía sau, rồi cho tan trong 0,3 giây. Luồng chính của `doc-powerpoint.ps1` che ngay khi nhận lệnh, không chờ luồng PowerPoint. Không có slide nào đang chiếu thì không che (kẻo giữ lại màn hình nền trên live). **Slide mới không bao giờ được lên trước tấm che** (`Raise` nhận `LiveCover.Above()`), và chỉ bỏ tấm che khi cửa sổ bài mới đã vẽ xong slide mới (`Wait-Redraw` so hình trong cửa sổ): sai 1 trong 2 là thấy nhấp nháy (Daniel báo 29/12).
   - **PowerPoint gần như không trả lời lúc slide đang chạy hiệu ứng** (1 câu hỏi có khi treo 2–3 giây). Nên: `Get-LocalSlide` chỉ hỏi 3 câu mỗi nhịp; vừa chiếu xong thì tin luôn slide mình vừa mở (`QuietUntil`); chữ slide đọc sẵn trước (`Read-Ahead`); việc phụ để sau (`Later`); cửa sổ còn không, có ai bấm F5 không thì hỏi Windows chứ đừng hỏi PowerPoint. **Đừng sửa thuộc tính của slide đang nằm trên máy chiếu:** PowerPoint chạy lại hiệu ứng từ đầu.
   - Presenter View là cài đặt chung của PowerPoint: tắt lúc mở cửa sổ chiếu rồi trả lại. Muốn PowerPoint ngầm thoát thì phải thả hết tham chiếu trước khi `Quit`. Bị tắt ngang mà còn giữ PowerPoint thì nó kẹt lại chạy ngầm mãi: `stop-all.ps1` bật cờ `Local\LiveNhaTho-RoiPowerPoint`, chờ `doc-powerpoint.ps1` đóng bài xong rồi mới tắt server. Server bị giết ngang: slide vẫn nằm trên máy chiếu, bật lại thì nhận lại nhờ dấu `LIVENHATHO` (`Restore-Decks`).
-- **Chiếu bài FreeShow không cần mở FreeShow** (Daniel chốt 29/12): FreeShow **đang tắt** thì phần mềm đọc thẳng file `.show` (`freeshow/showFiles.ts`, chỉ đọc, không bao giờ ghi) rồi tự vẽ (`ownShow.ts` → `ShowSlideView`); **đang mở** thì chiếu qua API của nó như cũ. Số đo trong file theo khung 1920 × 1080, đổi sang `cqw` (`web/src/lib/showStyle.ts`). Phông mặc định CMGSans lấy từ `app.asar` của FreeShow đã cài (`lib/freeshowFont.ts`). Kiểu chữ trong file chỉ nhận thuộc tính đã biết, bỏ giá trị có đường dẫn (`showStyle.ts`). Khung không phải chữ (đồng hồ, Kinh Thánh, trang web), video AVI / WMV: chỉ FreeShow chiếu được.
+- **Chiếu bài FreeShow không cần mở FreeShow** (Daniel chốt 29/12): FreeShow **đang tắt** thì phần mềm đọc thẳng file `.show` (`freeshow/showFiles.ts`, chỉ đọc, không bao giờ ghi) rồi tự vẽ (`ownShow.ts` → `ShowSlideView`); **đang mở** thì chiếu qua API của nó như cũ. Số đo trong file theo khung 1920 × 1080, đổi sang `cqw` (`web/src/lib/showStyle.ts`). Phông mặc định CMGSans lấy từ `app.asar` của FreeShow đã cài (`lib/freeshowFont.ts`). **Nền:** nền ghi trong bài → nền chọn ở tab Media; người vận hành bấm Media hoặc Tắt hình nền thì thắng nền của bài tới hết bài đó; file nền không còn trên máy thì bỏ qua (kẻo đen màn hình, 29/12). Đổi nền: giữ nền cũ tới khi nền mới có hình (`SlideBackground`). Kiểu chữ trong file chỉ nhận thuộc tính đã biết, bỏ giá trị có đường dẫn (`showStyle.ts`). Khung không phải chữ (đồng hồ, Kinh Thánh, trang web), video AVI / WMV: chỉ FreeShow chiếu được.
   - Bài tự chiếu là 1 "máy" riêng `freeshow:tu-chieu` trong registry, nên Lời tự động, bảng slide, phím ← → dùng y như FreeShow thật. OBS không quay máy chiếu cho bài này, lớp Lời bài hát tự vẽ slide (máy 1 màn hình cũng chạy).
   - Đổi PowerPoint ↔ FreeShow: bên mới nằm sẵn xong rồi bên cũ mới đi (`slideDeck.ts`), không lúc nào lộ màn hình nền.
   - Nhạc khi FreeShow tắt: `ownMusic.ts` + `scripts/phat-nhac.ps1`. Ai phát là do `freeshowPlayer.ts` chọn; bài đang phát thì nhớ bên đã phát, FreeShow mở lên giữa chừng vẫn tắt được.
@@ -38,7 +38,8 @@ Tách từ `CLAUDE.md` 26/12/2026. Đổi hành vi thì sửa luôn ở đây.
 - **Lớp tự động luôn vừa khung + khoá** (24/12, đêm lễ cửa sổ trình chiếu to quá khung, phải kéo tay): lớp Lời bài hát phủ kín và nằm trên cùng nên bấm vào khung hình OBS là kéo trúng nó. `services/obsPin.ts` đặt lại đúng khung + khoá lớp Lời bài hát và lớp `_HDMI` mỗi lần OBS vừa nối / đổi danh sách cảnh, đang lệch thì ghi nhật ký lệch bao nhiêu.
 - **Máy chiếu hiện gì** (Daniel chốt 29/12, bảng quy tắc + test ở `projectors/localPicture.ts`; mục "Khi tắt slide, máy chiếu hiện" đã bỏ):
   - Chưa mở OBS: máy chiếu **giống hệt khung Xem live**. Tắt = ảnh / video · Lời tự động = ảnh / video + lời · Cửa sổ nhỏ = ảnh / video + slide nhỏ · Toàn màn hình = slide. Dừng chiếu thì còn ảnh / video.
-  - Đang mở OBS: chỉ **Lời tự động** làm máy chiếu đổi (ảnh / video + lời). 3 nút kia máy chiếu là slide gốc, phần mềm tránh ra.
+  - Đang mở OBS: **Lời tự động** = ảnh / video + lời; **Cửa sổ nhỏ** = y hệt khung Xem live, kể cả camera (Daniel chốt 29/12); Tắt và Toàn màn hình = slide gốc, phần mềm tránh ra.
+  - **Gương máy chiếu** (Cửa sổ nhỏ, `scripts/lib/guong-obs.ps1` + `projectors/obsMirror.ts`): OBS mở 1 cửa sổ "Projector - Program" (`OpenVideoMixProjector`), script dời nó ra ngoài mọi màn hình rồi vẽ lại bằng DWM thumbnail trong cửa sổ của phần mềm. Cửa sổ đó có dấu `WDA_EXCLUDEFROMCAPTURE`: OBS quay màn hình máy chiếu vẫn thấy slide thật ở dưới, không lồng hình vô tận. Hệ quả: **chụp / quay màn hình máy chiếu sẽ không thấy gương**, muốn chụp để thử thì đặt `[LiveMirror]::Hidden = 0`. Cần Windows 10 bản 2004 trở lên; không làm được thì giữ slide gốc. Mọi cửa sổ khác trên máy chiếu (tấm che, slide, Edge) phải nằm **dưới** gương.
   - OBS mất giữa buổi thì máy chiếu **không tự đổi** (`liveStage.ts`, biến `alone`), chờ người vận hành bấm lại 1 nút.
   - `projectors/projectorBackdrop.ts` chạy ẩn `scripts/nen-may-chieu.ps1`: 1 cửa sổ Edge hồ sơ riêng `data/edge-may-chieu` ở trang `/nen-may-chieu` (`BackdropPage`, nhận hình qua `backdropFeed` + `/api/backdrop`). Cửa sổ luôn mở, "ẩn" là trong suốt hẳn; hiện / ẩn mờ dần 0,3 giây. Ẩn kiểu Windows thì Edge ngừng vẽ, lúc hiện lại loé hình cũ. Không bao giờ hiện ở màn hình chính.
   - Lời, slide nhỏ, slide FreeShow đều vẽ bằng `OverlayStage`, dùng chung cho lớp trong OBS, khung Xem live lúc chưa mở OBS và máy chiếu. Thêm kiểu hiện mới thì sửa ở đó, đừng vẽ riêng từng nơi.

@@ -833,6 +833,14 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Sửa kèm: phần mềm bị tắt ngang (bấm lại biểu tượng để cập nhật) thì các bài PowerPoint mở ngầm không được đóng, dồn tới 53 bài / 3 GB RAM và PowerPoint kẹt lại; ảnh nền đè lên cửa sổ FreeShow.
 - [ ] Máy nhà thờ, máy 1 màn hình, điện thoại thật; đổi thư mục **bài hát** FreeShow; bài FreeShow có hợp âm, chữ tự co giãn, mẫu (template) riêng.
 
+### T53. Máy chiếu giống khung Xem live, hết nhấp nháy khi đổi bài, chỉnh được nền FreeShow (Daniel yêu cầu + chốt qua hộp câu hỏi 29/12)
+
+- [x] Nút chọn PowerPoint / FreeShow gom vào 1 bảng nhỏ; Bài hát / Media / Âm thanh vẫn ở ngoài.
+- [x] Đang mở OBS + Cửa sổ nhỏ: máy chiếu y hệt khung Xem live, kể cả camera (Daniel chọn).
+- [x] Nhấp nháy khi đổi bài PowerPoint: slide mới nhảy lên trước tấm che, và tấm che bỏ đi khi slide mới chưa vẽ xong. Đo cùng 1 chuỗi đổi bài: 38 khung hình chớp → 0.
+- [x] Đổi bài FreeShow rồi không chỉnh được nền: 4 bài ghi nền ở `D:\video loop` không còn file, nền hỏng đó vẫn thắng nền chọn ở tab Media. Giờ file không còn thì bỏ qua, bấm Media luôn thắng.
+- [ ] Daniel nhìn máy chiếu thật, thử với camera.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

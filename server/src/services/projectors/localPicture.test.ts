@@ -11,12 +11,12 @@ const device = (app: 'powerpoint' | 'freeshow'): ProjectorDevice => ({
 })
 const at = (mode: ProjectionMode, patch: Partial<StageSituation> = {}): StageSituation => ({
   settings: { screenId: null, mode, corner: 'top-right', size: 'medium' },
-  alone: true, device: device('powerpoint'), own: null, photo: '/anh', copy: null, now: 0, hasPicture: true, slideShown: true, ...patch,
+  alone: true, device: device('powerpoint'), own: null, photo: '/anh', copy: null, now: 0, hasPicture: true, slideShown: true, canMirror: true, ...patch,
 })
 
 describe('chưa mở OBS: máy chiếu giống hệt khung Xem live', () => {
   it('Tắt: chỉ ảnh / video, che slide PowerPoint', () => {
-    expect(planStage(at('off'))).toEqual({ on: true, front: true, picture: true, display: null })
+    expect(planStage(at('off'))).toEqual({ on: true, front: true, picture: true, display: null, mirror: false })
     expect(planStage(at('off', { hasPicture: false }))).toMatchObject({ on: true, picture: false })
   })
   it('Lời tự động: ảnh / video + lời', () => {
@@ -26,13 +26,13 @@ describe('chưa mở OBS: máy chiếu giống hệt khung Xem live', () => {
     expect(planStage(at('window')).display).toEqual({ kind: 'photo', size: 'window', corner: 'top-right', scale: 'medium', url: '/anh' })
   })
   it('Toàn màn hình: slide PowerPoint thật nằm trên, ảnh / video chờ ở dưới; khung Xem live vẽ ảnh slide', () => {
-    expect(planStage(at('full'))).toEqual({ on: true, front: false, picture: true, display: null })
+    expect(planStage(at('full'))).toEqual({ on: true, front: false, picture: true, display: null, mirror: false })
     expect(localDisplay(at('full'))).toMatchObject({ kind: 'photo', size: 'full' })
   })
   it('Dừng chiếu: còn ảnh / video ở mọi nút; chưa chọn ảnh / video thì ẩn hẳn', () => {
     for (const mode of ['off', 'lyrics', 'window', 'full'] as const) {
       const stopped = { slideShown: false, device: null }
-      expect(planStage(at(mode, stopped))).toEqual({ on: true, front: true, picture: true, display: null })
+      expect(planStage(at(mode, stopped))).toEqual({ on: true, front: true, picture: true, display: null, mirror: false })
       expect(planStage(at(mode, { ...stopped, hasPicture: false })).on).toBe(false)
     }
   })
@@ -48,9 +48,19 @@ describe('chưa mở OBS: máy chiếu giống hệt khung Xem live', () => {
 })
 
 describe('đang mở OBS: chỉ Lời tự động làm máy chiếu đổi', () => {
-  it('Tắt, Cửa sổ nhỏ, Toàn màn hình: máy chiếu là slide gốc, phần mềm tránh ra; OBS quay thẳng máy chiếu nên không vẽ gì', () => {
+  it('Cửa sổ nhỏ: máy chiếu y hệt hình đang phát, kể cả camera hoặc đã dừng chiếu', () => {
+    const show = { alone: false, own, device: device('freeshow'), slideShown: false }
+    for (const patch of [{ alone: false }, { alone: false, hasPicture: false }, { alone: false, slideShown: false, device: null }, show]) {
+      expect(planStage(at('window', patch))).toEqual({ on: false, front: true, picture: false, display: null, mirror: true })
+    }
+    for (const mode of ['off', 'lyrics', 'full'] as const) expect(planStage(at(mode, show)).mirror).toBe(false)
+  })
+  it('không làm gương được (Windows cũ, OBS vừa mất) thì Cửa sổ nhỏ cũng là slide gốc', () => {
+    expect(planStage(at('window', { alone: false, canMirror: false }))).toMatchObject({ on: false, mirror: false })
+  })
+  it('Tắt, Toàn màn hình: máy chiếu là slide gốc, phần mềm tránh ra; OBS quay thẳng máy chiếu nên không vẽ gì', () => {
     for (const mode of ['off', 'window', 'full'] as const) {
-      expect(planStage(at(mode, { alone: false })).on).toBe(false)
+      expect(planStage(at(mode, { alone: false, canMirror: false })).on).toBe(false)
       expect(localDisplay(at(mode, { alone: false }))).toBeNull()
     }
   })
@@ -58,7 +68,7 @@ describe('đang mở OBS: chỉ Lời tự động làm máy chiếu đổi', ()
     expect(planStage(at('lyrics', { alone: false }))).toMatchObject({ on: true, front: true, picture: true, display: { kind: 'lyrics' } })
   })
   it('bài FreeShow tự chiếu: máy chiếu luôn thấy nguyên slide, trừ Lời tự động; OBS vẽ theo nút', () => {
-    const show = { alone: false, own, device: device('freeshow'), slideShown: false }
+    const show = { alone: false, own, device: device('freeshow'), slideShown: false, canMirror: false }
     for (const mode of ['off', 'window', 'full'] as const) expect(planStage(at(mode, show))).toMatchObject({ on: true, front: true, picture: false, display: { kind: 'show', size: 'full' } })
     expect(planStage(at('lyrics', show)).display).toMatchObject({ kind: 'lyrics' })
     expect(localDisplay(at('window', show))).toMatchObject({ kind: 'show', size: 'window' })

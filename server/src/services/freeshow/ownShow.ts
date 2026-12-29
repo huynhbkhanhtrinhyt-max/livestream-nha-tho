@@ -1,5 +1,6 @@
 // Tự chiếu bài hát + ảnh / video nền của FreeShow khi FreeShow đang tắt (Daniel chốt 29/12). Ở đây chỉ nhớ đang ở bài nào, slide nào; hình do trang vẽ
 // (ShowSlideView): lớp trong OBS, khung Xem live và cửa sổ máy chiếu. FreeShow đang mở thì không dùng tới (slideDeck.ts chọn).
+import { existsSync } from 'node:fs'
 import type { SlideDeck, SlideStep } from '../../../../shared/protocol'
 import { ServiceError } from '../../lib/serviceError'
 import { emptySlideInfo, type FreeshowSlideInfo } from './freeshowSlide'
@@ -11,15 +12,24 @@ export interface OwnShowDeps {
   shows: ShowFiles
   /** Slide đang chiếu; null = không chiếu gì (lyricsService.pushOwnShow). */
   onSlide: (info: FreeshowSlideInfo | null) => void
+  exists?: (file: string) => boolean
 }
 
-export function createOwnShow({ shows, onSlide }: OwnShowDeps) {
+export function createOwnShow({ shows, onSlide, exists = existsSync }: OwnShowDeps) {
   let now: { show: OwnShow; index: number } | null = null
-  /** Ảnh / video bấm ở tab Media: nằm dưới chữ, slide nào có nền riêng thì nền đó thắng. */
+  /** Ảnh / video bấm ở tab Media: nằm dưới chữ, giữ qua các bài không có nền riêng. */
   let media: ShowBackground | null = null
+  /** Bài người vận hành đã tự chọn (hoặc tắt) nền: từ đó tới hết bài, nền ghi sẵn trong bài thua (Daniel báo 29/12: đổi bài là hết chỉnh được nền). */
+  let chosenFor: string | null = null
   let last: string | null = null
 
   const report = () => onSlide(now ? now.show.slides[now.index].info : media ? { ...emptySlideInfo(), hasBackground: true, showing: true } : null)
+
+  /** File nền ghi trong bài đã bị xoá / dời chỗ thì coi như bài không có nền, kẻo màn hình đen mà bấm Media cũng không đổi (gặp 29/12). */
+  function background(): ShowBackground | null {
+    const wanted = now && chosenFor !== now.show.id ? now.show.slides[now.index].background : null
+    return wanted && exists(wanted.path) ? wanted : media
+  }
 
   async function open(id: string): Promise<OwnShow> {
     const show = await shows.find(id)
@@ -30,11 +40,12 @@ export function createOwnShow({ shows, onSlide }: OwnShowDeps) {
 
   return {
     active: (): boolean => now !== null || media !== null,
-    media: (): string | null => media?.path ?? null,
+    /** Nền đang thấy, của bài hay của tab Media. */
+    media: (): string | null => background()?.path ?? null,
     /** Slide để vẽ. */
     current(): OwnSlide | null {
       const slide = now?.show.slides[now.index]
-      if (slide) return { ...slide, background: slide.background ?? media }
+      if (slide) return { ...slide, background: background() }
       return media ? { info: emptySlideInfo(), items: [], color: null, background: media } : null
     },
     /** Đổi khi đổi slide (trang mờ dần giữa 2 slide). */
@@ -52,6 +63,7 @@ export function createOwnShow({ shows, onSlide }: OwnShowDeps) {
     /** `index` đếm từ 1; 0 = từ đầu. */
     async show(id: string, index: number): Promise<void> {
       const show = await open(id)
+      if (now?.show.id !== id) chosenFor = null
       now = { show, index: Math.min(Math.max(index, 1), show.slides.length) - 1 }
       last = id
       report()
@@ -65,11 +77,13 @@ export function createOwnShow({ shows, onSlide }: OwnShowDeps) {
     },
     playMedia(file: ShowBackground): void {
       media = file
+      chosenFor = now?.show.id ?? null
       report()
     },
     clearMedia(): void {
-      if (!media) return
+      if (!background()) return
       media = null
+      chosenFor = now?.show.id ?? null
       report()
     },
     /** Thôi chiếu: bấm Dừng chiếu, hoặc PowerPoint / FreeShow vừa chiếu thay. */
@@ -77,6 +91,7 @@ export function createOwnShow({ shows, onSlide }: OwnShowDeps) {
       if (!now && !media) return
       now = null
       media = null
+      chosenFor = null
       report()
     },
     /** File bài hát vừa được sửa trong FreeShow: chiếu bản mới, giữ chỗ. */

@@ -94,11 +94,14 @@ public static class LiveProjector {
     public static bool Exists(long window) { return window != 0 && IsWindow((IntPtr)window); }
     public static int Screens() { return GetSystemMetrics(80); }
     public static void Hide(long window) { if (window != 0) ShowWindow((IntPtr)window, 0); }
-    public static void Raise(long window) {
+    // `below`: tấm che hoặc gương đang nằm trên máy chiếu (LiveCover.Above; 0 = không có), chỉ được lên tới ngay dưới nó. Lên trên cùng rồi mới bỏ thì
+    // PowerPoint đang bận vẽ có khi 0,2 giây sau mới chịu bỏ: slide mới lộ ra, tấm che (hình bài cũ) hiện lại rồi mới tan, thấy như nhấp nháy (Daniel báo 29/12).
+    public static void Raise(long window, long below) {
         if (window == 0) return;
+        if (below != 0) SetWindowPos((IntPtr)window, (IntPtr)below, 0, 0, 0, 0, 0x13);
         ShowWindow((IntPtr)window, 8);
         if (Hold) return;
-        SetWindowPos((IntPtr)window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+        SetWindowPos((IntPtr)window, below != 0 ? (IntPtr)below : (IntPtr)(-1), 0, 0, 0, 0, 0x13);
         SetWindowPos((IntPtr)window, (IntPtr)(-2), 0, 0, 0, 0, 0x13);
     }
     static long Top(string app) {

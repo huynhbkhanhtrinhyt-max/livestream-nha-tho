@@ -28,9 +28,11 @@ export interface LiveStageDeps {
   folderStamp: () => string
   /** Địa chỉ phần mềm trên chính máy này, vd http://127.0.0.1 */
   localUrl: string
+  /** Bảo OBS mở cửa sổ chiếu cho gương máy chiếu (obsMirror.ts). */
+  openMirror: () => Promise<void>
 }
 
-export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl }: LiveStageDeps) {
+export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror }: LiveStageDeps) {
   const links = createSlideLinks()
   const own = createOwnShow({ shows, onSlide: (info) => lyrics().pushOwnShow(info) })
   /**
@@ -68,15 +70,17 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
   }
 
   const feed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics().notifyChange() })
+  const canMirror = (): boolean => obsReady() && !backdrop.mirror.failed()
   const backdrop = createProjectorBackdrop({
     // Có bài hát FreeShow thì mở sẵn cửa sổ: Edge mất vài giây mới lên, lúc bấm chiếu phải có ngay.
-    enabled: () => local().active() && (alone || store.local().mode === 'lyrics' || own.active() || shows.count() > 0),
-    plan: () => planStage({ ...situation(lyrics().localDevice(), alone), hasPicture: feed.hasPicture(), slideShown: local().slideWindow() !== null }),
+    enabled: () => local().active() && (alone || ['lyrics', 'window'].includes(store.local().mode) || own.active() || shows.count() > 0),
+    plan: () => planStage({ ...situation(lyrics().localDevice(), alone), hasPicture: feed.hasPicture(), slideShown: local().slideWindow() !== null, canMirror: canMirror() }),
     screenId: () => store.local().screenId,
     slideWindow: () => local().slideWindow(),
     feed,
     pageUrl: `${localUrl}${feed.pagePath}`,
     onChange: () => lyrics().notifyChange(),
+    openMirror,
   })
 
   return {
@@ -87,10 +91,14 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
     /** lyricsService: lớp trong OBS (hoặc khung Xem live khi chưa mở OBS) vẽ gì. */
     display: (device: Device | null): OverlayDisplay | null => localDisplay(situation(device, !obsReady())),
     /** Người vận hành vừa đổi cách hiện. */
-    settingsChanged: (): void => void (alone = !obsReady()),
+    settingsChanged(): void {
+      alone = !obsReady()
+      backdrop.mirror.reset()
+    },
     /** OBS vừa nối / mất. */
     obsChanged(): void {
       if (obsReady()) alone = false
+      backdrop.mirror.reset()
       lyrics().refreshDisplay()
     },
     /** Tự chiếu mà chưa cắm máy chiếu, cũng chưa mở OBS: chỉ có khung Xem live thấy. */

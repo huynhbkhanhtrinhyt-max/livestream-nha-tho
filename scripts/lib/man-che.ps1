@@ -1,7 +1,7 @@
 ﻿# Tấm che để đổi bài PowerPoint cho mượt (Daniel chốt 29/12): chụp đúng hình đang có trên máy chiếu, phủ lên trên cùng, chờ bài mới mở xong ở phía sau rồi cho
 # tan dần. Người xem chỉ thấy slide cũ mờ dần sang slide mới. Chạy ở luồng riêng: trong lúc đó PowerPoint đang bận mở bài.
 # Dùng: [LiveCover]::Show(mã cửa sổ slide) → $true nếu đã che; ShowProjector() che màn hình đầu tiên không phải màn hình chính (lúc mở sẵn các bài);
-# Fade(300) → tan dần rồi tự ẩn, không phải chờ.
+# Fade(300) → tan dần rồi tự ẩn, không phải chờ. Above() → cửa sổ mà slide phải nằm dưới. Print(mã cửa sổ) → dấu của hình đang có trong cửa sổ, kể cả khi bị che.
 $CoverReady = $false
 try {
     Add-Type -ErrorAction Stop -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -22,11 +22,39 @@ public static class LiveCover {
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr window, uint key, byte alpha, uint flags);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string name, string title);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out RECT rect);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("dwmapi.dll")] static extern int DwmFlush();
+
+    // Gương máy chiếu (guong-obs.ps1, tiến trình khác) đang hiện thì mọi thứ khác nằm dưới nó.
+    static IntPtr Mirror() { IntPtr found = FindWindow(null, "Gương máy chiếu · Live Nhà Thờ"); return found != IntPtr.Zero && IsWindowVisible(found) ? found : IntPtr.Zero; }
+    static volatile bool shown;
+    public static long Above() { return shown ? sheet.Known.ToInt64() : Mirror().ToInt64(); }
+
+    // Hai lần gọi ra cùng 1 số = cửa sổ vẫn y nguyên hình cũ. 0 = không chụp được.
+    public static long Print(long window) {
+        RECT r;
+        if (window == 0 || !GetWindowRect((IntPtr)window, out r) || r.R <= r.L || r.B <= r.T) return 0;
+        using (Bitmap picture = new Bitmap(r.R - r.L, r.B - r.T, System.Drawing.Imaging.PixelFormat.Format32bppRgb)) {
+            using (Graphics g = Graphics.FromImage(picture)) {
+                IntPtr dc = g.GetHdc();
+                try { if (!PrintWindow((IntPtr)window, dc, 2)) return 0; } finally { g.ReleaseHdc(dc); }
+            }
+            System.Drawing.Imaging.BitmapData data = picture.LockBits(new Rectangle(Point.Empty, picture.Size), System.Drawing.Imaging.ImageLockMode.ReadOnly, picture.PixelFormat);
+            try {
+                long sum = 17;
+                for (int y = 0; y < picture.Height; y += 7) for (int x = 0; x < picture.Width; x += 5) sum = unchecked(sum * 31 + (Marshal.ReadInt32(data.Scan0, y * data.Stride + x * 4) & 0xFFFFFF));
+                return sum == 0 ? 1 : sum;
+            } finally { picture.UnlockBits(data); }
+        }
+    }
 
     // Không giành bàn phím, không hiện trong Alt + Tab, chuột bấm xuyên qua.
     class Sheet : Form {
         public Bitmap Picture;
+        public IntPtr Known; // Handle chỉ hỏi được từ luồng của chính nó
         public Sheet() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true); }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x80000 | 0x8000000 | 0x80 | 0x20 | 0x8; return p; } }
@@ -43,7 +71,7 @@ public static class LiveCover {
             // Toạ độ thật của màn hình, kể cả khi 2 màn hình phóng chữ khác nhau.
             try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch (EntryPointNotFoundException) { }
             sheet = new Sheet();
-            IntPtr made = sheet.Handle;
+            sheet.Known = sheet.Handle;
             ready.Set();
             Application.Run();
         });
@@ -77,8 +105,11 @@ public static class LiveCover {
             using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(m.L, m.T, 0, 0, picture.Size);
             Bitmap old = sheet.Picture; sheet.Picture = picture; if (old != null) old.Dispose();
             SetLayeredWindowAttributes(sheet.Handle, 0, 255, 2);
-            SetWindowPos(sheet.Handle, (IntPtr)(-1), m.L, m.T, picture.Width, picture.Height, 0x10);
+            IntPtr mirror = Mirror(), after = mirror != IntPtr.Zero ? mirror : (IntPtr)(-1);
+            SetWindowPos(sheet.Handle, after, m.L, m.T, picture.Width, picture.Height, 0x10);
             ShowWindow(sheet.Handle, 8);
+            if (mirror != IntPtr.Zero) SetWindowPos(sheet.Handle, after, 0, 0, 0, 0, 0x13);
+            shown = true;
             sheet.Refresh();
             DwmFlush(); DwmFlush();
             return true;
@@ -98,6 +129,7 @@ public static class LiveCover {
                 Application.DoEvents();
             }
             if (mine != turn) return;
+            shown = false;
             ShowWindow(sheet.Handle, 0);
             if (sheet.Picture != null) { sheet.Picture.Dispose(); sheet.Picture = null; }
         });

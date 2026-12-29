@@ -76,7 +76,7 @@ function Read-Ahead($Deck, [int]$Index) {
 }
 
 function Set-Position($Deck, [int]$Index, [int]$QuietMs) {
-    $Deck.seen[$Index] = $true
+    $Deck.seen[$Index] = $true; $Deck.at = $Index
     $Showing.Deck = $Deck; $Showing.Index = $Index; $Showing.Since = [DateTime]::UtcNow
     $Showing.QuietUntil = [DateTime]::UtcNow.AddMilliseconds($QuietMs)
 }
@@ -110,7 +110,24 @@ function Get-LocalSlide {
     if ($index -lt 1) { return $NoShow }
     Read-Ahead $deck $index
     Repair-Slide $deck $index
-    if ($Showing.Index -ne $index) { $Showing.Index = $index; $Showing.Since = [DateTime]::UtcNow; $deck.seen[$index] = $true }
+    if ($Showing.Index -ne $index) { $Showing.Index = $index; $Showing.Since = [DateTime]::UtcNow; $deck.seen[$index] = $true; $deck.at = $index }
     elseif (([DateTime]::UtcNow - $Showing.Since).TotalMilliseconds -gt $StillMs) { Read-Ahead $deck ($index + 1) }
     return New-Position $deck $index
+}
+
+# Bài giữ sẵn: cửa sổ còn nguyên hình slide cũ, PowerPoint có khi 0,7 giây sau mới vẽ slide mới (Daniel báo nhấp nháy 29/12). Chờ tới khi hình đổi rồi mới bỏ tấm
+# che, lâu nhất chừng này. Vào lại đúng slide cũ thì hình có thể không đổi gì: chờ ngắn thôi.
+$RedrawMs = 900
+$SameSlideMs = 150
+function Wait-Redraw($Deck, [int]$Index) {
+    if (-not $Deck.print) { return Start-Sleep -Milliseconds $DrawMs }
+    $limit = if ($Deck.printOf -eq $Index) { $SameSlideMs } else { $RedrawMs }
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    while ($watch.ElapsedMilliseconds -lt $limit -and [LiveCover]::Print($Deck.handle) -eq $Deck.print) { Start-Sleep -Milliseconds 10 }
+}
+# Ẩn cửa sổ chiếu, nhớ hình đang có trong đó.
+function Hide-Window($Deck) {
+    $Deck.print = if ($CoverReady) { [LiveCover]::Print($Deck.handle) } else { 0 }
+    $Deck.printOf = $Deck.at
+    [LiveProjector]::Hide($Deck.handle)
 }

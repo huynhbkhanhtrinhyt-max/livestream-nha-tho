@@ -8,6 +8,7 @@ import { DATA_DIR, ROOT_DIR } from '../../config'
 import { log } from '../../lib/log'
 import type { BackdropFeed } from './backdropFeed'
 import type { StagePlan } from './localPicture'
+import { createMirrorAsk, type MirrorAsk } from './obsMirror'
 
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'nen-may-chieu.ps1')
 const EDGE_PROFILE = path.join(DATA_DIR, 'edge-may-chieu')
@@ -15,7 +16,7 @@ export const RESTART_MS = 5_000
 /** Chờ cửa sổ nền lui ra sau slide rồi mới cho OBS lấy hình màn hình máy chiếu; quá chừng này thì thôi chờ. */
 export const SETTLE_MS = 300
 
-const stateSchema = z.enum(['showing', 'behind', 'no-screen', 'off', 'opening'])
+const stateSchema = z.enum(['showing', 'behind', 'no-screen', 'off', 'opening', 'mirror', 'need-obs', 'no-mirror'])
 const replySchema = z.object({ n: z.number(), state: stateSchema })
 type State = z.infer<typeof stateSchema>
 
@@ -37,6 +38,8 @@ export interface ProjectorBackdropDeps {
   /** Trang vẽ nền, mở trên chính máy này. */
   pageUrl: string
   onChange: () => void
+  /** Bảo OBS mở cửa sổ chiếu hình đang phát (obsMirror.ts). */
+  openMirror: () => Promise<void>
   spawnFn?: (pageUrl: string) => BackdropProcess
   restartMs?: number
 }
@@ -55,7 +58,7 @@ const spawnBackdrop = (pageUrl: string): BackdropProcess =>
   spawn('cmd.exe', [backdropCommand(pageUrl)], { windowsHide: true, windowsVerbatimArguments: true, stdio: ['pipe', 'pipe', 'ignore'] })
 
 export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
-  const { enabled, plan, screenId, slideWindow, feed, pageUrl, onChange, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
+  const { enabled, plan, screenId, slideWindow, feed, pageUrl, onChange, openMirror, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
   let proc: BackdropProcess | null = null
   let restart: NodeJS.Timeout | undefined
   let state: State = 'off'
@@ -63,10 +66,12 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
   let n = 0
   let answered = 0
   let waiting: Array<() => void> = []
+  const mirror: MirrorAsk = createMirrorAsk({ open: openMirror, onFailed: onChange })
 
   function setState(next: State): void {
     if (next === state) return
     state = next
+    mirror.follow(next)
     onChange()
   }
   function release(): void {
@@ -116,12 +121,12 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
 
   /** Gọi mỗi khi slide, ảnh / video hoặc cài đặt đổi; không có gì mới thì không gửi. */
   function update(): void {
-    const { on, front, picture, display } = plan()
+    const { on, front, picture, display, mirror: mirrored } = plan()
     feed.update({ pictureOn: on && picture, display: on ? display : null })
     clearTimeout(restart)
     if (!enabled()) return stop()
     if (!proc) launch()
-    const place = { on, screen: screenId(), front, under: front ? 0 : (slideWindow() ?? 0) }
+    const place = { on, screen: screenId(), front, under: front ? 0 : (slideWindow() ?? 0), mirror: mirrored }
     const text = JSON.stringify(place)
     if (text === sent) return
     sent = text
@@ -143,7 +148,8 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
     stop,
     getState: (): State => state,
     /** Đang nằm trên cùng ở máy chiếu, che mọi cửa sổ khác. */
-    covers: (): boolean => state === 'showing',
+    covers: (): boolean => state === 'showing' || state === 'mirror',
+    mirror,
     /** Đang có slide: chờ cửa sổ nền lui ra sau slide. Không bật, hoặc vừa tắt slide thì trả về ngay. */
     async settled(): Promise<void> {
       if (!proc || answered >= n || slideWindow() === null) return

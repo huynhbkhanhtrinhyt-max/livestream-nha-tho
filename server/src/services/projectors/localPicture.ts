@@ -2,7 +2,7 @@
 //   Nút               Máy chiếu, chưa mở OBS     Máy chiếu, đang mở OBS
 //   Tắt               ảnh / video                slide gốc
 //   Lời tự động       ảnh / video + lời          ảnh / video + lời
-//   Cửa sổ nhỏ        ảnh / video + slide nhỏ    slide gốc
+//   Cửa sổ nhỏ        ảnh / video + slide nhỏ    y hệt hình đang phát, kể cả camera (gương, obsMirror.ts)
 //   Toàn màn hình     slide                      slide gốc
 // "Slide gốc" của PowerPoint và FreeShow (đang mở) là cửa sổ của chính nó, phần mềm chỉ việc tránh ra; bài FreeShow tự chiếu thì phần mềm vẽ.
 import type { LocalSettings, OverlayDisplay, ShowSlide } from '../../../../shared/protocol'
@@ -48,6 +48,8 @@ export interface StagePlan {
   /** Có ảnh / video đang chọn ở thẻ Xem live không. */
   picture: boolean
   display: OverlayDisplay | null
+  /** Máy chiếu hiện y hệt hình đang phát của OBS, nằm trên mọi thứ (Daniel chốt 29/12). */
+  mirror: boolean
 }
 
 export interface StageSituation extends LocalPictureDeps {
@@ -55,19 +57,22 @@ export interface StageSituation extends LocalPictureDeps {
   hasPicture: boolean
   /** Đang có cửa sổ slide PowerPoint / FreeShow trên máy chiếu. */
   slideShown: boolean
+  /** OBS đang mở và làm gương được. */
+  canMirror: boolean
 }
 
-const HIDDEN: StagePlan = { on: false, front: true, picture: false, display: null }
+const HIDDEN: StagePlan = { on: false, front: true, picture: false, display: null, mirror: false }
 
 export function planStage(s: StageSituation): StagePlan {
   const { mode, corner, size } = s.settings
   const sameAsPreview = s.alone || mode === 'lyrics'
   if (!sameAsPreview) {
+    if (mode === 'window' && s.canMirror) return { ...HIDDEN, mirror: true }
     const full = { kind: 'show' as const, size: 'full' as const, corner, scale: size }
-    return s.own ? { on: true, front: true, picture: false, display: { ...full, ...s.own } } : HIDDEN
+    return s.own ? { on: true, front: true, picture: false, display: { ...full, ...s.own }, mirror: false } : HIDDEN
   }
   // Toàn màn hình: slide thật nằm trên, ảnh / video chờ sẵn phía dưới.
-  if (mode === 'full' && !s.own) return { on: s.hasPicture, front: !s.slideShown, picture: s.hasPicture, display: null }
+  if (mode === 'full' && !s.own) return { on: s.hasPicture, front: !s.slideShown, picture: s.hasPicture, display: null, mirror: false }
   const display = localDisplay(s)
-  return { on: s.hasPicture || display !== null || s.slideShown || s.own !== null, front: true, picture: s.hasPicture, display }
+  return { on: s.hasPicture || display !== null || s.slideShown || s.own !== null, front: true, picture: s.hasPicture, display, mirror: false }
 }

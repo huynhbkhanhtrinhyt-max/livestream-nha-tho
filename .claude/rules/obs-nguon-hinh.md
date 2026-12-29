@@ -6,7 +6,7 @@ paths:
   - "server/src/https/**"
   - "server/src/live{Cameras,Media,ObsEvents,Services,Sources}.ts"
   - "server/src/ws/{preview,studio}*.ts"
-  - "server/src/lib/chrome*.ts"
+  - "server/src/lib/{chrome,lightVideo,mediaProbe}*.ts"
   - "server/src/controllers/{studio,media}Controller.ts"
   - "shared/{cameraQuality,obsSources,usbCameras,rotation,sourceZoom,studio,media,previewFrame,lyricsDelay,streamHealth}.ts"
   - "web/src/components/camera/**"

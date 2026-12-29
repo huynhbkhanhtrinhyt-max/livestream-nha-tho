@@ -3,6 +3,7 @@ import type { ShowItem, ShowSlide } from '@shared/protocol'
 import { frameStyle, loadShowFonts, SHOW_TEXT } from '@/lib/showStyle'
 import { cn } from '@/lib/utils'
 import { Fading } from './Fading'
+import { SlideBackground } from './SlideBackground'
 
 /** Chữ co giãn cho vừa khung ("auto size" của FreeShow): to nhất là chừng này lần cỡ mặc định. */
 const MAX_GROW = 2.5
@@ -40,12 +41,6 @@ function TextBox({ item }: { item: ShowItem }) {
   )
 }
 
-function Background({ background }: { background: NonNullable<ShowSlide['background']> }) {
-  const fill = 'absolute inset-0 size-full object-cover'
-  if (background.kind === 'image') return <img src={background.url} alt="" className={fill} />
-  return <video src={background.url} className={fill} autoPlay muted playsInline loop={background.loop} preload="auto" />
-}
-
 /**
  * Slide của bài hát FreeShow do phần mềm tự vẽ (Daniel chốt 29/12): nền (màu, ảnh, video) ở dưới, chữ ở trên. Đổi slide thì chữ mờ dần 0,5 giây như FreeShow,
  * nền giống nhau thì chạy tiếp. Khung chứa phải có `@container`: mọi số đo tính theo bề ngang khung.
@@ -56,11 +51,7 @@ export function ShowSlideView({ slide, id, className }: { slide: ShowSlide; id: 
 
   return (
     <div className={cn('@container relative overflow-hidden bg-black', className)} style={color ? { backgroundColor: color } : undefined}>
-      {background && (
-        <Fading id={background.url}>
-          <Background background={background} />
-        </Fading>
-      )}
+      <SlideBackground background={background} />
       <Fading id={id}>
         {items.map((item, i) => (
           <TextBox key={i} item={item} />

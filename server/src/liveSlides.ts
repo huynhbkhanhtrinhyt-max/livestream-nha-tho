@@ -22,6 +22,7 @@ import { createLyricsService } from './services/lyricsService'
 import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
+import { openObsProjector } from './services/projectors/obsMirror'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
 const NO_PROJECTOR = 'Chưa thấy máy chiếu nên slide chỉ có ở khung Xem live. Cắm dây rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
@@ -125,7 +126,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     onChange: () => lyrics.notifyChange(),
   })
   // Cửa sổ máy chiếu của phần mềm + bài FreeShow tự chiếu (29/12): liveStage.ts.
-  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl })
+  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request) })
   // Xếp cửa sổ của phần mềm trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
   lyrics.onChange(() => stage.backdrop.update())
   lyrics.onChange(localSlides.slideChanged)
