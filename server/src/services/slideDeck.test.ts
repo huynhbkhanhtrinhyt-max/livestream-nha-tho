@@ -23,15 +23,16 @@ const SHOWS = {
 
 function setup({ front = null as FrontApp, blocked = false, output = null as unknown, opens = true } = {}) {
   const refused = vi.fn()
+  const aside = vi.fn(async () => {})
   const call = vi.fn(async (action: string, _data?: Record<string, unknown>): Promise<unknown> => {
     if (action === 'toggle_output_windows' && opens) front = 'freeshow'
     return ({ get_shows: SHOWS, get_output: output, get_show: SHOW } as Record<string, unknown>)[action] ?? null
   })
   const freeshowFiles = { playMedia: vi.fn(async (id: string) => void (await call('play_media', { path: id }))) }
   const powerpoint = { load: vi.fn(), picture: vi.fn(), show: vi.fn(async () => {}), stop: vi.fn(async () => {}), quit: vi.fn(() => new Promise<void>(() => {})), warm: vi.fn(), prepare: vi.fn() } as unknown as PowerpointDeck
-  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, active: () => true, front: () => front, freeshowBlocked: () => blocked, freeshowRefused: refused })
+  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, active: () => true, front: () => front, freeshowBlocked: () => blocked, moveFreeshowAside: aside, freeshowRefused: refused })
   const sent = () => call.mock.calls.filter(([action]) => !action.startsWith('get_'))
-  return { deck, call, powerpoint, sent, refused }
+  return { deck, call, powerpoint, sent, refused, aside }
 }
 const freeshow = { app: 'freeshow', show: '', fresh: '0' } as const
 afterEach(() => vi.useRealTimers())
@@ -89,9 +90,11 @@ describe('bảng slide (Daniel chốt 26/12)', () => {
     const closed = setup()
     await closed.deck.playMedia('C:\\nen.mp4')
     expect(closed.sent()).toEqual([['play_media', { path: 'C:\\nen.mp4' }], ['toggle_output_windows', { value: true }]])
+    expect(closed.aside).toHaveBeenCalledOnce()
     const opened = setup({ front: 'freeshow' })
     await opened.deck.playMedia('C:\\nen.mp4')
     expect(opened.sent()).toEqual([['play_media', { path: 'C:\\nen.mp4' }]])
+    expect(opened.aside).not.toHaveBeenCalled()
   })
 
   it('PowerPoint: chiếu / dừng giao cho powerpointDeck; tắt hệ thống mà PowerPoint treo thì không chờ mãi', async () => {

@@ -2,7 +2,7 @@
 # file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed}; `tops`: mỗi màn hình đang có
 # cửa sổ trình chiếu nào nằm trên cùng, PowerPoint hay FreeShow (null = không hỏi được Windows); `busy`: PowerPoint đang bận, chưa biết slide mấy.
 # Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12), hoặc JSON
-# {ask, do: warm | deck | picture | show | stop | quit, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1 dòng
+# {ask, do: warm | deck | picture | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1 dòng
 # {ask, ...} riêng. `show` trong dòng thường: đường dẫn bài đang chiếu.
 # 2 luồng (26/12): slide có hiệu ứng lặp mãi làm PowerPoint trả lời chậm tới 3,4 giây (slide thường 3 ms, có video 0,27 giây), nên việc nhìn cửa
 # sổ nằm ở luồng chính, không bao giờ chờ PowerPoint; đọc chữ + chuyển slide ở luồng riêng.
@@ -10,6 +10,7 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\man-hinh-chieu.ps1"
 . "$PSScriptRoot\lib\man-che.ps1"
+. "$PSScriptRoot\lib\cho-freeshow.ps1"
 
 # Nhịp nhanh: thoát trình chiếu là phải ẩn slide ngay, không để lộ màn hình nền lên live. Chưa mở PowerPoint thì hỏi PowerPoint thưa hơn,
 # nhưng đang có cửa sổ chiếu (FreeShow) thì vẫn xem thứ tự cửa sổ theo nhịp nhanh.
@@ -44,6 +45,8 @@ $ReadPowerPoint = {
                 'show' { Start-Show $Ask.id $Ask.stamp $Ask.index; $reply = @{} }
                 'stop' { Stop-Show; $reply = @{} }
                 'quit' { Close-All; $reply = @{} }
+                # Mã màn hình máy chiếu nằm ở id.
+                'aside' { $reply = @{ moved = [LiveFreeshow]::MoveAside($Ask.id) } }
                 'leave' { Close-All -KeepShown; $reply = @{} }
             }
             $reply.ok = $true

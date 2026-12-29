@@ -131,7 +131,18 @@ function Close-All([switch]$KeepShown) {
     $shown = if ($KeepShown) { Get-MyShow } else { $null }
     foreach ($deck in @($Decks.Values)) { if ($deck -ne $shown) { Close-Deck $deck } }
     if ($shown -or -not $Power.App) { return }
-    $Showing.Deck = $null
-    try { if ($Power.App.Presentations.Count -eq 0 -and $Power.App.Visible -eq 0) { $Power.App.Quit() } } catch { }
-    $Power.App = $null
+    $Showing.Deck = $null; $Showing.Later = $null
+    $Decks.Clear()
+    # Còn giữ tham chiếu nào tới PowerPoint thì lệnh Quit không có tác dụng, nó chạy ngầm tiếp ~280 MB (gặp 29/12): thả hết trước, lấy lại 1 cái để ra lệnh.
+    $Power.App = $null; $deck = $null; $shown = $null
+    foreach ($i in 1..2) { [GC]::Collect(); [GC]::WaitForPendingFinalizers() }
+    $ppt = $null
+    # Không còn file nào và không có cửa sổ nào hiện ra: PowerPoint chỉ đang chạy ngầm cho phần mềm. (Đừng nhìn Visible: chiếu 1 lần là nó thành $true.)
+    try {
+        $window = @(Get-Process POWERPNT -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count
+        $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
+        if ($ppt.Presentations.Count -eq 0 -and $window -eq 0) { $ppt.Quit() }
+    } catch { }
+    $ppt = $null
+    foreach ($i in 1..2) { [GC]::Collect(); [GC]::WaitForPendingFinalizers() }
 }

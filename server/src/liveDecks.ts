@@ -19,7 +19,7 @@ import { createSlideFolders, storedFoldersSchema } from './services/slideFolders
 const FOLDERS_FILE = path.join(DATA_DIR, 'slide-folders.json')
 
 export interface LiveDecksDeps {
-  local: Pick<LocalSlides, 'active' | 'front' | 'askPowerpoint' | 'playing' | 'freeshowBlocked'>
+  local: Pick<LocalSlides, 'active' | 'front' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState'>
   callFreeshow: FreeshowCall
   freeshowSetup: Pick<FreeshowSetup, 'setRefused' | 'whileClosed'>
   isStreaming: () => boolean
@@ -52,6 +52,10 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreamin
     active: local.active,
     front: local.front,
     freeshowBlocked: local.freeshowBlocked,
+    async moveFreeshowAside() {
+      const { screenId } = local.getState()
+      if (screenId) await local.askPowerpoint({ do: 'aside', id: screenId, stamp: '', index: 0 }).catch(() => {}) // không dời được thì cứ chiếu, có câu báo sau
+    },
     freeshowRefused: freeshowSetup.setRefused,
   })
   return { folders, prep, freeshowFiles, slideDeck }

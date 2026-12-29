@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { ServiceError } from '../lib/serviceError'
 
 export interface PowerpointAsk {
-  /** `warm`: mở sẵn PowerPoint ngầm · `quit`: đóng mọi bài phần mềm đã mở. */
-  do: 'warm' | 'deck' | 'picture' | 'show' | 'stop' | 'quit'
+  /** `warm`: mở sẵn PowerPoint ngầm · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
+  do: 'warm' | 'deck' | 'picture' | 'show' | 'stop' | 'quit' | 'aside'
   /** Đường dẫn file PowerPoint. */
   id: string
   /** File đang ở bản nào: đổi là vừa được sửa, phải mở lại. */

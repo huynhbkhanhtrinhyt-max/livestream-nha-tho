@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ObsSources } from '../../../shared/protocol'
-import { bestResolution, createUsbCameras } from './usbCameras'
+import { createUsbCameras } from './usbCameras'
+import { bestResolution } from './usbDevices'
 
 interface Input {
   kind: string
@@ -15,6 +16,8 @@ function setup({ scene = 'Scene' as string | null, streaming = false, others = t
   const calls: Array<[string, Record<string, unknown>]> = []
   const visible = new Set(['Video Capture Device'])
   const ids: string[] = ['Video Capture Device']
+  const used = new Set<string>()
+  let time = 0
   const off = (name: string) => inputs.get(name)?.settings.active === false
   const request = vi.fn(async (type: string, data: Record<string, unknown> = {}): Promise<unknown> => {
     calls.push([type, data])
@@ -28,6 +31,8 @@ function setup({ scene = 'Scene' as string | null, streaming = false, others = t
       case 'GetInputPropertiesListPropertyItems':
         return { propertyItems: (data.propertyName === 'resolution' ? ['3840x2160', '1920x1080', '640x480'] : devices).map((value) => ({ itemName: value.split(':')[0], itemEnabled: true, itemValue: value })) }
       case 'CreateInput':
+        if (used.has(name)) throw new Error('A source already exists by that input name.')
+        used.add(name) // như OBS: vừa gỡ xong vẫn còn giữ tên
         inputs.set(name, { kind: String(data.inputKind), settings: { ...(data.inputSettings as object) } })
         ids.push(name)
         return { sceneItemId: ids.indexOf(name) }
@@ -60,7 +65,7 @@ function setup({ scene = 'Scene' as string | null, streaming = false, others = t
   })
   const show = vi.fn(async () => {})
   const leave = vi.fn(async () => others)
-  const cameras = createUsbCameras({ request, currentScene: () => scene, sources, show, leave, refresh: vi.fn(async () => {}), isStreaming: () => streaming, sleep: async () => {} })
+  const cameras = createUsbCameras({ request, currentScene: () => scene, sources, show, leave, refresh: vi.fn(async () => {}), isStreaming: () => streaming, sleep: async () => {}, now: () => ++time })
   return { cameras, inputs, show, leave, calls, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data) }
 }
 
@@ -72,6 +77,7 @@ beforeEach(() => {
 describe('camera cắm vào máy', () => {
   it('danh sách: camera nào đã có trong cảnh; nguồn tạm để hỏi không bật camera nào và được gỡ ngay', async () => {
     const { cameras, inputs, of } = setup()
+    await cameras.devices()
     await expect(cameras.devices()).resolves.toEqual([
       { id: WEBCAM, name: 'USB Camera', usedBy: 'Video Capture Device' },
       { id: CARD, name: 'Card thu', usedBy: null },

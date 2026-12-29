@@ -17,6 +17,8 @@ export interface SlideDeckDeps {
   front: () => FrontApp
   /** Máy 1 màn hình mà FreeShow chưa được chỉnh: bấm chiếu là nó báo lỗi. */
   freeshowBlocked: () => boolean
+  /** Có máy chiếu: dời cửa sổ chính của FreeShow khỏi máy chiếu, không thì nó chiếu ngược về màn hình chính (cho-freeshow.ps1, 29/12). */
+  moveFreeshowAside: () => Promise<void>
   /** Bảo FreeShow chiếu mà nó không mở cửa sổ nào: cho hiện nút [Chỉnh giúp FreeShow]. */
   freeshowRefused: (refused: boolean) => void
 }
@@ -26,7 +28,7 @@ export const OPEN_WAIT_MS = 4_000
 const OPEN_CHECK_MS = 200
 const QUIT_WAIT_MS = 4_000
 
-export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, active, front, freeshowBlocked, freeshowRefused }: SlideDeckDeps) {
+export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, active, front, freeshowBlocked, moveFreeshowAside, freeshowRefused }: SlideDeckDeps) {
   const check = () => {
     if (!active()) throw new ServiceError('conflict', 'Bảng slide chỉ dùng khi chọn "Máy này".')
   }
@@ -46,6 +48,7 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, active, f
   async function onFreeshow(task: (opened: boolean) => Promise<void>): Promise<void> {
     if (freeshowBlocked() && front() !== 'freeshow') throw new ServiceError('conflict', 'Máy chỉ có 1 màn hình nên FreeShow chưa chiếu được. Bấm Chỉnh giúp FreeShow trước.')
     const opened = front() === 'freeshow'
+    if (!opened) await moveFreeshowAside()
     await task(opened)
     if (!opened) await untilOpened()
   }

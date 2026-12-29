@@ -1,14 +1,14 @@
 ---
 paths:
-  - "server/src/services/{camera*,studio*,source*,sessionCleanup*,liveChrome*,publishQuality*}.ts"
+  - "server/src/services/{camera*,studio*,source*,usb*,sessionCleanup*,liveChrome*,publishQuality*}.ts"
   - "server/src/services/obs*.ts"
   - "server/src/services/media/**"
   - "server/src/https/**"
-  - "server/src/live{Cameras,Media,ObsEvents,Services}.ts"
+  - "server/src/live{Cameras,Media,ObsEvents,Services,Sources}.ts"
   - "server/src/ws/{preview,studio}*.ts"
   - "server/src/lib/chrome*.ts"
   - "server/src/controllers/{studio,media}Controller.ts"
-  - "shared/{cameraQuality,obsSources,rotation,sourceZoom,studio,media,previewFrame,lyricsDelay,streamHealth}.ts"
+  - "shared/{cameraQuality,obsSources,usbCameras,rotation,sourceZoom,studio,media,previewFrame,lyricsDelay,streamHealth}.ts"
   - "web/src/components/camera/**"
   - "web/src/components/control/{sources,studio,media}/**"
   - "web/src/pages/Camera*.tsx"
@@ -31,5 +31,7 @@ Tách từ `CLAUDE.md` 26/12/2026. Đổi hành vi thì sửa luôn ở đây.
 - **Hình live giật mà OBS vẫn mượt** (23/12): `services/obsHealth.ts` đo `GetStats` lúc đang phát → `dashboard.stream.lag` → dòng vàng dưới khung Xem live, kèm nút đưa camera USB về 1080p 30 (`services/obsCameras.ts`, camera mất hình thì tự trả lại cài đặt cũ).
 - **Ảnh / video thêm vào live** (26/12): `liveMedia.ts` + `services/media/`, file ở `data/media`, tắt hệ thống vẫn giữ; chưa phát thì thêm là chiếu.
 - **Tiếng của nguồn mới thêm: tắt sẵn** (Daniel chốt 29/12): video và điện thoại được `sourceMute.muteNew` tắt tiếng ngay sau `CreateInput`; người vận hành bấm nút loa trên hàng nguồn (`sources/SourceSound`, cùng API với bàn âm thanh). `studioService.refresh` phải áp các thay đổi tới giữa chừng (`late`), không thì số vừa đọc ghi đè "đang tắt tiếng".
+- **Camera cắm vào máy** (Daniel chốt 29/12, `usbCameras.ts` + `usbDevices.ts`): nút [Camera] thêm camera USB / card thu không cần vào OBS (1080p, tắt tiếng, vừa khung; chưa phát thì chiếu luôn). Bật / tắt = bấm nút `activate` của nguồn (`PressInputPropertiesButton`), trạng thái ở cài đặt `active`; nút này chỉ biết đổi ngược nên phải đọc trước khi bấm. Tắt lúc đang chiếu thì về nguồn trước; đang phát mà không còn gì khác thì từ chối. Camera do phần mềm thêm có dấu `live_nha_tho` trong cài đặt nguồn, chỉ loại đó mới có nút ✕. Không bị gỡ khi tắt hệ thống. Danh sách camera hỏi qua 1 nguồn tạm `_Tìm camera …`, mỗi lần 1 tên khác vì OBS giữ tên cũ thêm một lúc.
+- **Video mới thêm tự lặp** (Daniel chốt 29/12), tắt thì nhớ riêng video đó. **Thanh thời gian** chạy bằng đồng hồ của trang (`lib/mediaTime.ts`, `useMediaClock`), số máy chính báo chỉ để chỉnh dần; server cộng thời gian đã trôi từ lần hỏi OBS (`playAfter`). Đừng gán thẳng số vừa nhận: đó là lý do thanh bị giật.
 - **Tua video** (29/12): `media/mediaPlayback.ts`. OBS chỉ nhận `SetMediaInputCursor` khi video đang chạy hoặc tạm dừng, đã hết thì phải `RESTART` trước. **Video vừa thêm đừng ra lệnh `STOP` trước khi hiện** (`mediaFirstFrame.ts`): OBS làm lệnh đó cùng nhịp với lúc hiện nguồn, video đứng im.
 - **Chưa mở OBS** (Daniel chốt 29/12): công tắc "Tự mở OBS khi bật phần mềm" trong Cài đặt (`settings.autoOpenObs`, mặc định Bật; script đọc thẳng `data/settings.json` bằng `Test-AutoOpenObs`). Tắt thì khung Xem live tự vẽ slide + ảnh / video (`OfflinePreview`, `PreviewSources`), file thêm vào nằm ở `mediaStage`; nút loa, tua, tạm dừng, lặp chạy theo `mediaClock`, dùng y như lúc có OBS. OBS nối xong thì `liveObsEvents` gọi `media.placePrepared()`: vào cảnh, giữ đúng tiếng và đúng chỗ. [MỞ OBS VÀ PHÁT] = `obsAutoStart.ts`: chờ OBS nối VÀ dựng xong nguồn (`settled`) mới phát; tắt hệ thống hay đóng cửa sổ trong lúc chờ là huỷ.

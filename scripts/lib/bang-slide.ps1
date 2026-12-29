@@ -10,17 +10,16 @@ $DeckTag = 'LIVENHATHO'
 
 # Bài đang mở: đường dẫn → @{ path; stamp; pres; total; win + view (cửa sổ chiếu, $null = mới mở để xem); handle; info (chữ từng slide đã đọc); media ($true: có nhạc / video) }.
 $Decks = @{}
-$Power = @{ App = $null; Mine = $false }
+$Power = @{ App = $null }
 
 # PowerPoint đang chạy thì dùng luôn, chưa thì tự mở ngầm. Giữ tham chiếu suốt lúc dùng kiểu "Máy này", không thì PowerPoint mở ngầm tự thoát.
 function Get-PowerPoint([switch]$OnlyRunning) {
     if ($Power.App) {
         try { [void]$Power.App.Presentations.Count; return $Power.App } catch { $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null }
     }
-    try { $Power.App = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application'); $Power.Mine = $false } catch {
+    try { $Power.App = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application') } catch {
         if ($OnlyRunning) { return $null }
         $Power.App = New-Object -ComObject PowerPoint.Application
-        $Power.Mine = $true
     }
     return $Power.App
 }

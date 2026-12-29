@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-29 (trưa) — T51: thẻ Xem live gọn, camera, thư mục PowerPoint / FreeShow, đổi bài mượt
+
+**Đã hoàn thành** (chi tiết ở mục T51 của kế hoạch):
+- Thẻ Xem live 1 hàng mỗi nguồn; video tự lặp, thanh giờ chạy đều; thêm / tắt / gỡ camera ngay ở thẻ.
+- Bài PowerPoint lấy từ thư mục, không cần mở PowerPoint; đổi bài mờ dần, bài đã chiếu giữ sẵn. FreeShow có tab Media + Âm thanh.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev: OBS, PowerPoint, FreeShow, 2 màn hình.
+
+**Bước tiếp theo:** Daniel chép file vào `Documents\Powerpoint` rồi thử, duyệt thì đưa T50 + T51 lên `main`. Viết lại hướng dẫn sử dụng. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** đổi bài dùng tấm che chụp từ máy chiếu, không dùng ảnh slide mới, vì Daniel muốn giữ hiệu ứng chữ. Bài giữ sẵn phải ẩn cửa sổ, không thì bấm Esc là lộ bài cũ.
+
 ### 2026-12-29 — T50: loa + tua trên hàng nguồn, xem trước không cần OBS, nền máy chiếu, bố cục mới
 
 **Đã hoàn thành** (chi tiết ở mục T50 của kế hoạch):
@@ -26,16 +38,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** máy nhà thờ cập nhật trong Cài đặt, rồi thử rút / cắm dây máy chiếu 1 lần. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** chỉ hỏi danh sách màn hình khi cách xếp màn hình đổi, vì mỗi lần hỏi là 1 khung đen trên live.
-
-### 2026-12-27 — T48: đổi bài PowerPoint không lộ màn hình nền, bấm biểu tượng tự mở lại OBS
-
-**Đã hoàn thành** (chi tiết ở mục T48 của kế hoạch):
-- Kiểu "Máy này": bấm chiếu bài khác thì bài cũ giữ trên máy chiếu tới khi bài mới vẽ xong phía sau, rồi cắt thẳng sang.
-- Bấm biểu tượng lúc OBS đã tắt thì tự mở lại OBS; máy dev sửa script đọc PowerPoint thì tự khởi động lại.
-- Bản đầu (95db37f) bị lỗi trong phần mềm thật vì chỉ thử bằng cách gọi thẳng hàm; đã sửa và đo lại qua API của nút bấm.
-
-**Trạng thái:** đã lên `main` cùng T49 (Daniel yêu cầu 27/12). Đã đo trên PowerPoint + màn HDMI thật của Daniel. Chưa thử PowerPoint chung với FreeShow và máy 1 màn hình.
-
-**Bước tiếp theo:** máy nhà thờ cập nhật trong Cài đặt. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** chờ theo thời lượng hiệu ứng ghi trong file + 0,25 giây, không hỏi PowerPoint "vẽ xong chưa" vì lúc chạy hiệu ứng nó trả lời thất thường.

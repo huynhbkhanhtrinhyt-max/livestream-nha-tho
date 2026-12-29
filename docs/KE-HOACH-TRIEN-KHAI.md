@@ -800,6 +800,18 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử FreeShow thật (bản này mới thử PowerPoint); điện thoại làm camera thật có gửi tiếng; rút / cắm dây máy chiếu lúc đang hiện nền.
 - [ ] Hướng dẫn sử dụng + PDF: ảnh chụp màn hình cũ khác bố cục mới, chưa làm lại.
 
+### T51. Thẻ Xem live gọn, camera, thư mục PowerPoint / FreeShow, đổi bài mượt (Daniel yêu cầu + chốt qua hộp câu hỏi 29/12)
+- [x] Thẻ Xem live nhỏ gọn trên máy tính: mỗi nguồn 1 hàng, video 2 hàng mỏng. Điện thoại giữ nút to.
+- [x] Video mới thêm tự lặp, tắt thì nhớ riêng từng video. Thanh thời gian hết giật: đo 12 giây trên video thật, 0 lần lui, 0 lần nhảy.
+- [x] Nút [Camera]: thêm camera USB / card thu (đo 0,57 giây có hình), bật / tắt, gỡ.
+- [x] PowerPoint lấy bài từ thư mục, mặc định `Documents\Powerpoint`, đổi thì nhớ; không cần mở PowerPoint. Ảnh slide chụp sẵn lúc rảnh.
+- [x] Đổi bài mờ dần, giữ hiệu ứng chữ; bài đã chiếu giữ sẵn tới khi tắt. Đo trên 10 file Thánh ca thật + màn hình 2: bài mới 0,6–1 giây (trước 1,4–2,5), quay lại 0,2–0,4 giây, 0 khung đen.
+- [x] FreeShow (chỉ kiểu Máy này): tab Media, Âm thanh, thanh nhạc nhỏ, 3 thư mục đổi riêng.
+- [x] Sửa kèm (Daniel duyệt): cửa sổ FreeShow nằm ở máy chiếu thì nó chiếu ngược về màn hình chính; giờ tự dời cửa sổ đó.
+- [ ] Đổi thư mục **bài hát** của FreeShow: mới có test tự động, chưa làm trên FreeShow thật (đóng FreeShow, chép dữ liệu).
+- [ ] Card thu HDMI thật, 2 camera cùng lúc; máy 1 màn hình; máy nhà thờ (máy yếu hơn).
+- [ ] Hướng dẫn sử dụng + PDF: ảnh và bước mở PowerPoint chưa viết lại.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).
