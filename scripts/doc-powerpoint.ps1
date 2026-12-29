@@ -46,7 +46,7 @@ $ReadPowerPoint = {
                 'stop' { Stop-Show; $reply = @{} }
                 'quit' { Close-All; $reply = @{} }
                 # Mã màn hình máy chiếu nằm ở id.
-                'aside' { $reply = @{ moved = [LiveFreeshow]::MoveAside($Ask.id) } }
+                'aside' { [LiveProjector]::LetFreeshowFront(); $reply = @{ moved = [LiveFreeshow]::MoveAside($Ask.id) } }
                 'leave' { Close-All -KeepShown; $reply = @{} }
             }
             $reply.ok = $true

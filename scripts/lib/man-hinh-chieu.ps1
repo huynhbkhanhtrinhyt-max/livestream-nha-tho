@@ -61,6 +61,8 @@ public static class LiveProjector {
     // màn hình (Hold): PowerPoint vừa mở cũng xuống dưới mọi cửa sổ, người bấm đang ở Live Nhà Thờ, OBS vẫn quay được khi bị che.
     // PowerPoint đang bận (hiệu ứng lặp mãi) thì vài giây sau mới chịu đổi chỗ, nên Tops xem lại thứ tự trong 10 giây.
     static DateTime powerPointFirst = DateTime.MinValue;
+    // Người vận hành vừa bấm chiếu bằng FreeShow: thôi giữ PowerPoint ở trên, không thì bấm mà máy chiếu không đổi (29/12).
+    public static void LetFreeshowFront() { powerPointFirst = DateTime.MinValue; }
     public static void BringPowerPoint(bool fresh) {
         powerPointFirst = DateTime.UtcNow.AddSeconds(10);
         if (!Hold || !fresh) return;
