@@ -3,6 +3,15 @@
 . "$PSScriptRoot\lib\common.ps1"
 Initialize-Log 'stop-all'
 
+# Các bài PowerPoint đang mở sẵn: chờ phần đọc PowerPoint đóng xong rồi mới tắt server (doc-powerpoint.ps1). Tắt ngang thì PowerPoint kẹt lại, chạy ngầm mãi.
+$readers = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { "$($_.CommandLine)" -like '*doc-powerpoint.ps1*' })
+if ($readers.Count -gt 0) {
+    $leave = New-Object Threading.EventWaitHandle $false, ([Threading.EventResetMode]::ManualReset), 'Local\LiveNhaTho-RoiPowerPoint'
+    [void]$leave.Set()
+    Wait-Process -Id $readers.ProcessId -Timeout 5 -ErrorAction SilentlyContinue
+    $leave.Dispose()
+}
+
 $targets = @(
     @{ Name = 'server'; Label = 'màn hình điều khiển'; Expected = @('cmd', 'node') },
     @{ Name = 'mediamtx'; Label = 'MediaMTX'; Expected = @('mediamtx') }

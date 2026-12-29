@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BackdropView } from '@shared/protocol'
 import { cn } from '@/lib/utils'
-import { dbToVolume, seekTarget } from '@/lib/idleSync'
+import { dbToVolume, maySeek, placeAt, seekTarget, type VideoOrder } from '@/lib/idleSync'
 
 interface Props {
   view: BackdropView
@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * Ảnh / video hiện khi tắt slide (Daniel chốt 29/12): dùng chung cho khung Xem live lúc chưa mở OBS và cửa sổ nền trên máy chiếu, nên khung xem trước
+ * Ảnh / video nằm dưới lời và slide (Daniel chốt 29/12): dùng chung cho khung Xem live lúc chưa mở OBS và cửa sổ máy chiếu của phần mềm, nên khung xem trước
  * chạy được file nào thì máy chiếu chạy được file đó. Đổi file thì giữ hình cũ tới khi hình mới sẵn sàng, không loé đen.
  */
 export function IdlePicture({ view, muted = true, volumeDb = 0, onBroken }: Props) {
@@ -52,15 +52,18 @@ function VideoLayer({ view, muted, volumeDb, className, onOpened, onBroken }: Vi
   const ref = useRef<HTMLVideoElement>(null)
   const { atMs, running, loop } = view
   /** Lúc nhận vị trí, để biết giờ này đáng lẽ tới đâu. */
-  const order = useRef({ atMs, running, since: 0 })
+  const order = useRef<VideoOrder | null>(null)
+  const lastSeek = useRef(0)
 
-  const sync = async () => {
+  const sync = async (seek = true) => {
     const video = ref.current
-    if (!video) return
-    const { atMs: from, running: play, since } = order.current
-    const wanted = (from + (play ? performance.now() - since : 0)) / 1000
-    const target = seekTarget(video.currentTime, wanted, video.duration, loop, play)
-    if (target !== null) video.currentTime = target
+    if (!video || !order.current) return
+    const play = order.current.running
+    const target = seek ? seekTarget(video.currentTime, placeAt(order.current, performance.now()), video.duration, loop, play) : null
+    if (target !== null) {
+      video.currentTime = target
+      lastSeek.current = performance.now()
+    }
     if (!play) return video.pause()
     if (!video.paused || (video.ended && !loop)) return
     try {
@@ -73,10 +76,23 @@ function VideoLayer({ view, muted, volumeDb, className, onOpened, onBroken }: Vi
   }
 
   useEffect(() => {
-    order.current = { atMs, running, since: performance.now() }
-    void sync()
+    const before = order.current
+    order.current = { at: atMs / 1000, running, since: performance.now() }
+    void sync(maySeek(before, order.current, ref.current?.duration ?? Number.NaN, loop, lastSeek.current))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lại khi máy chính báo vị trí mới
   }, [atMs, running, loop])
+
+  // Gỡ khỏi trang mà không nhả file thì trình duyệt còn giữ bộ giải mã chạy ngầm, tốn CPU (gặp 29/12 với video 4K).
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    if (!video.getAttribute('src')) video.src = view.url // chế độ kiểm của React gỡ rồi gắn lại
+    return () => {
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+    }
+  }, [view.url])
 
   useEffect(() => {
     const video = ref.current

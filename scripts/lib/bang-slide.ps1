@@ -8,7 +8,7 @@ $PictureWidth = 800
 # Dấu ghi vào bản sao do phần mềm mở: "đường dẫn|bản nào". Còn dấu này thì phần mềm bật lại vẫn nhận ra bài đang chiếu.
 $DeckTag = 'LIVENHATHO'
 
-# Bài đang mở: đường dẫn → @{ path; stamp; pres; total; win + view (cửa sổ chiếu, $null = mới mở để xem); handle; info (chữ từng slide đã đọc); media ($true: có nhạc / video) }.
+# Bài đang mở: đường dẫn → @{ path; stamp; pres; total; win + view (cửa sổ chiếu, $null = mới mở để xem); handle; info (chữ từng slide đã đọc); media ($true: có nhạc / video); seen (các slide người ta đã thấy) }.
 $Decks = @{}
 $Power = @{ App = $null }
 
@@ -35,6 +35,8 @@ function Open-Deck([string]$Path, [string]$Stamp) {
     if ($deck -and $deck.stamp -eq $Stamp) { try { [void]$deck.pres.Name; return $deck } catch { $Decks.Remove($Path) } }
     if (-not (Test-Path -LiteralPath $Path)) { throw 'Không thấy file' }
     $ppt = Get-PowerPoint
+    # File vừa được sửa: bỏ bản cũ. Bản cũ đang nằm trên máy chiếu thì để Hide-Deck lo.
+    if ($deck -and $deck -ne $Showing.Deck) { Close-Deck $deck }
     foreach ($old in @($Decks.Values)) { if (-not $old.win) { Close-Deck $old } }
     # Không chạy macro của file, không hiện hộp hỏi (nó nằm khuất, PowerPoint đứng chờ). Trả lại ngay: đây là cài đặt chung, để nguyên thì PowerPoint
     # không hỏi lưu file người dùng đang soạn.
@@ -44,7 +46,7 @@ function Open-Deck([string]$Path, [string]$Stamp) {
         $pres = $ppt.Presentations.Open($Path, -1, -1, 0)
     } finally { $ppt.DisplayAlerts = $alerts; $ppt.AutomationSecurity = $macros }
     [void]$pres.Tags.Add($DeckTag, "$Path|$Stamp")
-    $deck = @{ path = $Path; stamp = $Stamp; pres = $pres; total = [int]$pres.Slides.Count; win = $null; view = $null; handle = [long]0; info = @{}; media = Test-Media $Path }
+    $deck = @{ path = $Path; stamp = $Stamp; pres = $pres; total = [int]$pres.Slides.Count; win = $null; view = $null; handle = [long]0; info = @{}; seen = @{}; media = Test-Media $Path }
     $Decks[$Path] = $deck
     return $deck
 }

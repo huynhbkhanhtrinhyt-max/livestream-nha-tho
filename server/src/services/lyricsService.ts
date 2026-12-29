@@ -30,6 +30,8 @@ export interface LyricsServiceOptions {
   /** Nhận slide qua mạng, HDMI hay máy này (hdmiService). */
   getRoute?: () => DisplayRoute
   getHdmi?: () => { source: SlideSource; hdmi: HdmiState; local: LocalState }
+  /** Kiểu "Máy này": vẽ gì (localPicture.localDisplay). Không có thì vẽ như dây HDMI. */
+  drawLocal?: (device: Device | null) => OverlayDisplay | null
   /** Kiểu "Máy này": cửa sổ trình chiếu nào đang nằm trên ở màn hình máy chiếu (localSlides.front). */
   getLocalFront?: () => FrontApp
   now?: () => number
@@ -37,7 +39,7 @@ export interface LyricsServiceOptions {
 
 export function createLyricsService(options: LyricsServiceOptions = {}) {
   const { store = createProjectorStore(), getInObs = () => null, isScanning = () => false } = options
-  const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE, getLocalFront = () => undefined } = options
+  const { setFrames = () => {}, now = Date.now, getRoute = () => NETWORK_ROUTE, getLocalFront = () => undefined, drawLocal } = options
   const { getHdmi = () => ({ source: 'network' as const, hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }) } = options
   const events = new EventEmitter<{ change: []; display: [OverlayDisplay | null] }>()
   let shown: OverlayDisplay | null = null
@@ -69,7 +71,7 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
     const route = getRoute()
     const device = route.source === 'local' ? localDevice() : active()
     const settings = device ? store.settingsOf(device.id) : DEFAULT_PROJECTOR_SETTINGS
-    const { display: next, wantsImages } = routedDisplay(route, device, settings, now())
+    const { display: next, wantsImages } = route.source === 'local' && drawLocal ? { display: drawLocal(device), wantsImages: false } : routedDisplay(route, device, settings, now())
     if (JSON.stringify(next) !== JSON.stringify(shown)) {
       shown = next
       events.emit('display', next)
@@ -120,6 +122,8 @@ export function createLyricsService(options: LyricsServiceOptions = {}) {
       const freeshow = devices.get(LOCAL_FREESHOW_ID)
       return [...(devices.get(LOCAL_PPT_ID)?.online ? (['powerpoint'] as const) : []), ...(freeshow?.online || freeshow?.problem ? (['freeshow'] as const) : [])]
     },
+    /** Bài FreeShow phần mềm tự chiếu; null = thôi chiếu. */
+    pushOwnShow: registry.ownShow,
     pushLocalSlide: (slide: LyricsSlide): void => registry.pushSlide(LOCAL_PPT_NAME, slide),
     closeLocal(): void {
       if (devices.delete(LOCAL_PPT_ID)) refresh()

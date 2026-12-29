@@ -30,6 +30,8 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   const stepFreeshow = vi.fn(async () => {})
   const onScreens = vi.fn(async () => {})
   const findFreeshow = vi.fn(async () => {})
+  const own = { active: vi.fn(() => false), step: vi.fn() }
+  const onTakeover = vi.fn()
   const freeshowSetup = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), isRefused: vi.fn(() => false), api: vi.fn((): FreeshowApi => 'on'), fix: vi.fn(async () => {}) }
   const local = createLocalSlides({
     store,
@@ -44,6 +46,8 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
     stepFreeshow,
+    own,
+    onTakeover,
     findFreeshow,
     openApps: lyrics.localApps,
     freeshowSetup,
@@ -57,5 +61,5 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
   const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false, off = false) =>
     tops(app ? [{ app, screen: screenId, handle, off, window: `${app}:lop:${app}.exe` }] : [], busy)
-  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, plan }
+  return { top, tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, own, onTakeover, plan }
 }

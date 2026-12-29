@@ -28,6 +28,8 @@ public static class LiveProjector {
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc callback, IntPtr data);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out RECT rect);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
@@ -48,6 +50,8 @@ public static class LiveProjector {
     // Cửa sổ trình chiếu do chính PowerPoint báo (SlideShowWindow.HWND); 0 = chưa biết.
     public static long PowerPoint = 0;
     public static bool Hold = false;
+    // Đang mở sẵn các bài (Open-Ready, 29/12): cửa sổ chiếu PowerPoint hiện ra một chút rồi ẩn, không tính là đang chiếu, kẻo lên live.
+    public static bool Preparing = false;
 
     // Máy 1 màn hình: cửa sổ chiếu bị thu nhỏ là OBS mất hình → cho hiện lại nằm SAU mọi cửa sổ khác. FreeShow để "Always on top" thì che
     // kín màn hình duy nhất → bỏ kiểu đó, giữ nguyên chỗ (Alt + Tab là quay lại được). Không bao giờ giành bàn phím, không chờ phần mềm kia.
@@ -86,6 +90,9 @@ public static class LiveProjector {
     // Người dùng tự chiếu bằng F5 trong PowerPoint: có cửa sổ chiếu không phải của phần mềm.
     public static bool HasOtherShow(long[] mine) { foreach (long window in Shows()) if (Array.IndexOf(mine, window) < 0 && IsShown(window)) return true; return false; }
     public static bool IsShown(long window) { return IsWindowVisible((IntPtr)window); }
+    // Bấm Esc là PowerPoint xoá luôn cửa sổ đó.
+    public static bool Exists(long window) { return window != 0 && IsWindow((IntPtr)window); }
+    public static int Screens() { return GetSystemMetrics(80); }
     public static void Hide(long window) { if (window != 0) ShowWindow((IntPtr)window, 0); }
     public static void Raise(long window) {
         if (window == 0) return;
@@ -143,7 +150,7 @@ public static class LiveProjector {
             bool minimized = IsIconic(window);
             if (minimized && !Hold) return true;
             string app = AppOf(window);
-            if (app == null) return true;
+            if (app == null || (Preparing && app == "powerpoint")) return true;
             int cloaked; if (DwmGetWindowAttribute(window, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
             if (Hold) KeepDrawable(window);
             if (reorder && app == "freeshow" && freeshow == IntPtr.Zero) freeshow = window;

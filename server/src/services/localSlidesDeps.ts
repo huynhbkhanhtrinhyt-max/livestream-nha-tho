@@ -19,6 +19,10 @@ export interface LocalSlidesDeps {
   /** Cửa sổ trình chiếu nằm trên cùng vừa đổi: tính lại thứ lên hình (lyricsService.refreshDisplay). */
   onFront: () => void
   stepFreeshow: (step: SlideStep) => Promise<void>
+  /** Bài FreeShow phần mềm tự chiếu (ownShow.ts). */
+  own: { active: () => boolean; step: (step: SlideStep) => void }
+  /** Người dùng tự chiếu bằng F5 trong PowerPoint lúc phần mềm đang tự chiếu bài FreeShow: nhường máy chiếu. */
+  onTakeover: () => void
   /** Phần mềm trình chiếu đang mở trên máy chính (lyricsService.localApps). */
   openApps: () => ProjectorApp[]
   /** Cửa sổ chiếu + API của FreeShow (nút [Chỉnh giúp FreeShow]). */

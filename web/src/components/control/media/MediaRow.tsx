@@ -30,6 +30,11 @@ export function MediaRow({ item, visible, disabled }: { item: MediaView; visible
         {/* Đã có thanh thời gian thì khỏi ghi còn bao lâu, trừ khi đã hết. */}
         {(totalMs === null || ended) && describeVideo(item, visible)}
       </span>
+      {item.lightening !== null && (
+        <span className="w-full text-xs text-muted-foreground desk:order-last" role="status" title="Video này nặng (4K hoặc kiểu nén mới) nên phần mềm làm thêm bản nhẹ. File gốc không đổi.">
+          Đang làm bản nhẹ cho máy đỡ lag · {item.lightening}%
+        </span>
+      )}
       {visible && !ended && (
         <Button variant="outline" className={cn(BUTTON, 'desk:order-1')} title={paused ? 'Chiếu tiếp' : 'Tạm dừng'} disabled={locked} onClick={() => void run('play', () => controlService.controlMedia(item.id, paused ? 'play' : 'pause'))}>
           {paused ? <Play /> : <Pause />} <span className="desk:sr-only">{paused ? 'Chiếu tiếp' : 'Tạm dừng'}</span>

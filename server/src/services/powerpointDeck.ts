@@ -88,6 +88,8 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     async picture(show: string, index: number): Promise<string> {
       return `data:image/jpeg;base64,${(await takePicture(await find(show), index)).toString('base64')}`
     },
+    /** Ảnh slide đang chiếu cho khung Xem live và cửa sổ nhỏ trên máy chiếu (slideRoutes.ts). */
+    photo: async (show: string, index: number): Promise<Buffer> => takePicture(await find(show), index),
     async show(showId: string, index: number): Promise<void> {
       const file = await find(showId)
       await ask({ do: 'show', id: file.path, stamp: file.stamp, index })
@@ -97,6 +99,9 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     /** Tắt hệ thống live: đóng mọi bài phần mềm đã mở ngầm. */
     quit: async (): Promise<void> => void (await ask({ do: 'quit', id: '', stamp: '', index: 0 })),
     warm: async (): Promise<void> => void (await ask({ do: 'warm', id: '', stamp: '', index: 0 })),
+
+    /** Mở sẵn 1 bài phía sau, bấm chiếu là có ngay (Daniel chốt 29/12). `covered`: xem PowerpointAsk. */
+    ready: async (file: FolderFile, covered: boolean): Promise<void> => void (await ask({ do: 'ready', id: file.path, stamp: file.stamp, index: covered ? 1 : 0 })),
 
     /** Chụp sẵn ảnh 1 bài lúc rảnh, từng tấm một; `busy()` thành true (vừa bấm chiếu) là dừng ngay. Trả `true` khi đủ ảnh. */
     async prepare(file: FolderFile, busy: () => boolean): Promise<boolean> {

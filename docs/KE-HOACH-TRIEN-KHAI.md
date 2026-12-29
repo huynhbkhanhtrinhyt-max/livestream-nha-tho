@@ -812,6 +812,27 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Card thu HDMI thật, 2 camera cùng lúc; máy 1 màn hình; máy nhà thờ (máy yếu hơn).
 - [ ] Hướng dẫn sử dụng + PDF: ảnh và bước mở PowerPoint chưa viết lại.
 
+### T52. Đổi bài hết khựng, máy chiếu theo nút Lời tự động, chiếu bài FreeShow không cần mở FreeShow (Daniel yêu cầu + chốt qua hộp câu hỏi 29/12)
+
+**Daniel chốt:**
+- PowerPoint: lúc chưa chiếu thì **mở sẵn mọi bài** trong thư mục (~37 MB RAM / bài), bấm khoảng 0,2 giây là bắt đầu đổi.
+- FreeShow **đang tắt** thì phần mềm tự đọc file bài hát rồi tự chiếu (bài hát, media, âm thanh). FreeShow **đang mở** thì chiếu qua FreeShow như cũ. Nút [PowerPoint] [FreeShow] lúc nào cũng có.
+- **Chưa mở OBS:** máy chiếu giống hệt khung Xem live. Tắt = chỉ ảnh / video · Lời tự động = ảnh / video + lời · Cửa sổ nhỏ = ảnh / video + slide nhỏ · Toàn màn hình = slide. Dừng chiếu thì còn ảnh / video.
+- **Đang mở OBS:** chỉ [Lời tự động] làm máy chiếu đổi (ảnh / video + lời, không còn slide gốc); 3 nút kia máy chiếu vẫn là slide gốc.
+- Bỏ mục "Khi tắt slide, máy chiếu hiện" và các dòng xám bên dưới.
+
+**Checklist:**
+- [x] **Gốc của giật lag: video nền 4K kiểu AV1**, card GTX 1660 Ti không giải mã được nên CPU gánh: OBS 40% cả máy, mỗi cửa sổ Edge thêm 40–55%. Phần mềm tự làm bản nhẹ Full HD ở phía sau (Daniel chốt; video 30 giây mất 36 giây), đang phát thì không làm. OBS còn 3–7%.
+- [x] Khung Xem live không còn bắt video tua về đúng chỗ mỗi 2 giây (video nặng thì càng tua càng chậm, CPU 100%).
+- [x] Thanh thời gian chạy bằng bộ ghép hình của trình duyệt: đo 40 giây qua khúc lặp, 4.802 khung hình, 0 lần đứng, 0 lần nhảy.
+- [x] Mở sẵn mọi bài PowerPoint lúc chưa chiếu + bỏ các câu hỏi thừa lúc bấm. Đo trên 10 file thật: bấm xong 0,07–0,2 giây là bắt đầu đổi (trước 0,7–1,4), 0 khung đen. Máy còn dưới 1,5 GB RAM thì không mở sẵn.
+- [x] Đọc file `.show`, tự vẽ slide FreeShow. So với FreeShow 1.6.8 thật 6 slide: khớp từng dòng; bài dùng phông chưa cài thì khác phông.
+- [x] Cửa sổ máy chiếu theo bảng quy tắc ở trên, hiện / ẩn mờ dần. Thử đủ 4 nút, có và không có OBS, PowerPoint và FreeShow.
+- [x] Media (4 video thật) + âm thanh khi FreeShow tắt. Âm thanh mới thử bằng file im lặng.
+- [x] Giao diện: 2 nút luôn có, thêm [Chiếu bài này], bỏ mục "Khi tắt slide, máy chiếu hiện" và câu xám bên dưới.
+- [x] Sửa kèm: phần mềm bị tắt ngang (bấm lại biểu tượng để cập nhật) thì các bài PowerPoint mở ngầm không được đóng, dồn tới 53 bài / 3 GB RAM và PowerPoint kẹt lại; ảnh nền đè lên cửa sổ FreeShow.
+- [ ] Máy nhà thờ, máy 1 màn hình, điện thoại thật; đổi thư mục **bài hát** FreeShow; bài FreeShow có hợp âm, chữ tự co giãn, mẫu (template) riêng.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

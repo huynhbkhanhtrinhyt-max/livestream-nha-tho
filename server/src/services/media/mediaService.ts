@@ -5,7 +5,7 @@ import type { Readable } from 'node:stream'
 import type { AudioPatch, MediaAdded, MediaItem, MediaStage, MediaView, ObsSources, StudioAudio } from '../../../../shared/protocol'
 import { log } from '../../lib/log'
 import { ServiceError } from '../../lib/serviceError'
-import type { IdlePicture } from '../projectors/backdropFeed'
+import { createMediaFiles, type LightFiles } from './mediaFiles'
 import { readyFirstFrame } from './mediaFirstFrame'
 import type { MediaLibrary, StoredMedia } from './mediaLibrary'
 import type { MediaObs } from './mediaObs'
@@ -16,6 +16,7 @@ import { createMediaStage } from './mediaStage'
 export interface MediaServiceDeps {
   library: MediaLibrary
   obs: MediaObs
+  light: LightFiles
   /** Cảnh đang phát; OBS chưa sẵn sàng = null. */
   currentScene: () => string | null
   sources: () => ObsSources
@@ -32,14 +33,16 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const toItem = ({ id, name, kind, loop, bytes, seconds }: StoredMedia): MediaItem => ({ id, name, kind, loop, bytes, seconds })
 
 export function createMediaService(deps: MediaServiceDeps) {
-  const { library, obs, currentScene, sources, show, leave, isStreaming, onChange, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = deps
+  const { library, obs, light, currentScene, sources, show, leave, isStreaming, onChange, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = deps
   const stage = createMediaStage(now)
   const isShowing = (name: string) => sources().items.some((source) => source.name === name && source.visible)
   const plays = createMediaPlays({ list: library.list, isShowing, status: obs.status, onChange, now })
   const playback = createMediaPlayback({ library, obs, stage, plays, currentScene, isShowing, onChange })
+  const files = createMediaFiles(library, stage, light)
   const byName = (name: string) => library.list().find((item) => item.name === name) ?? null
 
   function prepare(item: StoredMedia, wanted: boolean): MediaAdded {
+    files.lighten(item)
     stage.prepare(item, wanted)
     onChange()
     return { item: toItem(item), scene: null, shown: false, prepared: true }
@@ -50,7 +53,8 @@ export function createMediaService(deps: MediaServiceDeps) {
     const scene = currentScene()
     if (!scene) return null
     try {
-      await obs.add(item, library.pathOf(item), scene)
+      await obs.add(item, files.of(item), scene)
+      files.lighten(item)
       return scene
     } catch (error) {
       log.warn(`OBS chưa thêm được "${item.name}": ${message(error)}`)
@@ -78,20 +82,12 @@ export function createMediaService(deps: MediaServiceDeps) {
   }
 
   return {
-    list: (): MediaView[] => library.list().map((item) => ({ ...toItem(item), play: playback.of(item), url: stage.urlOf(item.id) })),
+    list: (): MediaView[] => library.list().map((item) => ({ ...toItem(item), play: playback.of(item), url: files.urlOf(item), lightening: files.percent(item) })),
     /** Tên nguồn trong OBS, để gỡ khi tắt hệ thống. */
     names: (): string[] => library.list().map((item) => item.name),
     stage: (): MediaStage => stage.get(),
-    /** File máy chiếu hiện khi tắt slide (backdropFeed) + video tới đâu; null = chưa chọn ảnh / video nào. */
-    idle(): IdlePicture | null {
-      const item = library.list().find(({ id }) => id === stage.chosen()?.id)
-      return item ? { url: stage.urlOf(item.id), kind: item.kind, loop: item.loop, play: stage.clock.play() } : null
-    },
-    /** GET /api/media-file/:id: mã sai hoặc không còn file thì null. */
-    fileOf(id: string, key: string): string | null {
-      const item = stage.opens(key) ? library.list().find((entry) => entry.id === id) : undefined
-      return item ? library.pathOf(item) : null
-    },
+    idle: files.idle,
+    fileOf: files.open,
     /** Chưa mở OBS: tiếng của video đã để sẵn, bàn âm thanh dùng chung (studioService). */
     sounds: (): StudioAudio[] => stage.prepared().flatMap(({ id, name, kind }) => (kind === 'video' ? [{ name, ...stage.soundOf(id) }] : [])),
     setSound(name: string, patch: AudioPatch): void {
@@ -156,8 +152,18 @@ export function createMediaService(deps: MediaServiceDeps) {
       await giveUpScreen(item)
       if (currentScene()) await obs.remove(item.name)
       stage.drop(id)
+      files.forget(item)
       library.remove(id)
       onChange()
+    },
+    /** Bản nhẹ vừa xong (lightVideos): nguồn trong OBS đổi sang luôn, đang chiếu thì chạy tiếp đúng chỗ. */
+    async useLight(file: string): Promise<void> {
+      const item = library.list().find((entry) => library.pathOf(entry) === file)
+      onChange()
+      if (!item || !currentScene()) return
+      const before = playback.of(item)
+      await obs.setFile(item.name, files.of(item))
+      if (before) await playback.resume(item.name, before)
     },
     async setLoop(id: string, loop: boolean): Promise<void> {
       const item = library.setLoop(id, loop)
@@ -168,7 +174,6 @@ export function createMediaService(deps: MediaServiceDeps) {
     control: playback.control,
     /** POST /api/media/:id/seek */
     seek: playback.seek,
-
     /**
      * obsSources sắp chiếu nguồn `name`: nhớ là file đang chọn (máy chiếu đi theo); video thì trả hàm chờ hình đầu tiên, để nguồn cũ chỉ bị ẩn khi
      * video đã có hình (không lúc nào đen). null = không phải video của mình.

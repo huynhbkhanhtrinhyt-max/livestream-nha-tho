@@ -90,22 +90,23 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: pushDashboard,
   })
   // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
-  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed } = createLiveSlides({
+  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage } = createLiveSlides({
     request: obs.request,
     getObs: obs.getState,
     getInObs: overlay.inObs,
     getIdlePicture: () => media.idle(),
+    lightFile: (file) => (light.want(file), light.fileOf(file)),
     localUrl,
   })
   // Thẻ Xem live: nguồn của cảnh đang phát, ảnh / video, camera cắm vào máy (liveSources.ts).
-  const { obsSources, sourceRotation, media, usbCameras, currentScene: readyScene } = createLiveSources({
+  const { obsSources, sourceRotation, media, light, usbCameras, currentScene: readyScene } = createLiveSources({
     obs,
     getObs: obs.getState,
     isFading: () => settings.transition() === 'fade',
     rotatePhone: cameras.rotateSource,
     onChange: pushDashboard,
     onMediaChange: () => {
-      backdrop.update()
+      stage.backdrop.update()
       pushDashboard()
     },
   })
@@ -165,7 +166,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed, liveChrome, media, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

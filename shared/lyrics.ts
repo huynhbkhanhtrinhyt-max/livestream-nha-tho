@@ -8,11 +8,13 @@ import { hdmiStateSchema, slideSourceSchema } from './hdmi'
 import { localStateSchema } from './localSlides'
 import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 import { rotationSchema } from './rotation'
+import { showSlideSchema } from './showSlide'
 import { isTitleCase } from './titleParts'
 
 export * from './hdmi'
 export * from './localSlides'
 export * from './projectorModes'
+export * from './showSlide'
 export * from './slideDeck'
 export * from './slideFolders'
 
@@ -55,17 +57,19 @@ export const lyricsSlideBodySchema = z.object({
 /** PUT /api/lyrics/active: chọn máy lên hình (null = không máy nào). */
 export const selectProjectorBodySchema = z.object({ id: z.string().min(1).max(120).nullable() })
 
-/** Thứ đang vẽ lên hình. `version` của ảnh slide đổi mỗi lần có ảnh mới. */
+/** Slide ở cửa sổ nhỏ (góc + cỡ) hoặc phủ kín. */
+const slideFrame = { size: z.enum(['window', 'full']), corner: windowCornerSchema, scale: windowSizeSchema }
+
+/**
+ * Thứ đang vẽ lên hình. `slide`: ảnh máy khác gửi qua mạng, `version` đổi mỗi lần có ảnh mới. Kiểu "Máy này" (29/12): `show` = slide FreeShow phần mềm tự
+ * vẽ (`key` đổi khi đổi slide), `photo` = ảnh slide PowerPoint, chỉ dùng khi chưa mở OBS (có OBS thì OBS quay thẳng máy chiếu).
+ */
 export const overlayDisplaySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('lyrics'), lines: z.array(z.string()) }),
   z.object({ kind: z.literal('title'), title: z.string(), subtitle: z.string().nullable() }),
-  z.object({
-    kind: z.literal('slide'),
-    size: z.enum(['window', 'full']),
-    corner: windowCornerSchema,
-    scale: windowSizeSchema,
-    version: z.number().int(),
-  }),
+  z.object({ kind: z.literal('slide'), ...slideFrame, version: z.number().int() }),
+  z.object({ kind: z.literal('show'), ...slideFrame, key: z.string(), slide: showSlideSchema }),
+  z.object({ kind: z.literal('photo'), ...slideFrame, url: z.string() }),
 ])
 
 export const projectorViewSchema = z.object({

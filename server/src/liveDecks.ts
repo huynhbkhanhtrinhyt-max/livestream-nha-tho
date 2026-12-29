@@ -9,7 +9,11 @@ import type { FreeshowCall } from './services/freeshow/freeshowApi'
 import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
 import { createFreeshowFiles } from './services/freeshow/freeshowFiles'
 import { createFreeshowFolders } from './services/freeshow/freeshowFolders'
+import { createAppPlayer, createOwnPlayer } from './services/freeshow/freeshowPlayer'
 import type { FreeshowSetup } from './services/freeshow/freeshowSetup'
+import { createOwnMusic } from './services/freeshow/ownMusic'
+import type { OwnShowService } from './services/freeshow/ownShow'
+import { createShowFiles } from './services/freeshow/showFiles'
 import type { LocalSlides } from './services/localSlides'
 import { createPowerpointDeck } from './services/powerpointDeck'
 import { createSlideCache } from './services/slideCache'
@@ -19,15 +23,20 @@ import { createSlideFolders, storedFoldersSchema } from './services/slideFolders
 const FOLDERS_FILE = path.join(DATA_DIR, 'slide-folders.json')
 
 export interface LiveDecksDeps {
-  local: Pick<LocalSlides, 'active' | 'front' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState'>
+  local: Pick<LocalSlides, 'active' | 'front' | 'appFront' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState'>
   callFreeshow: FreeshowCall
   freeshowSetup: Pick<FreeshowSetup, 'setRefused' | 'whileClosed'>
   isStreaming: () => boolean
+  /** Bài FreeShow phần mềm tự chiếu (liveStage.ts). */
+  own: () => OwnShowService
+  freeshowOpen: () => boolean
+  /** Cửa sổ máy chiếu của phần mềm đang nằm trên cùng. */
+  covered: () => boolean
   /** Danh sách file, thư mục hoặc nhạc đang phát vừa đổi. */
   onChange: () => void
 }
 
-export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreaming, onChange }: LiveDecksDeps) {
+export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreaming, own, freeshowOpen, covered, onChange }: LiveDecksDeps) {
   const folders = createSlideFolders({
     initial: readJsonFile(FOLDERS_FILE, storedFoldersSchema, { powerpoint: null, backgrounds: null, audio: null }),
     save: (data) => writeJsonFile(FOLDERS_FILE, data),
@@ -43,14 +52,32 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreamin
   const files = async () => (await folders.files('powerpoint')).files
   const cache = createSlideCache(path.join(DATA_DIR, 'anh-slide'))
   const powerpoint = createPowerpointDeck({ ask: local.askPowerpoint, files, cache, playing: local.playing })
-  const prep = createDeckPrep({ active: local.active, busy: () => Boolean(local.front()) || isStreaming(), files, deck: powerpoint, sweep: cache.sweep, onChange })
-  const freeshowFiles = createFreeshowFiles({ call: callFreeshow, files: folders.files, cacheDir: path.join(DATA_DIR, 'anh-freeshow'), onChange })
+  const showList = async () => (await folders.files('shows')).files
+  const shows = createShowFiles(showList)
+  const prep = createDeckPrep({
+    active: local.active,
+    busy: () => Boolean(local.front()) || isStreaming(),
+    files,
+    deck: powerpoint,
+    covered,
+    shows: showList,
+    sweep: cache.sweep,
+    onChange: () => {
+      void own().refresh()
+      onChange()
+    },
+  })
+  const music = createOwnMusic()
+  const [byApp, byUs] = [createAppPlayer(callFreeshow), createOwnPlayer({ media: () => own().media(), playMedia: (file) => own().playMedia(file), clearMedia: () => own().clearMedia() }, music)]
+  const freeshowFiles = createFreeshowFiles({ player: () => (freeshowOpen() ? byApp : byUs), files: folders.files, cacheDir: path.join(DATA_DIR, 'anh-freeshow'), onChange })
   const slideDeck = createSlideDeck({
     freeshow: createFreeshowDeck(callFreeshow),
     powerpoint,
     freeshowFiles,
+    own: { active: () => own().active(), load: (id) => own().load(id), show: (id, index) => own().show(id, index), stop: () => own().stop() },
+    freeshowOpen,
     active: local.active,
-    front: local.front,
+    front: local.appFront,
     freeshowBlocked: local.freeshowBlocked,
     async moveFreeshowAside() {
       const { screenId } = local.getState()
@@ -58,5 +85,22 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreamin
     },
     freeshowRefused: freeshowSetup.setRefused,
   })
-  return { folders, prep, freeshowFiles, slideDeck }
+  return {
+    folders,
+    prep,
+    freeshowFiles,
+    slideDeck,
+    shows,
+    photo: powerpoint.photo,
+    /** Người dùng tắt hệ thống live. */
+    async quit(): Promise<void> {
+      music.close()
+      await slideDeck.quit()
+    },
+    stop(): void {
+      prep.stop()
+      freeshowFiles.stop()
+      music.close()
+    },
+  }
 }

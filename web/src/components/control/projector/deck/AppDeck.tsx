@@ -8,7 +8,7 @@ import { useSlideDeck } from '@/hooks/useSlideDeck'
 import { toastError } from '@/lib/toastError'
 import { controlService } from '@/services/serviceFactory'
 import { FreeshowFix } from '../FreeshowFix'
-import { currentIndex, deviceOf, playingKey } from './deckText'
+import { currentIndex, deviceOf, isPlaying, playingKey } from './deckText'
 import { slidePictures } from './pictures'
 import { ShowPicker } from './ShowPicker'
 import { SlideSizeControl } from './SlideSizeControl'
@@ -22,7 +22,7 @@ const Waiting = ({ text }: { text: string }) => (
 
 const EMPTY: Record<ProjectorApp, string> = {
   powerpoint: 'Thư mục chưa có file PowerPoint nào. Bấm nút thư mục để mở ra chép file vào, hoặc chọn thư mục khác.',
-  freeshow: 'Chưa có bài nào trong FreeShow.',
+  freeshow: 'Chưa có bài hát FreeShow nào trên máy này. Mở FreeShow để soạn, hoặc bấm nút thư mục để chọn chỗ đang để bài hát.',
 }
 
 interface AppDeckProps {
@@ -36,11 +36,11 @@ interface AppDeckProps {
 /** Slide của 1 phần mềm: chọn bài, chiếu / dừng, ô slide. Các phần tử xếp tiếp trong hàng của `SlideDeckPanel`; phần nào cần nguyên hàng thì `w-full`. */
 export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
   const device = deviceOf(lyrics, app)
-  /** API của FreeShow: chưa bật thì khung chỉnh thay chỗ bảng slide; vừa bật xong thì tải bảng ngay. */
-  const api = app === 'freeshow' ? lyrics.local.freeshowApi : 'on'
-  const { playing, folderStamp } = lyrics.local
-  const stamp = app === 'powerpoint' ? folderStamp : ''
-  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}`, stamp)
+  const { playing, folderStamp, showsStamp, ownShow } = lyrics.local
+  /** API của FreeShow (chỉ cần khi FreeShow đang mở): chưa bật thì khung chỉnh thay chỗ bảng slide; vừa bật xong thì tải bảng ngay. */
+  const api = app === 'freeshow' && !ownShow ? lyrics.local.freeshowApi : 'on'
+  const stamp = app === 'powerpoint' ? folderStamp : ownShow ? showsStamp : ''
+  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}|${app === 'freeshow' && ownShow}`, stamp)
   const { busy, run } = useRunAction()
   const [version, setVersion] = useState(0)
   const showing = lyrics.local.front === app
@@ -80,16 +80,20 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
     }
   }
 
+  /** Đang chiếu bài khác: đổi thẳng sang bài này, khỏi phải dừng trước (29/12). */
+  const other = lyrics.local.front !== null && !(showing && isPlaying(deck, device, playing))
+
   return (
     <>
       <ShowPicker deck={deck} onPick={(id) => void load(id)} />
-      {showing ? (
+      {(!showing || other) && (
+        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => controlService.showDeck({ app, showId: deck.showId ?? '', index: 0 }))}>
+          {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />} {other ? 'Chiếu bài này' : 'Bắt đầu chiếu'}
+        </Button>
+      )}
+      {showing && (
         <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('stop', () => controlService.stopDeck(app))}>
           <Square /> Dừng chiếu
-        </Button>
-      ) : (
-        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => controlService.showDeck({ app, showId: deck.showId ?? '', index: 0 }))}>
-          {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />} Bắt đầu chiếu
         </Button>
       )}
       {app === 'powerpoint' && (

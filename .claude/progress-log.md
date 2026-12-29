@@ -16,6 +16,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 **Quyết định quan trọng & lý do:** đổi bài dùng tấm che chụp từ máy chiếu, không dùng ảnh slide mới, vì Daniel muốn giữ hiệu ứng chữ. Bài giữ sẵn phải ẩn cửa sổ, không thì bấm Esc là lộ bài cũ.
 
+### 2026-12-29 (trưa) — T52: hết giật lag, máy chiếu theo Lời tự động, chiếu bài FreeShow không cần mở FreeShow
+
+**Đã hoàn thành** (chi tiết ở mục T52 của kế hoạch):
+- Tìm ra gốc của giật lag: video nền Giáng sinh là 4K kiểu AV1, CPU phải gánh ~40% cả máy cho mỗi nơi phát. Phần mềm tự làm bản nhẹ, OBS còn 3–7%.
+- Đổi bài PowerPoint bắt đầu sau 0,07–0,2 giây (mở sẵn mọi bài); thanh thời gian không còn đứng hay nhảy.
+- FreeShow đang tắt vẫn chiếu được bài hát, media, âm thanh; nút [FreeShow] lúc nào cũng có.
+- Chưa mở OBS: các nút cách hiện có tác dụng, máy chiếu giống khung Xem live. Có OBS: Lời tự động làm máy chiếu đổi theo.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev với OBS, PowerPoint, FreeShow, 2 màn hình.
+
+**Bước tiếp theo:** Daniel thử, duyệt thì đưa T50 + T51 + T52 lên `main`. Viết lại hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** thấy giật lag thì xem CPU và kiểu nén của video đang chiếu trước, đừng sửa giao diện trước. Bài FreeShow tự chiếu dùng chung 1 cách vẽ cho OBS, khung Xem live và máy chiếu.
+
 ### 2026-12-29 — T50: loa + tua trên hàng nguồn, xem trước không cần OBS, nền máy chiếu, bố cục mới
 
 **Đã hoàn thành** (chi tiết ở mục T50 của kế hoạch):

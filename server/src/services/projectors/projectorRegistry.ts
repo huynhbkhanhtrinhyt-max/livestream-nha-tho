@@ -9,6 +9,8 @@ export const SENDER_TIMEOUT_MS = 15_000
 /** FreeShow mất nối: giữ slide chừng này rồi mới ẩn (nối lại kịp thì lời không chớp tắt trên live). */
 export const FREESHOW_OFFLINE_HOLD_MS = 5_000
 export const FREESHOW_PREFIX = 'freeshow:'
+/** "Địa chỉ" của bài FreeShow do phần mềm tự chiếu, thay cho IP. */
+export const OWN_HOST = 'tu-chieu'
 const LOCKED_HINT = 'FreeShow chưa cho đọc slide. Trong FreeShow mở tab Stage, tạo 1 màn hình Stage không đặt mật khẩu.'
 
 export interface Device extends ProjectorDevice {
@@ -64,6 +66,15 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
     onOnline(device)
   }
 
+  function freeshowSlide(host: string, info: FreeshowSlideInfo): void {
+    const device = devices.get(freeshowId(host))
+    if (!device) return
+    const ctx = { app: 'freeshow' as const, showName: info.showName, category: info.category, isFirst: info.isFirst, temp: info.temp, mainLine: info.mainLine }
+    const was = device.showing
+    device.showing = info.showing
+    if (setSlide(device, { text: info.text, index: info.index, total: info.total, ctx }) || was !== info.showing) onUpdate()
+  }
+
   return {
     devices,
 
@@ -114,13 +125,13 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       }
       onUpdate()
     },
-    freeshowSlide(host: string, info: FreeshowSlideInfo): void {
-      const device = devices.get(freeshowId(host))
-      if (!device) return
-      const ctx = { app: 'freeshow' as const, showName: info.showName, category: info.category, isFirst: info.isFirst, temp: info.temp, mainLine: info.mainLine }
-      const was = device.showing
-      device.showing = info.showing
-      if (setSlide(device, { text: info.text, index: info.index, total: info.total, ctx }) || was !== info.showing) onUpdate()
+    freeshowSlide,
+    /** Bài FreeShow do phần mềm tự chiếu (ownShow.ts, 29/12): 1 máy riêng, chỉ có mặt lúc đang chiếu. */
+    ownShow(info: FreeshowSlideInfo | null): void {
+      if (!info) return void (devices.delete(freeshowId(OWN_HOST)) && onUpdate())
+      upsert(freeshowId(OWN_HOST), 'Máy chính', 'freeshow').online = true
+      freeshowSlide(OWN_HOST, info)
+      onUpdate() // cùng chữ mà đổi ảnh / video nền thì cũng phải vẽ lại
     },
     /**
      * Ảnh khung hình FreeShow: freeshowConnection chỉ báo ảnh khi hình đã đứng (chuyển slide xong), nên ảnh nào tới

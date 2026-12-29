@@ -20,7 +20,7 @@ import { createLiveRemote } from './liveRemote'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
-import { createBackdropRoutes } from './routes/backdropRoutes'
+import { createStageRoutes } from './routes/slideRoutes'
 import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
@@ -56,8 +56,8 @@ export function createLiveServer(env: Env, lanUrl: string) {
   })
   const shutdown = async () => {
     autoStart.cancel()
-    s.backdrop.stop()
-    await s.decks.slideDeck.quit()
+    s.stage.backdrop.stop()
+    await s.decks.quit()
     return s.system.shutdown()
   }
 
@@ -132,7 +132,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createDeckRoutes(createDeckController(s.decks), requireControl),
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
-      createBackdropRoutes(s.backdropFeed),
+      ...createStageRoutes(s.stage, s.decks.photo),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
   })
@@ -168,7 +168,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.localSlides.sync()
       s.decks.prep.start()
       s.obsHealth.start()
-      s.media.start()
+      for (const service of [s.media, s.light]) service.start()
       monitor.start()
       void s.cameras.start()
     },
@@ -176,16 +176,15 @@ export function createLiveServer(env: Env, lanUrl: string) {
       await monitor.stop()
       autoStart.cancel()
       remote.stop()
-      s.backdrop.stop()
+      s.stage.backdrop.stop()
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()
       s.localSlides.stop()
-      s.decks.prep.stop()
-      s.decks.freeshowFiles.stop()
+      s.decks.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
-      s.media.stop()
+      for (const service of [s.media, s.light]) service.stop()
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()

@@ -44,6 +44,8 @@ export function wireObsState(s: LiveServices, pushDashboard: () => void): { sett
       s.obsHdmi.markDisconnected()
       s.hdmi.markDisconnected()
     }
+    // Máy chiếu và khung Xem live vẽ khác nhau khi có / chưa có OBS (29/12).
+    if ((state.status === 'ready') !== (obsStatus === 'ready')) s.stage.obsChanged()
     obsStatus = state.status
     pushDashboard()
   })

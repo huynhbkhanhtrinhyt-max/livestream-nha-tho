@@ -16,17 +16,19 @@ function Get-View($Deck) {
 function Get-MyShow {
     $deck = $Showing.Deck
     if (-not $deck) { return $null }
-    try { [void](Get-View $deck).State; return $deck } catch { }
+    # Hỏi Windows, đừng hỏi PowerPoint: slide đang chạy hiệu ứng thì PowerPoint để câu hỏi treo tới 0,5 giây, bấm đổi bài là khựng (đo 29/12).
+    if ([LiveProjector]::Exists($deck.handle)) { return $deck }
     # Người chiếu bấm Esc: PowerPoint đóng luôn bài mở ngầm.
     if ($Decks[$deck.path] -eq $deck) { $Decks.Remove($deck.path) }
     $Showing.Deck = $null
     return $null
 }
 
+function Get-MyHandles { return ,[long[]]@($Decks.Values | ForEach-Object { $_.handle }) }
+
 # Cửa sổ chiếu người dùng tự mở trong PowerPoint (không có dấu của phần mềm).
 function Get-UserShow($Ppt) {
-    $mine = @($Decks.Values | Where-Object { $_.win }).Count
-    if ($Ppt.SlideShowWindows.Count -le $mine) { return $null }
+    if (-not [LiveProjector]::HasOtherShow((Get-MyHandles))) { return $null }
     foreach ($window in $Ppt.SlideShowWindows) { if (-not $window.Presentation.Tags.Item($DeckTag)) { return $window } }
     return $null
 }
@@ -74,6 +76,7 @@ function Read-Ahead($Deck, [int]$Index) {
 }
 
 function Set-Position($Deck, [int]$Index, [int]$QuietMs) {
+    $Deck.seen[$Index] = $true
     $Showing.Deck = $Deck; $Showing.Index = $Index; $Showing.Since = [DateTime]::UtcNow
     $Showing.QuietUntil = [DateTime]::UtcNow.AddMilliseconds($QuietMs)
 }
@@ -98,7 +101,7 @@ function Invoke-Later {
 # trả lời mất ~0,1 giây; hỏi đủ 25 câu như Get-CurrentSlide là 3 giây sau mới biết slide mấy, phím bấm cũng phải chờ.
 function Get-LocalSlide {
     $deck = $Showing.Deck
-    if (-not $deck -or [LiveProjector]::HasOtherShow([long[]]@($Decks.Values | ForEach-Object { $_.handle }))) { Invoke-Later; return Get-CurrentSlide }
+    if (-not $deck -or [LiveProjector]::HasOtherShow((Get-MyHandles))) { Invoke-Later; return Get-CurrentSlide }
     if ([DateTime]::UtcNow -lt $Showing.QuietUntil -and [LiveProjector]::IsShown($deck.handle)) { return New-Position $deck $Showing.Index }
     Invoke-Later
     try { $state = (Get-View $deck).State } catch { [void](Get-MyShow); return Get-CurrentSlide }
@@ -107,7 +110,7 @@ function Get-LocalSlide {
     if ($index -lt 1) { return $NoShow }
     Read-Ahead $deck $index
     Repair-Slide $deck $index
-    if ($Showing.Index -ne $index) { $Showing.Index = $index; $Showing.Since = [DateTime]::UtcNow }
+    if ($Showing.Index -ne $index) { $Showing.Index = $index; $Showing.Since = [DateTime]::UtcNow; $deck.seen[$index] = $true }
     elseif (([DateTime]::UtcNow - $Showing.Since).TotalMilliseconds -gt $StillMs) { Read-Ahead $deck ($index + 1) }
     return New-Position $deck $index
 }

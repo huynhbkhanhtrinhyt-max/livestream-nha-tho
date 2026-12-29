@@ -92,7 +92,7 @@ interface Props {
   columns: number
 }
 
-/** Tab Media và Âm thanh của FreeShow, chỉ ở kiểu "Máy này" (Daniel chốt 29/12). FreeShow là bên phát, phần mềm chỉ ra lệnh. */
+/** Tab Media và Âm thanh của FreeShow, chỉ ở kiểu "Máy này" (Daniel chốt 29/12). FreeShow đang mở thì nó phát, đang tắt thì phần mềm tự phát. */
 export function FreeshowFiles({ tab, music, columns }: Props) {
   const { busy, run } = useRunAction()
   const [files, setFiles] = useState<Files | null>(null)

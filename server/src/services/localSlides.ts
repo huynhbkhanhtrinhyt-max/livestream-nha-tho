@@ -20,7 +20,7 @@ import { isProjecting, type FrontApp } from './projectors/localDevice'
 export const WATCH_MS = 5_000
 
 export function createLocalSlides(deps: LocalSlidesDeps) {
-  const { store, screen, window, getDevice, stepFreeshow } = deps
+  const { store, screen, window, getDevice, own } = deps
   let screens: LocalScreen[] = []
   let layout: string | null = null // cách xếp màn hình lúc hỏi `screens` (obsScreen.layout)
   /** Cửa sổ trình chiếu trên cùng ở từng màn hình; null = chưa hỏi được Windows. */
@@ -35,9 +35,10 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       if (nextBusy === busy && nextPlaying === playing && JSON.stringify(next) === JSON.stringify(tops)) return
       busy = nextBusy
       playing = nextPlaying
-      const before = showWindow()
+      const [before, nothing] = [showWindow(), !frontWindow()]
       tops = next
       if (!active()) return
+      if (own.active() && nothing && frontWindow()?.app === 'powerpoint') deps.onTakeover()
       if (showWindow() !== before) void pointWindow()
       deps.onFront()
     },
@@ -63,19 +64,22 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
 
   /** Cửa sổ trình chiếu nằm trên cùng ở màn hình máy chiếu. */
   const frontWindow = () => findFront(tops, screens, screenId())
-  const front = (): FrontApp => frontWindow()?.app ?? (tops && frontWindow() === null ? null : undefined)
+  /** Cửa sổ của chính PowerPoint / FreeShow. */
+  const appFront = (): FrontApp => frontWindow()?.app ?? (tops && frontWindow() === null ? null : undefined)
+  const front = (): FrontApp => (own.active() ? 'freeshow' : appFront())
 
   /** Trên máy chiếu đang có slide / hình thật (không tính cửa sổ chiếu đang trống). */
   function projecting(): boolean {
-    if (!active() || front() === null) return false
+    // Bài tự chiếu thì lớp trong OBS tự vẽ, không quay máy chiếu.
+    if (!active() || own.active() || front() === null) return false
     if (busy && front() === 'powerpoint') return true
-    const device = getDevice()
     // FreeShow khoá bằng mật khẩu: không biết đang trống hay không, nhưng cửa sổ chiếu đang mở thì cứ lấy hình.
-    return isProjecting(device) || (front() === 'freeshow' && Boolean(device?.problem))
+    return isProjecting(getDevice()) || (front() === 'freeshow' && Boolean(getDevice()?.problem))
   }
   const visible = () => usesPicture() && (oneScreen() ? Boolean(showWindow()) : screenId() !== null) && projecting()
 
   function trouble() {
+    if (own.active()) return { problem: null, freeshowFix: false }
     const device = getDevice()
     return describeLocalProblem({
       active: active(),
@@ -105,9 +109,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   }
 
   /** Chỉ đụng tới cửa sổ chiếu khi OBS đang phải quay thẳng nó. */
-  function holdWindow(): void {
-    reader.hold(active() && oneScreen() && usesPicture())
-  }
+  const holdWindow = () => reader.hold(active() && oneScreen() && usesPicture())
 
   async function watch(): Promise<void> {
     if (watching) return
@@ -145,8 +147,9 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   return {
     sync,
     front,
+    appFront,
     active,
-    /** Mã cửa sổ slide đang chiếu (0 = chưa biết), null = không chiếu gì (projectorBackdrop). */
+    /** Mã cửa sổ slide đang chiếu (0 = chưa biết), null = không chiếu gì (localPicture.planStage). */
     slideWindow: (): number | null => (projecting() ? (frontWindow()?.handle ?? 0) : null),
     /** Bảng slide hỏi PowerPoint (powerpointDeck.ts). */
     askPowerpoint: reader.ask,
@@ -158,11 +161,11 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
-    /** `backdrop`, `folderStamp`, `music`: liveSlides ghép vào. */
-    getState(): Omit<LocalState, 'backdrop' | 'folderStamp' | 'music'> {
+    /** `folderStamp`, `showsStamp`, `music`: liveSlides ghép vào. */
+    getState(): Omit<LocalState, 'folderStamp' | 'showsStamp' | 'music'> {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
-      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, playing, freeshowApi: deps.freeshowSetup.api(), offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }
+      return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, playing, freeshowApi: deps.freeshowSetup.api(), offScreen: !own.active() && oneScreen() && Boolean(tops?.[0]?.off), ownShow: own.active() || !freeshowOpen(), ...trouble() }
     },
     /** Slide vừa đổi (lyricsService.onChange): bắt đầu / thoát trình chiếu thì hiện / ẩn hình ngay. */
     slideChanged(): void {
@@ -173,9 +176,10 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     /** POST /api/lyrics/step */
     async step(step: SlideStep): Promise<void> {
       if (!active()) throw new ServiceError('conflict', 'Nút chuyển slide chỉ dùng khi chọn "Máy này".')
+      if (own.active()) return own.step(step)
       const device = getDevice()
       if (!device?.online) throw new ServiceError('not-ready', device?.problem ?? NOTHING_OPEN)
-      if (device.app === 'freeshow') return stepFreeshow(step)
+      if (device.app === 'freeshow') return deps.stepFreeshow(step)
       // Đã qua slide cuối (màn đen "hết bài") thì vẫn cho bấm Trước để quay lại.
       if (step === 'next' && !isProjecting(device)) throw new ServiceError('not-ready', NOT_SHOWING)
       reader.step(step)
@@ -185,11 +189,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       if (!trouble().freeshowFix) throw new ServiceError('conflict', 'FreeShow đang chiếu được rồi, không cần chỉnh.')
       await deps.freeshowSetup.fix(oneScreen())
     },
-    /** Mất OBS. */
-    markDisconnected(): void {
-      screens = []
-      holdWindow()
-    },
+    markDisconnected: (): void => void ((screens = []), holdWindow()),
     stop(): void {
       reader.stop()
       stopWatch()

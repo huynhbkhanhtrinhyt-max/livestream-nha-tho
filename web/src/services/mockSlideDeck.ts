@@ -1,7 +1,8 @@
 // Phần mock của bảng slide, phím ← → và nút [Chỉnh giúp FreeShow] (kiểu "Máy này"), cùng chữ ký với slideControls.ts. ?slide=freeshow: FreeShow
 // chưa bật API; bấm chỉnh thì nó đóng, mở lại rồi có bảng slide.
+import type { ProjectorApp } from '@shared/protocol'
 import { mockDeck, mockPicture } from '@/mocks/deckMock'
-import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID } from '@/mocks/localSlidesMock'
+import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, MOCK_LOCAL_OWN_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
 import { freeshowContext, MOCK_LYRIC_SLIDES, mockSlide, PPT_CONTEXT } from '@/mocks/lyricsMock'
 import { patchDevice, setLyrics } from './mockLyricsState'
 import { delay, getDashboard } from './mockStore'
@@ -15,7 +16,9 @@ const FREESHOW_API_OFF =
 /** FreeShow mở lại xong thì ~3 giây sau mới mở API. */
 const REOPEN_MS = 3000
 
-const apiOn = () => getDashboard().lyrics.local.freeshowApi === 'on'
+const own = () => getDashboard().lyrics.local.ownShow
+const apiOn = () => own() || getDashboard().lyrics.local.freeshowApi === 'on'
+const idOf = (app: ProjectorApp) => (app === 'powerpoint' ? MOCK_LOCAL_ID : own() ? MOCK_LOCAL_OWN_ID : MOCK_LOCAL_FREESHOW_ID)
 const patchLocal = (patch: Partial<ReturnType<typeof getDashboard>['lyrics']['local']>) => setLyrics((l) => ({ ...l, local: { ...l.local, ...patch } }))
 
 export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' | 'updateLocal'> = {
@@ -52,7 +55,8 @@ export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' 
   async showDeck({ app, showId, index }) {
     await delay(150)
     const { slides, title } = mockDeck(app, showId)
-    const id = app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID
+    const id = idOf(app)
+    if (!getDashboard().lyrics.projectors.some((p) => p.id === id)) setLyrics((l) => ({ ...l, projectors: [...l.projectors, mockLocalProjector(null, app, id)] }))
     const at = index || 1
     const ctx = app === 'freeshow' ? { ...freeshowContext(at), showName: title } : PPT_CONTEXT
     patchDevice(id, (p) => ({ ...p, slide: mockSlide(slides.map(({ text }, i) => text || `Slide ${i + 1}`), at, ctx) }))
@@ -61,7 +65,7 @@ export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' 
 
   async stopDeck(app) {
     await delay(150)
-    patchDevice(app === 'freeshow' ? MOCK_LOCAL_FREESHOW_ID : MOCK_LOCAL_ID, (p) => ({ ...p, slide: null }))
+    patchDevice(idOf(app), (p) => ({ ...p, slide: null }))
     patchLocal({ front: null, playing: null })
   },
 }

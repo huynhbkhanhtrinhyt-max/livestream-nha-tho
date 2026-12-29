@@ -8,6 +8,7 @@ import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { createLiveDecks } from './liveDecks'
+import { createLiveStage, type LiveStageDeps } from './liveStage'
 import { isPortOpen } from './lib/portOpen'
 import { createFreeshowSetup } from './services/freeshow/freeshowSetup'
 import { arpNeighbors } from './services/freeshow/freeshowScanner'
@@ -21,9 +22,9 @@ import { createLyricsService } from './services/lyricsService'
 import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
-import { createBackdropFeed, type BackdropFeedDeps } from './services/projectors/backdropFeed'
-import { createProjectorBackdrop } from './services/projectors/projectorBackdrop'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
+
+const NO_PROJECTOR = 'Chưa thấy máy chiếu nên slide chỉ có ở khung Xem live. Cắm dây rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
 
 export interface LiveSlidesDeps {
   /** obsService.request (OBS chưa nối thì ném lỗi). */
@@ -31,13 +32,12 @@ export interface LiveSlidesDeps {
   getObs: () => ObsState
   /** OBS đã có lớp "Lời bài hát" chưa (obsOverlay). */
   getInObs: () => boolean | null
-  /** Ảnh / video máy chiếu hiện khi tắt slide (mediaService.idle). */
-  getIdlePicture: BackdropFeedDeps['picture']
-  /** Địa chỉ phần mềm trên chính máy này, vd http://127.0.0.1 */
+  getIdlePicture: LiveStageDeps['getIdlePicture']
+  lightFile: LiveStageDeps['lightFile']
   localUrl: string
 }
 
-export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, localUrl }: LiveSlidesDeps) {
+export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lightFile, localUrl }: LiveSlidesDeps) {
   const obsReady = () => getObs().status === 'ready'
   // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
   const store = createProjectorStore({
@@ -59,6 +59,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lo
     getRoute: () => hdmi.route(),
     getHdmi: () => hdmi.getState(),
     getLocalFront: () => localSlides.front(),
+    drawLocal: (device) => stage.display(device),
   })
   const callFreeshow = createFreeshowCall()
   const freeshowSetup = createFreeshowSetup({
@@ -79,13 +80,15 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lo
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
     stepFreeshow: createFreeshowStep(callFreeshow),
+    own: { active: () => stage.own.active(), step: (step) => stage.own.step(step) },
+    onTakeover: () => stage.own.stop(),
     openApps: lyrics.localApps,
     freeshowSetup,
     findFreeshow: freeshow.findLocal,
     obsReady,
     // Cửa sổ nền lui ra sau slide rồi OBS mới lấy hình máy chiếu, không thì live loé hình nền.
     showPicture: async (visible) => {
-      await backdrop.settled()
+      await stage.backdrop.settled()
       await obsHdmi.show(visible)
     },
     onScreens: () => hdmi.refreshObs(),
@@ -94,27 +97,38 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lo
     store,
     request,
     layers: obsHdmi,
-    local: { ...localSlides, getState: () => ({ ...localSlides.getState(), backdrop: backdrop.getState(), folderStamp: decks.prep.stamp(), music: decks.freeshowFiles.music() }) },
+    local: {
+      ...localSlides,
+      sync() {
+        localSlides.sync()
+        if (!localSlides.active()) stage.own.stop()
+      },
+      getState() {
+        const state = localSlides.getState()
+        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music() }
+      },
+    },
     getScenes: () => (obsReady() ? getObs().scenes : null),
     onRoute: () => lyrics.refreshDisplay(),
     onChange: () => lyrics.notifyChange(),
+    onLocalSettings: () => stage.settingsChanged(),
   })
-  // Tắt slide thì máy chiếu hiện ảnh / video (29/12).
-  const backdropFeed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics.notifyChange() })
-  const backdrop = createProjectorBackdrop({
-    enabled: () => localSlides.active() && store.local().idle === 'media',
-    screenId: () => store.local().screenId,
-    slideWindow: localSlides.slideWindow,
-    feed: backdropFeed,
-    pageUrl: `${localUrl}${backdropFeed.pagePath}`,
+  // Bảng slide của kiểu "Máy này" (26/12) + thư mục PowerPoint, FreeShow (29/12): liveDecks.ts.
+  const decks = createLiveDecks({
+    local: localSlides,
+    callFreeshow,
+    freeshowSetup,
+    isStreaming: () => getObs().streaming,
+    own: () => stage.own,
+    freeshowOpen: () => lyrics.localApps().includes('freeshow'),
+    covered: () => stage.backdrop.covers(),
     onChange: () => lyrics.notifyChange(),
   })
-  // Xếp cửa sổ nền trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
-  lyrics.onChange(() => backdrop.update())
+  // Cửa sổ máy chiếu của phần mềm + bài FreeShow tự chiếu (29/12): liveStage.ts.
+  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl })
+  // Xếp cửa sổ của phần mềm trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
+  lyrics.onChange(() => stage.backdrop.update())
   lyrics.onChange(localSlides.slideChanged)
 
-  // Bảng slide của kiểu "Máy này" (26/12) + thư mục PowerPoint, FreeShow (29/12): liveDecks.ts.
-  const decks = createLiveDecks({ local: localSlides, callFreeshow, freeshowSetup, isStreaming: () => getObs().streaming, onChange: () => lyrics.notifyChange() })
-
-  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, backdrop, backdropFeed }
+  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage }
 }

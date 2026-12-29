@@ -1,7 +1,7 @@
 // Chữ đời thường cho kiểu "Máy này" (hàm thuần để test được).
 import type { LyricsState, ProjectorView } from '@shared/protocol'
 import type { Tone } from '../tone'
-import { APP_LABEL, KIND_LABEL } from './projectorText'
+import { APP_LABEL } from './projectorText'
 
 /** PowerPoint / FreeShow đang mở trên máy chính; null = chưa mở phần mềm nào. */
 export const localDevice = (lyrics: LyricsState): ProjectorView | null => lyrics.projectors.find((p) => p.id === lyrics.local.deviceId) ?? null
@@ -13,7 +13,8 @@ export function describeLocal(device: ProjectorView | null, noWindow = false): {
   const app = APP_LABEL[device.app]
   if (noWindow) return { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }
   if (!device.slide && device.showing) return { tone: 'ok', text: `${app} đang chiếu hình nền trên máy chính (không có chữ)` }
-  if (!device.slide) return { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }
+  // PowerPoint do phần mềm tự mở ngầm, lúc nào cũng "đã mở": nói vậy không giúp gì (29/12).
+  if (!device.slide) return device.app === 'powerpoint' ? { tone: 'off', text: 'Chưa chiếu slide nào trên máy chính' } : { tone: 'warn', text: `${app} trên máy chính đã mở, chưa trình chiếu` }
   return { tone: 'ok', text: `${app} đang chiếu trên máy chính${device.slide.showName ? ` · ${device.slide.showName}` : ''}` }
 }
 
@@ -24,14 +25,11 @@ export function slidePosition(device: ProjectorView | null): string {
   return slide.total ? `${slide.index}/${slide.total}` : String(slide.index)
 }
 
-/** Câu cuối bảng: vì sao trên hình chỉ có camera. Slide đang lên hình bình thường thì không cần câu nào. */
-export function describeLocalOnAir(lyrics: LyricsState): string {
-  const { mode } = lyrics.local.settings
-  const device = localDevice(lyrics)
-  const slide = device?.slide
-  if (mode === 'off') return 'Đang Tắt: trên hình chỉ có camera.'
-  if (!slide && device?.showing) return mode === 'lyrics' ? 'Đang chiếu hình nền, không có chữ nên trên hình chỉ có camera.' : ''
-  if (!slide) return 'Chưa trình chiếu nên trên hình chỉ có camera.'
-  if (mode !== 'lyrics') return ''
-  return lyrics.display ? `Máy nhận ra: ${KIND_LABEL[slide.kind]}.` : `Máy nhận ra: ${KIND_LABEL[slide.kind]}, nên ẩn (chỉ thấy camera).`
+/** Khung Xem live đang trống lúc chưa mở OBS: vì sao, bấm gì. */
+export function describeEmpty(lyrics: LyricsState): { title: string; hint: string } {
+  if (lyrics.source === 'hdmi') return { title: 'Mở OBS để xem hình từ dây HDMI', hint: 'Hoặc bấm [Ảnh / video] bên dưới để chọn hình.' }
+  const device = lyrics.source === 'local' ? localDevice(lyrics) : null
+  if (device && (device.slide || device.showing) && lyrics.local.settings.mode === 'off')
+    return { title: 'Đang để Tắt nên không hiện slide', hint: 'Bấm Lời tự động, Cửa sổ nhỏ hoặc Toàn màn hình ở thẻ Thiết bị trình chiếu.' }
+  return { title: 'Chưa chiếu slide nào', hint: 'Bấm [Ảnh / video] bên dưới để chọn hình nền.' }
 }

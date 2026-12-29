@@ -39,7 +39,7 @@ export function addedMessage(added: MediaAdded[]): string {
 
 function whatHappened(added: MediaAdded[]): string {
   const what = added.length === 1 ? `"${shortName(added[0].item.name)}"` : `${added.length} file`
-  if (added.some(({ prepared }) => prepared)) return `Đã thêm ${what}, hiện khi tắt slide.`
+  if (added.some(({ prepared }) => prepared)) return `Đã thêm ${what} làm hình nền.`
   if (added.some(({ scene }) => scene === null)) return `Đã lưu ${what}. OBS chưa sẵn sàng: khi OBS mở xong, bấm Thêm lại ở mục Đã dùng.`
   const showing = added.find(({ shown }) => shown)
   if (showing) return added.length === 1 ? `Đang chiếu ${what}.` : `Đã thêm ${what}, đang chiếu "${shortName(showing.item.name)}".`

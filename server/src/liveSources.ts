@@ -45,7 +45,7 @@ export function createLiveSources({ obs, getObs, isFading, rotatePhone, onChange
     refresh: obsSources.refresh,
   })
   const screen = { currentScene, sources: obsSources.getState, show: obsSources.showName, leave: obsSources.leave, isStreaming }
-  const media = createLiveMedia({ request, onRotated: sourceRotation.adopt, ...screen, onChange: onMediaChange })
+  const { media, light } = createLiveMedia({ request, onRotated: sourceRotation.adopt, ...screen, onChange: onMediaChange })
   const usbCameras = createUsbCameras({ request, refresh: obsSources.refresh, ...screen })
-  return { obsSources, sourceRotation, media, usbCameras, currentScene }
+  return { obsSources, sourceRotation, media, light, usbCameras, currentScene }
 }

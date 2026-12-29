@@ -3,7 +3,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useRunAction } from '@/hooks/useRunAction'
 import { useSlideKeys } from '@/hooks/useSlideKeys'
 import { controlService } from '@/services/serviceFactory'
-import { BackdropChoice } from './BackdropChoice'
 import { MusicBar } from './deck/MusicBar'
 import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { LocalNotes } from './LocalNotes'
@@ -15,14 +14,14 @@ const KEY = 'rounded border bg-muted px-1.5 font-semibold text-foreground'
 /**
  * Kiểu "Máy này" (Daniel chốt 25/12): máy chính vừa chiếu slide vừa phát live. Xếp gọn 26/12 để bảng slide nằm ngang hình Xem live: phần mềm nào
  * đang chiếu (LocalStatus, dưới tên thẻ) → cách hiện lên hình → bảng slide → câu báo và nút chỉnh ở cuối. Qua slide: bấm ô slide, hoặc phím ← →
- * trên bàn phím (Daniel chốt 26/12, bỏ 2 nút Trước / Sau).
+ * trên bàn phím (Daniel chốt 26/12, bỏ 2 nút Trước / Sau). Chưa mở OBS thì các nút cách hiện vẫn dùng được: khung Xem live và máy chiếu đi theo (29/12).
  */
 export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState; obsReady: boolean; isMainPc: boolean }) {
   const { busy, run } = useRunAction()
   const { settings, screens, screenId } = lyrics.local
   const device = localDevice(lyrics)
   /** FreeShow chưa bật API thì phím chưa qua slide được: khung [Chỉnh giúp FreeShow] đang thay chỗ bảng slide. */
-  const canStep = device?.online === true && (device.app !== 'freeshow' || lyrics.local.freeshowApi === 'on')
+  const canStep = device?.online === true && (device.app !== 'freeshow' || lyrics.local.ownShow || lyrics.local.freeshowApi === 'on')
   useSlideKeys(canStep)
   const change = (patch: LocalSettingsPatch, done?: string) => void run('local', async () => void (await controlService.updateLocal(patch)), done)
 
@@ -47,7 +46,6 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
             </Select>
           </div>
         )}
-        {!obsReady && <p className="text-sm text-muted-foreground">Mở OBS để đưa slide lên hình.</p>}
       </ProjectorOptions>
       <SlideDeckPanel lyrics={lyrics} isMainPc={isMainPc} />
       {lyrics.local.music && <MusicBar music={lyrics.local.music} />}
@@ -59,8 +57,6 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
           </span>
         </p>
       )}
-      {/* Máy 1 màn hình thì không có máy chiếu để hiện nền. Chưa mở OBS thì chưa biết mấy màn hình: cứ cho chọn. */}
-      {screens.length !== 1 && <BackdropChoice local={lyrics.local} disabled={busy !== null} onChange={(idle, done) => change({ idle }, done)} />}
       <LocalNotes lyrics={lyrics} />
     </div>
   )

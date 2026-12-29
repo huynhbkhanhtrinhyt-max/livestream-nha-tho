@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MediaView } from '@shared/protocol'
 import { addedMessage, clock, describeVideo, fileSize, shortName, unusedMedia } from './mediaText'
 
-const video: MediaView = { id: 'm00001', name: 'Mở đầu.mp4', kind: 'video', loop: false, bytes: 1, seconds: 135, play: null, url: null }
+const video: MediaView = { id: 'm00001', name: 'Mở đầu.mp4', kind: 'video', loop: false, bytes: 1, seconds: 135, play: null, url: null, lightening: null }
 
 describe('mediaText', () => {
   it('thời gian và cỡ file', () => {
@@ -32,7 +32,7 @@ describe('mediaText', () => {
     expect(addedMessage([{ ...added, shown: true }])).toBe('Đang chiếu "Mở đầu.jpg".')
     expect(addedMessage([{ ...added, shown: true }, added])).toBe('Đã thêm 2 file, đang chiếu "Mở đầu.jpg".')
     expect(addedMessage([added])).toBe('Đã thêm "Mở đầu.jpg", đang ẩn.')
-    expect(addedMessage([{ ...added, scene: null, prepared: true }])).toBe('Đã thêm "Mở đầu.jpg", hiện khi tắt slide.')
+    expect(addedMessage([{ ...added, scene: null, prepared: true }])).toBe('Đã thêm "Mở đầu.jpg" làm hình nền.')
     expect(addedMessage([{ ...added, item: video, shown: true }])).toBe('Đang chiếu "Mở đầu.mp4". Đang tắt tiếng, bấm nút loa để bật.')
     expect(addedMessage([{ ...added, scene: null }])).toMatch(/Thêm lại/)
   })

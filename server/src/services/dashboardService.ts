@@ -27,7 +27,7 @@ export interface DashboardDeps {
   getSources: () => ObsSources
   /** Ảnh / video đã thêm vào live. */
   getMedia: () => MediaView[]
-  /** Chưa mở OBS: file đã để sẵn + file hiện khi tắt slide. */
+  /** Chưa mở OBS: file đã để sẵn + file đang chọn làm hình nền. */
   getMediaStage: () => MediaStage
   getAutoOpenObs: () => boolean
   /** OBS đang bỏ khung hình (obsHealth); null = mượt. */

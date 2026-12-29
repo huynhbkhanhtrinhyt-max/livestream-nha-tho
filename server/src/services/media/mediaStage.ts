@@ -1,5 +1,5 @@
-// Ảnh / video chuẩn bị lúc chưa mở OBS (Daniel chốt 29/12): file nào đã thêm cho buổi này (`prepared`, OBS mở xong là vào cảnh), file nào hiện
-// khi tắt slide (`chosen`: khung Xem live lúc chưa có OBS + máy chiếu), video tới đâu, bật tiếng chưa. Chỉ nằm trong bộ nhớ: mỗi buổi live bắt đầu sạch.
+// Ảnh / video chuẩn bị lúc chưa mở OBS (Daniel chốt 29/12): file nào đã thêm cho buổi này (`prepared`, OBS mở xong là vào cảnh), file nào hiện làm
+// hình nền (`chosen`: khung Xem live lúc chưa có OBS + máy chiếu), video tới đâu, bật tiếng chưa. Chỉ nằm trong bộ nhớ: mỗi buổi live bắt đầu sạch.
 import { randomBytes } from 'node:crypto'
 import type { AudioPatch, MediaStage } from '../../../../shared/protocol'
 import { createMediaClock } from './mediaClock'
@@ -51,7 +51,8 @@ export function createMediaStage(now: () => number = Date.now, key = randomBytes
       sounds.set(id, { ...(sounds.get(id) ?? QUIET), ...patch })
     },
     /** Link file cho thẻ <img> / <video>: thẻ đó không gửi được token nên dùng mã bí mật, đổi mỗi lần bật server. */
-    urlOf: (id: string): string => `/api/media-file/${id}?key=${key}`,
+    /** `light`: bản nhẹ (lightVideos), link phải khác thì trang mới mở lại file. */
+    urlOf: (id: string, light = false): string => `/api/media-file/${id}?key=${key}${light ? '&nhe=1' : ''}`,
     opens: (given: string): boolean => given === key,
   }
 }

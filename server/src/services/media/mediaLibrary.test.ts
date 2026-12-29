@@ -10,7 +10,7 @@ let dir: string
 
 function setup(patch: Partial<Parameters<typeof createMediaLibrary>[0]> = {}) {
   let saved: StoredMedia[] = []
-  const probe = vi.fn(async () => ({ hasPicture: true, seconds: 12, rotation: 90 }))
+  const probe = vi.fn(async () => ({ hasPicture: true, seconds: 12, rotation: 90, codec: 'h264', width: 1920, height: 1080, hdr: false }))
   const library = createMediaLibrary({ dir, initial: [], save: (items) => void (saved = items), probe, freeBytes: async () => 100 * 1024 ** 3, ...patch })
   return { library, probe, saved: () => saved }
 }
@@ -63,7 +63,7 @@ describe('mediaLibrary', () => {
   })
 
   it('file không có hình, file trống, ảnh HEIC, ổ đĩa đầy: báo dễ hiểu và không để lại file tạm', async () => {
-    const noPicture = setup({ probe: async () => ({ hasPicture: false, seconds: null, rotation: 0 }) }).library
+    const noPicture = setup({ probe: async () => ({ hasPicture: false, seconds: null, rotation: 0, codec: 'h264', width: 1920, height: 1080, hdr: false }) }).library
     await expect(noPicture.add(body('nhạc'), 'a.mp3', null)).rejects.toThrow(/không đọc được/)
     await expect(noPicture.add(body(''), 'a.mp4', null)).rejects.toThrow(/trống/)
     await expect(noPicture.add(body('heic'), 'IMG_1.HEIC', null)).rejects.toThrow(/iPhone/)

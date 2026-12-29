@@ -76,6 +76,10 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
     async remove(name: string): Promise<void> {
       if ((await inputs()).includes(name)) await request('RemoveInput', { inputName: name })
     },
+    /** Đổi sang bản nhẹ của cùng video: OBS mở lại từ đầu, nơi gọi tự tua về chỗ cũ. */
+    async setFile(name: string, file: string): Promise<void> {
+      if ((await inputs()).includes(name)) await request('SetInputSettings', { inputName: name, inputSettings: { local_file: file }, overlay: true })
+    },
     async setLoop(name: string, looping: boolean): Promise<void> {
       if ((await inputs()).includes(name)) await request('SetInputSettings', { inputName: name, inputSettings: { looping }, overlay: true })
     },

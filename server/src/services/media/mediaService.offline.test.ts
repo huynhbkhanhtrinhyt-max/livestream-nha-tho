@@ -15,7 +15,7 @@ function setup() {
   const request = async (type: string, data: Record<string, unknown> = {}): Promise<unknown> => {
     if (!scene) throw new Error('OBS chưa mở')
     calls.push([type, data])
-    if (type === 'GetInputList') return { inputs: [] }
+    if (type === 'GetInputList') return { inputs: calls.filter(([t]) => t === 'CreateInput').map(([, d]) => ({ inputName: d.inputName })) }
     if (type === 'GetVideoSettings') return { baseWidth: 1920, baseHeight: 1080 }
     if (type === 'GetMediaInputStatus') return { mediaState: 'OBS_MEDIA_STATE_PLAYING', mediaDuration: 12_000, mediaCursor: 0 }
     return { sceneItemId: 7 }
@@ -24,7 +24,9 @@ function setup() {
   const find = (id: string) => list.find((item) => item.id === id) as StoredMedia
   const library = { list: () => list, get: find, pathOf: ({ file }: StoredMedia) => `C:/media/${file}`, remove: vi.fn(), setLoop: (id: string, loop: boolean) => ({ ...find(id), loop }) } as unknown as MediaLibrary
   const show = vi.fn(async (name: string) => void (visible = name))
+  const light = { want: vi.fn(), fileOf: vi.fn((file: string) => file), isLight: vi.fn(() => false), percent: () => null, forget: vi.fn() }
   const service = createMediaService({
+    light,
     library,
     obs: createMediaObs({ request, onRotated: () => {} }),
     currentScene: () => scene,
@@ -37,7 +39,7 @@ function setup() {
     sleep: async () => {},
   })
   const play = (id: string) => service.list().find((item) => item.id === id)?.play
-  return { service, show, play, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), tick: (ms: number) => void (clock += ms), openObs: () => void (scene = 'Camera 1') }
+  return { service, light, show, play, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), tick: (ms: number) => void (clock += ms), openObs: () => void (scene = 'Camera 1') }
 }
 
 beforeEach(() => {
@@ -105,5 +107,23 @@ describe('mediaService lúc chưa mở OBS', () => {
     expect(service.fileOf(VIDEO.id, url.searchParams.get('key') ?? '')).toBe('C:/media/mvideo1.mp4')
     expect(service.fileOf(VIDEO.id, 'sai')).toBeNull()
     expect(service.fileOf('khongco', url.searchParams.get('key') ?? '')).toBeNull()
+  })
+
+  it('video nặng (29/12): thêm vào là xếp hàng làm bản nhẹ; xong thì OBS đổi file, chạy tiếp đúng chỗ, link file đổi để trang mở lại', async () => {
+    const { service, light, of, openObs, show } = setup()
+    openObs()
+    await service.addAgain(VIDEO.id)
+    expect(show).toHaveBeenCalled()
+    expect(light.want).toHaveBeenCalledWith('C:/media/mvideo1.mp4')
+    await service.control(VIDEO.id, 'play')
+    const before = service.list()[0].url
+    light.fileOf.mockReturnValue('C:/nhe/a.mp4')
+    light.isLight.mockReturnValue(true)
+    await service.useLight('C:/media/mvideo1.mp4')
+    expect(of('SetInputSettings').at(-1)).toMatchObject({ inputName: VIDEO.name, inputSettings: { local_file: 'C:/nhe/a.mp4' } })
+    expect(of('SetMediaInputCursor').at(-1)).toMatchObject({ inputName: VIDEO.name })
+    expect(service.list()[0].url).not.toBe(before)
+    await service.remove(VIDEO.id)
+    expect(light.forget).toHaveBeenCalledWith('C:/media/mvideo1.mp4')
   })
 })

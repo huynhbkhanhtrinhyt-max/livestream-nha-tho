@@ -1,6 +1,7 @@
 ﻿# Tấm che để đổi bài PowerPoint cho mượt (Daniel chốt 29/12): chụp đúng hình đang có trên máy chiếu, phủ lên trên cùng, chờ bài mới mở xong ở phía sau rồi cho
 # tan dần. Người xem chỉ thấy slide cũ mờ dần sang slide mới. Chạy ở luồng riêng: trong lúc đó PowerPoint đang bận mở bài.
-# Dùng: [LiveCover]::Show(mã cửa sổ slide) → $true nếu đã che; [LiveCover]::Fade(300) → tan dần rồi tự ẩn, không phải chờ.
+# Dùng: [LiveCover]::Show(mã cửa sổ slide) → $true nếu đã che; ShowProjector() che màn hình đầu tiên không phải màn hình chính (lúc mở sẵn các bài);
+# Fade(300) → tan dần rồi tự ẩn, không phải chờ.
 $CoverReady = $false
 try {
     Add-Type -ErrorAction Stop -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -15,6 +16,8 @@ public static class LiveCover {
     [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Size; public RECT Monitor; public RECT Work; public uint Flags; }
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
     [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+    delegate bool MonitorProc(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc callback, IntPtr data);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr window, uint key, byte alpha, uint flags);
@@ -50,12 +53,24 @@ public static class LiveCover {
         ready.WaitOne(3000);
     }
 
-    public static bool Show(long window) {
+    public static bool Show(long window) { return window != 0 && Cover(MonitorFromWindow((IntPtr)window, 2u)); }
+
+    public static bool ShowProjector() {
+        IntPtr found = IntPtr.Zero;
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data) {
+            MONITORINFO info = new MONITORINFO(); info.Size = Marshal.SizeOf(typeof(MONITORINFO));
+            if (GetMonitorInfo(monitor, ref info) && (info.Flags & 1) == 0) { found = monitor; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found != IntPtr.Zero && Cover(found);
+    }
+
+    static bool Cover(IntPtr monitor) {
         Start();
-        if (sheet == null || window == 0) return false;
+        if (sheet == null) return false;
         return (bool)sheet.Invoke((Func<bool>)delegate {
             MONITORINFO info = new MONITORINFO(); info.Size = Marshal.SizeOf(typeof(MONITORINFO));
-            if (!GetMonitorInfo(MonitorFromWindow((IntPtr)window, 2u), ref info)) return false;
+            if (!GetMonitorInfo(monitor, ref info)) return false;
             turn++;
             RECT m = info.Monitor;
             Bitmap picture = new Bitmap(m.R - m.L, m.B - m.T);

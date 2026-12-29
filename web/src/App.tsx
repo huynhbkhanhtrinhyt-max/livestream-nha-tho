@@ -16,7 +16,7 @@ const path = window.location.pathname.replace(/\/+$/, '') || '/'
  * Các trang: "/" (TV xem live), "/dieu-khien" (người vận hành), "/kiem-tra" (kiểm tra TV),
  * "/loi-bai-hat" (lớp lời bài hát trong OBS, nền trong suốt), "/camera/<token>" (điện thoại làm camera, qua https),
  * "/xem-camera/<đường>" (hình 1 điện thoại cho Browser Source của OBS), "/xem/<mã>" (người ở xa xem qua internet),
- * "/nen-may-chieu" (cửa sổ nền trên máy chiếu khi tắt slide).
+ * "/nen-may-chieu" (cửa sổ máy chiếu của phần mềm).
  */
 export default function App() {
   const isControl = path === '/dieu-khien'

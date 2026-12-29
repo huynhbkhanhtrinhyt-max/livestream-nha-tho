@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dbToVolume, seekTarget } from './idleSync'
+import { CORRECT_EVERY_MS, dbToVolume, maySeek, seekTarget } from './idleSync'
 
 describe('idleSync', () => {
   it('lệch ít thì để yên, lệch nhiều mới nhảy tới đúng chỗ', () => {
@@ -17,6 +17,16 @@ describe('idleSync', () => {
 
   it('chưa biết video dài bao lâu thì vẫn nhảy tới chỗ được yêu cầu', () => {
     expect(seekTarget(0, 12, Number.NaN, true)).toBe(12)
+  })
+
+  it('máy chạy không kịp: máy chính vẫn báo đều thì không nhảy liên tục; có người tua thì nhảy ngay (29/12)', () => {
+    const first = { at: 10, running: true, since: 1_000 }
+    const steady = { at: 12, running: true, since: 3_000 }
+    expect(maySeek(null, first, 60, true, 0)).toBe(true)
+    expect(maySeek(first, steady, 60, true, 1_000)).toBe(false)
+    expect(maySeek(first, { ...steady, since: 1_000 + CORRECT_EVERY_MS, at: 20 }, 60, true, 1_000)).toBe(true)
+    expect(maySeek(first, { ...steady, at: 40 }, 60, true, 1_000)).toBe(true)
+    expect(maySeek(first, { ...steady, running: false }, 60, true, 1_000)).toBe(true)
   })
 
   it('đổi âm lượng OBS sang âm lượng trình duyệt', () => {

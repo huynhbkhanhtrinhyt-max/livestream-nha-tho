@@ -15,6 +15,7 @@ import { deviceInfoSchema, lostViewerSchema, tvIdSchema, tvPresenceSchema, viewe
 export * from './lyrics'
 export * from './lyricsDelay'
 export * from './media'
+export * from './projectorStage'
 export * from './obsSources'
 export * from './remoteView'
 export * from './settings'

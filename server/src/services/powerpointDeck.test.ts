@@ -63,8 +63,8 @@ describe('bảng slide PowerPoint lấy từ thư mục (Daniel chốt 29/12)', 
 })
 
 describe('chuẩn bị sẵn lúc rảnh', () => {
-  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, onChange = vi.fn()) =>
-    ({ onChange, run: createDeckPrep({ active: () => true, busy, files: s.files, deck: s.deck, sweep: async () => {}, onChange }) })
+  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, { onChange = vi.fn(), free = 8, covered = false } = {}) =>
+    ({ onChange, run: createDeckPrep({ active: () => true, busy, files: s.files, deck: s.deck, covered: () => covered, shows: async () => [], sweep: async () => {}, onChange, freeBytes: () => free * 1024 ** 3 }) })
 
   it('mở sẵn PowerPoint, chụp đủ ảnh cả thư mục; file hỏng thì bỏ qua, không thử lại hoài', async () => {
     const s = setup([file('hỏng'), file('1. Bài A')])
@@ -89,5 +89,22 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
     expect(s.asked('picture')).toHaveLength(1)
     await run.refresh()
     expect(s.asked('picture')).toHaveLength(1)
+  })
+
+  it('mở sẵn mọi bài sau khi chụp ảnh xong, mỗi bài 1 lần; sửa file thì mở lại bản mới (Daniel chốt 29/12)', async () => {
+    const s = setup([file('1. Bài A'), file('2. Bài B')])
+    const { run } = prep(s, () => false, { covered: true })
+    await run.refresh()
+    await run.refresh()
+    expect(s.asked('ready').map(([request]) => request)).toMatchObject([{ id: 'C:\\Le\\1. Bài A.pptx', index: 1 }, { id: 'C:\\Le\\2. Bài B.pptx', index: 1 }])
+    s.setList([{ ...file('1. Bài A'), stamp: '2' }, file('2. Bài B')])
+    await run.refresh()
+    expect(s.asked('ready')).toHaveLength(3)
+  })
+
+  it('máy còn ít RAM thì không mở sẵn', async () => {
+    const s = setup([file('1. Bài A')])
+    await prep(s, () => false, { free: 1 }).run.refresh()
+    expect(s.asked('ready')).toHaveLength(0)
   })
 })

@@ -7,7 +7,7 @@ $WebSources = @('web\src', 'web\public', 'web\index.html', 'web\vite.config.ts',
 # Script do server tự chạy ngầm (đọc PowerPoint) cũng tính: 27/12 sửa mà bấm biểu tượng vẫn chạy bản cũ.
 $ServerSources = @('server\src', 'shared', 'mediamtx\mediamtx.yml', 'scripts\doc-powerpoint.ps1', 'scripts\gui-loi-bai-hat-doc-slide.ps1',
     'scripts\lib\bang-slide.ps1', 'scripts\lib\chieu-slide.ps1', 'scripts\lib\vi-tri-slide.ps1', 'scripts\lib\man-che.ps1', 'scripts\lib\cho-freeshow.ps1',
-    'scripts\lib\man-hinh-chieu.ps1', 'scripts\nen-may-chieu.ps1')
+    'scripts\lib\man-hinh-chieu.ps1', 'scripts\nen-may-chieu.ps1', 'scripts\phat-nhac.ps1', 'scripts\lib\cua-so-may-chieu.ps1')
 
 function Test-DevCopy {
     $head = Join-Path $LiveRoot '.git\HEAD'

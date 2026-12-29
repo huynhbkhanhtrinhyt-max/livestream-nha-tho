@@ -44,6 +44,7 @@ function setup({ scene: firstScene = 'Scene' as string | null, items = [VIDEO, P
     return others
   })
   const service = createMediaService({
+    light: { want: vi.fn(), fileOf: (file: string) => file, isLight: () => false, percent: () => null, forget: vi.fn() },
     library, obs: createMediaObs({ request, onRotated }), currentScene: () => scene, sources: () => sources, show: putOnScreen, leave, isStreaming: () => streaming, onChange,
   })
   return { service, calls, openObs: () => void (scene = 'Scene'), show, putOnScreen, leave, onChange, onRotated, library, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), setWidth: (next: number) => void (width = next), play: (next: Partial<typeof media>) => void (media = { ...media, ...next }) }

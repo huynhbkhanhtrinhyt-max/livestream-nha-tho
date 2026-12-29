@@ -1,6 +1,7 @@
 // Trạng thái giả của "Thiết bị trình chiếu": sửa danh sách máy rồi tính lại thứ lên hình, giống lyricsService của server (bản rút gọn).
 // mockProjectors.ts và mockSlideDeck.ts dùng chung.
 import { layoutLyrics, parseTitle, type LyricsState, type OverlayDisplay } from '@shared/protocol'
+import { mockPicture } from '@/mocks/deckMock'
 import { getDashboard, update } from './mockStore'
 
 let imageVersion = 1
@@ -20,10 +21,20 @@ function hdmiDisplay(lyrics: LyricsState): OverlayDisplay | null {
   return slide ? textDisplay(slide) : null
 }
 
-/** Máy này: hình do OBS lấy thẳng từ màn hình máy chiếu; lớp này chỉ vẽ Lời tự động. */
+/** Máy này: có OBS thì hình PowerPoint do OBS lấy thẳng từ máy chiếu, chỉ vẽ lời và bài FreeShow tự chiếu; chưa mở OBS thì vẽ hết. */
 function localDisplay(lyrics: LyricsState): OverlayDisplay | null {
-  const slide = lyrics.projectors.find((p) => p.id === lyrics.local.deviceId)?.slide
-  return slide && lyrics.local.settings.mode === 'lyrics' ? textDisplay(slide) : null
+  const { deviceId, settings, ownShow } = lyrics.local
+  const device = lyrics.projectors.find((p) => p.id === deviceId)
+  const slide = device?.slide
+  const { mode, corner, size } = settings
+  if (!device || !slide || mode === 'off') return null
+  if (mode === 'lyrics') return textDisplay(slide)
+  const alone = getDashboard().obs.status !== 'ready'
+  if (device.app === 'powerpoint') return alone ? { kind: 'photo', size: mode, corner, scale: size, url: mockPicture(slide.index ?? 1) } : null
+  if (!alone && !ownShow) return null
+  const lines = slide.text.split('\n').map((value) => ({ align: 'center' as const, text: [{ value, style: {} }] }))
+  const item = { style: { top: '88px', left: '50px', width: '1820px', height: '904px' }, align: 'center' as const, auto: false, lines }
+  return { kind: 'show', size: mode, corner, scale: size, key: `${slide.showName}|${slide.index}`, slide: { items: [item], color: '#0f172a', background: null } }
 }
 
 function displayOf(lyrics: LyricsState): OverlayDisplay | null {

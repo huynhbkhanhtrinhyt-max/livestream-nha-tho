@@ -1,16 +1,16 @@
-// Ảnh / video nền và âm thanh trong thư mục của FreeShow (Daniel chốt 29/12): liệt kê, ảnh nhỏ, bấm là FreeShow phát qua API (play_media / play_audio, đọc mã
-// FreeShow 1.6.8: gọi play_audio với bài đang tạm dừng là phát tiếp). Ra ngoài chỉ có mã ngắn, không có đường dẫn trên máy chính.
+// Ảnh / video nền và âm thanh trong thư mục của FreeShow (Daniel chốt 29/12): liệt kê, ảnh nhỏ, bấm là phát (ai phát: freeshowPlayer.ts). Ra ngoài chỉ có mã
+// ngắn, không có đường dẫn trên máy chính.
 import { execFile } from 'node:child_process'
 import { mkdir, readFile, rename } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { z } from 'zod'
 import type { FreeshowAudioAction, FreeshowFile, FreeshowFiles, FreeshowMusic } from '../../../../shared/protocol'
 import { shortHash, type FolderFile } from '../../lib/folderFiles'
 import { probeMedia, type MediaInfo } from '../../lib/mediaProbe'
 import { ServiceError } from '../../lib/serviceError'
-import type { FreeshowCall } from './freeshowApi'
+import type { FreeshowPlayer } from './freeshowPlayer'
+import { VIDEO_FILE as VIDEO } from './showFiles'
 
 export const MUSIC_MS = 2_000
 /** Vừa bấm nút: FreeShow cho bài cũ nhỏ dần ~1,5 giây rồi mới dừng, lúc đó nó vẫn báo đang phát bài cũ. Khoan nghe theo. */
@@ -18,9 +18,6 @@ const SETTLE_MS = 2_500
 /** Đang đổi bài, tạm dừng hay phát tiếp thì FreeShow có lúc trả lời "không phát gì": phải thấy 2 lần liền mới tin là hết nhạc (gặp 29/12). */
 const SILENT_TIMES = 2
 const run = promisify(execFile)
-const outputSchema = z.looseObject({ background: z.looseObject({ path: z.string().nullish(), id: z.string().nullish() }).nullish() }).nullable()
-const playingSchema = z.looseObject({ id: z.string(), name: z.string().nullish(), paused: z.boolean().nullish() }).nullish()
-const VIDEO = /\.(mp4|m4v|mov|webm|mkv|avi|wmv)$/i
 
 /** Ảnh nhỏ 480 px của ảnh hoặc giây đầu video, chạy ưu tiên thấp để không giành máy với OBS. */
 async function shoot(file: string, target: string): Promise<void> {
@@ -34,7 +31,8 @@ async function shoot(file: string, target: string): Promise<void> {
 }
 
 export interface FreeshowFilesDeps {
-  call: FreeshowCall
+  /** FreeShow (đang mở) hoặc phần mềm tự phát (FreeShow đang tắt). */
+  player: () => FreeshowPlayer
   files: (kind: 'backgrounds' | 'audio') => Promise<{ files: FolderFile[] }>
   cacheDir: string
   onChange: () => void
@@ -42,10 +40,11 @@ export interface FreeshowFilesDeps {
   takePicture?: (file: string, target: string) => Promise<void>
 }
 
-export function createFreeshowFiles({ call, files, cacheDir, onChange, probe = probeMedia, takePicture = shoot }: FreeshowFilesDeps) {
+export function createFreeshowFiles({ player, files, cacheDir, onChange, probe = probeMedia, takePicture = shoot }: FreeshowFilesDeps) {
   const lengths = new Map<string, number | null>()
   let queue: Promise<unknown> = Promise.resolve()
-  let music: (FreeshowMusic & { path: string }) | null = null
+  /** `by`: bên đã phát bài này; FreeShow mở lên giữa chừng thì vẫn tạm dừng, tắt được. */
+  let music: (FreeshowMusic & { path: string; by: FreeshowPlayer }) | null = null
   let timer: NodeJS.Timeout | null = null
   let silent = 0
   let settleUntil = 0
@@ -80,7 +79,7 @@ export function createFreeshowFiles({ call, files, cacheDir, onChange, probe = p
     silent = 0
   }
   function setMusic(next: typeof music): void {
-    if (JSON.stringify(next) === JSON.stringify(music)) return
+    if (next?.path === music?.path && next?.paused === music?.paused && next?.by === music?.by) return
     music = next
     if (music && !timer) timer = setInterval(() => void checkMusic(), MUSIC_MS)
     if (!music && timer) {
@@ -92,14 +91,15 @@ export function createFreeshowFiles({ call, files, cacheDir, onChange, probe = p
   /** Bài hết, hoặc người dùng bấm trong cửa sổ FreeShow: thanh nhạc đi theo. */
   async function checkMusic(): Promise<void> {
     if (Date.now() < settleUntil) return
-    const now = playingSchema.safeParse(await call('get_playing_audio_data').catch(() => null)).data
+    const by = music?.by ?? player()
+    const now = await by.audio().catch(() => null)
     if (Date.now() < settleUntil) return // vừa bấm nút trong lúc hỏi: câu trả lời đã cũ
     if (!now) {
       if (++silent >= SILENT_TIMES) setMusic(null)
       return
     }
     silent = 0
-    setMusic({ id: shortHash(now.id.toLowerCase()), name: now.name || path.basename(now.id, path.extname(now.id)), paused: now.paused === true, path: now.id })
+    setMusic({ ...now, id: shortHash(now.path.toLowerCase()), by })
   }
 
   return {
@@ -107,8 +107,7 @@ export function createFreeshowFiles({ call, files, cacheDir, onChange, probe = p
     /** GET /api/lyrics/freeshow-files */
     async list(): Promise<FreeshowFiles> {
       const [media, audio] = await Promise.all([files('backgrounds'), files('audio')])
-      const output = outputSchema.safeParse(await call('get_output').catch(() => null)).data
-      const shown = output?.background?.path ?? output?.background?.id ?? null
+      const shown = await player().shownMedia()
       void checkMusic()
       return {
         media: await Promise.all(media.files.map((file) => toView(file, false))),
@@ -131,22 +130,24 @@ export function createFreeshowFiles({ call, files, cacheDir, onChange, probe = p
     },
     /** Chiếu ảnh / video làm nền (lặp, không tiếng, như bấm trong FreeShow). Mở cửa sổ chiếu do slideDeck lo. */
     async playMedia(id: string): Promise<void> {
-      await call('play_media', { path: (await find('backgrounds', id)).path })
+      await player().playMedia((await find('backgrounds', id)).path)
     },
-    clearMedia: async (): Promise<void> => void (await call('clear_background')),
+    clearMedia: (): Promise<void> => player().clearMedia(),
     /** POST /api/lyrics/freeshow-files/:id/play với file âm thanh: thay bài đang phát. */
     async playAudio(id: string): Promise<void> {
       const file = await find('audio', id)
       settle()
-      if (music && music.path !== file.path) await call('stop_audio', { path: music.path })
-      await call('play_audio', { path: file.path })
-      setMusic({ id, name: file.name, paused: false, path: file.path })
+      const by = player()
+      if (music && (music.path !== file.path || music.by !== by)) await music.by.stopAudio(music.path)
+      if (music?.path === file.path && music.by === by) await by.resumeAudio(file.path)
+      else await by.playAudio(file.path)
+      setMusic({ id, name: file.name, paused: false, path: file.path, by })
     },
     /** POST /api/lyrics/freeshow-audio */
     async control(action: FreeshowAudioAction): Promise<void> {
       if (!music) throw new ServiceError('conflict', 'Nhạc đã hết rồi.')
       settle()
-      await call({ pause: 'pause_audio', resume: 'play_audio', stop: 'stop_audio' }[action], { path: music.path })
+      await music.by[({ pause: 'pauseAudio', resume: 'resumeAudio', stop: 'stopAudio' } as const)[action]](music.path)
       setMusic(action === 'stop' ? null : { ...music, paused: action === 'pause' })
     },
     stop(): void {

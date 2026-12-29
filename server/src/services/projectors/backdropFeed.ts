@@ -1,7 +1,7 @@
-// Hình cho trang /nen-may-chieu (cửa sổ nền trên máy chiếu, 29/12): file nào, video tới đâu. Chỉ báo khi có gì mới: đổi file, bật / tắt lặp, vừa tua,
-// tạm dừng. Trang tự chạy video ở giữa 2 lần báo.
+// Hình cho trang /nen-may-chieu (cửa sổ máy chiếu của phần mềm, 29/12): ảnh / video đang chọn + lời hoặc slide ở trên. Chỉ báo khi có gì mới: đổi file, đổi
+// slide, bật / tắt lặp, vừa tua, tạm dừng. Trang tự chạy video ở giữa 2 lần báo.
 import { randomBytes } from 'node:crypto'
-import type { BackdropView, MediaItem, MediaPlay } from '../../../../shared/protocol'
+import { EMPTY_STAGE, type BackdropView, type MediaItem, type MediaPlay, type OverlayDisplay, type StageView } from '../../../../shared/protocol'
 import { log } from '../../lib/log'
 
 /** Lệch quá chừng này so với chỗ trang đang chạy tới thì coi là vừa tua. */
@@ -23,7 +23,8 @@ export interface BackdropFeedDeps {
 }
 
 export function createBackdropFeed({ picture, onChange, now = Date.now, key = randomBytes(16).toString('hex') }: BackdropFeedDeps) {
-  const listeners = new Set<(view: BackdropView | null) => void>()
+  const listeners = new Set<(view: StageView) => void>()
+  let sent = EMPTY_STAGE
   let last: { view: BackdropView; totalMs: number | null; since: number } | null = null
   let brokenUrl: string | null = null
 
@@ -50,28 +51,27 @@ export function createBackdropFeed({ picture, onChange, now = Date.now, key = ra
       const url = picture()?.url ?? null
       return url !== null && url !== brokenUrl
     },
-    failed: (): boolean => brokenUrl !== null && picture()?.url === brokenUrl,
-    update(): void {
+    /** `pictureOn`: cho hiện ảnh / video đang chọn không; `display`: lời hoặc slide vẽ ở trên. */
+    update({ pictureOn: wanted, display }: { pictureOn: boolean; display: OverlayDisplay | null }): void {
       const next = read()
-      if (!next) {
-        if (!last) return
-        last = null
-        listeners.forEach((listener) => listener(null))
-        return
-      }
-      if (onTrack(next)) return
-      last = { ...next, since: now() }
-      listeners.forEach((listener) => listener(next.view))
+      const samePicture = next ? onTrack(next) : last === null
+      const pictureOn = wanted && next !== null
+      if (samePicture && pictureOn === sent.pictureOn && JSON.stringify(display) === JSON.stringify(sent.display)) return
+      // Hiện lại thì phải gửi chỗ đang tới: lúc ẩn trang cho video đứng yên.
+      const moved = !samePicture || (pictureOn && !sent.pictureOn)
+      if (moved) last = next && { ...next, since: now() }
+      sent = { picture: moved ? (next?.view ?? null) : sent.picture, pictureOn, display }
+      listeners.forEach((listener) => listener(sent))
     },
     opens: (given: string): boolean => given === key,
     pagePath: `/nen-may-chieu?key=${key}`,
     /** GET /api/backdrop: gửi hình hiện giờ rồi báo tiếp khi đổi. Trả hàm thôi nghe. */
-    listen(listener: (view: BackdropView | null) => void): () => void {
+    listen(listener: (view: StageView) => void): () => void {
       listeners.add(listener)
-      listener(read()?.view ?? null)
+      listener({ ...sent, picture: read()?.view ?? null })
       return () => void listeners.delete(listener)
     },
-    /** Trang báo máy này không chiếu được file `url`: ẩn cửa sổ nền, thẻ Thiết bị trình chiếu báo chọn file khác. */
+    /** Trang báo máy này không chiếu được file `url`: coi như chưa chọn ảnh / video. */
     reportBroken(url: string): void {
       if (brokenUrl === url) return
       brokenUrl = url

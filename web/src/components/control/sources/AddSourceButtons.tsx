@@ -22,7 +22,7 @@ export function AddSourceButtons({ cameras, media, stage, sources, obsReady }: {
         <CameraDialog cameras={cameras} />
       </div>
       <p className={SMALL_NOTE}>
-        {obsReady ? 'Note: Bấm tên nguồn ở trên để chiếu. Đừng thu nhỏ cửa sổ Chrome cho live.' : 'Note: Ảnh / video hiện khi tắt slide. Mở OBS xong thì tự vào cảnh.'}
+        {obsReady ? 'Note: Bấm tên nguồn ở trên để chiếu. Đừng thu nhỏ cửa sổ Chrome cho live.' : 'Note: Ảnh / video là hình nền, lời và slide nằm trên. Mở OBS xong thì tự vào cảnh.'}
       </p>
       <UsedMedia media={media} sources={sources} stage={stage} />
     </div>

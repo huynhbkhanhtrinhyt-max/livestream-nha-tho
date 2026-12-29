@@ -30,11 +30,13 @@ export interface HdmiServiceDeps {
   onRoute: () => void
   /** Báo trang điều khiển. */
   onChange: () => void
+  /** Vừa đổi cách hiện của kiểu "Máy này" (liveStage). */
+  onLocalSettings?: () => void
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createHdmiService({ store, request, layers, local, getScenes, onRoute, onChange }: HdmiServiceDeps) {
+export function createHdmiService({ store, request, layers, local, getScenes, onRoute, onChange, onLocalSettings = () => {} }: HdmiServiceDeps) {
   let inputs: HdmiInput[] = []
   let obsProblem: string | null = null
 
@@ -126,6 +128,7 @@ export function createHdmiService({ store, request, layers, local, getScenes, on
     /** PUT /api/lyrics/local: chọn màn hình máy chiếu, cách hiện của kiểu "Máy này". */
     async updateLocal(patch: LocalSettingsPatch): Promise<void> {
       store.updateLocal(patch)
+      onLocalSettings()
       await sync()
     },
 

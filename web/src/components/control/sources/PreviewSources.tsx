@@ -21,13 +21,18 @@ interface Props {
 const ON = 'border-2 border-red-600'
 
 /**
- * Nguồn của khung Xem live lúc chưa mở OBS (Daniel chốt 29/12): slide đang chiếu (tự hiện) và ảnh / video hiện khi tắt slide. Nút loa, thanh tua, tạm
+ * Nguồn của khung Xem live lúc chưa mở OBS (Daniel chốt 29/12): slide đang chiếu (hiện theo nút cách hiện) và ảnh / video nằm dưới. Nút loa, thanh tua, tạm
  * dừng, lặp dùng y như lúc có OBS; mở OBS xong thì các file này tự vào cảnh.
  */
 export function PreviewSources({ lyrics, media, stage, audio }: Props) {
   const { busy, run } = useRunAction()
   const device = lyrics.source === 'local' ? localDevice(lyrics) : null
-  const sliding = Boolean(device?.online && (device.slide || device.showing))
+  const playing = Boolean(device?.online && (device.slide || device.showing))
+  const { display } = lyrics
+  const sliding = playing && display !== null
+  /** Slide phủ kín khung: ảnh / video vẫn chạy ở dưới mà không ai thấy. */
+  const covered = sliding && display !== null && 'size' in display && display.size === 'full'
+  const place = device ? `${APP_LABEL[device.app]}${device.slide?.index ? ` ${slidePosition(device)}` : ''}` : ''
   const items = stage.prepared.flatMap((id) => media.filter((item) => item.id === id))
 
   return (
@@ -42,7 +47,7 @@ export function PreviewSources({ lyrics, media, stage, audio }: Props) {
           <span className="min-w-0 desk:flex desk:items-baseline desk:gap-2">
             <span className="block shrink-0 font-semibold">Slide đang chiếu</span>
             <span className={cn('block text-xs', sliding ? 'font-bold text-red-700 dark:text-red-300' : 'text-muted-foreground')}>
-              {sliding && device ? `ĐANG HIỆN · ${APP_LABEL[device.app]}${device.slide?.index ? ` ${slidePosition(device)}` : ''}` : 'Tự hiện khi bấm chiếu trong PowerPoint hoặc FreeShow'}
+              {sliding ? `ĐANG HIỆN · ${place}` : playing ? `${place} · chưa hiện: ${lyrics.local.settings.mode === 'off' ? 'đang để Tắt' : 'slide này không có lời'}` : 'Bấm chiếu ở thẻ Thiết bị trình chiếu'}
             </span>
           </span>
         </div>
@@ -50,7 +55,7 @@ export function PreviewSources({ lyrics, media, stage, audio }: Props) {
       {items.map((item) => {
         const Icon = item.kind === 'image' ? Image : Clapperboard
         const chosen = item.id === stage.chosen
-        const showing = chosen && !sliding
+        const showing = chosen && !covered
         const sound = audio.find((entry) => entry.name === item.name)
         return (
           <div key={item.id} className={cn('overflow-hidden rounded-md border bg-background', showing && ON)}>
@@ -64,7 +69,7 @@ export function PreviewSources({ lyrics, media, stage, audio }: Props) {
                   showing && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-300',
                 )}
                 onClick={() => {
-                  if (!chosen) void run('show', () => controlService.showMedia(item.id), sliding ? `Tắt slide thì hiện: ${shortName(item.name)}` : undefined)
+                  if (!chosen) void run('show', () => controlService.showMedia(item.id), covered ? `Tắt slide thì hiện: ${shortName(item.name)}` : undefined)
                 }}
               >
                 <Icon className="size-4 shrink-0 desk:size-3.5" />

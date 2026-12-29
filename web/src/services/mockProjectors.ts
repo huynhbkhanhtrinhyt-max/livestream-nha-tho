@@ -8,7 +8,7 @@ import {
   mockSlide,
   PPT_CONTEXT,
 } from '@/mocks/lyricsMock'
-import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
+import { MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_ID, MOCK_LOCAL_OWN_ID, mockLocalProjector } from '@/mocks/localSlidesMock'
 import { nextMockImage, patchDevice, setLyrics } from './mockLyricsState'
 import { mockSlideDeck } from './mockSlideDeck'
 import { delay, getDashboard, scenario } from './mockStore'
@@ -25,7 +25,7 @@ export const mockLyricsDemo = {
       setLyrics((l) => ({
         ...l,
         projectors: l.projectors.map((p) => {
-          if (p.id === MOCK_LOCAL_ID || p.id === MOCK_LOCAL_FREESHOW_ID) return p // chỉ đổi khi bấm phím ← → hoặc ô slide
+          if ([MOCK_LOCAL_ID, MOCK_LOCAL_FREESHOW_ID, MOCK_LOCAL_OWN_ID].includes(p.id)) return p // chỉ đổi khi bấm phím ← → hoặc ô slide
           const slides = p.id === MOCK_FREESHOW_ID ? MOCK_LYRIC_SLIDES : MOCK_PROGRAM_SLIDES
           const index = ((p.slide?.index ?? 0) % slides.length) + 1
           const ctx = p.id === MOCK_FREESHOW_ID ? freeshowContext(index) : PPT_CONTEXT

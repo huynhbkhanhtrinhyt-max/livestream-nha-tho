@@ -167,3 +167,32 @@ describe('localSlides (kiểu "Máy này")', () => {
     expect(onScreens).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('phần mềm đang tự chiếu bài FreeShow (29/12)', () => {
+  it('OBS không quay máy chiếu (lớp Lời bài hát tự vẽ), không báo lỗi FreeShow, phím ← → đi vào bài đó', async () => {
+    const { local, own, top, plan, stepFreeshow } = setup()
+    local.sync()
+    await plan().screen?.prepare('c')
+    top('powerpoint')
+    own.active.mockReturnValue(true)
+    expect(plan().screen?.visible()).toBe(false)
+    expect(local.front()).toBe('freeshow')
+    expect(local.appFront()).toBe('powerpoint')
+    expect(local.getState()).toMatchObject({ ownShow: true, problem: null, freeshowFix: false })
+    await local.step('next')
+    expect(own.step).toHaveBeenCalledWith('next')
+    expect(stepFreeshow).not.toHaveBeenCalled()
+  })
+
+  it('bấm F5 trong PowerPoint thì nhường máy chiếu; PowerPoint đang nằm sẵn ở dưới thì không', () => {
+    const { local, own, top, onTakeover } = setup()
+    local.sync()
+    top('powerpoint')
+    own.active.mockReturnValue(true)
+    top('powerpoint', 'M2', 8)
+    expect(onTakeover).not.toHaveBeenCalled()
+    top(null)
+    top('powerpoint')
+    expect(onTakeover).toHaveBeenCalledOnce()
+  })
+})

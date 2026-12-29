@@ -1,14 +1,13 @@
-// Nền máy chiếu (Daniel chốt 29/12): tắt slide thì máy chiếu hiện ảnh / video đang chọn ở thẻ Xem live, thay cho màn đen hoặc màn hình nền Windows.
-// Ảnh / video do trang /nen-may-chieu vẽ (backdropFeed gửi hình cho trang), trong 1 cửa sổ Edge toàn màn hình; scripts/nen-may-chieu.ps1 (chạy ẩn,
-// chỉ khi bật ở thẻ Thiết bị trình chiếu) mở và xếp cửa sổ đó. Đang chiếu slide thì nó nằm NGAY DƯỚI cửa sổ slide, nên thoát slide là thấy liền;
-// không chiếu gì thì lên trên cùng. Không bao giờ đè lên màn hình chính.
+// Cửa sổ máy chiếu của phần mềm (Daniel chốt 29/12): ảnh / video đang chọn, lời, slide FreeShow tự chiếu. Hiện gì, nằm trên hay dưới slide là do localPicture.ts
+// (planStage); trang /nen-may-chieu vẽ (backdropFeed gửi hình cho trang) trong 1 cửa sổ Edge toàn màn hình; scripts/nen-may-chieu.ps1 (chạy ẩn) mở và xếp cửa
+// sổ đó. Không bao giờ đè lên màn hình chính.
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { z } from 'zod'
-import type { LocalState } from '../../../../shared/protocol'
 import { DATA_DIR, ROOT_DIR } from '../../config'
 import { log } from '../../lib/log'
 import type { BackdropFeed } from './backdropFeed'
+import type { StagePlan } from './localPicture'
 
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'nen-may-chieu.ps1')
 const EDGE_PROFILE = path.join(DATA_DIR, 'edge-may-chieu')
@@ -16,8 +15,9 @@ export const RESTART_MS = 5_000
 /** Chờ cửa sổ nền lui ra sau slide rồi mới cho OBS lấy hình màn hình máy chiếu; quá chừng này thì thôi chờ. */
 export const SETTLE_MS = 300
 
-const replySchema = z.object({ n: z.number(), state: z.enum(['showing', 'behind', 'no-screen', 'off', 'opening']) })
-type State = LocalState['backdrop']
+const stateSchema = z.enum(['showing', 'behind', 'no-screen', 'off', 'opening'])
+const replySchema = z.object({ n: z.number(), state: stateSchema })
+type State = z.infer<typeof stateSchema>
 
 export interface BackdropProcess {
   stdin: { write(data: string): unknown; end(): unknown; on(event: 'error', listener: (error: Error) => void): unknown }
@@ -26,8 +26,9 @@ export interface BackdropProcess {
 }
 
 export interface ProjectorBackdropDeps {
-  /** Đang chọn "Máy này" + bật "Khi tắt slide: ảnh / video". */
+  /** Đang chọn "Máy này" và có thể phải dùng tới: mở sẵn cửa sổ, tới lúc cần là hiện ngay. */
   enabled: () => boolean
+  plan: () => StagePlan
   /** Màn hình người vận hành chọn làm máy chiếu; null = màn hình đầu tiên không phải màn hình chính. */
   screenId: () => string | null
   /** Đang có slide trên máy chiếu: mã cửa sổ slide (0 = chưa biết mã); null = không chiếu gì. */
@@ -54,7 +55,7 @@ const spawnBackdrop = (pageUrl: string): BackdropProcess =>
   spawn('cmd.exe', [backdropCommand(pageUrl)], { windowsHide: true, windowsVerbatimArguments: true, stdio: ['pipe', 'pipe', 'ignore'] })
 
 export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
-  const { enabled, screenId, slideWindow, feed, pageUrl, onChange, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
+  const { enabled, plan, screenId, slideWindow, feed, pageUrl, onChange, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
   let proc: BackdropProcess | null = null
   let restart: NodeJS.Timeout | undefined
   let state: State = 'off'
@@ -84,7 +85,7 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
     if (!reply.success) return
     answered = Math.max(answered, reply.data.n)
     if (answered >= n) release()
-    setState(reply.data.state === 'opening' ? 'off' : reply.data.state)
+    setState(reply.data.state)
   }
 
   function launch(): void {
@@ -115,12 +116,12 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
 
   /** Gọi mỗi khi slide, ảnh / video hoặc cài đặt đổi; không có gì mới thì không gửi. */
   function update(): void {
-    feed.update()
+    const { on, front, picture, display } = plan()
+    feed.update({ pictureOn: on && picture, display: on ? display : null })
     clearTimeout(restart)
     if (!enabled()) return stop()
     if (!proc) launch()
-    const slide = slideWindow()
-    const place = { on: feed.hasPicture(), screen: screenId(), front: slide === null, under: slide ?? 0 }
+    const place = { on, screen: screenId(), front, under: front ? 0 : (slideWindow() ?? 0) }
     const text = JSON.stringify(place)
     if (text === sent) return
     sent = text
@@ -140,7 +141,9 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
   return {
     update,
     stop,
-    getState: (): State => (state !== 'off' && feed.failed() ? 'failed' : state),
+    getState: (): State => state,
+    /** Đang nằm trên cùng ở máy chiếu, che mọi cửa sổ khác. */
+    covers: (): boolean => state === 'showing',
     /** Đang có slide: chờ cửa sổ nền lui ra sau slide. Không bật, hoặc vừa tắt slide thì trả về ngay. */
     async settled(): Promise<void> {
       if (!proc || answered >= n || slideWindow() === null) return

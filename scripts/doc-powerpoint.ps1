@@ -2,8 +2,8 @@
 # file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed}; `tops`: mỗi màn hình đang có
 # cửa sổ trình chiếu nào nằm trên cùng, PowerPoint hay FreeShow (null = không hỏi được Windows); `busy`: PowerPoint đang bận, chưa biết slide mấy.
 # Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12), hoặc JSON
-# {ask, do: warm | deck | picture | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1 dòng
-# {ask, ...} riêng. `show` trong dòng thường: đường dẫn bài đang chiếu.
+# {ask, do: warm | deck | picture | ready | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1
+# dòng {ask, ...} riêng. ready = mở sẵn 1 bài rồi ẩn, `index` 1 = máy chiếu đang được cửa sổ khác che sẵn. `show` trong dòng thường: đường dẫn bài đang chiếu.
 # 2 luồng (26/12): slide có hiệu ứng lặp mãi làm PowerPoint trả lời chậm tới 3,4 giây (slide thường 3 ms, có video 0,27 giây), nên việc nhìn cửa
 # sổ nằm ở luồng chính, không bao giờ chờ PowerPoint; đọc chữ + chuyển slide ở luồng riêng.
 # Server tắt (kể cả tắt đột ngột) thì đường lệnh đóng lại và file này tự thoát, không chạy sót.
@@ -42,7 +42,8 @@ $ReadPowerPoint = {
                 'warm' { [void](Get-PowerPoint); $reply = @{} }
                 'deck' { $reply = @{ total = [int](Open-Deck $Ask.id $Ask.stamp).total } }
                 'picture' { $reply = @{ picture = Get-SlidePicture (Open-Deck $Ask.id $Ask.stamp) $Ask.index } }
-                'show' { Start-Show $Ask.id $Ask.stamp $Ask.index; $reply = @{} }
+                'ready' { Open-Ready $Ask.id $Ask.stamp ($Ask.index -eq 1); $reply = @{} }
+                'show' { Start-Show $Ask.id $Ask.stamp $Ask.index ([bool]$Ask.covered); $reply = @{} }
                 'stop' { Stop-Show; $reply = @{} }
                 'quit' { Close-All; $reply = @{} }
                 # Mã màn hình máy chiếu nằm ở id.
@@ -95,28 +96,38 @@ $out = New-Object IO.StreamWriter ([Console]::OpenStandardOutput()), $utf8
 $out.AutoFlush = $true
 $in = New-Object IO.StreamReader ([Console]::OpenStandardInput()), $utf8
 
+# Đóng các bài giữ sẵn (đang ẩn), chờ tối đa 3 giây rồi thoát hẳn cả tiến trình, vì luồng kia có thể đang chờ PowerPoint. Bài đang nằm trên máy chiếu thì để
+# yên, bật lại là nhận lại (Restore-Decks).
+function Exit-Reader {
+    $S.Replies.Clear()
+    $S.Urgent.Enqueue([pscustomobject]@{ ask = 0; do = 'leave'; id = ''; stamp = ''; index = 0 }); [void]$S.Wake.Set()
+    $until = [DateTime]::UtcNow.AddSeconds(3)
+    while ([DateTime]::UtcNow -lt $until -and $S.Replies.Count -eq 0) { Start-Sleep -Milliseconds 20 }
+    [Environment]::Exit(0)
+}
+# stop-all.ps1 bật cờ này trước khi tắt ngang server: thoát mà còn giữ PowerPoint thì nó kẹt lại chạy ngầm mãi (gặp 29/12).
+$leave = New-Object Threading.EventWaitHandle $false, ([Threading.EventResetMode]::ManualReset), 'Local\LiveNhaTho-RoiPowerPoint'
+
 $command = $in.ReadLineAsync()
 $waiting = 0
 $last = ''
 $lastSent = [DateTime]::MinValue
 while ($true) {
+    if ($leave.WaitOne(0)) { Exit-Reader }
     while ($command.IsCompleted) {
         $line = $command.Result
-        # Server tắt hoặc đổi sang kiểu nhận slide khác: đóng các bài giữ sẵn (đang ẩn), chờ tối đa 3 giây rồi thoát hẳn cả tiến trình, vì luồng kia có
-        # thể đang chờ PowerPoint. Bài đang nằm trên máy chiếu thì để yên, bật lại là nhận lại (Restore-Decks).
-        if ($null -eq $line) {
-            $S.Replies.Clear()
-            $S.Urgent.Enqueue([pscustomobject]@{ ask = 0; do = 'leave'; id = ''; stamp = ''; index = 0 }); [void]$S.Wake.Set()
-            $until = [DateTime]::UtcNow.AddSeconds(3)
-            while ([DateTime]::UtcNow -lt $until -and $S.Replies.Count -eq 0) { Start-Sleep -Milliseconds 20 }
-            [Environment]::Exit(0)
-        }
+        # Server tắt hoặc đổi sang kiểu nhận slide khác.
+        if ($null -eq $line) { Exit-Reader }
         if ($TopsReady -and @('hold', 'release') -contains $line) { [LiveProjector]::Hold = $line -eq 'hold' }
         if (@('next', 'previous') -contains $line) { $S.Steps.Enqueue($line); [void]$S.Wake.Set() }
         if ($line.StartsWith('{')) {
             # Đừng gán "$queue = if (...) { $S.Asks }": PowerShell bung hàng đợi rỗng thành $null.
             $ask = $line | ConvertFrom-Json
-            if ($ask.do -eq 'picture') { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
+            # Đổi bài: che ngay ở đây, đừng chờ luồng kia (nó có thể đang chờ PowerPoint). Slide cũ đứng yên từ lúc này, càng sớm mờ đi càng tốt.
+            if ($ask.do -eq 'show' -and $TopsReady -and $CoverReady -and [LiveProjector]::CanCover() -and "$($S.Slide.show)" -ne $ask.id) {
+                $ask | Add-Member -NotePropertyName covered -NotePropertyValue ([LiveCover]::Show([LiveProjector]::TopHandle()))
+            }
+            if (@('picture', 'ready') -contains $ask.do) { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
             $waiting++
             [void]$S.Wake.Set()
         }

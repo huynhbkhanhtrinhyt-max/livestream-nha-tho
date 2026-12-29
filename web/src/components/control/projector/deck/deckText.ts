@@ -15,19 +15,28 @@ const GROUP_LABEL: Record<string, string> = {
 /** Đoạn của bài hát bằng tiếng Việt; tên tự đặt trong FreeShow thì giữ nguyên. */
 export const groupLabel = (group: string | null): string => (group ? (GROUP_LABEL[group.toLowerCase().replace(/[\s-]+/g, '_')] ?? group) : '')
 
-const LOCAL_ID: Record<ProjectorApp, string> = { powerpoint: 'ppt:Máy chính', freeshow: 'freeshow:127.0.0.1' }
+/** FreeShow: bài phần mềm tự chiếu (FreeShow đang tắt) đứng trước, rồi tới FreeShow đang mở. */
+const LOCAL_IDS: Record<ProjectorApp, string[]> = { powerpoint: ['ppt:Máy chính'], freeshow: ['freeshow:tu-chieu', 'freeshow:127.0.0.1'] }
 
-export const deviceOf = (lyrics: LyricsState, app: ProjectorApp): ProjectorView | null => lyrics.projectors.find((p) => p.id === LOCAL_ID[app]) ?? null
+export function deviceOf(lyrics: LyricsState, app: ProjectorApp): ProjectorView | null {
+  const found = LOCAL_IDS[app].map((id) => lyrics.projectors.find((p) => p.id === id))
+  return found.find((device) => device !== undefined) ?? null
+}
 
 /** Đổi là người chiếu vừa mở bài / file khác: bảng slide tải lại theo. */
 export const playingKey = (device: ProjectorView | null, playing: string | null): string => (device?.app === 'freeshow' ? `${device.slide?.showName ?? ''}|${device.slide?.total ?? ''}` : (playing ?? ''))
+
+/** Bài đang xem trong bảng có phải bài đang nằm trên máy chiếu không. */
+export function isPlaying(deck: SlideDeck, device: ProjectorView | null, playing: string | null): boolean {
+  if (!device?.slide?.index) return false
+  return deck.app === 'freeshow' ? device.slide.showName === deck.title : playing?.toLowerCase() === deck.showId?.toLowerCase()
+}
 
 /** Slide nào của bảng đang nằm trên cửa sổ chiếu (đếm từ 1); null = không slide nào của bài này. */
 export function currentIndex(deck: SlideDeck, device: ProjectorView | null, playing: string | null): number | null {
   const slide = device?.slide
   if (!slide?.index || slide.total !== deck.slides.length) return null
-  if (deck.app === 'freeshow' ? slide.showName !== deck.title : playing?.toLowerCase() !== deck.showId?.toLowerCase()) return null
-  return slide.index
+  return isPlaying(deck, device, playing) ? slide.index : null
 }
 
 /** So tên bài không cần gõ dấu: "chua den" thấy "Chúa đến". */

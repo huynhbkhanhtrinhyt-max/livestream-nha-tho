@@ -26,7 +26,12 @@ export const mediaPlaySchema = z.object({ state: z.enum(['playing', 'paused', 'e
  * `play` khác null = đang chiếu trong cảnh đang phát. `url`: file cho khung Xem live lúc chưa mở OBS và cho máy chiếu (29/12); có mã bí mật đổi
  * mỗi lần bật server, chỉ trang điều khiển nhận được.
  */
-export const mediaViewSchema = mediaItemSchema.extend({ play: mediaPlaySchema.nullable(), url: z.string().nullable().default(null) })
+export const mediaViewSchema = mediaItemSchema.extend({
+  play: mediaPlaySchema.nullable(),
+  url: z.string().nullable().default(null),
+  /** Video nặng quá (4K, kiểu nén mới): đang làm bản nhẹ tới bao nhiêu phần trăm; null = không phải làm (29/12). */
+  lightening: z.number().nullable().default(null),
+})
 
 /**
  * Chuẩn bị khi chưa mở OBS (Daniel chốt 29/12). `prepared`: file đã thêm cho buổi này, OBS mở xong là tự vào cảnh. `chosen`: file hiện khi tắt

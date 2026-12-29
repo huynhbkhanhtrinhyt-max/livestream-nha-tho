@@ -2,7 +2,7 @@
 import type { MediaView } from '@shared/protocol'
 
 const MB = 1024 ** 2
-const base = { loop: false, play: null, url: null }
+const base = { loop: false, play: null, url: null, lightening: null }
 
 export const initialMockMedia = (used: boolean): MediaView[] =>
   used

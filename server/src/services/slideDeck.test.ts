@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FrontApp } from './projectors/localDevice'
 import { createFreeshowDeck } from './freeshow/freeshowDeck'
 import type { PowerpointDeck } from './powerpointDeck'
-import { createSlideDeck, OPEN_WAIT_MS } from './slideDeck'
+import { COVER_MS, createSlideDeck, OPEN_WAIT_MS } from './slideDeck'
 
 const line = (value: string) => ({ lines: [{ text: [{ value }] }] })
 const SHOW = {
@@ -21,7 +21,9 @@ const SHOWS = {
   s3: { name: 'Riêng', private: true, timestamps: { used: 99 } },
 }
 
-function setup({ front = null as FrontApp, blocked = false, output = null as unknown, opens = true } = {}) {
+function setup({ front = null as FrontApp, blocked = false, output = null as unknown, opens = true, freeshowOpen = true } = {}) {
+  let owning = false
+  const own = { active: vi.fn(() => owning), load: vi.fn(async () => ({ app: 'freeshow' as const, showId: 'tự', title: '', shows: [], slides: [] })), show: vi.fn(async () => void (owning = true)), stop: vi.fn(() => void (owning = false)) }
   const refused = vi.fn()
   const aside = vi.fn(async () => {})
   const call = vi.fn(async (action: string, _data?: Record<string, unknown>): Promise<unknown> => {
@@ -30,9 +32,9 @@ function setup({ front = null as FrontApp, blocked = false, output = null as unk
   })
   const freeshowFiles = { playMedia: vi.fn(async (id: string) => void (await call('play_media', { path: id }))) }
   const powerpoint = { load: vi.fn(), picture: vi.fn(), show: vi.fn(async () => {}), stop: vi.fn(async () => {}), quit: vi.fn(() => new Promise<void>(() => {})), warm: vi.fn(), prepare: vi.fn() } as unknown as PowerpointDeck
-  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, active: () => true, front: () => front, freeshowBlocked: () => blocked, moveFreeshowAside: aside, freeshowRefused: refused })
+  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, own, freeshowOpen: () => freeshowOpen, active: () => true, front: () => front, freeshowBlocked: () => blocked, moveFreeshowAside: aside, freeshowRefused: refused })
   const sent = () => call.mock.calls.filter(([action]) => !action.startsWith('get_'))
-  return { deck, call, powerpoint, sent, refused, aside }
+  return { deck, call, powerpoint, own, sent, refused, aside }
 }
 const freeshow = { app: 'freeshow', show: '', fresh: '0' } as const
 afterEach(() => vi.useRealTimers())
@@ -105,5 +107,28 @@ describe('bảng slide (Daniel chốt 26/12)', () => {
     const quitting = deck.quit()
     await vi.advanceTimersByTimeAsync(4_000)
     await expect(quitting).resolves.toBeUndefined()
+  })
+
+  it('FreeShow đang tắt: phần mềm tự chiếu, không gọi FreeShow; đè lên slide PowerPoint xong mới dừng PowerPoint (29/12)', async () => {
+    vi.useFakeTimers()
+    const { deck, own, powerpoint, sent } = setup({ freeshowOpen: false, front: 'powerpoint' })
+    expect((await deck.load(freeshow)).showId).toBe('tự')
+    await deck.show({ app: 'freeshow', showId: 's2', index: 3 })
+    expect(own.show).toHaveBeenCalledWith('s2', 3)
+    expect(powerpoint.stop).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(COVER_MS)
+    expect(powerpoint.stop).toHaveBeenCalledOnce()
+    await deck.stop('freeshow')
+    expect(own.stop).toHaveBeenCalledOnce()
+    expect(sent()).toEqual([])
+  })
+
+  it('đang tự chiếu mà bấm bài PowerPoint: PowerPoint mở xong ở dưới rồi mới thôi tự chiếu', async () => {
+    const { deck, own, powerpoint } = setup({ freeshowOpen: false })
+    await deck.show({ app: 'freeshow', showId: 's2', index: 1 })
+    own.stop.mockClear()
+    vi.mocked(powerpoint.show).mockImplementation(async () => expect(own.stop).not.toHaveBeenCalled())
+    await deck.show({ app: 'powerpoint', showId: 'C:\\a.pptx', index: 1 })
+    expect(own.stop).toHaveBeenCalledOnce()
   })
 })

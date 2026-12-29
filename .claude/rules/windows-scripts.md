@@ -84,4 +84,5 @@ Người bấm các script này là **thành viên nhà thờ không biết code
 - Cập nhật từ web (menu ☰ → Cài đặt): `updateService` (`GET/POST /api/update`, POST chỉ máy chính) mở cửa sổ chờ (`-Viec cap-nhat-web`, chạy ẩn `cap-nhat.ps1 -TuWeb`) qua `cmd /c start` (không là con của server nên `stop-all` không tắt nhầm) → cập nhật xong tự chạy `bat-he-thong-live.ps1 -KhongMoTrang`. Trang web chờ `/api/status` (có `version`) tắt rồi bật lại thì tự tải lại.
 - **Không mở OBS lúc bật** (Daniel chốt 29/12): `bat-he-thong-live.ps1` và `Show-RunningLive` hỏi `Test-AutoOpenObs` (`lib/mo-obs.ps1`) trước khi mở; thiếu file, chưa chỉnh hoặc file hỏng thì vẫn mở. `Set-ObsNvidiaEncoder` luôn chạy vì chỉ làm được lúc OBS còn đóng.
 - `chon-thu-muc.ps1` (hộp chọn thư mục của Windows, 29/12) do server bật khi bấm [Đổi] trên máy chính; in ra 1 dòng JSON rồi thoát.
-- `nen-may-chieu.ps1` (nền máy chiếu) do server bật ẩn, không ai bấm; tự thoát khi server tắt và tự đóng cửa sổ Edge của nó.
+- `phat-nhac.ps1` (nhạc của tab Âm thanh khi FreeShow đang tắt) do server bật ẩn lúc bấm bài đầu tiên, tự thoát khi đường lệnh đóng.
+- `nen-may-chieu.ps1` (cửa sổ máy chiếu của phần mềm) do server bật ẩn, không ai bấm; tự thoát khi server tắt và tự đóng cửa sổ Edge của nó.
