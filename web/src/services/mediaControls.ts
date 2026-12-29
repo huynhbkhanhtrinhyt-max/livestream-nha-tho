@@ -21,6 +21,8 @@ export interface MediaControls {
   loopMedia(id: string, loop: boolean): Promise<void>
   /** Video đang chiếu: tạm dừng, chiếu tiếp, chiếu từ đầu. */
   controlMedia(id: string, action: MediaAction): Promise<void>
+  /** Kéo thanh thời gian tới `atMs` (tính từ đầu video). */
+  seekMedia(id: string, atMs: number): Promise<void>
 }
 
 const at = (id: string, rest = '') => `/media/${encodeURIComponent(id)}${rest}`
@@ -39,4 +41,5 @@ export const realMediaControls: MediaControls = {
   removeMedia: (id) => act('DELETE', at(id)),
   loopMedia: (id, loop) => act('PUT', at(id), { loop }),
   controlMedia: (id, action) => act('POST', at(id, '/action'), { action }),
+  seekMedia: (id, atMs) => act('POST', at(id, '/seek'), { atMs: Math.round(atMs) }),
 }

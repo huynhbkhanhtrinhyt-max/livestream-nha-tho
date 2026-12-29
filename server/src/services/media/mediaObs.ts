@@ -1,9 +1,10 @@
 // Nguồn OBS của ảnh / video thêm vào live (Daniel chốt 26/12). Đã thử với OBS 33.0.3: bấm chiếu là chạy từ đầu, có hình sau ~0,1 giây; hết thì
 // đứng ở hình cuối; bật / tắt Lặp giữa chừng không làm video chạy lại; OBS không tự xoay video điện thoại quay dọc nên phải đặt góc.
 import { z } from 'zod'
-import type { MediaAction, MediaPlay } from '../../../../shared/protocol'
+import type { AudioPatch, MediaAction, MediaPlay } from '../../../../shared/protocol'
 import { log } from '../../lib/log'
 import { obsErrorCode } from '../obsClient'
+import { muteNew } from '../sourceMute'
 import { rotatedTransform, type ItemTransform } from '../sourceTransform'
 import type { StoredMedia } from './mediaLibrary'
 
@@ -66,6 +67,7 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
       const created = exists
         ? await request('CreateSceneItem', { sceneName, sourceName: item.name, sceneItemEnabled: false })
         : await request('CreateInput', { sceneName, inputName: item.name, ...settingsOf(item, file), sceneItemEnabled: false })
+      if (!exists && item.kind === 'video') await muteNew(request, item.name)
       const original = fullFrame(videoSchema.parse(await request('GetVideoSettings')))
       const { positionX, positionY, alignment, boundsType, boundsAlignment, boundsWidth, boundsHeight } = original
       await request('SetSceneItemTransform', {
@@ -87,6 +89,12 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
     },
     act: (name: string, action: MediaAction | 'stop'): Promise<unknown> =>
       request('TriggerMediaInputAction', { inputName: name, mediaAction: `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_${ACTIONS[action]}` }),
+    /** Tua tới `atMs`. OBS chỉ nhận khi video đang chạy hoặc tạm dừng: đã hết thì phải chiếu lại trước (mediaPlayback). */
+    seek: (name: string, atMs: number): Promise<unknown> => request('SetMediaInputCursor', { inputName: name, mediaCursor: atMs }),
+    async setSound(name: string, { volumeDb, muted }: AudioPatch): Promise<void> {
+      if (volumeDb !== undefined) await request('SetInputVolume', { inputName: name, inputVolumeDb: volumeDb })
+      if (muted !== undefined) await request('SetInputMute', { inputName: name, inputMuted: muted })
+    },
     /** Đã có khung hình để vẽ chưa. OBS báo "đang chạy" sớm hơn khung hình đầu tiên nên không dựa vào `status` được (loé đen, 26/12). */
     async hasPicture(sceneName: string, sourceName: string): Promise<boolean> {
       const { sceneItemId } = createdSchema.parse(await request('GetSceneItemId', { sceneName, sourceName }))
@@ -94,10 +102,11 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
     },
     async status(name: string): Promise<MediaPlay> {
       const { mediaState, mediaDuration, mediaCursor } = statusSchema.parse(await request('GetMediaInputStatus', { inputName: name }))
-      const left = mediaDuration ? Math.max(0, mediaDuration - (mediaCursor ?? 0)) : null
-      if (/PAUSED/.test(mediaState)) return { state: 'paused', leftMs: left }
-      if (/PLAYING|OPENING|BUFFERING/.test(mediaState)) return { state: 'playing', leftMs: left }
-      return { state: 'ended', leftMs: 0 }
+      const totalMs = mediaDuration || null
+      const leftMs = totalMs ? Math.max(0, totalMs - (mediaCursor ?? 0)) : null
+      if (/PAUSED/.test(mediaState)) return { state: 'paused', leftMs, totalMs }
+      if (/PLAYING|OPENING|BUFFERING/.test(mediaState)) return { state: 'playing', leftMs, totalMs }
+      return { state: 'ended', leftMs: 0, totalMs }
     },
   }
 }

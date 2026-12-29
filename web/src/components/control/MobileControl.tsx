@@ -15,6 +15,7 @@ interface Props {
   tab: MobileTab
   onTab: (tab: MobileTab) => void
   onOpenSettings: () => void
+  isMainPc: boolean
 }
 
 /**
@@ -22,7 +23,7 @@ interface Props {
  * bàn âm thanh ở nút loa, điện thoại làm camera ở tab Phát sóng). Các tab luôn được giữ (chỉ ẩn đi) để chữ đang gõ dở
  * không mất khi đổi tab.
  */
-export function MobileControl({ dashboard, tab, onTab, onOpenSettings }: Props) {
+export function MobileControl({ dashboard, tab, onTab, onOpenSettings, isMainPc }: Props) {
   const watching = dashboard.viewers.filter((v) => v.state === 'playing').length
   const live = dashboard.obs.streaming && dashboard.stream.online
 
@@ -30,7 +31,7 @@ export function MobileControl({ dashboard, tab, onTab, onOpenSettings }: Props) 
     <>
       <main className="space-y-4 p-3 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <div hidden={tab !== 'broadcast'}>
-          <MobileBroadcastTab dashboard={dashboard} active={tab === 'broadcast'} />
+          <MobileBroadcastTab dashboard={dashboard} active={tab === 'broadcast'} isMainPc={isMainPc} />
         </div>
         <div hidden={tab !== 'ticker'} className="space-y-4">
           <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />

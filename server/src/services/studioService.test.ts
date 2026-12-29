@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ObsClient } from './obsClient'
-import { LEVEL_STALE_MS, createStudioService, levelFromMeters } from './studioService'
+import { LEVEL_STALE_MS, createStudioService, levelFromMeters, type StudioServiceDeps } from './studioService'
 
 /** OBS giả: 2 nguồn tiếng, 1 camera (không có tiếng), lớp trình chiếu; chuyển cảnh Fade + Cut. */
-function setup() {
+function setup(prepared?: StudioServiceDeps['prepared']) {
   const calls: Array<[string, Record<string, unknown> | undefined]> = []
   const volumes: Record<string, number> = { 'Bàn mixer': -3, 'Điện thoại 1': -10 }
   let clock = 0
@@ -29,7 +29,7 @@ function setup() {
         return {}
     }
   }
-  const studio = createStudioService({ request, now: () => clock })
+  const studio = createStudioService({ request, prepared, now: () => clock })
   const listeners = new Map<string, (data: unknown) => void>()
   const client: ObsClient = {
     connect: async () => ({}),
@@ -93,6 +93,26 @@ describe('studioService', () => {
     expect(studio.levels()).toEqual([])
     fire('InputVolumeMeters', { inputs: [{ inputName: 'Bàn mixer', inputLevelsMul: [] }] })
     expect(studio.levels()).toEqual([])
+  })
+
+  it('nguồn vừa thêm được tắt tiếng đúng lúc đang đọc lại danh sách: không bị số cũ ghi đè', async () => {
+    const { studio, fire } = setup()
+    const reading = studio.refresh()
+    fire('InputMuteStateChanged', { inputName: 'Bàn mixer', inputMuted: true })
+    await reading
+    expect(studio.getState().audio[0]).toEqual({ name: 'Bàn mixer', volumeDb: -3, muted: true })
+  })
+
+  it('chưa mở OBS: chỉnh được tiếng của video đã để sẵn; có OBS rồi thì theo OBS', async () => {
+    const sound = { name: 'Mở đầu.mp4', volumeDb: 0, muted: true }
+    const set = vi.fn()
+    const { studio, calls } = setup({ list: () => [sound], set })
+    expect(studio.getState().audio).toEqual([sound])
+    await studio.setAudio('Mở đầu.mp4', { muted: false })
+    expect(set).toHaveBeenCalledWith('Mở đầu.mp4', { muted: false })
+    expect(calls).toEqual([])
+    await studio.refresh()
+    expect(studio.getState().audio.map(({ name }) => name)).toEqual(['Bàn mixer', 'Điện thoại 1'])
   })
 
   it('levelFromMeters: im lặng hẳn = -100 dB', () => {

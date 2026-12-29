@@ -3,6 +3,7 @@ import {
   clientMessageSchema,
   DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE,
   DEFAULT_STANDBY_LOOK,
+  EMPTY_MEDIA_STAGE,
   dashboardSchema,
   loginBodySchema,
   obsStateSchema,
@@ -26,7 +27,7 @@ const device: DeviceInfo = {
 const dashboard: Dashboard = {
   lanUrl: 'http://192.168.1.10',
   internet: 'ok',
-  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Màn chờ', 'Camera 1'], currentScene: 'Camera 1' },
+  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Màn chờ', 'Camera 1'], currentScene: 'Camera 1', autoStart: false },
   stream: { mediamtxUp: true, online: true, bitrateKbps: 3500, readers: 3, weak: false },
   viewers: [{ tvId: 'tang-3', tvName: 'Tầng 3', device, playback: 'hls', state: 'playing', quality: 'good', connectedAt: 2 }],
   viewersLost: [{ tvId: 'tang-4', tvName: 'Tầng 4', lostAt: 5 }],
@@ -77,6 +78,8 @@ const dashboard: Dashboard = {
     ],
   },
   media: [],
+  mediaStage: EMPTY_MEDIA_STAGE,
+  autoOpenObs: true,
   sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100 }] },
   remoteView: { state: 'off', note: null, link: null, resolution: '480', approval: false, viewers: [], waiting: [] },
 }

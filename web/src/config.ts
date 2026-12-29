@@ -13,6 +13,8 @@ export const LAUNCHER_NAME = 'Live Nhà Thờ'
  */
 export const CONTROL_TITLE = `Điều khiển · ${APP_NAME}`
 export const CONTROL_CLOSED_TITLE = `Đã thoát · ${APP_NAME}`
+/** Cửa sổ nền trên máy chiếu: scripts/nen-may-chieu.ps1 tìm đúng tiêu đề này để xếp chỗ, đổi ở đây thì đổi cả bên đó. */
+export const BACKDROP_TITLE = `Nền máy chiếu · ${APP_NAME}`
 
 /** Logo nhà thờ (tách từ logo chi hội, bỏ chữ + chim bồ câu + nền; Daniel duyệt 20/12) dùng quanh năm, nền trong suốt. */
 export const BRAND_LOGO = '/logo-nha-tho.png'

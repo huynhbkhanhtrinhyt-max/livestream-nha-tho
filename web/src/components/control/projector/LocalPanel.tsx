@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useRunAction } from '@/hooks/useRunAction'
 import { useSlideKeys } from '@/hooks/useSlideKeys'
 import { controlService } from '@/services/serviceFactory'
+import { BackdropChoice } from './BackdropChoice'
 import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { LocalNotes } from './LocalNotes'
 import { localDevice, slidePosition } from './localText'
@@ -56,6 +57,8 @@ export function LocalPanel({ lyrics, obsReady }: { lyrics: LyricsState; obsReady
           </span>
         </p>
       )}
+      {/* Máy 1 màn hình thì không có máy chiếu để hiện nền. Chưa mở OBS thì chưa biết mấy màn hình: cứ cho chọn. */}
+      {screens.length !== 1 && <BackdropChoice local={lyrics.local} disabled={busy !== null} onChange={(idle, done) => change({ idle }, done)} />}
       <LocalNotes lyrics={lyrics} />
     </div>
   )

@@ -1,5 +1,5 @@
 // Bàn âm thanh mẫu cho Phòng phát khi chạy mock: bàn mixer (đang có tiếng), nhạc nền (đang tắt).
-import { CAMERA_QUALITIES, type CameraView, type LyricsDelay, type StudioState } from '@shared/protocol'
+import { CAMERA_QUALITIES, cameraSourceName, type CameraView, type LyricsDelay, type StudioState } from '@shared/protocol'
 
 /** Tình huống điện thoại làm camera: ?camera=lost (ngừng kết nối) | weak (mạng yếu) | 4k (đang gửi 4K, chiếm nhiều wifi). */
 export type MockCameraScenario = 'lost' | 'weak' | '4k'
@@ -30,6 +30,7 @@ export function initialMockStudio(obsReady: boolean, camera: MockCameraScenario 
     audio: [
       { name: 'Bàn mixer', volumeDb: -3, muted: false },
       { name: 'Nhạc nền', volumeDb: -12, muted: true },
+      ...(camera ? [{ name: cameraSourceName(MOCK_CAMERA_NAME), volumeDb: 0, muted: true }] : []),
     ],
     cameras: camera ? [scenarioCamera(camera)] : [],
   }

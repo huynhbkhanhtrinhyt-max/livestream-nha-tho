@@ -5,12 +5,17 @@
 import { z } from 'zod'
 import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
+const idleSchema = z.enum(['none', 'media'])
+
+/** Không đặt `.default()` ở đây: `.partial()` của zod 4 vẫn điền giá trị mặc định, đổi 1 mục là các mục khác bị đưa về mặc định. */
 export const localSettingsSchema = z.object({
   /** Màn hình người vận hành chọn là máy chiếu; null = tự lấy màn hình không phải màn hình chính. */
   screenId: z.string().min(1).max(400).nullable(),
   mode: projectionModeSchema,
   corner: windowCornerSchema,
   size: windowSizeSchema,
+  /** Tắt slide thì máy chiếu hiện gì (Daniel chốt 29/12): `none` như Windows đang có · `media` ảnh / video đang chọn ở thẻ Xem live. */
+  idle: idleSchema,
 })
 export const localSettingsPatchSchema = localSettingsSchema
   .partial()
@@ -21,6 +26,7 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   mode: 'off',
   corner: 'top-right',
   size: 'medium',
+  idle: 'none',
 }
 
 /** 1 màn hình của máy chính (OBS báo). `primary`: màn hình chính, nơi để cửa sổ Live Nhà Thờ. */
@@ -30,7 +36,7 @@ export const localScreenSchema = z.object({ id: z.string(), name: z.string(), pr
 export const freeshowApiSchema = z.enum(['on', 'starting', 'off'])
 
 export const localStateSchema = z.object({
-  settings: localSettingsSchema,
+  settings: localSettingsSchema.extend({ idle: idleSchema.default('none') }),
   screens: z.array(localScreenSchema),
   /** Màn hình đang dùng làm máy chiếu; null = máy có 1 màn hình (quay cửa sổ đang chiếu), hoặc chưa hỏi được OBS. */
   screenId: z.string().nullable(),
@@ -47,9 +53,11 @@ export const localStateSchema = z.object({
   freeshowApi: freeshowApiSchema.default('on'),
   /** FreeShow đang chiếu ở ngoài màn hình: slide chỉ có trên live, trên màn hình máy chính không thấy gì (26/12). */
   offScreen: z.boolean().default(false),
+  /** Máy chiếu lúc tắt slide (29/12): `off` không bật · `showing` đang hiện ảnh / video · `behind` đang nằm sau slide · `no-screen` chưa cắm máy chiếu · `failed` file này máy không chiếu được. */
+  backdrop: z.enum(['off', 'showing', 'behind', 'no-screen', 'failed']).default('off'),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, backdrop: 'off' }
 
 /** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })

@@ -10,6 +10,7 @@ export interface SettingsDraft {
   /** Bấm "Tự lấy từ OBS": xoá mật khẩu đã nhập trên web. */
   obsPasswordClear: boolean
   transition: TransitionKind
+  autoOpenObs: boolean
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -19,6 +20,7 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     obsPassword: '',
     obsPasswordClear: false,
     transition: view.transition,
+    autoOpenObs: view.autoOpenObs,
   }
 }
 
@@ -50,5 +52,6 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
   if (draft.obsPasswordClear) patch.obsPassword = null
   else if (draft.obsPassword) patch.obsPassword = draft.obsPassword
   if (draft.transition !== view.transition) patch.transition = draft.transition
+  if (draft.autoOpenObs !== view.autoOpenObs) patch.autoOpenObs = draft.autoOpenObs
   return { patch }
 }

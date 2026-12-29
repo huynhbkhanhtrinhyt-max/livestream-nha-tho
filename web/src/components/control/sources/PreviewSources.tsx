@@ -1,0 +1,98 @@
+import { Clapperboard, Image, Presentation, X } from 'lucide-react'
+import type { LyricsState, MediaStage, MediaView, StudioAudio } from '@shared/protocol'
+import { Button } from '@/components/ui/button'
+import { useRunAction } from '@/hooks/useRunAction'
+import { cn } from '@/lib/utils'
+import { controlService } from '@/services/serviceFactory'
+import { MediaRow } from '../media/MediaRow'
+import { shortName } from '../media/mediaText'
+import { localDevice, slidePosition } from '../projector/localText'
+import { APP_LABEL } from '../projector/projectorText'
+import { SourceSound } from './SourceSound'
+
+interface Props {
+  lyrics: LyricsState
+  media: MediaView[]
+  stage: MediaStage
+  audio: StudioAudio[]
+}
+
+const ON = 'border-2 border-red-600'
+
+/**
+ * Nguồn của khung Xem live lúc chưa mở OBS (Daniel chốt 29/12): slide đang chiếu (tự hiện) và ảnh / video hiện khi tắt slide. Nút loa, thanh tua, tạm
+ * dừng, lặp dùng y như lúc có OBS; mở OBS xong thì các file này tự vào cảnh.
+ */
+export function PreviewSources({ lyrics, media, stage, audio }: Props) {
+  const { busy, run } = useRunAction()
+  const device = lyrics.source === 'local' ? localDevice(lyrics) : null
+  const sliding = Boolean(device?.online && (device.slide || device.showing))
+  const items = stage.prepared.flatMap((id) => media.filter((item) => item.id === id))
+
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold">
+        Nguồn xem trước
+        <span className="font-normal text-muted-foreground"> · chưa mở OBS, TV chưa thấy</span>
+      </h3>
+      {lyrics.source === 'local' && (
+        <div className={cn('flex min-h-14 items-center gap-2 rounded-md border bg-background px-4 py-2 text-sm', sliding && ON)}>
+          <Presentation className="size-4 shrink-0" />
+          <span className="min-w-0">
+            <span className="block font-semibold">Slide đang chiếu</span>
+            <span className={cn('block text-xs', sliding ? 'font-bold text-red-700 dark:text-red-300' : 'text-muted-foreground')}>
+              {sliding && device ? `ĐANG HIỆN · ${APP_LABEL[device.app]}${device.slide?.index ? ` ${slidePosition(device)}` : ''}` : 'Tự hiện khi bấm chiếu trong PowerPoint hoặc FreeShow'}
+            </span>
+          </span>
+        </div>
+      )}
+      {items.map((item) => {
+        const Icon = item.kind === 'image' ? Image : Clapperboard
+        const chosen = item.id === stage.chosen
+        const showing = chosen && !sliding
+        const sound = audio.find((entry) => entry.name === item.name)
+        return (
+          <div key={item.id} className={cn('overflow-hidden rounded-md border bg-background', showing && ON)}>
+            <div className="flex items-stretch gap-1.5 pr-1.5">
+              <Button
+                variant="ghost"
+                aria-pressed={chosen}
+                disabled={busy !== null}
+                className={cn(
+                  'h-auto min-h-14 min-w-0 flex-1 justify-start gap-2 rounded-none py-2 text-left text-sm font-semibold whitespace-normal',
+                  showing && 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-300',
+                )}
+                onClick={() => {
+                  if (!chosen) void run('show', () => controlService.showMedia(item.id), sliding ? `Tắt slide thì hiện: ${shortName(item.name)}` : undefined)
+                }}
+              >
+                <Icon className="size-4 shrink-0" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="line-clamp-2 wrap-anywhere" title={item.name}>
+                    {item.name}
+                  </span>
+                  {chosen && <span className="text-xs font-bold">{showing ? 'ĐANG HIỆN' : 'HIỆN KHI TẮT SLIDE'}</span>}
+                </span>
+              </Button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {sound && <SourceSound audio={sound} visible={chosen} obsReady={false} isPhone={false} />}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300"
+                  disabled={busy !== null}
+                  aria-label={`Gỡ ${item.name}`}
+                  title="Gỡ ra, vẫn giữ ở mục Đã dùng"
+                  onClick={() => void run('out', () => controlService.takeOutMedia(item.id), `Đã gỡ "${shortName(item.name)}", còn giữ ở mục Đã dùng`)}
+                >
+                  <X />
+                </Button>
+              </div>
+            </div>
+            <MediaRow item={item} visible={chosen} disabled={busy !== null} />
+          </div>
+        )
+      })}
+    </section>
+  )
+}

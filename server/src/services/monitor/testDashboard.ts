@@ -1,5 +1,5 @@
 // Dashboard mẫu cho test của phần theo dõi: mọi thứ đang tốt, đang phát.
-import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, type Dashboard, type TvPresence } from '../../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, type Dashboard, type TvPresence } from '../../../../shared/protocol'
 
 const stopped = { configured: true, state: 'stopped' as const, since: null, lastError: null }
 
@@ -17,7 +17,7 @@ export const testViewer = (patch: Partial<TvPresence> = {}): TvPresence => ({
 export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   lanUrl: 'http://192.168.1.10',
   internet: 'ok',
-  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1' },
+  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false },
   stream: { mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2, weak: false, lag: null },
   viewers: [testViewer()],
   viewersLost: [],
@@ -31,6 +31,8 @@ export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   studio: { audio: [{ name: 'Mixer', volumeDb: 0, muted: false }], cameras: [] },
   sources: EMPTY_OBS_SOURCES,
   media: [],
+  mediaStage: EMPTY_MEDIA_STAGE,
+  autoOpenObs: true,
   remoteView: REMOTE_VIEW_OFF,
   ...patch,
 })

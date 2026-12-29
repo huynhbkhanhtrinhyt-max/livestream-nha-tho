@@ -38,11 +38,13 @@ export const storedSettingsSchema = z.object({
   obsPassword: z.string().optional(),
   tickerPresets: z.array(tickerPresetSchema).optional(),
   transition: transitionKindSchema.optional(),
+  /** Script bật hệ thống đọc thẳng trường này (Test-AutoOpenObs trong scripts/lib/mo-obs.ps1). */
+  autoOpenObs: z.boolean().optional(),
 })
 export type StoredSettings = z.infer<typeof storedSettingsSchema>
 type StoredRestream = z.infer<typeof storedRestreamSchema>
 
-export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition'
+export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition' | 'autoOpenObs'
 
 export interface SettingsDeps {
   initial: StoredSettings
@@ -95,6 +97,8 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     stored.tickerPresets ?? DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text }))
   /** Kiểu chuyển hình khi đổi cảnh / đổi nguồn: mặc định mờ dần (Daniel chốt 22/12). */
   const transition = (): TransitionKind => stored.transition ?? 'fade'
+  /** Bật phần mềm là mở OBS luôn (Daniel chốt 29/12: mặc định Bật để thấy lỗi camera, tiếng trước giờ lễ). */
+  const autoOpenObs = (): boolean => stored.autoOpenObs ?? true
   /** Màn chờ TV: hộp "Sửa màn chờ" → dòng phụ nhập bản cũ / .env → mặc định. */
   const standby = (): StandbyLook =>
     stored.standby ?? { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: stored.standbyText ?? env.STANDBY_TEXT } }
@@ -110,6 +114,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       youtube: setting('youtube'),
       obsPassword: (await obsPassword()).source,
       transition: transition(),
+      autoOpenObs: autoOpenObs(),
     }
   }
 
@@ -121,6 +126,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     },
     standby,
     transition,
+    autoOpenObs,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
     /** GET /api/settings */
@@ -137,6 +143,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       }
       if (patch.standby !== undefined) commit({ ...stored, standby: patch.standby }, 'standby')
       if (patch.transition !== undefined) commit({ ...stored, transition: patch.transition }, 'transition')
+      if (patch.autoOpenObs !== undefined) commit({ ...stored, autoOpenObs: patch.autoOpenObs }, 'autoOpenObs')
       if (patch.obsPassword !== undefined) {
         const { obsPassword: _old, ...rest } = stored
         commit(patch.obsPassword === null ? rest : { ...rest, obsPassword: patch.obsPassword }, 'obsPassword')

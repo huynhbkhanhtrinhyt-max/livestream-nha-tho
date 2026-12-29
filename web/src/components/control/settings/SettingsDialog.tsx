@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { controlService } from '@/services/serviceFactory'
+import { AutoOpenObsField } from './AutoOpenObsField'
 import { buildPatch, draftFrom, type SettingsDraft } from './settingsDraft'
 import { StreamKeyField } from './StreamKeyField'
 import { TransitionField } from './TransitionField'
@@ -29,7 +30,7 @@ interface Props {
 }
 
 /**
- * ⚙ Cài đặt: kiểu chuyển hình, stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
+ * ⚙ Cài đặt: kiểu chuyển hình, tự mở OBS (29/12), stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
  * và Cập nhật phần mềm (chỉ máy chính bấm được).
  */
 export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpdateStarted }: Props) {
@@ -120,6 +121,7 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
           }}
         >
           <TransitionField value={draft.transition} onChange={(transition) => setDraft({ ...draft, transition })} />
+          <AutoOpenObsField value={draft.autoOpenObs} onChange={(autoOpenObs) => setDraft({ ...draft, autoOpenObs })} />
           <StreamKeyField
             target="youtube"
             current={view.youtube}

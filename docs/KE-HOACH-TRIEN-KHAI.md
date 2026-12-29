@@ -47,6 +47,7 @@
 - [ ] T37: 24/12 khuya (Daniel báo sau lễ, chốt qua hộp câu hỏi): lớp trình chiếu luôn vừa khung OBS + khoá · cửa sổ nhỏ sát 4 góc · bỏ đọc chữ trên hình, bỏ nút Ẩn slide này · note FreeShow / PowerPoint + đổi tên file thành `live-powerpoint.cmd` · xem từ xa 50 người, 1080p, bật/tắt duyệt · TV đứng hình tự nối lại (C1–C3). Code xong. **Còn:** thử OBS thật, TV TCL thật, đo mạng tải lên của nhà thờ
 - [ ] T38: 25/12 (Daniel chốt qua hộp câu hỏi): 1 máy vừa chiếu slide vừa phát live, nút **Máy này** + chuyển slide từ màn hình điều khiển / điện thoại. Code xong, đã thử với PowerPoint + OBS. **Còn:** FreeShow thật, máy chiếu thật
 - [ ] T39: 25/12 (Daniel chốt qua hộp câu hỏi): phóng to hình xem live thả tay vẫn giữ · zoom gần / xa từng nguồn · giao diện tối · TV trễ dồn tự về hiện tại + nút cho từng máy. Code xong. **Còn:** điện thoại thật, TV LG thật
+- [ ] T50: 29/12 (Daniel chốt qua hộp câu hỏi): nút loa + thanh tua trên hàng nguồn · công tắc không tự mở OBS + xem trước không cần OBS · tắt slide thì máy chiếu hiện ảnh / video · bố cục hết trống bên phải. Code xong, đã thử với PowerPoint + OBS + 2 màn hình thật. **Còn:** FreeShow, điện thoại thật; làm lại ảnh trong hướng dẫn
 
 ## Thay đổi so với plan ban đầu
 
@@ -789,6 +790,15 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Sửa: hỏi đều bằng `obsScreen.layout()` (`GetInputSettings` + `GetMonitorList`, không gây đen), cách xếp màn hình đổi mới hỏi danh sách. Đo lại lúc chuyển slide và đổi bài: 4 hình đen → 0 hình trong ~20 giây; slide đứng yên 40 giây cũng 0.
 - [x] Đã loại trừ: OBS (30 hình/giây, không hụt khung), trình duyệt (vẽ kịp từng hình).
 - [ ] Rút rồi cắm lại dây máy chiếu lúc đang chiếu: slide tự lên lại trong khoảng 5 giây (mới có test tự động, chưa rút dây thật).
+
+### T50. Loa + tua trên hàng nguồn, xem trước không cần OBS, nền máy chiếu, bố cục (Daniel yêu cầu + chốt qua hộp câu hỏi 29/12)
+- [x] Nút loa trên hàng video và điện thoại làm camera, mới thêm thì tắt tiếng; bấm mở bảng nhỏ. Thanh thời gian kéo để tua. Dùng y như nhau khi chưa mở OBS và khi có OBS.
+- [x] Công tắc "Tự mở OBS khi bật phần mềm" (Cài đặt, mặc định Bật). Tắt thì khung Xem live tự vẽ slide PowerPoint / chữ FreeShow, tắt slide thì hiện ảnh / video đang chọn. [MỞ OBS VÀ PHÁT] có [Huỷ]. Đo thật: bấm tới lúc lên sóng 9,9 giây, video chạy tiếp đúng chỗ, giữ tiếng đang bật.
+- [x] Tắt slide thì máy chiếu hiện ảnh / video đang chọn. Thử thật với PowerPoint + màn hình thứ 2: chiếu, đổi bài, thoát đều không lộ màn hình nền. Đang live camera: vào slide không loé hình nền, thoát slide có 1 khung (32 ms) hình nền trước khi về camera.
+- [x] Bố cục: các thẻ dưới trải hết ngang, hết trống bên phải; laptop nhỏ xếp 2 cột.
+- [x] Sửa kèm: video vừa thêm có lúc đứng im trong OBS (lệnh dừng tới cùng nhịp với lệnh hiện).
+- [ ] Thử FreeShow thật (bản này mới thử PowerPoint); điện thoại làm camera thật có gửi tiếng; rút / cắm dây máy chiếu lúc đang hiện nền.
+- [ ] Hướng dẫn sử dụng + PDF: ảnh chụp màn hình cũ khác bố cục mới, chưa làm lại.
 
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).

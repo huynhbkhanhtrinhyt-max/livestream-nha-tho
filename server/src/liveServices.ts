@@ -70,7 +70,11 @@ export function createLiveServices(env: Env, link: HubLink) {
     isObsRunning: () => isProcessRunning('obs64.exe'),
     launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
   })
-  const studio = createStudioService({ request: obs.request, getCameras: () => cameras.views() })
+  const studio = createStudioService({
+    request: obs.request,
+    getCameras: () => cameras.views(),
+    prepared: { list: () => media.sounds(), set: (name, patch) => media.setSound(name, patch) },
+  })
   const cameras = createLiveCameras({
     env,
     request: obs.request,
@@ -81,14 +85,21 @@ export function createLiveServices(env: Env, link: HubLink) {
     onlinePaths: () => mediamtx.getState().onlinePaths,
     weakPaths: () => mediamtx.getState().weakPaths,
   })
-  // OBS chạy trên chính máy này nên mở trang lời bài hát bằng 127.0.0.1 (không phụ thuộc IP mạng).
+  // OBS và cửa sổ nền máy chiếu chạy trên chính máy này nên mở trang bằng 127.0.0.1 (không phụ thuộc IP mạng).
+  const localUrl = `http://127.0.0.1${env.PORT === 80 ? '' : `:${env.PORT}`}`
   const overlay = createObsOverlay({
     request: obs.request,
-    url: `http://127.0.0.1${env.PORT === 80 ? '' : `:${env.PORT}`}/loi-bai-hat`,
+    url: `${localUrl}/loi-bai-hat`,
     onChange: pushDashboard,
   })
   // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
-  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck } = createLiveSlides({ request: obs.request, getObs: obs.getState, getInObs: overlay.inObs })
+  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed } = createLiveSlides({
+    request: obs.request,
+    getObs: obs.getState,
+    getInObs: overlay.inObs,
+    getIdlePicture: () => media.idle(),
+    localUrl,
+  })
   // Thẻ Xem live: nguồn của cảnh đang phát.
   const sourceFade = createSourceFade({ request: obs.request, batch: obs.batch })
   const obsSources = createObsSources({
@@ -116,7 +127,11 @@ export function createLiveServices(env: Env, link: HubLink) {
     show: obsSources.showName,
     leave: obsSources.leave,
     isStreaming: () => obs.getState().streaming,
-    onChange: pushDashboard,
+    // Đổi ảnh / video, tua, tạm dừng: máy chiếu (nếu đang hiện nó) đi theo.
+    onChange: () => {
+      backdrop.update()
+      pushDashboard()
+    },
   })
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
@@ -174,7 +189,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, slideDeck, liveChrome, media, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed, liveChrome, media, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

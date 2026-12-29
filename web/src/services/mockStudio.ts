@@ -64,6 +64,8 @@ export const mockStudio: StudioFeatures = {
     }
     setStudio((s) => ({ ...s, cameras: [...s.cameras, camera] }))
     if (getDashboard().sources.scene) {
+      const sound = { name: cameraSourceName(camera.name), volumeDb: 0, muted: true }
+      setStudio((s) => ({ ...s, audio: [...s.audio, sound] }))
       addMockSource({ id: CAMERA_SOURCE_ID_BASE + n, name: cameraSourceName(camera.name), kind: 'browser', visible: false, rotation: 0, zoom: 100 })
     }
     setTimeout(() => patchCamera(camera.id, { publishing: true, signal: 'ok', mode: MOCK_4K, qualities: CAMERA_QUALITIES }), 3000)
@@ -76,7 +78,7 @@ export const mockStudio: StudioFeatures = {
     if (!camera) return
     const shown = getDashboard().sources.items.some((item) => item.name === cameraSourceName(camera.name) && item.visible)
     if (shown) throw new ServiceError('Điện thoại này đang lên sóng. Bấm nguồn hoặc cảnh khác để chiếu rồi mới xoá.')
-    setStudio((s) => ({ ...s, cameras: s.cameras.filter((c) => c.id !== id) }))
+    setStudio((s) => ({ audio: s.audio.filter((a) => a.name !== cameraSourceName(camera.name)), cameras: s.cameras.filter((c) => c.id !== id) }))
     removeMockSource(cameraSourceName(camera.name))
   },
 

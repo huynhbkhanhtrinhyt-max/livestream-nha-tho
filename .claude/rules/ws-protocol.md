@@ -45,7 +45,9 @@ paths:
 - `ProjectorView = {id ('ppt:<tên máy>' | 'freeshow:<IP>'), name, app: 'powerpoint'|'freeshow', online, problem: string|null, settings: {mode: 'off'|'lyrics'|'window'|'full', corner: 'top-left'|'top-right'|'bottom-left'|'bottom-right', size: 'small'|'medium'|'large'}, slide: {text, index, total, kind: 'empty'|'title'|'lyrics'|'home'|'other', showName, hasImage}|null, showing?: boolean}` (`showing` = FreeShow đang chiếu gì đó, kể cả chỉ hình / video nền không có slide, 25/12). Mỗi máy nhớ `settings` riêng (`data/projectors.json`).
 - `OverlayDisplay = {kind:'lyrics', lines: string[]}` (tối đa 2 dòng) `| {kind:'title', title, subtitle|null}` `| {kind:'slide', size:'window'|'full', corner, scale, version}` (ảnh ở `/api/slide-image.jpg?v=<version>`). Xếp dòng: `layoutLyrics` (`shared/lyrics.ts`); phân loại slide + tách tựa đề: `classifySlide`, `parseTitle` (`shared/slideKind.ts`).
 - `StudioState = {audio: {name, volumeDb, muted}[], cameras: CameraView[]}` (bàn âm thanh + điện thoại làm camera, `shared/studio.ts`): nguồn tiếng = input OBS trả lời được `GetInputVolume`, bỏ lớp trình chiếu và tên bắt đầu bằng `_`.
-- `MediaView = {id, name, kind: 'image'|'video', loop, bytes, seconds: number|null, play: {state: 'playing'|'paused'|'ended', leftMs}|null}` (`shared/media.ts`, 26/12): ảnh / video đã thêm; `name` = tên nguồn trong OBS. Không có trong `sources.items` thì nằm ở mục Đã dùng. `play` khác null = đang chiếu.
+- `MediaView = {id, name, kind: 'image'|'video', loop, bytes, seconds: number|null, play: {state: 'playing'|'paused'|'ended', leftMs, totalMs}|null, url}` (`shared/media.ts`, 26/12): ảnh / video đã thêm; `name` = tên nguồn trong OBS. Không có trong `sources.items` thì nằm ở mục Đã dùng. `play` khác null = đang chiếu.
+- `mediaStage = {prepared: id[], chosen: id|null}` (29/12): lúc chưa mở OBS, file đã để sẵn (OBS mở xong tự vào cảnh) + file hiện khi tắt slide. Khi đó `play` của file đang chọn do đồng hồ `mediaClock` tính, `studio.audio` là tiếng của video đã để sẵn. `url` của `MediaView` có mã bí mật đổi mỗi lần bật server. `autoOpenObs`: công tắc "Tự mở OBS". `obs.autoStart`: đang chờ OBS mở để tự phát.
+- `lyrics.local.settings.idle`: `none` | `media` = tắt slide thì máy chiếu hiện ảnh / video; `lyrics.local.backdrop`: `off` | `showing` | `behind` | `no-screen` | `failed`.
 - `remoteView: RemoteView` (`shared/remoteView.ts`, 24/12) = `{state: 'off'|'preparing'|'on'|'error', note, link, resolution, approval, viewers: {id, name, device, since, withPassword, quality, route: 'direct'|'relay'|null}[], waiting[]}`: link xem từ xa trong thẻ FB/YT. `approval` = đang bật duyệt (mặc định `false`: có link là vào xem ngay).
 - `lyricsDelay: LyricsDelay|null` (`shared/lyricsDelay.ts`, 24/12) = lời từ FreeShow đang về chậm: `{state: 'slow'|'unstable'|'lost', machine, cause: 'camera'|'wifi'|'main-pc', camera: {id, name, quality, reduceTo}|null}`. Đo bằng 2 câu hỏi sẵn có `REQUEST_PROGRESS` + `LAYOUTS` (`freeshow/freeshowLag.ts`: chậm > 1,5 giây 2 lần trong 15 giây, im 3 giây, hoặc rớt 2 lần trong 40 giây), lý do ghép ở `services/lyricsDelay.ts`.
 - `ObsSources = {scene: string|null, items: {id (sceneItemId), name, kind: 'camera'|'window'|'screen'|'browser'|'image'|'media'|'scene'|'other', visible, rotation}[]}` (`shared/obsSources.ts`, 21/12): nguồn của cảnh đang phát, trên → dưới như OBS, bỏ lớp tự động ("Lời bài hát (tự động)", tên bắt đầu `_`) và nguồn chỉ có tiếng. Ghi hình (`RecordState`) đã bỏ 21/12.
@@ -78,6 +80,8 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/obs/stream/start` · `POST /api/obs/stream/stop` | Bearer | 200 `ObsState` · 409 OBS không phát / không dừng được · 503 OBS chưa kết nối hoặc không trả lời quá 10 giây. `stop` tắt luôn Facebook/YouTube (Daniel chốt 24/12) |
 | `POST /api/obs/scene` `{sceneName}` | Bearer | 200 `ObsState` · 503 |
 | `POST /api/obs/launch` | Bearer | 200 `ObsState` |
+| `POST /api/obs/stream/open-and-start` | Bearer | 200 `{started}`: mở OBS, chờ nối được + dựng xong nguồn rồi phát (`obsAutoStart`, 29/12); giữ kết nối tới khi xong, tối đa 90 giây; `started: false` = có người bấm Huỷ · 409 đang mở rồi · 503 không mở được |
+| `DELETE /api/obs/stream/open-and-start` | Bearer | 204: Huỷ, OBS vẫn mở mà không phát |
 | `POST /api/ticker` `{text, repeat}` | Bearer | 200 `Ticker` (text trim 1..200, repeat 1..5, mặc định 2) |
 | `DELETE /api/ticker` | Bearer | 204 |
 | `POST /api/restream/:target/start` · `.../stop` (`target` = `facebook`\|`youtube`) | Bearer | 200 `RestreamStatus` · 409 chưa phát · 400 chưa cấu hình |
@@ -111,6 +115,9 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/media/:id/show` | Bearer | 204: nút [Chiếu ngay] sau khi thêm lúc đang phát (26/12) |
 | `PUT /api/media/:id` `{loop}` · `DELETE /api/media/:id` | Bearer | 204 bật / tắt lặp · xoá hẳn file đã chép, mục Đã dùng không hiện nữa (409 như trên) |
 | `POST /api/media/:id/action` `{action: 'play'\|'pause'\|'restart'}` | Bearer | 204 · 409 video chưa chiếu |
+| `POST /api/media/:id/seek` `{atMs}` | Bearer | 204 kéo thanh thời gian · 409 video chưa chiếu |
+| `GET /api/media-file/:id?key=…` | mã trong link | File ảnh / video cho khung Xem live lúc chưa mở OBS và máy chiếu, trả được từng đoạn; mã sai → 404 |
+| `GET /api/backdrop?key=…` · `POST /api/backdrop/broken?key=…` `{url}` | máy chính + mã | Cho trang `/nen-may-chieu`: `text/event-stream`, mỗi lần đổi gửi `BackdropView \| null` · báo máy này không mở được file |
 | `POST /api/remote-view/start` · `/stop` · `/new-link` | Bearer | 204. Bật link xem từ xa (link hiện sau ~40 giây qua `dashboard.remoteView`), tắt, đổi mã link (mọi người ra hết) · 409 đổi link khi chưa bật |
 | `PUT /api/remote-view/resolution` | Bearer | `{resolution: '480'\|'720'\|'1080'}` → 204, áp dụng cho mọi người xem từ xa, máy họ biết qua `beat` rồi tự mở lại hình |
 | `PUT /api/remote-view/approval` | Bearer | `{approval: boolean}` → 204: bật / tắt duyệt người xem (24/12). Tắt thì người đang chờ được vào luôn |
@@ -124,7 +131,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/standby-video` (thân là file video, ≤ 500 MB, ≤ 5 phút) | Bearer | 202, chuyển sang H264 chạy ngầm, tiến độ ở `dashboard.standby.job` · 409 đang phát sóng / đang chuyển video khác · 400 quá lớn |
 | `GET /api/standby-video` | công khai (TV đọc) | MP4, có Range · 404 |
 | `PUT /api/lyrics/source` `{source: 'network'\|'hdmi'\|'local'}` | Bearer | 200 `LyricsState` (nhận slide qua mạng nội bộ / dây HDMI / chiếu ngay trên máy chính) |
-| `PUT /api/lyrics/local` `{screenId?, mode?, corner?, size?}` | Bearer | 200 `LyricsState` (kiểu "Máy này", 25/12) |
+| `PUT /api/lyrics/local` `{screenId?, mode?, corner?, size?, idle?}` | Bearer | 200 `LyricsState` (kiểu "Máy này", 25/12) |
 | `POST /api/lyrics/step` `{step: 'next'\|'previous'}` | Bearer | 204: chuyển slide PowerPoint / FreeShow trên máy chính · 409 không phải kiểu Máy này · 503 chưa mở phần mềm, chưa F5, FreeShow chưa bật API (câu lỗi nhiều dòng: dòng đầu là lỗi, sau là "Cách setting", web hiện nhỏ in nghiêng) |
 | `POST /api/lyrics/freeshow-fix` | Bearer | 204: đóng FreeShow → bật API, máy 1 màn hình thì đặt cửa sổ chiếu ra ngoài màn hình → mở lại (tới 20 giây; ~7 giây sau API mới mở) · 409 không có gì phải chỉnh / FreeShow có nhiều cửa sổ chiếu · 503 FreeShow chưa chịu đóng (đang hỏi lưu bài) |
 | `GET /api/lyrics/deck?app=powerpoint\|freeshow&show=&fresh=0\|1` | Bearer | 200 `SlideDeck` (`shared/slideDeck.ts`, 26/12): bảng slide của kiểu Máy này; `show` trống = bài đang chiếu / đang mở; `fresh=1` chụp lại ảnh PowerPoint · 503 FreeShow chưa bật API (có "Cách setting") |

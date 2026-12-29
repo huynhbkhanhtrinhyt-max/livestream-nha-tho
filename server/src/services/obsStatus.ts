@@ -13,9 +13,9 @@ export const OBS_PROBLEMS = {
   cannotLaunch: 'Không mở được OBS. Nhờ anh Daniel kiểm tra OBS đã cài chưa.',
 } as const
 
-type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene'>
-/** Chưa nối OBS thì không có số liệu phát/cảnh. */
-export const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null }
+type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene' | 'autoStart'>
+/** Chưa nối OBS thì không có số liệu phát/cảnh. `autoStart` do obsAutoStart quyết định, ghép vào lúc dựng dashboard. */
+export const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false }
 
 export interface DisconnectedInput {
   now: number

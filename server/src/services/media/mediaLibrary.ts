@@ -17,6 +17,8 @@ export const storedMediaSchema = z.array(mediaItemSchema.extend({ file: z.string
 export type StoredMedia = z.infer<typeof storedMediaSchema>[number]
 
 const TEMP = 'tam-'
+/** File còn đang mở (OBS, khung Xem live hoặc máy chiếu đang chiếu nó) thì Windows không cho xoá: thử lại sau, không thì bỏ quên cả GB trên ổ đĩa (gặp 29/12). */
+export const DROP_AGAIN_MS = [10_000, 60_000]
 /** Chừa lại cho Windows và OBS. */
 const SPARE_BYTES = 2 * 1024 ** 3
 const TOO_BIG = `File quá lớn (tối đa ${MEDIA_MAX_BYTES / 1024 ** 3} GB). Chọn file ngắn hơn.`
@@ -53,12 +55,13 @@ export function createMediaLibrary({ dir, initial, save, probe, freeBytes }: Med
   let items = initial.filter((item) => existsSync(pathOf(item)))
   if (existsSync(dir)) for (const name of readdirSync(dir)) if (name.startsWith(TEMP)) drop(name)
 
-  /** OBS có thể chưa kịp nhả file: Windows không cho xoá thì bỏ qua, chỉ tốn chỗ. */
-  function drop(name: string): void {
+  function drop(name: string, again: number[] = DROP_AGAIN_MS): void {
     try {
       rmSync(path.join(dir, name), { force: true, maxRetries: 5, retryDelay: 200 })
     } catch (error) {
-      log.warn(`Chưa xoá được ${name}: ${error instanceof Error ? error.message : String(error)}`)
+      const [next, ...rest] = again
+      if (next !== undefined) setTimeout(() => drop(name, rest), next).unref()
+      else log.warn(`Chưa xoá được ${name}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 

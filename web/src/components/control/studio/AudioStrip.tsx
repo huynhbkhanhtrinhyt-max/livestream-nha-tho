@@ -20,13 +20,17 @@ interface Props {
   audio: StudioAudio
   level: LiveLevel | undefined
   onChange: (patch: { volumeDb?: number; muted?: boolean }) => Promise<void>
+  /** Chữ đầu khung, mặc định là tên nguồn. */
+  title?: string
+  /** Nguồn vốn tắt tiếng sẵn (nút loa trên hàng nguồn): nút ghi việc sẽ làm, không tô đỏ như đang có lỗi, không báo "kiểm dây / bàn mixer". */
+  quiet?: boolean
 }
 
 /**
  * 1 nguồn tiếng: thanh đo mức (xanh/vàng/đỏ + vạch đỉnh), thanh kéo âm lượng (-60..+6 dB), nút tắt tiếng, cảnh báo.
  * Thanh kéo không bao giờ bị khoá: khoá giữa lúc kéo thì trình duyệt huỷ thao tác kéo của người vận hành.
  */
-export function AudioStrip({ audio, level, onChange }: Props) {
+export function AudioStrip({ audio, level, onChange, title, quiet = false }: Props) {
   const [draft, setDraft] = useState<number | null>(null)
   const [muting, setMuting] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -36,7 +40,7 @@ export function AudioStrip({ audio, level, onChange }: Props) {
   const lit = audio.muted || !level ? 0 : meterFraction(level.levelDb)
   const peak = audio.muted || !level ? 0 : meterFraction(level.peakDb)
   const warning = audioWarning(level, audio.muted, level?.silentMs ?? 0)
-  const lost = useLostAfterSeen(level !== undefined || audio.muted, SOURCE_LOST_MS)
+  const lost = useLostAfterSeen(level !== undefined || audio.muted, SOURCE_LOST_MS) && !quiet
 
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
@@ -64,17 +68,17 @@ export function AudioStrip({ audio, level, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-2 rounded-md border p-3">
+    <div className={cn('space-y-2', !quiet && 'rounded-md border p-3')}>
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate font-medium">{audio.name}</p>
+        <p className="truncate font-medium">{title ?? audio.name}</p>
         <Button
           variant={audio.muted ? 'default' : 'outline'}
-          className={cn('h-10 shrink-0', audio.muted && 'bg-red-600 text-white hover:bg-red-700')}
+          className={cn('h-10 shrink-0', audio.muted && !quiet && 'bg-red-600 text-white hover:bg-red-700')}
           aria-pressed={audio.muted}
           disabled={muting}
           onClick={() => void toggleMute()}
         >
-          {audio.muted ? <VolumeX /> : <Volume2 />} {audio.muted ? 'Đang tắt tiếng' : 'Tắt tiếng'}
+          {audio.muted !== quiet ? <VolumeX /> : <Volume2 />} {!audio.muted ? 'Tắt tiếng' : quiet ? 'Bật tiếng' : 'Đang tắt tiếng'}
         </Button>
       </div>
       <div className="relative h-2.5 overflow-hidden rounded-full bg-muted" aria-label={`Mức tiếng ${audio.name}`}>
@@ -100,7 +104,7 @@ export function AudioStrip({ audio, level, onChange }: Props) {
       {lost ? (
         <ConnectionNote tone="lost">Mất kết nối: kiểm tra dây/soundcard của nguồn này</ConnectionNote>
       ) : (
-        warning && (
+        warning && !(quiet && warning === 'silent') && (
           <p className={cn('text-sm font-medium', warning === 'clip' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400')}>⚠ {WARNING_TEXT[warning]}</p>
         )
       )}

@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-29 — T50: loa + tua trên hàng nguồn, xem trước không cần OBS, nền máy chiếu, bố cục mới
+
+**Đã hoàn thành** (chi tiết ở mục T50 của kế hoạch):
+- Nút loa (mặc định tắt) + thanh kéo để tua; công tắc "Tự mở OBS", khung Xem live vẽ được slide và ảnh / video khi chưa có OBS, [MỞ OBS VÀ PHÁT]; tắt slide thì máy chiếu hiện ảnh / video; các thẻ dưới trải hết ngang.
+- Bổ sung CLAUDE.md: luồng dữ liệu web, 2 đường tắt phần mềm.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev với PowerPoint + 2 màn hình + OBS.
+
+**Bước tiếp theo:** Daniel thử, duyệt thì đưa lên `main`. Thử FreeShow + điện thoại thật. Làm lại ảnh trong hướng dẫn sử dụng. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** nền máy chiếu dùng cửa sổ Edge riêng, không dùng bộ phát video của Windows (đứng hình rồi vỡ hình). Công tắc mặc định Bật để máy nhà thờ thấy lỗi camera, tiếng trước giờ lễ.
+
 ### 2026-12-27 (chiều) — T49: hết chớp đen mỗi 5 giây ở kiểu "Máy này"
 
 **Đã hoàn thành** (chi tiết ở mục T49 của kế hoạch):
@@ -27,15 +39,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** máy nhà thờ cập nhật trong Cài đặt. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** chờ theo thời lượng hiệu ứng ghi trong file + 0,25 giây, không hỏi PowerPoint "vẽ xong chưa" vì lúc chạy hiệu ứng nó trả lời thất thường.
-
-### 2026-12-26 (tối, đợt 2) — T47: giới hạn dung lượng nhật ký, tách CLAUDE.md
-
-**Đã hoàn thành** (chi tiết ở mục T47 của kế hoạch):
-- Thư mục `logs/` quá 20 MB thì lúc bật hệ thống tự xoá phần cũ, còn khoảng 10 MB.
-- Tách CLAUDE.md thành 4 file rule theo tính năng.
-
-**Trạng thái:** đã lên `main` (Daniel yêu cầu 26/12). Đã thử với file giả, chưa bật lại hệ thống thật.
-
-**Bước tiếp theo:** Daniel bấm lại biểu tượng 1 lần. Máy nhà thờ cập nhật trong Cài đặt. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** chỉ dọn lúc bật (Daniel chọn), vì file đang ghi bị Windows khoá. Theo dõi từ xa để tắt nhưng giữ code, chỉ bật lại khi Daniel yêu cầu.

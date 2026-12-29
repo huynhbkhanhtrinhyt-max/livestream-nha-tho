@@ -13,6 +13,7 @@ paths:
   - "web/src/components/control/{sources,studio,media}/**"
   - "web/src/pages/Camera*.tsx"
   - "web/src/hooks/{useCamera*,useObsPreview,useStudioFeed}.ts"
+  - "web/src/components/control/{OfflinePreview,PreviewVideo}.tsx"
   - "web/src/lib/{camera*,previewPace*,whipPublisher*}.ts"
 ---
 # Nguồn hình, âm thanh trong OBS + điện thoại làm camera
@@ -29,3 +30,6 @@ Tách từ `CLAUDE.md` 26/12/2026. Đổi hành vi thì sửa luôn ở đây.
 - **Hình lấy thẳng từ OBS cho khung Xem live** (Daniel yêu cầu 24/12 "mượt nhất, realtime nhất"): chưa phát thì mọi máy điều khiển, đang phát thì máy chính. `services/obsPreview.ts` chụp cảnh đang chọn bám nhịp khung hình của OBS (lô lệnh `Sleep` 1 khung; đừng dùng `setTimeout`: Windows lệch tới 50 ms), `ws/previewPush.ts` + `ws/previewClients.ts` đẩy qua WebSocket `role=preview` (JPEG nhị phân có dấu giờ, `shared/previewFrame.ts`), web vẽ lên canvas đúng giờ đó (`hooks/useObsPreview.ts`, `lib/previewPace.ts`: OBS ở khay thì Windows 11 đánh thức trễ ~15 ms nên phải có đệm 50 ms). Đo 24/12: 30 hình/giây đều 33 ms, trễ ~0,12 giây (qua MediaMTX 0,3–0,4). Đang phát mà OBS hụt khung (`obsHealth.isStrained`) hoặc im 3 giây thì tự quay về video WHEP; bật tiếng cũng dùng video cho khớp tiếng.
 - **Hình live giật mà OBS vẫn mượt** (23/12): `services/obsHealth.ts` đo `GetStats` lúc đang phát → `dashboard.stream.lag` → dòng vàng dưới khung Xem live, kèm nút đưa camera USB về 1080p 30 (`services/obsCameras.ts`, camera mất hình thì tự trả lại cài đặt cũ).
 - **Ảnh / video thêm vào live** (26/12): `liveMedia.ts` + `services/media/`, file ở `data/media`, tắt hệ thống vẫn giữ; chưa phát thì thêm là chiếu.
+- **Tiếng của nguồn mới thêm: tắt sẵn** (Daniel chốt 29/12): video và điện thoại được `sourceMute.muteNew` tắt tiếng ngay sau `CreateInput`; người vận hành bấm nút loa trên hàng nguồn (`sources/SourceSound`, cùng API với bàn âm thanh). `studioService.refresh` phải áp các thay đổi tới giữa chừng (`late`), không thì số vừa đọc ghi đè "đang tắt tiếng".
+- **Tua video** (29/12): `media/mediaPlayback.ts`. OBS chỉ nhận `SetMediaInputCursor` khi video đang chạy hoặc tạm dừng, đã hết thì phải `RESTART` trước. **Video vừa thêm đừng ra lệnh `STOP` trước khi hiện** (`mediaFirstFrame.ts`): OBS làm lệnh đó cùng nhịp với lúc hiện nguồn, video đứng im.
+- **Chưa mở OBS** (Daniel chốt 29/12): công tắc "Tự mở OBS khi bật phần mềm" trong Cài đặt (`settings.autoOpenObs`, mặc định Bật; script đọc thẳng `data/settings.json` bằng `Test-AutoOpenObs`). Tắt thì khung Xem live tự vẽ slide + ảnh / video (`OfflinePreview`, `PreviewSources`), file thêm vào nằm ở `mediaStage`; nút loa, tua, tạm dừng, lặp chạy theo `mediaClock`, dùng y như lúc có OBS. OBS nối xong thì `liveObsEvents` gọi `media.placePrepared()`: vào cảnh, giữ đúng tiếng và đúng chỗ. [MỞ OBS VÀ PHÁT] = `obsAutoStart.ts`: chờ OBS nối VÀ dựng xong nguồn (`settled`) mới phát; tắt hệ thống hay đóng cửa sổ trong lúc chờ là huỷ.

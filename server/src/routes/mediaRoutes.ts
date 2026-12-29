@@ -1,7 +1,8 @@
-// Route của ảnh / video thêm vào live (26/12), đều qua requireControl. Không có GET công khai: chỉ OBS trên máy chính đọc file.
+// Route của ảnh / video thêm vào live (26/12), đều qua requireControl. Riêng GET /media-file/:id (29/12) kiểm bằng mã bí mật trong link: thẻ
+// <img> / <video> của khung Xem live không gửi được token. Mã chỉ có trong dashboard (trang đã đăng nhập) và đổi mỗi lần bật server.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { mediaActionBodySchema, mediaIdSchema, mediaPatchSchema, mediaUploadQuerySchema } from '../../../shared/protocol'
+import { mediaActionBodySchema, mediaIdSchema, mediaPatchSchema, mediaSeekBodySchema, mediaUploadQuerySchema } from '../../../shared/protocol'
 import type { MediaController } from '../controllers/mediaController'
 import { validateBody, validateParams } from '../middleware/validate'
 
@@ -27,5 +28,7 @@ export function createMediaRoutes(c: MediaController, requireControl: RequestHan
   router.delete('/media/:id/scene', params, c.takeOut)
   router.post('/media/:id/show', params, c.showNow)
   router.post('/media/:id/action', params, validateBody(mediaActionBodySchema), c.control)
+  router.post('/media/:id/seek', params, validateBody(mediaSeekBodySchema), c.seek)
+  router.get('/media-file/:id', params, c.file)
   return router
 }

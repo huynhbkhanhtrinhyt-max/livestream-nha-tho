@@ -19,7 +19,8 @@ async function showNow({ id, name }: MediaAdded['item']): Promise<void> {
 /** Báo sau khi thêm ảnh / video (Daniel chốt 26/12): chưa phát thì đã chiếu luôn; đang phát thì để ẩn, có nút [Chiếu ngay] cho khỏi lỡ cắt hình. */
 export function announceAdded(added: MediaAdded[]): void {
   const text = addedMessage(added)
-  if (added.some(({ scene }) => scene === null)) toast.warning(text)
+  if (added.some(({ prepared }) => prepared)) toast.success(text)
+  else if (added.some(({ scene }) => scene === null)) toast.warning(text)
   else if (added.some(({ shown }) => shown)) toast.success(text)
   else toast.success(text, { duration: ASK_MS, action: { label: 'Chiếu ngay', onClick: () => void showNow(added[0].item) } })
 }

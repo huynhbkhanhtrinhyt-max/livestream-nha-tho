@@ -45,6 +45,14 @@ describe('settingsService', () => {
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ restream: { youtube: { server: expect.any(String), key: FAKE_YT_KEY } } }))
   })
 
+  it('công tắc "Tự mở OBS": mặc định bật, tắt thì lưu vào file cho script khởi động đọc', async () => {
+    const { settings, save } = setup()
+    expect((await settings.view()).autoOpenObs).toBe(true)
+    await settings.update({ autoOpenObs: false })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ autoOpenObs: false }))
+    expect(settings.autoOpenObs()).toBe(false)
+  })
+
   it('key cũ trong .env vẫn dùng được; xoá trên web thì thôi dùng (không quay lại .env)', async () => {
     const { settings } = setup(undefined, { YT_RTMP_URL: `rtmp://a.rtmp.youtube.com/live2/${FAKE_YT_KEY}` })
     expect((await settings.view()).youtube.fromEnv).toBe(true)

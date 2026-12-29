@@ -54,6 +54,8 @@ export const settingsViewSchema = z.object({
   obsPassword: obsPasswordSourceSchema,
   /** Kiểu chuyển hình khi đổi cảnh và đổi nguồn (Daniel chốt 22/12: mặc định mờ dần). */
   transition: transitionKindSchema,
+  /** Bật phần mềm là mở OBS luôn (Daniel chốt 29/12: mặc định Bật). Tắt thì bấm phát mới mở. Script bật hệ thống đọc thẳng data/settings.json. */
+  autoOpenObs: z.boolean().default(true),
 })
 
 const restreamPatchSchema = z.object({
@@ -79,6 +81,7 @@ export const settingsPatchSchema = z.object({
   /** null = xoá, quay về tự đọc mật khẩu trong cấu hình OBS. */
   obsPassword: z.string().min(1).max(200).nullable().optional(),
   transition: transitionKindSchema.optional(),
+  autoOpenObs: z.boolean().optional(),
 })
 
 export type Controller = z.infer<typeof controllerSchema>

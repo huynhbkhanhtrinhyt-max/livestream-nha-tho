@@ -23,7 +23,7 @@ export interface HdmiServiceDeps {
   /** obsService.request; OBS chưa nối thì ném lỗi. */
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   layers: Pick<ObsHdmi, 'apply' | 'exists' | 'remove'>
-  local: Pick<LocalSlides, 'plan' | 'sync' | 'getState' | 'markDisconnected'>
+  local: Pick<LocalSlides, 'plan' | 'sync' | 'markDisconnected'> & { getState: () => LocalState }
   /** Cảnh hiện trên nút; OBS chưa nối = null. */
   getScenes: () => string[] | null
   /** Tính lại thứ lên hình (lyricsService.refreshDisplay). */

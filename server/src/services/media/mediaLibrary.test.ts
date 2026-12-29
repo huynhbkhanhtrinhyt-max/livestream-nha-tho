@@ -1,9 +1,9 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanName, createMediaLibrary, uniqueName, type StoredMedia } from './mediaLibrary'
+import { cleanName, createMediaLibrary, DROP_AGAIN_MS, uniqueName, type StoredMedia } from './mediaLibrary'
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Array(20).fill(1)])
 let dir: string
@@ -30,6 +30,23 @@ describe('mediaLibrary', () => {
     expect(cleanName('__')).toBe('Không tên')
     const taken = ['a.mp4', 'a (2).mp4']
     expect(uniqueName('a.mp4', (name) => taken.includes(name))).toBe('a (3).mp4')
+  })
+
+  it('xoá lúc file còn đang mở (Windows không cho xoá): không báo lỗi cho người bấm, thử lại sau; vẫn không được mới ghi nhật ký', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { library } = setup()
+    const image = await library.add(body(JPG), 'a.jpg', JPG.length)
+    // Giả làm file không xoá được: đổi thành thư mục cùng tên.
+    rmSync(path.join(dir, image.file))
+    mkdirSync(path.join(dir, image.file))
+    vi.useFakeTimers()
+    library.remove(image.id)
+    expect(library.list()).toEqual([])
+    vi.advanceTimersByTime(DROP_AGAIN_MS[0])
+    expect(warn).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(DROP_AGAIN_MS[1])
+    expect(warn).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   it('nhận ảnh theo nội dung và video qua ffmpeg; lưu lại danh sách, bật lại server vẫn còn', async () => {

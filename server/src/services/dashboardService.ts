@@ -1,6 +1,6 @@
 // Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet,
 // máy đang điều khiển, lời bài hát).
-import type { Controller, Dashboard, InternetState, LyricsDelay, LyricsState, MediaView, ObsSources, ObsState, RemoteView, StandbyState, StreamLag, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
+import type { Controller, Dashboard, InternetState, LyricsDelay, LyricsState, MediaStage, MediaView, ObsSources, ObsState, RemoteView, StandbyState, StreamLag, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
 import { MEDIAMTX_PATHS } from '../config'
@@ -27,6 +27,9 @@ export interface DashboardDeps {
   getSources: () => ObsSources
   /** Ảnh / video đã thêm vào live. */
   getMedia: () => MediaView[]
+  /** Chưa mở OBS: file đã để sẵn + file hiện khi tắt slide. */
+  getMediaStage: () => MediaStage
+  getAutoOpenObs: () => boolean
   /** OBS đang bỏ khung hình (obsHealth); null = mượt. */
   getLag: () => StreamLag | null
   /** Link xem từ xa + người đang xem / đang chờ. */
@@ -61,6 +64,8 @@ export function createDashboardService(deps: DashboardDeps) {
         studio: deps.getStudio(),
         sources: deps.getSources(),
         media: deps.getMedia(),
+        mediaStage: deps.getMediaStage(),
+        autoOpenObs: deps.getAutoOpenObs(),
         remoteView: deps.getRemoteView(),
       }
     },

@@ -82,6 +82,7 @@ describe('obsService', () => {
       startedAt: null,
       scenes: ['Màn chờ', 'Camera 1'],
       currentScene: 'Camera 1',
+      autoStart: false,
     })
     await obs.stop()
   })

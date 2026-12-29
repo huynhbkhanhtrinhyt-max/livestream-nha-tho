@@ -1,4 +1,6 @@
-// Ảnh / video thêm vào live: tải lên (đọc thẳng từ kết nối ra đĩa vì file lớn), thêm lại, chiếu ngay, gỡ, xoá, lặp, tạm dừng / từ đầu.
+// Ảnh / video thêm vào live: tải lên (đọc thẳng từ kết nối ra đĩa vì file lớn), thêm lại, chiếu ngay, gỡ, xoá, lặp, tạm dừng / từ đầu, tua,
+// và trả file cho khung Xem live lúc chưa mở OBS.
+import path from 'node:path'
 import type { Response } from 'express'
 import type { MediaAction, MediaUploadQuery } from '../../../shared/protocol'
 import type { MediaService } from '../services/media/mediaService'
@@ -39,6 +41,20 @@ export function createMediaController(media: MediaService) {
     control: handle(async (req, res) => {
       await media.control(idOf(res), (req.body as { action: MediaAction }).action)
       res.status(204).end()
+    }),
+    seek: handle(async (req, res) => {
+      await media.seek(idOf(res), (req.body as { atMs: number }).atMs)
+      res.status(204).end()
+    }),
+    /** GET /api/media-file/:id?key=…: sendFile trả được từng đoạn (Range) nên video dài mở và tua được ngay. Mã sai thì như không có. */
+    file: handle((req, res) => {
+      const file = media.fileOf(idOf(res), String(req.query.key ?? ''))
+      const missing = () => void res.status(404).json({ error: 'Không có file này' })
+      if (!file) return missing()
+      res.sendFile(path.basename(file), { root: path.dirname(file), headers: { 'Cache-Control': 'private, max-age=3600' } }, (error) => {
+        // Trình duyệt ngắt giữa chừng (tua, đổi hình) thì bỏ qua.
+        if (error && !res.headersSent) missing()
+      })
     }),
   }
 }

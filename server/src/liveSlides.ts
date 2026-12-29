@@ -22,6 +22,8 @@ import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
 import { createPowerpointDeck } from './services/powerpointDeck'
+import { createBackdropFeed, type BackdropFeedDeps } from './services/projectors/backdropFeed'
+import { createProjectorBackdrop } from './services/projectors/projectorBackdrop'
 import { createSlideDeck } from './services/slideDeck'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
@@ -31,9 +33,13 @@ export interface LiveSlidesDeps {
   getObs: () => ObsState
   /** OBS đã có lớp "Lời bài hát" chưa (obsOverlay). */
   getInObs: () => boolean | null
+  /** Ảnh / video máy chiếu hiện khi tắt slide (mediaService.idle). */
+  getIdlePicture: BackdropFeedDeps['picture']
+  /** Địa chỉ phần mềm trên chính máy này, vd http://127.0.0.1 */
+  localUrl: string
 }
 
-export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) {
+export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, localUrl }: LiveSlidesDeps) {
   const obsReady = () => getObs().status === 'ready'
   // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
   const store = createProjectorStore({
@@ -79,18 +85,34 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     freeshowSetup,
     findFreeshow: freeshow.findLocal,
     obsReady,
-    showPicture: obsHdmi.show,
+    // Cửa sổ nền lui ra sau slide rồi OBS mới lấy hình máy chiếu, không thì live loé hình nền.
+    showPicture: async (visible) => {
+      await backdrop.settled()
+      await obsHdmi.show(visible)
+    },
     onScreens: () => hdmi.refreshObs(),
   })
   const hdmi = createHdmiService({
     store,
     request,
     layers: obsHdmi,
-    local: localSlides,
+    local: { ...localSlides, getState: () => ({ ...localSlides.getState(), backdrop: backdrop.getState() }) },
     getScenes: () => (obsReady() ? getObs().scenes : null),
     onRoute: () => lyrics.refreshDisplay(),
     onChange: () => lyrics.notifyChange(),
   })
+  // Tắt slide thì máy chiếu hiện ảnh / video (29/12).
+  const backdropFeed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics.notifyChange() })
+  const backdrop = createProjectorBackdrop({
+    enabled: () => localSlides.active() && store.local().idle === 'media',
+    screenId: () => store.local().screenId,
+    slideWindow: localSlides.slideWindow,
+    feed: backdropFeed,
+    pageUrl: `${localUrl}${backdropFeed.pagePath}`,
+    onChange: () => lyrics.notifyChange(),
+  })
+  // Xếp cửa sổ nền trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
+  lyrics.onChange(() => backdrop.update())
   lyrics.onChange(localSlides.slideChanged)
 
   // Bảng slide của kiểu "Máy này" (26/12): xem hết slide, bấm slide nào chiếu slide đó.
@@ -103,5 +125,5 @@ export function createLiveSlides({ request, getObs, getInObs }: LiveSlidesDeps) 
     freeshowRefused: freeshowSetup.setRefused,
   })
 
-  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck }
+  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed }
 }

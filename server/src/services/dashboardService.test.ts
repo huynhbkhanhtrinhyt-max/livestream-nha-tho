@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
 import { createDashboardService } from './dashboardService'
 import type { MediamtxState } from './mediamtxService'
 import { createPresenceService } from './presenceService'
@@ -15,7 +15,7 @@ const media = (patch: Partial<MediamtxState>): MediamtxState => ({
   ...patch,
 })
 
-const OBS: ObsState = { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1' }
+const OBS: ObsState = { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false }
 const restream = (configured: boolean): RestreamStatus => ({ configured, state: 'stopped', since: null, lastError: null })
 const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getObs: () => OBS,
@@ -29,6 +29,8 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getStudio: () => ({ audio: [], cameras: [] }),
   getSources: () => EMPTY_OBS_SOURCES,
   getMedia: () => [],
+  getMediaStage: () => EMPTY_MEDIA_STAGE,
+  getAutoOpenObs: () => true,
   getLyricsDelay: () => null,
   getLag: () => null,
   getRemoteView: () => REMOTE_VIEW_OFF,

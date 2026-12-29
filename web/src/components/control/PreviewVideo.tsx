@@ -7,6 +7,7 @@ import { useObsPreview } from '@/hooks/useObsPreview'
 import { usePlayer } from '@/hooks/usePlayer'
 import { cn } from '@/lib/utils'
 import { USE_MOCK } from '@/services/serviceFactory'
+import { OfflinePreview, type OfflinePreviewProps } from './OfflinePreview'
 
 /** Máy khác vừa thấy bấm phát: giữ hình thẳng từ OBS tối đa chừng này, chờ video hiện ra. */
 const BRIDGE_MS = 5000
@@ -21,6 +22,8 @@ interface Props {
   realtime?: boolean
   /** false khi khung đang bị ẩn (tab khác trên điện thoại): không giữ video chạy cho đỡ tốn pin. */
   active?: boolean
+  /** Chưa mở OBS thì vẽ slide đang chiếu và ảnh / video đã chọn, khỏi cần OBS (Daniel chốt 29/12). */
+  offline: OfflinePreviewProps
   className?: string
 }
 
@@ -33,7 +36,7 @@ interface Props {
  * - Qua máy chủ hình như TV (`video`, trễ ~0,3–0,4 giây, có tiếng): máy khác lúc đang phát; máy chính khi bật tiếng (hình phải
  *   khớp tiếng) hoặc khi OBS hụt hình nên server thôi gửi hình thẳng.
  */
-export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime = false, active = true, className }: Props) {
+export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime = false, active = true, offline, className }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
@@ -54,7 +57,7 @@ export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime
       {direct && <canvas ref={canvasRef} role="img" aria-label="Hình từ OBS" className="absolute inset-0 size-full object-contain" />}
       {painted && !online && <Badge text="XEM TRƯỚC · CHƯA PHÁT" />}
       {painted && show && !playing && <Badge text="Đang kết nối hình…" />}
-      {!online && !painted && <Overlay text={obsReady ? 'Đang lấy hình từ OBS…' : 'Chưa phát sóng'} />}
+      {!online && !painted && (obsReady ? <Overlay text="Đang lấy hình từ OBS…" /> : active && <OfflinePreview {...offline} />)}
       {show && !playing && !painted && <Overlay text="Đang kết nối hình…" />}
       {/* Khung đang ẩn thì không chạy chữ (rộng 0 nên chạy xong ngay); hiện lại thì chữ chạy lại từ đầu. */}
       {active && <TickerOverlay ticker={ticker} compact />}

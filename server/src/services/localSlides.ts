@@ -13,6 +13,7 @@ import { describeLocalProblem, NOT_SHOWING, NOTHING_OPEN } from './localProblems
 import type { LocalSlidesDeps } from './localSlidesDeps'
 import { pickScreen, SCREEN_INPUT } from './obsScreen'
 import { WINDOW_INPUT } from './obsWindow'
+import { findFront } from './projectors/frontWindow'
 import { isProjecting, type FrontApp } from './projectors/localDevice'
 
 /** Cắm / rút máy chiếu, mở FreeShow giữa chừng: xem lại mỗi chừng này. */
@@ -60,23 +61,18 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   }
 
   /** Cửa sổ trình chiếu nằm trên cùng ở màn hình máy chiếu. */
-  function front(): FrontApp {
-    if (!tops) return undefined
-    const id = screenId()?.toLowerCase()
-    if (id === undefined) return tops[0]?.app ?? null
-    const known = screens.map((s) => s.id.toLowerCase())
-    // Mã màn hình của Windows không khớp mã nào của OBS: coi như chưa biết, đừng ẩn nhầm.
-    if (tops.length > 0 && !tops.some((top) => known.includes(top.screen.toLowerCase()))) return undefined
-    return tops.find((top) => top.screen.toLowerCase() === id)?.app ?? null
-  }
+  const frontWindow = () => findFront(tops, screens, screenId())
+  const front = (): FrontApp => frontWindow()?.app ?? (tops && frontWindow() === null ? null : undefined)
 
-  function visible(): boolean {
-    if (!active() || !usesPicture() || front() === null || (oneScreen() ? !showWindow() : screenId() === null)) return false
+  /** Trên máy chiếu đang có slide / hình thật (không tính cửa sổ chiếu đang trống). */
+  function projecting(): boolean {
+    if (!active() || front() === null) return false
     if (busy && front() === 'powerpoint') return true
     const device = getDevice()
     // FreeShow khoá bằng mật khẩu: không biết đang trống hay không, nhưng cửa sổ chiếu đang mở thì cứ lấy hình.
     return isProjecting(device) || (front() === 'freeshow' && Boolean(device?.problem))
   }
+  const visible = () => usesPicture() && (oneScreen() ? Boolean(showWindow()) : screenId() !== null) && projecting()
 
   function trouble() {
     const device = getDevice()
@@ -149,6 +145,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     sync,
     front,
     active,
+    /** Mã cửa sổ slide đang chiếu (0 = chưa biết), null = không chiếu gì (projectorBackdrop). */
+    slideWindow: (): number | null => (projecting() ? (frontWindow()?.handle ?? 0) : null),
     /** Bảng slide hỏi PowerPoint (powerpointDeck.ts). */
     askPowerpoint: reader.ask,
     /** Bấm chiếu là FreeShow báo lỗi: máy 1 màn hình mà cửa sổ chiếu của nó còn đặt ở màn hình chính. */
@@ -158,7 +156,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
-    getState(): LocalState {
+    /** `backdrop`: liveSlides ghép vào (projectorBackdrop). */
+    getState(): Omit<LocalState, 'backdrop'> {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
       return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, freeshowApi: deps.freeshowSetup.api(), offScreen: oneScreen() && Boolean(tops?.[0]?.off), ...trouble() }

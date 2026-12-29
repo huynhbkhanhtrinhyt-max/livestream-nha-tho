@@ -31,6 +31,7 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     freeshowFix: freeshow,
     freeshowApi: freeshow ? 'off' : 'on',
     offScreen: false,
+    backdrop: 'off',
   }
 }
 

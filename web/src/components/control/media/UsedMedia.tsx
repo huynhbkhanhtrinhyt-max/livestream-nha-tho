@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Clapperboard, Image, Plus, Trash2 } from 'lucide-react'
-import type { MediaView, ObsSources } from '@shared/protocol'
+import type { MediaStage, MediaView, ObsSources } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
@@ -14,10 +14,10 @@ const SHOWN = 3
  * Ảnh / video đã thêm mà chưa nằm trong cảnh đang phát (Daniel chốt 26/12: giữ lại cho buổi sau): bấm [Thêm lại] là có ngay, không phải tìm lại
  * file, và chiếu luôn. [Xoá] thì lần sau không gợi ý file đó nữa. Không có gì thì không hiện.
  */
-export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; sources: ObsSources; obsReady: boolean }) {
+export function UsedMedia({ media, sources, stage }: { media: MediaView[]; sources: ObsSources; stage: MediaStage }) {
   const { busy, run } = useRunAction()
   const [all, setAll] = useState(false)
-  const items = unusedMedia(media, sources.items)
+  const items = unusedMedia(media, sources.items, stage.prepared)
   if (items.length === 0) return null
 
   return (
@@ -40,7 +40,7 @@ export function UsedMedia({ media, sources, obsReady }: { media: MediaView[]; so
                   {fileSize(item.bytes)}
                 </span>
               </span>
-              <Button variant="outline" className="h-10" disabled={!obsReady || busy !== null} onClick={() => void run('add', async () => announceAdded([await controlService.addMedia(item.id)]))}>
+              <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('add', async () => announceAdded([await controlService.addMedia(item.id)]))}>
                 <Plus /> Thêm lại
               </Button>
               <ConfirmAction

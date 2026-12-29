@@ -1,14 +1,26 @@
-import { Loader2, MonitorPlay, Radio, RefreshCw, Square } from 'lucide-react'
+import { Loader2, MonitorPlay, Radio, RefreshCw, Square, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { BroadcastViewModel } from '@/hooks/useBroadcastView'
 import { useRunAction } from '@/hooks/useRunAction'
+import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from './ConfirmAction'
 
 const BIG = 'h-14 w-full shrink-0 px-8 text-base font-bold tracking-wide sm:w-auto [&_svg]:size-5'
 
-/** Nút lớn đi cùng dòng trạng thái: Mở OBS / Thử kết nối lại / BẮT ĐẦU PHÁT / DỪNG PHÁT. */
+/** Chờ cả phút OBS mới mở xong nên không khoá nút: trong lúc chờ phải bấm Huỷ được. */
+async function openAndStart(): Promise<void> {
+  try {
+    if (await controlService.openAndStart()) toast.success('Đã bắt đầu phát')
+    else toast('Đã huỷ, OBS vẫn mở nhưng không phát')
+  } catch (error) {
+    toastError(error)
+  }
+}
+
+/** Nút lớn đi cùng dòng trạng thái: Mở OBS / Thử kết nối lại / BẮT ĐẦU PHÁT / DỪNG PHÁT; tắt "Tự mở OBS" thì có MỞ OBS VÀ PHÁT (29/12). */
 export function BroadcastActionButton({ view, className }: { view: BroadcastViewModel; className?: string }) {
   const { busy, run } = useRunAction()
   const disabled = busy !== null || view.actionDisabled
@@ -19,6 +31,23 @@ export function BroadcastActionButton({ view, className }: { view: BroadcastView
       return (
         <Button size="lg" className={cn(BIG, className)} disabled={disabled} onClick={() => launchObs('Đang mở OBS, chờ khoảng 10 giây')}>
           <MonitorPlay /> {busy === 'obs' ? 'Đang mở OBS…' : 'Mở OBS'}
+        </Button>
+      )
+    case 'open-start':
+      return (
+        <div className={cn('flex gap-2', className)}>
+          <Button size="lg" variant="outline" className={cn(BIG, 'max-sm:w-auto max-sm:px-4')} disabled={disabled} onClick={() => launchObs('Đang mở OBS, chờ khoảng 15 giây')}>
+            <MonitorPlay /> Mở OBS
+          </Button>
+          <Button size="lg" className={cn(BIG, 'bg-green-600 text-white hover:bg-green-700 max-sm:flex-1 max-sm:px-3')} disabled={disabled} onClick={() => void openAndStart()}>
+            <Radio /> MỞ OBS VÀ PHÁT
+          </Button>
+        </div>
+      )
+    case 'cancel':
+      return (
+        <Button size="lg" variant="outline" className={cn(BIG, className)} disabled={disabled} onClick={() => void run('cancel', () => controlService.cancelOpenAndStart())}>
+          <X /> Huỷ
         </Button>
       )
     case 'launching':

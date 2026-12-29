@@ -11,6 +11,7 @@ const obs = (patch: Partial<ObsState> = {}): ObsState => ({
   startedAt: null,
   scenes: ['Màn chờ', 'Camera 1'],
   currentScene: 'Màn chờ',
+  autoStart: false,
   ...patch,
 })
 
@@ -27,6 +28,13 @@ describe('describeBroadcast', () => {
   it('OBS chưa mở → nút Mở OBS', () => {
     const view = describeBroadcast(obs({ status: 'off' }), stream(), NOW)
     expect(view).toMatchObject({ title: 'OBS chưa mở', action: 'launch', actionDisabled: false })
+  })
+
+  it('tắt công tắc "Tự mở OBS": có cả Mở OBS lẫn MỞ OBS VÀ PHÁT; đang chờ thì Huỷ được, kể cả khi OBS vừa sẵn sàng', () => {
+    expect(describeBroadcast(obs({ status: 'off' }), stream(), NOW, false)).toMatchObject({ action: 'open-start', tone: 'off' })
+    expect(describeBroadcast(obs({ status: 'starting', autoStart: true }), stream(), NOW, false)).toMatchObject({ action: 'cancel', waiting: true })
+    expect(describeBroadcast(obs({ autoStart: true }), stream(), NOW).action).toBe('cancel')
+    expect(describeBroadcast(obs({ autoStart: true, streaming: true, startedAt: NOW }), stream({ online: true }), NOW).action).toBe('stop')
   })
 
   it('đang mở OBS → chờ, nút bị khoá', () => {

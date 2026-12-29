@@ -5,8 +5,11 @@ import type { Tone } from './tone'
 /** OBS đã phát mà sau chừng này máy chủ vẫn chưa nhận được hình thì báo lỗi cho người vận hành. */
 export const NO_SIGNAL_AFTER_MS = 12_000
 
-/** Nút lớn của khối trạng thái: mở OBS, đang mở, thử nối lại, bắt đầu phát, dừng phát. */
-export type BroadcastAction = 'launch' | 'launching' | 'retry' | 'start' | 'stop'
+/**
+ * Nút lớn của khối trạng thái: mở OBS, đang mở, thử nối lại, bắt đầu phát, dừng phát. `open-start`: [Mở OBS] + [MỞ OBS VÀ PHÁT] khi tắt công tắc "Tự
+ * mở OBS"; `cancel`: đang chờ OBS mở để tự phát, bấm Huỷ được (29/12).
+ */
+export type BroadcastAction = 'launch' | 'launching' | 'retry' | 'start' | 'stop' | 'open-start' | 'cancel'
 
 export interface BroadcastView {
   tone: Tone
@@ -23,8 +26,15 @@ export interface BroadcastView {
 const MEDIAMTX_DOWN_HINT = `Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp biểu tượng "${LAUNCHER_NAME}" để bật lại.`
 
 /** Đổi trạng thái OBS + máy chủ hình thành chữ đời thường và nút cần bấm. Hàm thuần để test được. */
-export function describeBroadcast(obs: ObsState, stream: StreamStats, now: number): BroadcastView {
+export function describeBroadcast(obs: ObsState, stream: StreamStats, now: number, autoOpenObs = true): BroadcastView {
   const base = { live: false, waiting: false, actionDisabled: false }
+
+  if (obs.autoStart && !obs.streaming) {
+    return { ...base, tone: 'warn', title: 'Đang mở OBS, xong sẽ tự phát…', detail: 'Khoảng 15 giây. Đổi ý thì bấm Huỷ.', waiting: true, action: 'cancel' }
+  }
+  if (obs.status === 'off' && !autoOpenObs) {
+    return { ...base, tone: 'off', title: 'Đang chỉ chiếu slide, OBS chưa mở', detail: 'Cần chọn camera, thử tiếng trước thì bấm Mở OBS', action: 'open-start' }
+  }
 
   if (obs.status === 'off') {
     return { ...base, tone: 'off', title: 'OBS chưa mở', detail: 'Bấm "Mở OBS" rồi chờ khoảng 10 giây', action: 'launch' }

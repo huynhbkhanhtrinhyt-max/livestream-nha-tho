@@ -1,15 +1,18 @@
 // Trang điều khiển với dữ liệu giả: trạng thái trong bộ nhớ (mockStore.ts), trễ ~300ms.
-// Cài đặt, câu có sẵn, thiết bị trình chiếu, "Cho thoát": mockControlFeatures.ts (+ mockProjectors.ts).
+// Cài đặt, câu có sẵn, thiết bị trình chiếu, "Cho thoát": mockControlFeatures.ts.
 import { VIEWER_LOST_KEEP_MS, type Dashboard, type RestreamTarget } from '@shared/protocol'
 import { STORAGE_KEYS } from '@/config'
-import { mockScenes, MOCK_LAG } from '@/mocks/dashboardMock'
+import { mockScenes } from '@/mocks/dashboardMock'
+import { MOCK_LAG } from '@/mocks/scenario'
 import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockControlFeatures } from './mockControlFeatures'
-import { mockMediaControls, tickMockMedia } from './mockMedia'
+import { mockMediaControls, placeMockPrepared, tickMockMedia } from './mockMedia'
+import { createMockObsStart } from './mockObsStart'
 import { mockLyricsDemo } from './mockProjectors'
 import { mockRemoteControls } from './mockRemoteView'
 import { delay, getDashboard, isMainPc, listeners, MOCK_SESSION_ID, scenario, update } from './mockStore'
+import type { ObsStartControls } from './obsStartControls'
 import { ServiceError, type ControlService, type LoginResult, type RevokeReason } from './types'
 
 const TICK_MS = 2000
@@ -38,10 +41,12 @@ function obsReady() {
   update((d) => ({
     ...d,
     obs: { ...d.obs, status: 'ready', problem: null, scenes, currentScene: d.obs.currentScene ?? scenes[0] },
-    studio: d.studio.audio.length > 0 ? d.studio : initialMockStudio(true, scenario.camera),
+    // Tiếng của video đã để sẵn lúc chưa mở OBS thì giữ như đã chỉnh.
+    studio: d.studio.cameras.length > 0 ? d.studio : { ...initialMockStudio(true, scenario.camera), audio: [...initialMockStudio(true).audio, ...d.studio.audio] },
     sources: d.sources.scene ? d.sources : initialMockSources(true, d.obs.currentScene ?? scenes[0], scenario.camera !== null),
     lyrics: { ...d.lyrics, hdmi: { ...d.lyrics.hdmi, inputs: MOCK_HDMI_INPUTS } },
   }))
+  placeMockPrepared()
 }
 
 // ?obs=starting: lúc vào trang OBS đang mở dở, 5 giây sau sẵn sàng (chỉ hẹn giờ 1 lần).
@@ -52,7 +57,7 @@ function ok(deviceName: string): LoginResult {
   return { ok: true, isMainPc, deviceName, sessionId: MOCK_SESSION_ID }
 }
 
-export const mockControlService: ControlService = {
+const base: Omit<ControlService, keyof ObsStartControls> = {
   async resume() {
     const token = sessionStorage.getItem(STORAGE_KEYS.token)
     if (!token?.startsWith('mock-token:')) return null
@@ -62,9 +67,7 @@ export const mockControlService: ControlService = {
 
   async login({ pin, deviceName }) {
     await delay()
-    if (pin === undefined) {
-      return isMainPc ? ok(deviceName) : { ok: false, reason: 'pin-required', message: 'Cần nhập mã PIN' }
-    }
+    if (pin === undefined) return isMainPc ? ok(deviceName) : { ok: false, reason: 'pin-required', message: 'Cần nhập mã PIN' }
     if (pin === '1111') return { ok: false, reason: 'wrong-pin', message: 'Mã PIN không đúng' }
     return ok(deviceName)
   },
@@ -189,8 +192,9 @@ export const mockControlService: ControlService = {
   },
 
   windowClosing() {},
-
   ...mockControlFeatures,
   ...mockMediaControls,
   ...mockRemoteControls,
 }
+
+export const mockControlService: ControlService = { ...base, ...createMockObsStart(base) }

@@ -15,6 +15,8 @@ export function createActionRoutes(controller: ActionsController, requireControl
 
   router.post('/obs/stream/start', controller.startStream)
   router.post('/obs/stream/stop', controller.stopStream)
+  router.post('/obs/stream/open-and-start', controller.openAndStart)
+  router.delete('/obs/stream/open-and-start', controller.cancelOpenAndStart)
   router.post('/obs/scene', validateBody(sceneBodySchema), controller.setScene)
   router.post('/obs/launch', controller.launchObs)
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)

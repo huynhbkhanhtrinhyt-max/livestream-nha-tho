@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
 import { createDashboardService } from '../services/dashboardService'
 import { createPresenceService, type PresenceService } from '../services/presenceService'
 import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
@@ -42,7 +42,7 @@ beforeEach(async () => {
     lanUrl: 'http://192.168.1.10',
     mediamtx,
     presence,
-    getObs: () => ({ status: 'off', problem: null, streaming: false, startedAt: null, scenes: [], currentScene: null }),
+    getObs: () => ({ status: 'off', problem: null, streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false }),
     getTicker: () => null,
     getInternet: () => 'unknown',
     getRestream: () => ({ facebook: stopped, youtube: stopped }),
@@ -53,6 +53,8 @@ beforeEach(async () => {
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
     getSources: () => EMPTY_OBS_SOURCES,
     getMedia: () => [],
+    getMediaStage: () => EMPTY_MEDIA_STAGE,
+    getAutoOpenObs: () => true,
     getLyricsDelay: () => null,
     getLag: () => null,
     getRemoteView: () => REMOTE_VIEW_OFF,

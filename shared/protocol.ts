@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { lyricsStateSchema } from './lyrics'
 import { lyricsDelaySchema } from './lyricsDelay'
-import { mediaViewSchema } from './media'
+import { EMPTY_MEDIA_STAGE, mediaStageSchema, mediaViewSchema } from './media'
 import { obsSourcesSchema } from './obsSources'
 import { REMOTE_VIEW_OFF, remoteViewSchema } from './remoteView'
 import { controllerSchema, tickerPresetSchema } from './settings'
@@ -48,6 +48,8 @@ export const obsStateSchema = z.object({
   startedAt: z.number().nullable(),
   scenes: z.array(z.string()),
   currentScene: z.string().nullable(),
+  /** Đã bấm MỞ OBS VÀ PHÁT: chờ OBS mở xong là tự phát (29/12). */
+  autoStart: z.boolean().default(false),
 })
 
 export const restreamTargetSchema = z.enum(['facebook', 'youtube'])
@@ -96,6 +98,9 @@ export const dashboardSchema = z.object({
   sources: obsSourcesSchema,
   /** Ảnh / video đã thêm (26/12), kể cả file buổi trước chưa nằm trong cảnh; server bản cũ không gửi. */
   media: z.array(mediaViewSchema).default([]),
+  mediaStage: mediaStageSchema.default(EMPTY_MEDIA_STAGE),
+  /** Cài đặt "Tự mở OBS khi bật phần mềm" (29/12); tắt thì vào chỉ xem slide, bấm phát mới mở OBS. */
+  autoOpenObs: z.boolean().default(true),
   /** Link xem từ xa (24/12); server bản cũ không gửi thì coi như đang tắt. */
   remoteView: remoteViewSchema.default(REMOTE_VIEW_OFF),
 })
@@ -165,6 +170,8 @@ export const statusResponseSchema = z.object({
 })
 /** GET /api/control/session: phiên điều khiển (token trong sessionStorage) còn dùng được không. */
 export const sessionInfoSchema = z.object({ id: z.string(), deviceName: z.string(), isMainPc: z.boolean() })
+/** POST /api/obs/stream/open-and-start: `false` = người vận hành bấm Huỷ trong lúc chờ OBS mở. */
+export const openAndStartResultSchema = z.object({ started: z.boolean() })
 /** Thân lỗi của mọi API: `error` là câu tiếng Việt hiện thẳng cho người vận hành. */
 export const apiErrorSchema = z.object({ error: z.string(), code: z.enum(['pin-required', 'wrong-pin']).optional() })
 

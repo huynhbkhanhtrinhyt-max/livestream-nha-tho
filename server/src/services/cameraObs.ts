@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { cameraSourceName } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { obsErrorCode } from './obsClient'
+import { muteNew } from './sourceMute'
 
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
 const videoSettingsSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
@@ -54,7 +55,7 @@ export function createCameraObs({ request, viewUrl }: CameraObsDeps) {
       width: video.baseWidth,
       height: video.baseHeight,
       fps: 30,
-      // Tiếng của điện thoại (nếu có) đi vào bàn âm thanh OBS như 1 nguồn riêng.
+      // Tiếng của điện thoại (nếu có) đi vào bàn âm thanh OBS như 1 nguồn riêng, mới thêm thì đang tắt (nút loa trên hàng nguồn, 29/12).
       reroute_audio: true,
       shutdown: false,
     }
@@ -67,6 +68,7 @@ export function createCameraObs({ request, viewUrl }: CameraObsDeps) {
     }
     if (!sceneName) return 'skipped'
     await request('CreateInput', { sceneName, inputName: sourceName, inputKind: 'browser_source', inputSettings, sceneItemEnabled: false })
+    await muteNew(request, sourceName)
     log.info(`OBS: thêm nguồn ${sourceName} (đang ẩn) vào cảnh ${sceneName}`)
     return 'added'
   }

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { STORAGE_KEYS } from '@/config'
 import { useDashboard } from '@/hooks/useDashboard'
-import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
+import { PHONE_QUERY, useMediaQuery, WIDE_QUERY } from '@/hooks/useMediaQuery'
 import { useWindowClosing } from '@/hooks/useWindowClosing'
 import type { RevokeReason } from '@/services/types'
 import { cn } from '@/lib/utils'
@@ -63,6 +63,9 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
   const [tab, setTab] = useState<MobileTab>('broadcast')
   // Điện thoại: 4 tab dưới cùng (Daniel chọn 15/12); máy tính/máy tính bảng: bố cục 2 cột như cũ.
   const isPhone = useMediaQuery(PHONE_QUERY)
+  const isWide = useMediaQuery(WIDE_QUERY)
+
+  const devices = dashboard && <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
 
   const shutdown = async () => {
     try {
@@ -93,47 +96,56 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         </div>
       ) : isPhone ? (
         <div inert={lost} className={cn(lost && 'opacity-40')}>
-          <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
+          <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} isMainPc={isMainPc} />
         </div>
       ) : (
         <main inert={lost} className={cn('mx-auto max-w-[150rem] space-y-4 p-4 md:p-6', lost && 'opacity-40')}>
-          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} />
-          {/* Trải gần hết bề ngang, Thiết bị trình chiếu đứng đầu cột phải để bảng slide nằm ngang hình Xem live (Daniel chốt 26/12). */}
+          <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} autoOpenObs={dashboard.autoOpenObs} />
+          {/* Trải gần hết bề ngang, Thiết bị trình chiếu đứng đầu cột phải để bảng slide nằm ngang hình Xem live (Daniel chốt 26/12). Các thẻ còn
+              lại không nối đuôi trong cột nào cả mà nằm cạnh nhau, để không bên nào trống (Daniel chốt 29/12). */}
           <SplitColumns
             left={
-              <>
-                <LivePreview
-                  obs={dashboard.obs}
-                  stream={dashboard.stream}
-                  ticker={dashboard.ticker}
-                  lyricsDelay={dashboard.lyricsDelay}
-                  sources={dashboard.sources}
-                  media={dashboard.media}
-                  studio={dashboard.studio}
-                  isMainPc={isMainPc}
-                  lanUrl={dashboard.lanUrl}
-                >
-                  <SceneButtons obs={dashboard.obs} />
-                </LivePreview>
-                <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
-                <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
-              </>
+              <LivePreview
+                obs={dashboard.obs}
+                stream={dashboard.stream}
+                ticker={dashboard.ticker}
+                lyricsDelay={dashboard.lyricsDelay}
+                sources={dashboard.sources}
+                media={dashboard.media}
+                stage={dashboard.mediaStage}
+                lyrics={dashboard.lyrics}
+                studio={dashboard.studio}
+                isMainPc={isMainPc}
+                lanUrl={dashboard.lanUrl}
+              >
+                <SceneButtons obs={dashboard.obs} />
+              </LivePreview>
             }
             right={
               <>
                 <LyricsCard lyrics={dashboard.lyrics} lanUrl={dashboard.lanUrl} obsReady={dashboard.obs.status === 'ready'} />
-                <ShareLinkCard lanUrl={dashboard.lanUrl} />
-                <WatchingDevices viewers={dashboard.viewers} lost={dashboard.viewersLost} />
-                <RestreamCard
-                  restream={dashboard.restream}
-                  internet={dashboard.internet}
-                  streaming={dashboard.obs.streaming}
-                  remoteView={dashboard.remoteView}
-                  onOpenSettings={openSettings}
-                />
+                {/* Màn rộng: Link và Thiết bị nằm cạnh nhau. Laptop nhỏ: chỉ Link, Thiết bị xuống hàng dưới, không thì cột này dài quá, bên trái trống. */}
+                <div className="@container flex-1">
+                  <div className={cn('grid h-full gap-4', isWide && '@[52rem]:grid-cols-2')}>
+                    <ShareLinkCard lanUrl={dashboard.lanUrl} />
+                    {isWide && devices}
+                  </div>
+                </div>
               </>
             }
           />
+          <div className={cn('grid gap-4', isWide ? 'grid-cols-3' : 'lg:grid-cols-2')}>
+            {!isWide && devices}
+            <TickerCard ticker={dashboard.ticker} presets={dashboard.tickerPresets} />
+            <StandbyCard standby={dashboard.standby} streaming={dashboard.obs.streaming} />
+            <RestreamCard
+              restream={dashboard.restream}
+              internet={dashboard.internet}
+              streaming={dashboard.obs.streaming}
+              remoteView={dashboard.remoteView}
+              onOpenSettings={openSettings}
+            />
+          </div>
           <TechDetails dashboard={dashboard} />
         </main>
       )}

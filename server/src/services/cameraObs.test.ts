@@ -32,6 +32,8 @@ describe('cameraObs', () => {
     ])
     expect(types()).not.toContain('CreateScene')
     expect(types()).not.toContain('CreateSceneItem')
+    // Mới thêm thì tắt tiếng (Daniel chốt 29/12); đã có rồi thì giữ như người vận hành chỉnh.
+    expect(calls).toContainEqual(['SetInputMute', { inputName: 'Điện thoại 1 (camera)', inputMuted: true }])
   })
 
   it('đã có nguồn: chỉ cập nhật địa chỉ, không thêm vào cảnh khác', async () => {
@@ -40,6 +42,7 @@ describe('cameraObs', () => {
     expect(calls).toContainEqual(['SetInputSettings', { inputName: 'Điện thoại 1 (camera)', inputSettings: SETTINGS }])
     expect(types()).not.toContain('CreateInput')
     expect(types()).not.toContain('CreateSceneItem')
+    expect(types()).not.toContain('SetInputMute')
   })
 
   it('điện thoại vừa gửi hình (toScene): nguồn chỉ nằm ở cảnh khác (vd cảnh riêng kiểu cũ) thì thêm vào cảnh đang phát, ẩn', async () => {

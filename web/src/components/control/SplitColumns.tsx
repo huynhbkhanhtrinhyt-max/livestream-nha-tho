@@ -7,7 +7,7 @@ import { readSetting, saveSetting } from '@/lib/localSetting'
 /**
  * 2 cột của màn hình điều khiển (Daniel chốt 26/12): kéo thanh ở giữa để chia Xem live và Thiết bị trình chiếu to nhỏ tuỳ ý, bấm đúp để về
  * mặc định; mỗi máy nhớ riêng. Màn hẹp (dưới 1024px) là 1 cột, không có thanh kéo. 2 cột tự xếp: thẻ dài bên này không kéo thẻ bên kia
- * cao theo (Daniel chốt 20/12).
+ * cao theo (Daniel chốt 20/12). Riêng cột phải ngắn hơn thì phần tử cuối (`flex-1`) kéo xuống ngang đáy cột trái, không để trống (29/12).
  */
 export function SplitColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
   const grid = useRef<HTMLDivElement>(null)
@@ -33,10 +33,10 @@ export function SplitColumns({ left, right }: { left: ReactNode; right: ReactNod
   return (
     <div
       ref={grid}
-      className="grid items-start gap-y-4 lg:grid-cols-[minmax(28.75rem,var(--left))_1rem_minmax(28.75rem,var(--right))]"
+      className="grid gap-y-4 lg:grid-cols-[minmax(28.75rem,var(--left))_1rem_minmax(28.75rem,var(--right))]"
       style={{ '--left': `${share * 100}fr`, '--right': `${(1 - share) * 100}fr`, '--preview-h': `${previewHeight(share)}svh` } as CSSProperties}
     >
-      <div className="flex min-w-0 flex-col gap-4">{left}</div>
+      <div className="flex min-w-0 flex-col gap-4 self-start">{left}</div>
       <div
         role="separator"
         aria-orientation="vertical"

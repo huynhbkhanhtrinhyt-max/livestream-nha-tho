@@ -13,6 +13,7 @@ let settings: SettingsView = {
   youtube: { server: DEFAULT_RESTREAM_SERVER.youtube, keyHint: 'x9y8', fromEnv: false },
   obsPassword: 'obs',
   transition: 'fade',
+  autoOpenObs: getDashboard().autoOpenObs,
 }
 let presetCounter = 0
 
@@ -48,6 +49,11 @@ export const mockControlFeatures: Features = {
     if (look) update((d) => ({ ...d, standby: { ...d.standby, look } }))
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     if (patch.transition !== undefined) next.transition = patch.transition
+    const { autoOpenObs } = patch
+    if (autoOpenObs !== undefined) {
+      next.autoOpenObs = autoOpenObs
+      update((d) => ({ ...d, autoOpenObs }))
+    }
     settings = next
     return settings
   },

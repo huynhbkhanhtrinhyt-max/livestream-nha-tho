@@ -1,7 +1,8 @@
 // Trạng thái chung của trang điều khiển giả (mock): dashboard trong bộ nhớ + người nghe. Dùng bởi
 // mockControlService.ts và mockControlFeatures.ts.
 import type { Dashboard } from '@shared/protocol'
-import { createInitialDashboard, readScenario } from '@/mocks/dashboardMock'
+import { createInitialDashboard } from '@/mocks/dashboardMock'
+import { readScenario } from '@/mocks/scenario'
 
 export const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 const params = new URLSearchParams(window.location.search)

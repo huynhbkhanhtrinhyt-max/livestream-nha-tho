@@ -25,6 +25,7 @@ import { ApiError, apiRequest } from '@/lib/api'
 import { connectWs } from '@/lib/wsClient'
 import { act, fetchAs, token } from './controlApi'
 import { realMediaControls } from './mediaControls'
+import { realObsStartControls } from './obsStartControls'
 import { realRemoteControls } from './realRemoteView'
 import { realSlideControls } from './slideControls'
 import type { ControlService, LoginResult, RevokeReason } from './types'
@@ -186,6 +187,7 @@ export const realControlService: ControlService = {
   uploadStandbyLogo: (image) => act('PUT', '/standby-logo', image),
   removeStandbyLogo: () => act('DELETE', '/standby-logo'),
   ...realMediaControls,
+  ...realObsStartControls,
   ...realSlideControls,
   ...realRemoteControls,
 }

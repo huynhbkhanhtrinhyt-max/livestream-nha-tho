@@ -20,6 +20,7 @@ import { createLiveRemote } from './liveRemote'
 import { createLiveServices, type HubLink } from './liveServices'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
+import { createBackdropRoutes } from './routes/backdropRoutes'
 import { createControlPageRoute } from './routes/controlPageRoute'
 import { createControlRoutes } from './routes/controlRoutes'
 import { createDownloadRoutes } from './routes/downloadRoutes'
@@ -32,6 +33,7 @@ import { createStudioRoutes } from './routes/studioRoutes'
 import { createDashboardService } from './services/dashboardService'
 import { createLyricsDelay } from './services/lyricsDelay'
 import { createGoLive } from './services/goLive'
+import { createObsAutoStart } from './services/obsAutoStart'
 import { createWindowClose } from './services/windowClose'
 import { createHub } from './ws/hub'
 import { startPreviewPush } from './ws/previewPush'
@@ -45,11 +47,24 @@ export function createLiveServer(env: Env, lanUrl: string) {
 
   const remote = createLiveRemote({ env, isOnline: () => s.mediamtx.getState().online, onChange: () => link.hub?.pushDashboard() })
 
+  // MỞ OBS VÀ PHÁT (29/12): chờ OBS nối được và dựng xong nguồn rồi mới phát.
+  const autoStart = createObsAutoStart({
+    obs: s.obs,
+    settled: () => obsState.settled(),
+    hostUp: () => s.mediamtx.getState().mediamtxUp,
+    onChange: () => link.hub?.pushDashboard(),
+  })
+  const shutdown = () => {
+    autoStart.cancel()
+    s.backdrop.stop()
+    return s.system.shutdown()
+  }
+
   const dashboard = createDashboardService({
     lanUrl,
     mediamtx: s.mediamtx,
     presence: s.presence,
-    getObs: s.obs.getState,
+    getObs: () => ({ ...s.obs.getState(), autoStart: autoStart.pending() }),
     getTicker: s.ticker.current,
     getInternet: s.internet.getState,
     getRestream: s.restream.getAll,
@@ -61,20 +76,24 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
     getMedia: s.media.list,
+    getMediaStage: s.media.stage,
+    getAutoOpenObs: s.settings.autoOpenObs,
     getLag: s.obsHealth.getLag,
     getRemoteView: remote.service.getState,
   })
   // Đang phát mà đóng cửa sổ điều khiển trên máy chính: dừng phát + tắt hệ thống (Daniel chốt 24/12).
   const windowClose = createWindowClose({
-    isStreaming: () => s.obs.getState().streaming,
+    // Đang chờ OBS mở để tự phát cũng tính: đóng cửa sổ rồi thì không được tự lên sóng.
+    isStreaming: () => s.obs.getState().streaming || autoStart.pending(),
     mainPcOpen: () => link.hub?.hasControl((token) => s.lock.session(token)?.isMainPc === true) ?? false,
-    shutdown: s.system.shutdown,
+    shutdown,
   })
   const actions = createActionsController({
     obs: s.obs,
+    autoStart,
     ticker: s.ticker,
     restream: s.restream,
-    system: s.system,
+    system: { shutdown },
     update: s.update,
     sources: s.obsSources,
     rotation: s.sourceRotation,
@@ -111,6 +130,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createDeckRoutes(createDeckController(s.slideDeck), requireControl),
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
+      createBackdropRoutes(s.backdropFeed),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
   })
@@ -129,7 +149,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
   link.hub = hub
 
   wireHubEvents(s, hub)
-  wireObsState(s, hub.pushDashboard)
+  const obsState = wireObsState(s, hub.pushDashboard)
   startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
   const monitor = createLiveMonitor({ buildDashboard: dashboard.build, levels: s.studio.levels })
   const studioPush = startStudioPush(hub, s.studio, () => s.obs.getState())
@@ -151,7 +171,9 @@ export function createLiveServer(env: Env, lanUrl: string) {
     },
     async stop(): Promise<void> {
       await monitor.stop()
+      autoStart.cancel()
       remote.stop()
+      s.backdrop.stop()
       s.mediamtx.stop()
       s.internet.stop()
       s.lock.stop()

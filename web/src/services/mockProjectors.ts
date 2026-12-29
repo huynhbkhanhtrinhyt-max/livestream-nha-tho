@@ -15,7 +15,6 @@ import { delay, getDashboard, scenario } from './mockStore'
 import type { SlideControls } from './slideControls'
 import { ServiceError, type ControlService } from './types'
 
-
 let slideTimer: ReturnType<typeof setInterval> | null = null
 /** Giả lập người chiếu bấm sang slide mới mỗi 5 giây trên cả 2 máy (khi có trang điều khiển đang mở). */
 export const mockLyricsDemo = {

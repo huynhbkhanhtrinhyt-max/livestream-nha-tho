@@ -4,6 +4,14 @@
 
 function Test-ObsRunning { return [bool](Get-Process -Name 'obs64', 'obs32' -ErrorAction SilentlyContinue) }
 
+# Công tắc "Tự mở OBS khi bật phần mềm" trong Cài đặt (Daniel chốt 29/12), server lưu ở data\settings.json. Chưa có file, chưa chỉnh bao giờ hoặc
+# file hỏng thì vẫn mở như cũ. Tắt thì vào chỉ xem slide, bấm phát trên màn hình điều khiển mới mở OBS.
+function Test-AutoOpenObs {
+    $file = Join-Path $LiveRoot 'data\settings.json'
+    if (-not (Test-Path -LiteralPath $file)) { return $true }
+    try { return (Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json).autoOpenObs -ne $false } catch { return $true }
+}
+
 # Mở thu nhỏ, bỏ hộp hỏi "OBS bị tắt bất thường". OBS phải chạy từ đúng thư mục chứa obs64.exe.
 function Open-LiveObs {
     if (Test-ObsRunning) { Write-Ok 'OBS đang mở sẵn.'; return }

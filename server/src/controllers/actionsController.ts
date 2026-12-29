@@ -3,6 +3,7 @@
 import type { Request, Response } from 'express'
 import type { LightenResult, LiveChromeResult, RestreamTarget, SourceZoomBody } from '../../../shared/protocol'
 import type { GoLive } from '../services/goLive'
+import type { ObsAutoStart } from '../services/obsAutoStart'
 import type { ObsService } from '../services/obsService'
 import type { ObsSourcesService } from '../services/obsSources'
 import type { RestreamService } from '../services/restreamService'
@@ -14,6 +15,8 @@ import { handle } from './handle'
 
 export interface ActionsDeps {
   obs: Pick<ObsService, 'startStream' | 'stopStream' | 'setScene' | 'launch'>
+  /** Nút MỞ OBS VÀ PHÁT + Huỷ (29/12). */
+  autoStart: Pick<ObsAutoStart, 'start' | 'cancel'>
   ticker: Pick<TickerService, 'show' | 'hide'>
   restream: Pick<RestreamService, 'start' | 'stop' | 'stopAll'>
   system: Pick<SystemService, 'shutdown'>
@@ -34,7 +37,7 @@ export interface ActionsDeps {
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras } = deps
+  const { obs, autoStart, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -44,6 +47,12 @@ export function createActionsController(deps: ActionsDeps) {
       res.json(stream.value)
     }),
     setScene: handle(async (req: Request, res) => void res.json(await obs.setScene((req.body as { sceneName: string }).sceneName))),
+    /** POST / DELETE /api/obs/stream/open-and-start */
+    openAndStart: handle(async (_req, res) => void res.json(await autoStart.start())),
+    cancelOpenAndStart: handle((_req, res) => {
+      autoStart.cancel()
+      res.status(204).end()
+    }),
     launchObs: handle(async (_req, res) => void res.json(await obs.launch())),
     /** POST /api/obs/sources/:id/show: chỉ chiếu nguồn này trong cảnh đang phát. */
     showSource: handle(async (_req, res) => void res.json(await sources.show((res.locals.params as { id: number }).id))),

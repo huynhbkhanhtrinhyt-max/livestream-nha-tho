@@ -55,7 +55,7 @@ Write-Host ''
 Set-LiveStep 'obs'
 # Máy có card NVIDIA mà OBS đang nén bằng CPU thì tự chuyển sang card (Daniel chốt 25/12). Phải làm lúc OBS còn đóng.
 Set-ObsNvidiaEncoder
-Open-LiveObs
+if (Test-AutoOpenObs) { Open-LiveObs } else { Write-Ok 'Chưa mở OBS (Cài đặt đang tắt "Tự mở OBS"). Bấm phát thì phần mềm tự mở.' }
 
 # 3. Trang điều khiển
 if ($KhongMoTrang) {

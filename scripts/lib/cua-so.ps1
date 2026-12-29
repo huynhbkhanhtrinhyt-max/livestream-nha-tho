@@ -159,7 +159,7 @@ function Show-RunningLive {
     if ($problem) { Write-LogLine 'INFO' "Khởi động đầy đủ: $problem."; return $false }
     Close-ControlWindows @($ControlClosedTitle)
     # OBS lỡ bị tắt thì mở lại luôn, trước khi hiện cửa sổ để OBS không che lên trên (27/12).
-    if (-not (Test-ObsRunning)) { Open-LiveObs | Out-Null }
+    if (-not (Test-ObsRunning) -and (Test-AutoOpenObs)) { Open-LiveObs | Out-Null }
     $window = [LiveControlWindow]::Find($ControlTitle) | Select-Object -First 1
     if ($window) {
         $shown = [LiveControlWindow]::Show($window)

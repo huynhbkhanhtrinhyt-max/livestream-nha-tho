@@ -6,8 +6,8 @@ import { BroadcastActionButton } from './BroadcastActionButton'
 import { BroadcastStatus } from './BroadcastStatus'
 
 /** Thẻ đầu trang (máy tính): đang phát hay chưa, OBS đã sẵn sàng chưa + nút lớn. */
-export function BroadcastHero({ obs, stream }: { obs: ObsState; stream: StreamStats }) {
-  const view = useBroadcastView(obs, stream)
+export function BroadcastHero({ obs, stream, autoOpenObs }: { obs: ObsState; stream: StreamStats; autoOpenObs: boolean }) {
+  const view = useBroadcastView(obs, stream, autoOpenObs)
   const problem = !view.live && view.tone === 'live'
 
   return (

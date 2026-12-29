@@ -2,14 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ObsSources } from '../../../../shared/protocol'
 import type { MediaLibrary, StoredMedia } from './mediaLibrary'
 import { createMediaObs } from './mediaObs'
-import { createMediaService, POLL_MS } from './mediaService'
+import { POLL_MS } from './mediaPlays'
+import { createMediaService } from './mediaService'
 
 const VIDEO: StoredMedia = { id: 'mvideo1', name: 'Mở đầu.mp4', kind: 'video', loop: false, bytes: 1, seconds: 12, file: 'mvideo1.mp4', rotation: 0 }
 const PHOTO: StoredMedia = { ...VIDEO, id: 'manh001', name: 'Thông báo.jpg', kind: 'image', seconds: null, file: 'manh001.jpg' }
 
-function setup({ scene = 'Scene' as string | null, items = [VIDEO, PHOTO], streaming = false, others = true } = {}) {
+function setup({ scene: firstScene = 'Scene' as string | null, items = [VIDEO, PHOTO], streaming = false, others = true } = {}) {
   const calls: Array<[string, Record<string, unknown>]> = []
   let inputs: string[] = []
+  let scene = firstScene
   let width = 1280
   let media = { mediaState: 'OBS_MEDIA_STATE_PLAYING', mediaDuration: 12_000, mediaCursor: 2_000 }
   const request = vi.fn(async (type: string, data: Record<string, unknown> = {}): Promise<unknown> => {
@@ -44,7 +46,7 @@ function setup({ scene = 'Scene' as string | null, items = [VIDEO, PHOTO], strea
   const service = createMediaService({
     library, obs: createMediaObs({ request, onRotated }), currentScene: () => scene, sources: () => sources, show: putOnScreen, leave, isStreaming: () => streaming, onChange,
   })
-  return { service, calls, show, putOnScreen, leave, onChange, onRotated, library, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), setWidth: (next: number) => void (width = next), play: (next: Partial<typeof media>) => void (media = { ...media, ...next }) }
+  return { service, calls, openObs: () => void (scene = 'Scene'), show, putOnScreen, leave, onChange, onRotated, library, of: (type: string) => calls.filter(([t]) => t === type).map(([, data]) => data), setWidth: (next: number) => void (width = next), play: (next: Partial<typeof media>) => void (media = { ...media, ...next }) }
 }
 
 beforeEach(() => {
@@ -63,6 +65,7 @@ describe('mediaService', () => {
       inputSettings: { local_file: 'C:/media/mvideo1.mp4', looping: false, restart_on_activate: true, clear_on_media_end: false },
     })
     expect(of('SetSceneItemTransform')[0].sceneItemTransform).toMatchObject({ boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsWidth: 1920, boundsHeight: 1080 })
+    expect(of('SetInputMute')).toEqual([{ inputName: 'Mở đầu.mp4', inputMuted: true }])
     await service.addAgain(VIDEO.id)
     expect(of('CreateInput')).toHaveLength(1)
   })
@@ -74,11 +77,6 @@ describe('mediaService', () => {
     expect(onRotated).toHaveBeenCalledWith('Scene', 'Mở đầu.mp4', expect.objectContaining({ rotation: 0, boundsWidth: 1920 }), 90)
   })
 
-  it('OBS chưa mở: tải lên vẫn giữ file; Thêm lại thì báo chờ', async () => {
-    const { service } = setup({ scene: null })
-    await expect(service.upload(undefined as never, 'a.mp4', null)).resolves.toMatchObject({ scene: null })
-    await expect(service.addAgain(VIDEO.id)).rejects.toThrow(/OBS chưa sẵn sàng/)
-  })
 
   it('chưa phát: thêm mới / thêm lại là chiếu luôn; file thứ 2 trở đi và lúc đang phát thì để ẩn, bấm Chiếu ngay mới lên (Daniel chốt 26/12)', async () => {
     const calm = setup()
@@ -128,7 +126,7 @@ describe('mediaService', () => {
     expect(of('GetMediaInputStatus')).toHaveLength(0)
     show(VIDEO.name)
     await vi.advanceTimersByTimeAsync(POLL_MS)
-    expect(service.list()[0].play).toEqual({ state: 'playing', leftMs: 10_000 })
+    expect(service.list()[0].play).toEqual({ state: 'playing', leftMs: 10_000, totalMs: 12_000 })
     expect(service.list()[1].play).toBeNull()
     onChange.mockClear()
     await vi.advanceTimersByTimeAsync(POLL_MS)
@@ -136,7 +134,7 @@ describe('mediaService', () => {
     play({ mediaState: 'OBS_MEDIA_STATE_ENDED' })
     await vi.advanceTimersByTimeAsync(POLL_MS)
     expect(onChange).toHaveBeenCalledTimes(1)
-    expect(service.list()[0].play).toEqual({ state: 'ended', leftMs: 0 })
+    expect(service.list()[0].play).toEqual({ state: 'ended', leftMs: 0, totalMs: 12_000 })
     service.stop()
   })
 
@@ -158,6 +156,33 @@ describe('mediaService', () => {
     await vi.advanceTimersByTimeAsync(100)
     await waiting
     expect(done).toBe(true)
+  })
+
+  it('video vừa thêm chưa có hình cũ: không ra lệnh dừng (từng làm video đứng im); hiện rồi mà chưa có hình thì bảo chạy lại', async () => {
+    const { service, of, setWidth } = setup()
+    setWidth(0)
+    const firstFrame = await service.beforeShow(VIDEO.name)
+    expect(of('TriggerMediaInputAction')).toHaveLength(0)
+    const waiting = firstFrame?.()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(of('TriggerMediaInputAction')).toEqual([expect.objectContaining({ mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' })])
+    setWidth(1280)
+    await vi.advanceTimersByTimeAsync(200)
+    await waiting
+  })
+
+  it('kéo thanh thời gian: tua tới đó, không sát cuối quá; đã hết thì chiếu lại rồi mới tua (OBS không tua được video đã hết)', async () => {
+    const { service, show, of, play } = setup()
+    await expect(service.seek(VIDEO.id, 5_000)).rejects.toThrow(/chưa chiếu/)
+    show(VIDEO.name)
+    await service.seek(VIDEO.id, 5_000)
+    await service.seek(VIDEO.id, 12_000)
+    expect(of('SetMediaInputCursor').map((data) => data.mediaCursor)).toEqual([5_000, 11_750])
+    expect(of('TriggerMediaInputAction')).toHaveLength(0)
+    play({ mediaState: 'OBS_MEDIA_STATE_ENDED' })
+    await service.seek(VIDEO.id, 3_000)
+    expect(of('TriggerMediaInputAction')[0]).toMatchObject({ mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' })
+    expect(of('SetMediaInputCursor').at(-1)).toMatchObject({ mediaCursor: 3_000 })
   })
 
   it('tạm dừng / từ đầu chỉ khi đang chiếu', async () => {

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { LyricsDelay, MediaView, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
+import type { LyricsDelay, LyricsState, MediaStage, MediaView, ObsSources, ObsState, StreamStats, StudioState, Ticker } from '@shared/protocol'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CopyButton } from './CopyButton'
 import { LyricsDelayNote } from './LyricsDelayNote'
@@ -7,6 +7,7 @@ import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SoundButton } from './SoundButton'
 import { AddSourceButtons } from './sources/AddSourceButtons'
+import { PreviewSources } from './sources/PreviewSources'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
 
@@ -20,6 +21,9 @@ interface Props {
   sources: ObsSources
   /** Ảnh / video đã thêm vào live. */
   media: MediaView[]
+  /** Chưa mở OBS: ảnh / video đã để sẵn + cái đang chọn; slide đang chiếu lấy từ `lyrics`. */
+  stage: MediaStage
+  lyrics: LyricsState
   /** Bàn âm thanh, điện thoại làm camera. */
   studio: StudioState
   /** Máy chính: đang phát vẫn xem hình thẳng từ OBS, gần như không trễ (xem PreviewVideo). */
@@ -36,7 +40,7 @@ interface Props {
  * chốt 22/12: bỏ tab Phòng phát, mọi thứ về thẻ này). Dưới tiêu đề: câu nói hình này là gì (chữ thường), rồi Note in nghiêng có link
  * điều khiển bằng điện thoại (Daniel chốt 25/12).
  */
-export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, studio, isMainPc, lanUrl, children }: Props) {
+export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, stage, lyrics, studio, isMainPc, lanUrl, children }: Props) {
   const [muted, setMuted] = useState(true)
   const obsReady = obs.status === 'ready'
   const controlUrl = lanUrl && `${lanUrl}/dieu-khien`
@@ -70,6 +74,7 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, 
             muted={muted}
             obsReady={obsReady}
             realtime={isMainPc}
+            offline={{ lyrics, media, stage, audio: studio.audio, isMainPc }}
             className="mx-auto lg:max-w-[calc(var(--preview-h,36svh)*16/9)]"
           />
           <StreamConnectionNote obs={obs} stream={stream} />
@@ -77,8 +82,12 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, 
           {!muted && <EchoWarning />}
         </div>
         {children}
-        <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} media={media} />
-        <AddSourceButtons cameras={studio.cameras} media={media} sources={sources} obsReady={obsReady} />
+        {obsReady ? (
+          <SourceButtons status={obs.status} sources={sources} cameras={studio.cameras} media={media} audio={studio.audio} />
+        ) : (
+          <PreviewSources lyrics={lyrics} media={media} stage={stage} audio={studio.audio} />
+        )}
+        <AddSourceButtons cameras={studio.cameras} media={media} stage={stage} sources={sources} obsReady={obsReady} />
       </CardContent>
     </Card>
   )

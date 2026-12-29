@@ -10,9 +10,9 @@ export interface BroadcastViewModel extends BroadcastView {
 }
 
 /** Trạng thái phát sóng để hiện ra; tự cập nhật mỗi giây (đồng hồ phát, báo "chưa nhận được hình"). */
-export function useBroadcastView(obs: ObsState, stream: StreamStats): BroadcastViewModel {
+export function useBroadcastView(obs: ObsState, stream: StreamStats, autoOpenObs: boolean): BroadcastViewModel {
   const now = useNow(1000)
-  const view = describeBroadcast(obs, stream, now)
+  const view = describeBroadcast(obs, stream, now, autoOpenObs)
   return {
     ...view,
     elapsed: view.live && obs.startedAt !== null ? formatDuration(now - obs.startedAt) : null,

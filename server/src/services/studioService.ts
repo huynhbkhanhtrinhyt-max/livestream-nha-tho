@@ -3,7 +3,7 @@
 // máy ghép hình + mã hoá. Gắn sự kiện vào mỗi client OBS lúc tạo (`attach`), nên không phải sửa obsService.
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
-import { mulToDb, type AudioLevel, type AudioPatch, type CameraView, type StudioState, type TransitionKind } from '../../../shared/protocol'
+import { mulToDb, type AudioLevel, type AudioPatch, type CameraView, type StudioAudio, type StudioState, type TransitionKind } from '../../../shared/protocol'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
@@ -28,6 +28,8 @@ export interface StudioServiceDeps {
   request: (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
   /** Điện thoại làm camera (cameraService), ghép vào StudioState. */
   getCameras?: () => CameraView[]
+  /** Chưa mở OBS: tiếng của video đã để sẵn (mediaService), nút loa trên hàng nguồn vẫn chỉnh được (29/12). */
+  prepared?: { list: () => StudioAudio[]; set: (name: string, patch: AudioPatch) => void }
   now?: () => number
 }
 
@@ -47,7 +49,9 @@ export function levelFromMeters(name: string, channels: number[][]): AudioLevel 
   return { name, levelDb: mulToDb(level), peakDb: mulToDb(peak) }
 }
 
-export function createStudioService({ request, getCameras = () => [], now = Date.now }: StudioServiceDeps) {
+const NOTHING_PREPARED = { list: () => [], set: () => {} }
+
+export function createStudioService({ request, getCameras = () => [], prepared = NOTHING_PREPARED, now = Date.now }: StudioServiceDeps) {
   const events = new EventEmitter<{ change: [] }>()
   let state: Mixer = { audio: [] }
   /** Mức tiếng mới nhất + lúc nhận. Nguồn rút dây / mất thiết bị thì OBS thôi gửi: quá LEVEL_STALE_MS thì bỏ. */
@@ -58,12 +62,19 @@ export function createStudioService({ request, getCameras = () => [], now = Date
     state = next
     events.emit('change')
   }
-  const getState = (): StudioState => ({ ...state, cameras: getCameras() })
-  const patchAudio = (name: string, patch: Partial<StudioState['audio'][number]>) =>
+  const audioNow = () => (state.audio.length > 0 ? state.audio : prepared.list())
+  const getState = (): StudioState => ({ audio: audioNow(), cameras: getCameras() })
+  /** Thay đổi tới giữa lúc đang đọc lại danh sách: số vừa đọc có thể đã cũ (vd nguồn mới thêm được tắt tiếng ngay sau đó), phải áp lên sau. */
+  const reading = new Set<Map<string, Partial<StudioAudio>>>()
+  function patchAudio(name: string, patch: Partial<StudioAudio>): void {
+    for (const late of reading) late.set(name, { ...late.get(name), ...patch })
     set({ ...state, audio: state.audio.map((a) => (a.name === name ? { ...a, ...patch } : a)) })
+  }
 
   /** Đọc lại danh sách nguồn tiếng (OBS vừa nối, hoặc thêm/bớt nguồn). */
   async function refresh(): Promise<void> {
+    const late = new Map<string, Partial<StudioAudio>>()
+    reading.add(late)
     try {
       const { inputs } = inputListSchema.parse(await request('GetInputList'))
       const audio: StudioState['audio'] = []
@@ -76,9 +87,11 @@ export function createStudioService({ request, getCameras = () => [], now = Date
           // Nguồn không có tiếng (camera, ảnh, trang web): không lên bàn âm thanh
         }
       }
-      set({ audio })
+      set({ audio: audio.map((a) => ({ ...a, ...late.get(a.name) })) })
     } catch (error) {
       log.warn(`Chưa đọc được bàn âm thanh OBS: ${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      reading.delete(late)
     }
   }
 
@@ -129,6 +142,10 @@ export function createStudioService({ request, getCameras = () => [], now = Date
       }),
 
     async setAudio(name: string, patch: AudioPatch): Promise<StudioState> {
+      if (state.audio.length === 0 && prepared.list().some((a) => a.name === name)) {
+        prepared.set(name, patch)
+        return getState()
+      }
       if (!state.audio.some((a) => a.name === name)) throw new ServiceError('bad-request', 'Không có nguồn tiếng này trong OBS')
       if (patch.volumeDb !== undefined) await obsCall('SetInputVolume', { inputName: name, inputVolumeDb: patch.volumeDb })
       if (patch.muted !== undefined) await obsCall('SetInputMute', { inputName: name, inputMuted: patch.muted })

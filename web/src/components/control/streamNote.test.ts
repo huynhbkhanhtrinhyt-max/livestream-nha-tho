@@ -12,6 +12,7 @@ const obs = (patch: Partial<ObsState> = {}): ObsState => ({
   startedAt: START,
   scenes: ['Màn chờ'],
   currentScene: 'Màn chờ',
+  autoStart: false,
   ...patch,
 })
 
