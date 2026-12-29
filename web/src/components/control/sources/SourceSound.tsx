@@ -8,6 +8,7 @@ import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { AudioStrip } from '../studio/AudioStrip'
+import { TOOL } from './compact'
 
 interface Props {
   audio: StudioAudio
@@ -40,7 +41,7 @@ export function SourceSound({ audio, visible, obsReady, isPhone }: Props) {
         <Button
           variant="outline"
           size="icon"
-          className={cn('size-11 shrink-0', audio.muted ? 'text-muted-foreground' : 'border-green-600 text-green-700 hover:text-green-700 dark:text-green-400')}
+          className={cn(TOOL, 'shrink-0', audio.muted ? 'text-muted-foreground' : 'border-green-600 text-green-700 hover:text-green-700 dark:text-green-400')}
           aria-label={`Tiếng của ${audio.name}: ${audio.muted ? 'đang tắt' : 'đang bật'}`}
           title={audio.muted ? 'Đang tắt tiếng, bấm để bật' : 'Đang có tiếng, bấm để chỉnh'}
         >

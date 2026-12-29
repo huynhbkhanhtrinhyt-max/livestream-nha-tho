@@ -3,6 +3,8 @@ import { RotateCw } from 'lucide-react'
 import { nextQuarterTurn, parseRotation } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { TOOL } from './compact'
 
 interface Props {
   /** Tên nguồn (cho trình đọc màn hình). */
@@ -26,11 +28,11 @@ export function RotateControl({ name, rotation, disabled, onRotate }: Props) {
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1 desk:gap-0.5">
       <Button
         variant="outline"
         size="icon"
-        className="size-11"
+        className={TOOL}
         disabled={disabled}
         aria-label={`Xoay ${name} thêm 90 độ`}
         title="Xoay thêm 90°"
@@ -38,9 +40,10 @@ export function RotateControl({ name, rotation, disabled, onRotate }: Props) {
       >
         <RotateCw />
       </Button>
-      <span className="flex items-center gap-0.5">
+      {/* Máy tính: chưa xoay thì giấu ô số độ cho gọn, bấm ⟳ là hiện (Daniel chốt 29/12). */}
+      <span className={cn('flex items-center gap-0.5', rotation === 0 && 'desk:hidden')}>
         <Input
-          className="h-11 w-14 px-1.5 text-center text-base tabular-nums md:text-base"
+          className="h-11 w-12 px-1.5 text-center text-base tabular-nums md:text-base desk:h-7 desk:w-10 desk:px-1 desk:text-xs"
           inputMode="numeric"
           maxLength={3}
           aria-label={`Số độ xoay của ${name}`}
@@ -55,7 +58,7 @@ export function RotateControl({ name, rotation, disabled, onRotate }: Props) {
             if (event.key === 'Escape') setDraft(null)
           }}
         />
-        <span aria-hidden className="text-base">
+        <span aria-hidden className="text-base desk:text-xs">
           °
         </span>
       </span>

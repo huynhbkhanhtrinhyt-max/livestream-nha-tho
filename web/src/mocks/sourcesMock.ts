@@ -12,10 +12,16 @@ export function initialMockSources(obsReady: boolean, scene: string | null, with
   const items: ObsSource[] = [
     { id: 10, name: 'Image Slide Show', kind: 'image', visible: false, rotation: 0, zoom: 100 },
     { id: 9, name: 'Window Capture', kind: 'window', visible: false, rotation: 0, zoom: 100 },
-    { id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100 },
+    { id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100, usb: { off: false, added: false } },
   ]
   return { scene, items: withCamera ? [SCENARIO_CAMERA_SOURCE, ...items] : items }
 }
+
+/** Camera "đang cắm" vào máy chính: cái đầu là nguồn Video Capture Device có sẵn. */
+export const MOCK_USB_DEVICES = [
+  { id: 'usb-1', name: 'USB Camera', source: 'Video Capture Device' },
+  { id: 'usb-2', name: 'USB3 Video (card thu HDMI)', source: null },
+]
 
 export const MOCK_HDMI_INPUTS: HdmiInput[] = [
   { name: 'Video Capture Device', kind: 'dshow_input' },

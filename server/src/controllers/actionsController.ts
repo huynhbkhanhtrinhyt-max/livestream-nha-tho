@@ -11,6 +11,7 @@ import type { SourceRotation } from '../services/sourceRotation'
 import type { SystemService } from '../services/systemService'
 import type { TickerService } from '../services/tickerService'
 import type { UpdateService } from '../services/updateService'
+import type { UsbCameras } from '../services/usbCameras'
 import { handle } from './handle'
 
 export interface ActionsDeps {
@@ -32,12 +33,15 @@ export interface ActionsDeps {
   windowClosing: () => void
   /** Đưa camera USB đang đặt nặng về 1080p 30 hình/giây; trả tên các camera đã giảm. */
   lightenCameras: () => Promise<string[]>
+  /** Camera cắm vào máy: tìm, thêm, bật / tắt, gỡ (29/12). */
+  usb: Pick<UsbCameras, 'devices' | 'add' | 'power' | 'remove'>
 }
 
+const itemId = (res: Response) => (res.locals.params as { id: number }).id
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, autoStart, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras } = deps
+  const { obs, autoStart, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras, usb } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -69,6 +73,17 @@ export function createActionsController(deps: ActionsDeps) {
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
     /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */
     lightenCameras: handle(async (_req, res) => void res.json({ cameras: await lightenCameras() } satisfies LightenResult)),
+    /** /api/obs/cameras */
+    findCameras: handle(async (_req, res) => void res.json({ devices: await usb.devices() })),
+    addCamera: handle(async (req, res) => void res.status(201).json(await usb.add((req.body as { id: string }).id))),
+    powerCamera: handle(async (req, res) => {
+      await usb.power(itemId(res), (req.body as { on: boolean }).on)
+      res.status(204).end()
+    }),
+    removeCamera: handle(async (_req, res) => {
+      await usb.remove(itemId(res))
+      res.status(204).end()
+    }),
 
     showTicker: handle((req: Request, res) => {
       const { text, repeat } = req.body as { text: string; repeat: number }

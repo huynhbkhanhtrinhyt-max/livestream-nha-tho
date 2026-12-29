@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Máy tính dùng chuột: nút nhỏ gọn. Điện thoại, máy tính bảng, màn cảm ứng giữ nút to (29/12). */
+@custom-variant desk (@media (min-width: 48rem) and (pointer: fine));
 
 @theme inline {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;

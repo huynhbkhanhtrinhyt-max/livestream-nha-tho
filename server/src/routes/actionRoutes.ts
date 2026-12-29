@@ -1,7 +1,7 @@
 // Mọi API điều khiển đều qua requireControl. Tắt hệ thống và bắt đầu cập nhật thêm điều kiện: chỉ máy chính.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, sourceZoomBodySchema, tickerBodySchema } from '../../../shared/protocol'
+import { restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, sourceZoomBodySchema, tickerBodySchema, usbAddBodySchema, usbPowerBodySchema } from '../../../shared/protocol'
 import type { ActionsController } from '../controllers/actionsController'
 import { requireMainPc } from '../middleware/requireControl'
 import { validateBody, validateParams } from '../middleware/validate'
@@ -24,6 +24,11 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.put('/obs/sources/:id/zoom', validateParams(showSourceParamsSchema), validateBody(sourceZoomBodySchema), controller.zoomSource)
   router.post('/obs/youtube', controller.openYoutube)
   router.post('/obs/cameras/lighten', controller.lightenCameras)
+  // Camera cắm vào máy (29/12); `:id` là sceneItemId như các nút khác của hàng nguồn.
+  router.get('/obs/cameras', controller.findCameras)
+  router.post('/obs/cameras', validateBody(usbAddBodySchema), controller.addCamera)
+  router.put('/obs/cameras/:id/power', validateParams(showSourceParamsSchema), validateBody(usbPowerBodySchema), controller.powerCamera)
+  router.delete('/obs/cameras/:id', validateParams(showSourceParamsSchema), controller.removeCamera)
 
   router.post('/ticker', validateBody(tickerBodySchema), controller.showTicker)
   router.delete('/ticker', controller.hideTicker)

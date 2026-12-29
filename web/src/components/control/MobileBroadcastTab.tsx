@@ -12,6 +12,7 @@ import { EchoWarning } from './MuteToggle'
 import { PreviewVideo } from './PreviewVideo'
 import { SceneButtons } from './SceneButtons'
 import { SoundButton } from './SoundButton'
+import { AddCameraButton } from './sources/AddCameraButton'
 import { PreviewSources } from './sources/PreviewSources'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
@@ -57,6 +58,7 @@ export function MobileBroadcastTab({ dashboard, active, isMainPc }: { dashboard:
             <PreviewSources lyrics={lyrics} media={media} stage={mediaStage} audio={studio.audio} />
           )}
           <AddMediaButton className="w-full" />
+          {obsReady && <AddCameraButton className="w-full" />}
           <UsedMedia media={media} sources={dashboard.sources} stage={mediaStage} />
           <CameraDialog cameras={dashboard.studio.cameras} className="w-full" />
         </CardContent>

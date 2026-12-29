@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { resizeForShow } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
+import { ACTION } from '../sources/compact'
 import { announceAdded } from './announceAdded'
 
 /** Ảnh: thu vừa khung 1080p và dựng thẳng (ảnh điện thoại hay bị nằm ngang trong OBS). Ảnh động và video thì gửi nguyên. */
@@ -50,7 +51,7 @@ export function AddMediaButton({ className }: { className?: string }) {
           if (files.length > 0) void add(files)
         }}
       />
-      <Button variant="outline" className={cn('h-10', className)} disabled={progress !== null} onClick={() => inputRef.current?.click()}>
+      <Button variant="outline" className={cn(ACTION, className)} disabled={progress !== null} onClick={() => inputRef.current?.click()}>
         {progress === null ? <ImagePlus /> : <LoaderCircle className="animate-spin" />}
         <span className="tabular-nums">{progress ?? 'Ảnh / video'}</span>
       </Button>

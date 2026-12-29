@@ -1,7 +1,7 @@
 // Nguồn của cảnh đang phát cho thẻ Xem live (Daniel chốt 21/12 "bấm 1 nguồn = chỉ chiếu nó"): đọc GetSceneItemList của
 // cảnh đang phát, nghe sự kiện OBS để danh sách đổi ngay khi người kỹ thuật thêm / ẩn / đổi tên nguồn trong OBS.
 import { z } from 'zod'
-import { EMPTY_OBS_SOURCES, type ObsSource, type ObsSources } from '../../../shared/obsSources'
+import { EMPTY_OBS_SOURCES, type ObsSource, type ObsSources, type UsbCamera } from '../../../shared/obsSources'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import type { ObsClient } from './obsClient'
@@ -20,11 +20,13 @@ export interface ObsSourcesDeps {
   getZoom?: (sceneName: string, sourceName: string, transform: unknown) => number
   /** Sắp chiếu nguồn này (mediaService.beforeShow): trả hàm chờ video có hình đầu tiên, xong mới ẩn nguồn cũ; null = khỏi chờ. */
   beforeShow?: (sourceName: string) => Promise<(() => Promise<void>) | null>
+  /** Camera cắm vào máy: đang tắt hay bật, có phải do phần mềm thêm không (usbCameras.read). */
+  getUsb?: (sourceName: string) => Promise<UsbCamera | undefined>
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function createObsSources({ request, onChange = () => {}, getFade = () => null, getZoom = () => 100, beforeShow = async () => null }: ObsSourcesDeps) {
+export function createObsSources({ request, onChange = () => {}, getFade = () => null, getZoom = () => 100, beforeShow = async () => null, getUsb = async () => undefined }: ObsSourcesDeps) {
   let state: ObsSources = EMPTY_OBS_SOURCES
   let queue: Promise<unknown> = Promise.resolve()
   /** Mỗi cảnh: nguồn vừa bấm chiếu + các nguồn đang hiện ngay trước đó (để chiếu lại khi nguồn đó bị gỡ). */
@@ -50,7 +52,14 @@ export function createObsSources({ request, onChange = () => {}, getFade = () =>
   async function reload(sceneName: string): Promise<void> {
     try {
       const zoomOf = (item: SceneItem) => getZoom(sceneName, item.sourceName, item.sceneItemTransform)
-      set({ scene: sceneName, items: listedSources(await load(sceneName), zoomOf) })
+      const listed = listedSources(await load(sceneName), zoomOf)
+      const items = await Promise.all(
+        listed.map(async (item) => {
+          const usb = item.kind === 'camera' ? await getUsb(item.name) : undefined
+          return usb ? { ...item, usb } : item
+        }),
+      )
+      set({ scene: sceneName, items })
     } catch (error) {
       log.warn(`Không đọc được nguồn của cảnh ${sceneName}: ${message(error)}`)
     }

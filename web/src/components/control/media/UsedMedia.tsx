@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from '../ConfirmAction'
+import { ACTION, HEADING } from '../sources/compact'
 import { announceAdded } from './announceAdded'
 import { clock, fileSize, unusedMedia } from './mediaText'
 
@@ -22,17 +23,17 @@ export function UsedMedia({ media, sources, stage }: { media: MediaView[]; sourc
 
   return (
     <section className="space-y-1.5">
-      <h4 className="text-sm font-semibold">
+      <h4 className={HEADING}>
         Đã dùng<span className="font-normal text-muted-foreground"> · bấm Xoá thì lần sau không gợi ý nữa</span>
       </h4>
       <ul className="space-y-1.5">
         {(all ? items : items.slice(0, SHOWN)).map((item) => {
           const Icon = item.kind === 'image' ? Image : Clapperboard
           return (
-            <li key={item.id} className="flex items-center gap-1.5 rounded-md border bg-background py-1.5 pr-1.5 pl-3">
-              <Icon className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1 text-sm font-medium">
-                <span className="line-clamp-2 wrap-anywhere" title={item.name}>
+            <li key={item.id} className="flex items-center gap-1.5 rounded-md border bg-background py-1.5 pr-1.5 pl-3 desk:py-1 desk:pl-2.5">
+              <Icon className="size-4 shrink-0 desk:size-3.5" />
+              <span className="min-w-0 flex-1 text-sm font-medium desk:text-[13px] desk:leading-snug">
+                <span className="line-clamp-2 wrap-anywhere desk:line-clamp-1" title={item.name}>
                   {item.name}
                 </span>
                 <span className="block text-xs font-normal text-muted-foreground">
@@ -40,7 +41,7 @@ export function UsedMedia({ media, sources, stage }: { media: MediaView[]; sourc
                   {fileSize(item.bytes)}
                 </span>
               </span>
-              <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('add', async () => announceAdded([await controlService.addMedia(item.id)]))}>
+              <Button variant="outline" className={ACTION} disabled={busy !== null} onClick={() => void run('add', async () => announceAdded([await controlService.addMedia(item.id)]))}>
                 <Plus /> Thêm lại
               </Button>
               <ConfirmAction
@@ -50,7 +51,7 @@ export function UsedMedia({ media, sources, stage }: { media: MediaView[]; sourc
                 destructive
                 onConfirm={() => void run('remove', () => controlService.removeMedia(item.id), 'Đã xoá khỏi mục Đã dùng')}
               >
-                <Button variant="outline" className="h-10 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300" disabled={busy !== null} aria-label={`Xoá ${item.name} khỏi mục Đã dùng`}>
+                <Button variant="outline" className={`${ACTION} text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300`} disabled={busy !== null} aria-label={`Xoá ${item.name} khỏi mục Đã dùng`}>
                   <Trash2 /> Xoá
                 </Button>
               </ConfirmAction>
@@ -59,7 +60,7 @@ export function UsedMedia({ media, sources, stage }: { media: MediaView[]; sourc
         })}
       </ul>
       {!all && items.length > SHOWN && (
-        <Button variant="ghost" className="h-10" onClick={() => setAll(true)}>
+        <Button variant="ghost" className={ACTION} onClick={() => setAll(true)}>
           Xem thêm {items.length - SHOWN}
         </Button>
       )}

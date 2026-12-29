@@ -105,6 +105,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     },
     windowClosing: () => windowClose.closed(),
     lightenCameras: s.obsCameras.lighten,
+    usb: s.usbCameras,
   })
   const features = {
     settings: createSettingsController(s.settings),

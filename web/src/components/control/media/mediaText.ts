@@ -24,9 +24,8 @@ export function unusedMedia(media: MediaView[], sources: Pick<ObsSource, 'name'>
 }
 
 /** Dòng nhỏ dưới tên video. */
-export function describeVideo(item: MediaView, visible: boolean, leftSeconds: number | null): string {
+export function describeVideo(item: MediaView, visible: boolean): string {
   if (visible && item.play?.state === 'ended') return 'Đã hết, đang đứng ở hình cuối. Bấm nguồn khác để đổi hình.'
-  if (visible && item.play && leftSeconds !== null) return `${item.play.state === 'paused' ? 'Đang tạm dừng, còn' : 'Còn'} ${clock(leftSeconds)}`
   return item.seconds === null ? 'Video' : `Dài ${clock(item.seconds)}`
 }
 

@@ -127,7 +127,8 @@ export function createMediaLibrary({ dir, initial, save, probe, freeBytes }: Med
         const { ext, ...about } = await inspect(path.join(dir, temp), name)
         const file = `${id}.${ext}`
         renameSync(path.join(dir, temp), path.join(dir, file))
-        const item: StoredMedia = { id, name: uniqueName(name, (n) => taken(n) || items.some((other) => other.name === n)), loop: false, bytes, file, ...about }
+        // Video mới thêm tự lặp; tắt Lặp ở video nào thì nhớ riêng video đó, buổi sau Thêm lại vẫn vậy (Daniel chốt 29/12).
+        const item: StoredMedia = { id, name: uniqueName(name, (n) => taken(n) || items.some((other) => other.name === n)), loop: about.kind === 'video', bytes, file, ...about }
         commit([item, ...items])
         log.info(`Thêm ${item.kind === 'image' ? 'ảnh' : 'video'} "${item.name}" (${Math.round(bytes / 1024 ** 2)} MB)`)
         return item

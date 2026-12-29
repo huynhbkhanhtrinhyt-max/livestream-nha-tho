@@ -1,4 +1,5 @@
-// Video nào đang chiếu, còn bao lâu: hỏi OBS mỗi giây, chỉ hỏi khi video đang hiện (tách khỏi mediaService.ts cho gọn, 29/12).
+// Video nào đang chiếu, còn bao lâu: hỏi OBS mỗi giây, chỉ hỏi khi video đang hiện (tách khỏi mediaService.ts cho gọn, 29/12). Lúc trả lời thì cộng
+// thêm thời gian đã trôi qua từ lần hỏi: gửi số cũ tới 1 giây là thanh thời gian trên màn hình điều khiển giật tới giật lui.
 import type { MediaPlay } from '../../../../shared/protocol'
 import type { StoredMedia } from './mediaLibrary'
 import type { MediaObs } from './mediaObs'
@@ -11,10 +12,18 @@ export interface MediaPlaysDeps {
   status: MediaObs['status']
   /** Video vừa hết, tạm dừng hoặc thôi chiếu: báo ngay, không chờ nhịp 2 giây của dashboard. */
   onChange: () => void
+  now?: () => number
 }
 
-export function createMediaPlays({ list, isShowing, status, onChange }: MediaPlaysDeps) {
-  const plays = new Map<string, MediaPlay>()
+/** Còn bao lâu sau `passedMs` nữa. Video lặp thì vòng lại từ đầu; hết hẳn chưa là do OBS báo, ở đây chỉ dừng ở 0. */
+export function playAfter(play: MediaPlay, loop: boolean, passedMs: number): MediaPlay {
+  if (play.state !== 'playing' || play.leftMs === null || !play.totalMs) return play
+  const left = play.leftMs - passedMs
+  return { ...play, leftMs: left > 0 ? left : loop ? play.totalMs + (left % play.totalMs) : 0 }
+}
+
+export function createMediaPlays({ list, isShowing, status, onChange, now = Date.now }: MediaPlaysDeps) {
+  const plays = new Map<string, MediaPlay & { asked: number }>()
   let timer: NodeJS.Timeout | null = null
   let polling = false
 
@@ -28,7 +37,7 @@ export function createMediaPlays({ list, isShowing, status, onChange }: MediaPla
       for (const { name } of showing) {
         const next = await status(name)
         if (plays.get(name)?.state !== next.state) changed = true
-        plays.set(name, next)
+        plays.set(name, { ...next, asked: now() })
       }
       if (changed) onChange()
     } catch {
@@ -39,7 +48,12 @@ export function createMediaPlays({ list, isShowing, status, onChange }: MediaPla
   }
 
   return {
-    of: (name: string): MediaPlay | null => (isShowing(name) ? (plays.get(name) ?? null) : null),
+    of({ name, loop }: Pick<StoredMedia, 'name' | 'loop'>): MediaPlay | null {
+      const known = isShowing(name) ? plays.get(name) : undefined
+      if (!known) return null
+      const { asked, ...play } = known
+      return playAfter(play, loop, now() - asked)
+    },
     poll,
     start(): void {
       timer ??= setInterval(() => void poll(), POLL_MS)

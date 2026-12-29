@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
+import { ACTION } from './compact'
 import { liveChromeMessage } from './liveChromeMessage'
 
 /**
@@ -21,8 +22,9 @@ export function LiveChromeButton() {
     })
 
   return (
-    <Button variant="outline" className="h-10" disabled={busy !== null} onClick={open}>
-      <MonitorPlay /> Mở Chrome cho live
+    <Button variant="outline" className={ACTION} title="Mở Chrome cho live: chiếu YouTube" aria-label="Mở Chrome cho live" disabled={busy !== null} onClick={open}>
+      <MonitorPlay /> <span className="desk:hidden">Mở Chrome cho live</span>
+      <span className="hidden desk:inline">Chrome</span>
     </Button>
   )
 }

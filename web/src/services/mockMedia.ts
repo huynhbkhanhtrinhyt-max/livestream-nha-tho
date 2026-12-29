@@ -105,7 +105,7 @@ export const mockMediaControls: MediaControls = {
       onPercent(percent)
     }
     const kind = file.type.startsWith('image/') ? 'image' : 'video'
-    const item: MediaView = { id: `m${String(nextId++).padStart(5, '0')}`, name, kind, loop: false, bytes: file.size, seconds: kind === 'video' ? SECONDS : null, play: null, url: URL.createObjectURL(file) }
+    const item: MediaView = { id: `m${String(nextId++).padStart(5, '0')}`, name, kind, loop: kind === 'video', bytes: file.size, seconds: kind === 'video' ? SECONDS : null, play: null, url: URL.createObjectURL(file) }
     setMedia((media) => [item, ...media])
     return addAndShow(item, show)
   },

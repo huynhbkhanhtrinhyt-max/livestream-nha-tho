@@ -46,15 +46,15 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, 
   const controlUrl = lanUrl && `${lanUrl}/dieu-khien`
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="desk:gap-4 desk:py-4">
+      <CardHeader className="desk:gap-1 desk:px-5">
         <CardTitle>Xem live</CardTitle>
-        <CardDescription className="space-y-1">
+        <CardDescription className="space-y-1 desk:space-y-0.5 desk:text-[13px]">
           <p>
             {stream.online ? 'Giống hệt những gì TV các tầng đang chiếu.' : 'Chưa phát, TV đang ở màn chờ. Hình này chỉ máy điều khiển thấy.'}
           </p>
           {controlUrl && (
-            <div className="flex flex-wrap items-center gap-x-2 text-[13px] leading-snug italic">
+            <div className="flex flex-wrap items-center gap-x-2 text-[13px] leading-snug italic desk:text-xs">
               Note: Điều khiển bằng điện thoại (cùng wifi, cần mã PIN) qua link:
               <span className="break-all">{controlUrl}</span>
               <CopyButton text={controlUrl} small className="not-italic" />
@@ -65,7 +65,7 @@ export function LivePreview({ obs, stream, ticker, lyricsDelay, sources, media, 
           <SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={studio} obsReady={obsReady} />
         </CardAction>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 desk:space-y-3 desk:px-5">
         <div className="space-y-2">
           {/* Laptop màn thấp: thu nhỏ khung để thấy luôn nút đổi cảnh mà không cần cuộn. Kéo cột này rộng ra thì hình to theo (SplitColumns). */}
           <PreviewVideo

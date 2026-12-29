@@ -7,6 +7,7 @@ import { mockStandby } from './mockStandby'
 import { mockStudio } from './mockStudio'
 import { delay, getDashboard, isMainPc, scenario, update } from './mockStore'
 import { ServiceError, type ControlService } from './types'
+import { mockUsbCameras } from './mockUsbCameras'
 
 let settings: SettingsView = {
   facebook: { server: DEFAULT_RESTREAM_SERVER.facebook, keyHint: scenario.facebookMissing ? null : 'a1b2', fromEnv: false },
@@ -21,6 +22,7 @@ type Features = typeof mockStandby &
   typeof mockProjectors &
   typeof mockStudio &
   typeof mockObsSources &
+  typeof mockUsbCameras &
   Pick<ControlService, 'kickController' | 'getSettings' | 'saveSettings' | 'addTickerPreset' | 'removeTickerPreset'>
 
 export const mockControlFeatures: Features = {
@@ -77,4 +79,5 @@ export const mockControlFeatures: Features = {
   ...mockProjectors,
   ...mockStudio,
   ...mockObsSources,
+  ...mockUsbCameras,
 }

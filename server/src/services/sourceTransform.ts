@@ -32,6 +32,16 @@ const NO_BOUNDS = 'OBS_BOUNDS_NONE'
 // Bit canh lề của OBS: 1 trái · 2 phải · 4 trên · 8 dưới · 0 giữa.
 const [LEFT, RIGHT, TOP, BOTTOM] = [1, 2, 4, 8]
 
+/** Phần cần dùng của GetVideoSettings. */
+export const frameSizeSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
+
+/** Vừa khung hình, giữ tỉ lệ. Nguồn đang ẩn chưa có cỡ hình: ghi tạm bằng khung (xoay góc vuông không cần cỡ thật). */
+export const fullFrame = ({ baseWidth, baseHeight }: z.infer<typeof frameSizeSchema>): ItemTransform => ({
+  positionX: 0, positionY: 0, rotation: 0, scaleX: 1, scaleY: 1, alignment: 5,
+  boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight,
+  sourceWidth: baseWidth, sourceHeight: baseHeight, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0,
+})
+
 /** Cỡ hình gốc sau khi cắt mép; 0 = nguồn chưa có hình. */
 export function croppedSize(t: ItemTransform): Size {
   return { width: Math.max(0, t.sourceWidth - t.cropLeft - t.cropRight), height: Math.max(0, t.sourceHeight - t.cropTop - t.cropBottom) }

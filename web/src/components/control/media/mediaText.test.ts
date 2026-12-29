@@ -16,11 +16,9 @@ describe('mediaText', () => {
     expect(unusedMedia([video, other], [], [other.id])).toEqual([video])
   })
 
-  it('dòng dưới tên video: dài bao lâu, còn bao lâu, tạm dừng, đã hết', () => {
-    expect(describeVideo(video, false, null)).toBe('Dài 2:15')
-    expect(describeVideo({ ...video, play: { state: 'playing', leftMs: 80_000, totalMs: 135_000 } }, true, 80)).toBe('Còn 1:20')
-    expect(describeVideo({ ...video, play: { state: 'paused', leftMs: 80_000, totalMs: 135_000 } }, true, 80)).toBe('Đang tạm dừng, còn 1:20')
-    expect(describeVideo({ ...video, play: { state: 'ended', leftMs: 0, totalMs: 135_000 } }, true, 0)).toMatch(/hình cuối/)
+  it('dòng dưới tên video: dài bao lâu, đã hết', () => {
+    expect(describeVideo(video, false)).toBe('Dài 2:15')
+    expect(describeVideo({ ...video, play: { state: 'ended', leftMs: 0, totalMs: 135_000 } }, true)).toMatch(/hình cuối/)
   })
 
   it('tên file quá dài thì câu báo chỉ giữ đầu và đuôi', () => {

@@ -29,6 +29,7 @@ import { realObsStartControls } from './obsStartControls'
 import { realRemoteControls } from './realRemoteView'
 import { realSlideControls } from './slideControls'
 import type { ControlService, LoginResult, RevokeReason } from './types'
+import { realUsbCameraControls } from './usbCameraControls'
 
 /** Giữ phiên điều khiển: server mất liên lạc quá 30 giây thì cho thoát. */
 const PING_MS = 10_000
@@ -189,5 +190,6 @@ export const realControlService: ControlService = {
   ...realMediaControls,
   ...realObsStartControls,
   ...realSlideControls,
+  ...realUsbCameraControls,
   ...realRemoteControls,
 }

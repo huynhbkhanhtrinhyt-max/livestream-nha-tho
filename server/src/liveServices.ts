@@ -1,13 +1,13 @@
 // Tạo mọi service của hệ thống live (chưa có route/WebSocket). liveServer.ts nối chúng với Express + hub.
 import path from 'node:path'
-import { DATA_DIR, DEFAULT_PIN_SHA256, ROTATIONS_FILE, SETTINGS_FILE } from './config'
+import { DATA_DIR, DEFAULT_PIN_SHA256, SETTINGS_FILE } from './config'
 import type { Env } from './env'
 import { findChrome, isProfileInUse, launchChromeForLive } from './lib/chrome'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { log } from './lib/log'
 import { createLiveCameras } from './liveCameras'
-import { createLiveMedia } from './liveMedia'
 import { createLiveSlides } from './liveSlides'
+import { createLiveSources } from './liveSources'
 import { createSupportServices } from './liveSupport'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
@@ -20,13 +20,10 @@ import { createObsClient, spawnObs } from './services/obsClient'
 import { createObsOverlay } from './services/obsOverlay'
 import { createObsPreview } from './services/obsPreview'
 import { createObsService } from './services/obsService'
-import { createObsSources } from './services/obsSources'
 import { createPresenceService } from './services/presenceService'
 import { createRestreamService } from './services/restreamService'
 import { createSessionCleanup } from './services/sessionCleanup'
 import { createSettingsService, storedSettingsSchema } from './services/settingsService'
-import { createSourceFade } from './services/sourceFade'
-import { createSourceRotation, storedRotationsSchema } from './services/sourceRotation'
 import { createStatusService } from './services/statusService'
 import { createStudioService } from './services/studioService'
 import { createSystemService } from './services/systemService'
@@ -100,35 +97,14 @@ export function createLiveServices(env: Env, link: HubLink) {
     getIdlePicture: () => media.idle(),
     localUrl,
   })
-  // Thẻ Xem live: nguồn của cảnh đang phát.
-  const sourceFade = createSourceFade({ request: obs.request, batch: obs.batch })
-  const obsSources = createObsSources({
-    request: obs.request,
-    onChange: pushDashboard,
-    getFade: () => (settings.transition() === 'fade' ? sourceFade : null),
-    getZoom: (scene, name, transform) => sourceRotation.zoomOf(scene, name, transform),
-    beforeShow: (name) => media.beforeShow(name),
-  })
-  const sourceRotation = createSourceRotation({
-    request: obs.request,
-    batch: obs.batch,
-    getSources: obsSources.getState,
+  // Thẻ Xem live: nguồn của cảnh đang phát, ảnh / video, camera cắm vào máy (liveSources.ts).
+  const { obsSources, sourceRotation, media, usbCameras, currentScene: readyScene } = createLiveSources({
+    obs,
+    getObs: obs.getState,
+    isFading: () => settings.transition() === 'fade',
     rotatePhone: cameras.rotateSource,
-    initial: readJsonFile(ROTATIONS_FILE, storedRotationsSchema, {}),
-    save: (stored) => writeJsonFile(ROTATIONS_FILE, stored),
-    refresh: obsSources.refresh,
-  })
-  const readyScene = () => (obs.getState().status === 'ready' ? obs.getState().currentScene : null)
-  const media = createLiveMedia({
-    request: obs.request,
-    onRotated: sourceRotation.adopt,
-    currentScene: readyScene,
-    sources: obsSources.getState,
-    show: obsSources.showName,
-    leave: obsSources.leave,
-    isStreaming: () => obs.getState().streaming,
-    // Đổi ảnh / video, tua, tạm dừng: máy chiếu (nếu đang hiện nó) đi theo.
-    onChange: () => {
+    onChange: pushDashboard,
+    onMediaChange: () => {
       backdrop.update()
       pushDashboard()
     },
@@ -189,7 +165,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed, liveChrome, media, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, slideDeck, backdrop, backdropFeed, liveChrome, media, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

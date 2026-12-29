@@ -5,14 +5,13 @@ import type { AudioPatch, MediaAction, MediaPlay } from '../../../../shared/prot
 import { log } from '../../lib/log'
 import { obsErrorCode } from '../obsClient'
 import { muteNew } from '../sourceMute'
-import { rotatedTransform, type ItemTransform } from '../sourceTransform'
+import { frameSizeSchema, fullFrame, rotatedTransform, type ItemTransform } from '../sourceTransform'
 import type { StoredMedia } from './mediaLibrary'
 
 const OBS_RESOURCE_NOT_FOUND = 600
 const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.string() })) })
 const createdSchema = z.object({ sceneItemId: z.number() })
 const sizeSchema = z.object({ sceneItemTransform: z.object({ sourceWidth: z.number() }) })
-const videoSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
 const statusSchema = z.object({ mediaState: z.string(), mediaDuration: z.number().nullish(), mediaCursor: z.number().nullish() })
 const ACTIONS: Record<MediaAction | 'stop', string> = { play: 'PLAY', pause: 'PAUSE', restart: 'RESTART', stop: 'STOP' }
 
@@ -32,13 +31,6 @@ function settingsOf(item: StoredMedia, file: string): { inputKind: string; input
   }
   return { inputKind: 'ffmpeg_source', inputSettings }
 }
-
-/** Vừa khung hình, giữ tỉ lệ. Nguồn đang ẩn chưa có cỡ hình: ghi tạm bằng khung (xoay góc vuông không cần cỡ thật). */
-const fullFrame = ({ baseWidth, baseHeight }: z.infer<typeof videoSchema>): ItemTransform => ({
-  positionX: 0, positionY: 0, rotation: 0, scaleX: 1, scaleY: 1, alignment: 5,
-  boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight,
-  sourceWidth: baseWidth, sourceHeight: baseHeight, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0,
-})
 
 export interface MediaObsDeps {
   request: Request
@@ -68,7 +60,7 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
         ? await request('CreateSceneItem', { sceneName, sourceName: item.name, sceneItemEnabled: false })
         : await request('CreateInput', { sceneName, inputName: item.name, ...settingsOf(item, file), sceneItemEnabled: false })
       if (!exists && item.kind === 'video') await muteNew(request, item.name)
-      const original = fullFrame(videoSchema.parse(await request('GetVideoSettings')))
+      const original = fullFrame(frameSizeSchema.parse(await request('GetVideoSettings')))
       const { positionX, positionY, alignment, boundsType, boundsAlignment, boundsWidth, boundsHeight } = original
       await request('SetSceneItemTransform', {
         sceneName,

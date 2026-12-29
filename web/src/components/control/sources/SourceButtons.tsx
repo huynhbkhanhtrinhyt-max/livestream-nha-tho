@@ -1,8 +1,9 @@
 import { AppWindow, Camera, Clapperboard, Globe, Image, Layers, Monitor, Square, type LucideIcon } from 'lucide-react'
-import { CAMERA_QUALITY_NAME, cameraSourceName, type CameraView, type MediaView, type ObsSourceKind, type ObsSources, type ObsStatus, type StudioAudio } from '@shared/protocol'
+import { CAMERA_QUALITY_NAME, cameraSourceName, type CameraView, type MediaView, type ObsSource, type ObsSourceKind, type ObsSources, type ObsStatus, type StudioAudio } from '@shared/protocol'
 import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { shortName } from '../media/mediaText'
+import { HEADING } from './compact'
 import { SourceTile } from './SourceTile'
 
 const KIND_ICON: Record<ObsSourceKind, LucideIcon> = {
@@ -37,14 +38,15 @@ export function SourceButtons({ status, sources, cameras = [], media = [], audio
   const { busy, run } = useRunAction()
   if (status !== 'ready' || !sources.scene) return null
   /** Có hàng có nút ✕ thì các hàng khác chừa chỗ, cho cột nút thẳng nhau. */
-  const someRemovable = sources.items.some((item) => media.some(({ name }) => name === item.name))
+  const someRemovable = sources.items.some((item) => item.usb?.added || media.some(({ name }) => name === item.name))
   const visibleCount = sources.items.filter((item) => item.visible).length
+  const power = (item: ObsSource, on: boolean) => void run('power', () => controlService.setCameraPower(item.id, on), `${on ? 'Đã bật' : 'Đã tắt'} camera "${shortName(item.name)}"`)
 
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold">
+    <section className="space-y-2 desk:space-y-1.5">
+      <h3 className={HEADING}>
         Nguồn trong cảnh
-        <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm tên để chỉ chiếu nguồn đó, − + để zoom, ⟳ để xoay</span>
+        <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm tên để chỉ chiếu nguồn đó</span>
       </h3>
       {sources.items.length === 0 && (
         <p className="text-sm text-muted-foreground">Cảnh "{sources.scene}" chưa có nguồn hình nào. Thêm bằng các nút bên dưới, hoặc trong OBS.</p>
@@ -64,9 +66,15 @@ export function SourceButtons({ status, sources, cameras = [], media = [], audio
             removeSpace={someRemovable}
             disabled={busy !== null}
             onShow={() => {
-              if (!onlyOne) void run('source', () => controlService.showSource(item.id), `Đang chiếu: ${item.name}`)
+              if (item.usb?.off && item.visible) power(item, true)
+              else if (!onlyOne) void run('source', () => controlService.showSource(item.id), `Đang chiếu: ${item.name}`)
             }}
-            onRemove={added && (() => void run('out', () => controlService.takeOutMedia(added.id), `Đã gỡ "${shortName(item.name)}", còn giữ ở mục Đã dùng`))}
+            onPower={(on) => power(item, on)}
+            onRemove={
+              item.usb?.added
+                ? () => void run('out', () => controlService.removeUsbCamera(item.id), `Đã gỡ camera "${shortName(item.name)}"`)
+                : added && (() => void run('out', () => controlService.takeOutMedia(added.id), `Đã gỡ "${shortName(item.name)}", còn giữ ở mục Đã dùng`))
+            }
             onRotate={(degrees) =>
               void run('rotate', () => controlService.rotateSource(item.id, degrees), degrees ? `Đã xoay ${item.name}: ${degrees}°` : `${item.name}: hết xoay`)
             }

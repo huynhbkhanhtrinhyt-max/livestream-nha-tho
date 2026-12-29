@@ -35,7 +35,7 @@ export function createMediaService(deps: MediaServiceDeps) {
   const { library, obs, currentScene, sources, show, leave, isStreaming, onChange, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = deps
   const stage = createMediaStage(now)
   const isShowing = (name: string) => sources().items.some((source) => source.name === name && source.visible)
-  const plays = createMediaPlays({ list: library.list, isShowing, status: obs.status, onChange })
+  const plays = createMediaPlays({ list: library.list, isShowing, status: obs.status, onChange, now })
   const playback = createMediaPlayback({ library, obs, stage, plays, currentScene, isShowing, onChange })
   const byName = (name: string) => library.list().find((item) => item.name === name) ?? null
 

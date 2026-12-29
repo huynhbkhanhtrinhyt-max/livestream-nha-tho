@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useRunAction } from '@/hooks/useRunAction'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
+import { ACTION } from '../sources/compact'
 import { CameraRow } from './CameraRow'
 
 /**
@@ -21,8 +22,9 @@ export function CameraDialog({ cameras, className }: { cameras: CameraView[]; cl
 
   return (
     <>
-      <Button variant="outline" className={cn('h-10', className)} onClick={() => setOpen(true)}>
-        <Smartphone /> Điện thoại làm camera{cameras.length > 0 ? ` (${sending}/${cameras.length})` : ''}
+      <Button variant="outline" className={cn(ACTION, className)} title="Điện thoại làm camera" onClick={() => setOpen(true)}>
+        <Smartphone /> Điện thoại<span className="desk:sr-only"> làm camera</span>
+        {cameras.length > 0 ? ` (${sending}/${cameras.length})` : ''}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92svh] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto sm:max-w-xl">

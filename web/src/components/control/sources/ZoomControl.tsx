@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, type LucideIcon } from 'lucide-react'
 import { MAX_SOURCE_ZOOM, MIN_ZOOM, nextZoom, type Look, type SourceZoomBody } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
+import { ACTION, TOOL } from './compact'
 
 interface Props {
   /** Tên nguồn (cho trình đọc màn hình). */
@@ -14,11 +15,11 @@ interface Props {
 /** Zoom gần / xa 1 nguồn ngay trên sóng (Daniel chốt 25/12): [−] 180% [+]. */
 export function ZoomControl({ name, zoom, disabled, onZoom }: Props) {
   return (
-    <div className="flex shrink-0 items-center gap-1" role="group" aria-label={`Zoom ${name}`}>
+    <div className="flex shrink-0 items-center gap-1 desk:gap-0.5" role="group" aria-label={`Zoom ${name}`}>
       <Button
         variant="outline"
         size="icon"
-        className="size-11"
+        className={TOOL}
         disabled={disabled || zoom <= MIN_ZOOM}
         aria-label={`${name}: xa ra`}
         title="Xa ra"
@@ -26,11 +27,11 @@ export function ZoomControl({ name, zoom, disabled, onZoom }: Props) {
       >
         <Minus />
       </Button>
-      <span className="w-12 text-center text-sm font-semibold tabular-nums">{zoom}%</span>
+      <span className="w-12 text-center text-sm font-semibold tabular-nums desk:w-10 desk:text-xs">{zoom}%</span>
       <Button
         variant="outline"
         size="icon"
-        className="size-11"
+        className={TOOL}
         disabled={disabled || zoom >= MAX_SOURCE_ZOOM}
         aria-label={`${name}: gần lại`}
         title="Gần lại"
@@ -53,14 +54,14 @@ const LOOKS: Array<{ look: Look; label: string; icon: LucideIcon }> = [
 export function LookRow({ name, zoom, disabled, onZoom }: Props) {
   if (zoom <= MIN_ZOOM) return null
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t px-3 py-2" role="group" aria-label={`Dời chỗ nhìn của ${name}`}>
-      <span className="mr-1 text-sm text-muted-foreground">Nhìn sang:</span>
+    <div className="flex flex-wrap items-center gap-1.5 border-t px-3 py-2 desk:py-1" role="group" aria-label={`Dời chỗ nhìn của ${name}`}>
+      <span className="mr-1 text-sm text-muted-foreground desk:text-xs">Nhìn sang:</span>
       {LOOKS.map(({ look, label, icon: Icon }) => (
-        <Button key={look} variant="outline" size="icon" className="size-10" disabled={disabled} aria-label={`Nhìn sang ${label}`} title={`Nhìn sang ${label}`} onClick={() => onZoom({ look })}>
+        <Button key={look} variant="outline" size="icon" className={TOOL} disabled={disabled} aria-label={`Nhìn sang ${label}`} title={`Nhìn sang ${label}`} onClick={() => onZoom({ look })}>
           <Icon />
         </Button>
       ))}
-      <Button variant="outline" className="ml-auto h-10" disabled={disabled} onClick={() => onZoom({ zoom: MIN_ZOOM })}>
+      <Button variant="outline" className={`${ACTION} ml-auto`} disabled={disabled} onClick={() => onZoom({ zoom: MIN_ZOOM })}>
         Về 100%
       </Button>
     </div>

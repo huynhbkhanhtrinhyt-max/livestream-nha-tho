@@ -4,6 +4,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useRunAction } from '@/hooks/useRunAction'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
+import { HEADING } from './sources/compact'
 
 const NOT_READY: Record<Exclude<ObsStatus, 'ready'>, string> = {
   off: 'Mở OBS để chọn camera.',
@@ -24,9 +25,9 @@ export function SceneButtons({ obs, action }: { obs: ObsState; action?: ReactNod
   }
 
   return (
-    <section data-guide="scenes" className="space-y-2">
+    <section data-guide="scenes" className="space-y-2 desk:space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">
+        <h3 className={HEADING}>
           Đang chiếu
           <span className="hidden font-normal text-muted-foreground sm:inline"> · bấm để đổi hình phát tới TV</span>
         </h3>
@@ -50,7 +51,7 @@ export function SceneButtons({ obs, action }: { obs: ObsState; action?: ReactNod
             <ToggleGroupItem
               key={scene}
               value={scene}
-              className="h-auto min-h-12 px-2 py-2 text-base leading-tight font-semibold whitespace-normal data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+              className="h-auto min-h-12 px-2 py-2 text-base leading-tight desk:min-h-9 desk:py-1.5 desk:text-sm font-semibold whitespace-normal data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               {scene}
             </ToggleGroupItem>

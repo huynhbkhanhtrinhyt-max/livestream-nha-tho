@@ -33,7 +33,7 @@ export function createMediaPlayback({ library, obs, stage, plays, currentScene, 
   const within = (atMs: number, totalMs: number | null) => (totalMs ? Math.min(atMs, Math.max(0, totalMs - END_MARGIN_MS)) : atMs)
 
   return {
-    of: ({ id, name }: StoredMedia): MediaPlay | null => (isStaged(id) ? stage.clock.play() : plays.of(name)),
+    of: (item: StoredMedia): MediaPlay | null => (isStaged(item.id) ? stage.clock.play() : plays.of(item)),
 
     async control(id: string, action: MediaAction): Promise<void> {
       const { name } = playing(id)
