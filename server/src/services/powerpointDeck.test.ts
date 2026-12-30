@@ -17,15 +17,16 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 function setup(list = [file('1. Bài A'), file('2. Bài B')]) {
   let playing: string | null = null
+  let locked = false
   const ask = vi.fn(async ({ do: what, id }: { do: string; id: string }): Promise<unknown> => {
     if (id.includes('hỏng')) throw new Error('không mở được')
-    return what === 'deck' ? { total: 2 } : what === 'picture' ? { picture: 'QUJD' } : {}
+    return what === 'deck' ? { total: 2 } : what === 'picture' ? { picture: 'QUJD' } : { done: !locked }
   })
   const files = vi.fn(async () => list)
   const cache = createSlideCache(dir)
   const deck = createPowerpointDeck({ ask, files, cache, playing: () => playing })
   const asked = (what: string) => ask.mock.calls.filter(([request]) => request.do === what)
-  return { deck, ask, asked, files, cache, setList: (next: FolderFile[]) => void (list = next), setPlaying: (next: string | null) => void (playing = next) }
+  return { setLocked: (next: boolean) => void (locked = next), deck, ask, asked, files, cache, setList: (next: FolderFile[]) => void (list = next), setPlaying: (next: string | null) => void (playing = next) }
 }
 
 describe('bảng slide PowerPoint lấy từ thư mục (Daniel chốt 29/12)', () => {
@@ -63,8 +64,8 @@ describe('bảng slide PowerPoint lấy từ thư mục (Daniel chốt 29/12)', 
 })
 
 describe('chuẩn bị sẵn lúc rảnh', () => {
-  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, { onChange = vi.fn(), free = 8, covered = false } = {}) =>
-    ({ onChange, run: createDeckPrep({ active: () => true, busy, files: s.files, deck: s.deck, covered: () => covered, shows: async () => [], sweep: async () => {}, onChange, freeBytes: () => free * 1024 ** 3 }) })
+  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, { onChange = vi.fn(), free = 8, covered = false, active = (): boolean => true, onProgress = vi.fn() } = {}) =>
+    ({ onChange, onProgress, run: createDeckPrep({ active, busy, files: s.files, deck: s.deck, covered: () => covered, shows: async () => [], sweep: async () => {}, onChange, onProgress, freeBytes: () => free * 1024 ** 3 }) })
 
   it('mở sẵn PowerPoint, chụp đủ ảnh cả thư mục; file hỏng thì bỏ qua, không thử lại hoài', async () => {
     const s = setup([file('hỏng'), file('1. Bài A')])
@@ -102,9 +103,66 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
     expect(s.asked('ready')).toHaveLength(3)
   })
 
-  it('máy còn ít RAM thì không mở sẵn', async () => {
+  it('máy còn ít RAM thì không mở sẵn, vòng xoay cũng không quay mãi', async () => {
     const s = setup([file('1. Bài A')])
-    await prep(s, () => false, { free: 1 }).run.refresh()
+    const { run } = prep(s, () => false, { free: 1 })
+    await run.refresh()
     expect(s.asked('ready')).toHaveLength(0)
+    expect(run.getState()).toBeNull()
+  })
+
+  it('báo phần trăm tăng dần, xong hết thì thôi (Daniel yêu cầu 30/12)', async () => {
+    const s = setup()
+    const seen: Array<number | undefined> = []
+    const { run, onProgress } = prep(s, () => false)
+    onProgress.mockImplementation(() => void seen.push(run.getState()?.percent))
+    await run.refresh()
+    expect(seen).toEqual([0, 12, 25, 50, 62, 75, undefined])
+  })
+
+  it('đang chiếu mà slide chưa đứng yên thì chờ, còn thiếu bài nào thì làm tiếp bài đó', async () => {
+    const s = setup()
+    const { run } = prep(s, () => false)
+    s.setLocked(true)
+    await run.refresh()
+    expect(run.getState()).toMatchObject({ done: 0, total: 2, paused: true })
+    s.setLocked(false)
+    await run.refresh()
+    expect(run.getState()).toBeNull()
+  })
+
+  it('đổi kiểu nhận slide giữa chừng: bài chưa mở không bị tính là đã xong', async () => {
+    const s = setup()
+    let active = true
+    const { run } = prep(s, () => false, { active: () => active })
+    s.ask.mockImplementation(async ({ do: what }) => {
+      if (what === 'ready') {
+        active = false
+        throw new Error('đã đóng')
+      }
+      return what === 'deck' ? { total: 2 } : { picture: 'QUJD' }
+    })
+    await run.refresh()
+    active = true
+    expect(run.getState()).toMatchObject({ done: 0, total: 2 })
+  })
+
+  it('bài đang xem trong bảng thì chuẩn bị trước', async () => {
+    const s = setup()
+    await s.deck.load('C:\\Le\\2. Bài B.pptx', false)
+    await prep(s, () => false).run.refresh()
+    expect(s.asked('ready').map(([request]) => request.id)).toEqual(['C:\\Le\\2. Bài B.pptx', 'C:\\Le\\1. Bài A.pptx'])
+  })
+
+  it('bấm chiếu bài chưa mở sẵn: đọc file trước rồi mới đổi; bài đã sẵn thì đổi ngay', async () => {
+    const s = setup()
+    await s.deck.show('C:\\Le\\2. Bài B.pptx', 1)
+    await s.deck.show('C:\\Le\\2. Bài B.pptx', 2)
+    expect(s.ask.mock.calls.map(([request]) => request.do)).toEqual(['deck', 'show', 'show'])
+    let during = false // mở sẵn bài khác phải nhường
+    s.ask.mockImplementationOnce(async () => ((during = s.deck.showing()), {}))
+    await s.deck.show('C:\\Le\\1. Bài A.pptx', 1)
+    expect(during).toBe(true)
+    expect(s.deck.showing()).toBe(false)
   })
 })

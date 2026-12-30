@@ -26,7 +26,8 @@ export interface LiveDecksDeps {
   local: Pick<LocalSlides, 'active' | 'front' | 'appFront' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState'>
   callFreeshow: FreeshowCall
   freeshowSetup: Pick<FreeshowSetup, 'setRefused' | 'whileClosed'>
-  isStreaming: () => boolean
+  /** Slide PowerPoint trên máy chiếu đã đứng yên vài giây (stillSlide.ts). */
+  slideStill: () => boolean
   /** Bài FreeShow phần mềm tự chiếu (liveStage.ts). */
   own: () => OwnShowService
   freeshowOpen: () => boolean
@@ -36,7 +37,7 @@ export interface LiveDecksDeps {
   onChange: () => void
 }
 
-export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreaming, own, freeshowOpen, covered, onChange }: LiveDecksDeps) {
+export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill, own, freeshowOpen, covered, onChange }: LiveDecksDeps) {
   const folders = createSlideFolders({
     initial: readJsonFile(FOLDERS_FILE, storedFoldersSchema, { powerpoint: null, backgrounds: null, audio: null }),
     save: (data) => writeJsonFile(FOLDERS_FILE, data),
@@ -54,9 +55,16 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreamin
   const powerpoint = createPowerpointDeck({ ask: local.askPowerpoint, files, cache, playing: local.playing })
   const showList = async () => (await folders.files('shows')).files
   const shows = createShowFiles(showList)
+  /** Mở sẵn bài khác lúc này thì người xem thấy khựng. Đang phát sóng mà máy chiếu trống thì vẫn làm: để dở là đổi bài khựng cả buổi (30/12). */
+  function prepBusy(): boolean {
+    if (powerpoint.showing()) return true
+    if (own().active()) return !covered()
+    const front = local.front()
+    return front === 'powerpoint' ? !slideStill() : front === 'freeshow'
+  }
   const prep = createDeckPrep({
     active: local.active,
-    busy: () => Boolean(local.front()) || isStreaming(),
+    busy: prepBusy,
     files,
     deck: powerpoint,
     covered,
@@ -66,6 +74,7 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, isStreamin
       void own().refresh()
       onChange()
     },
+    onProgress: onChange,
   })
   const music = createOwnMusic()
   const [byApp, byUs] = [createAppPlayer(callFreeshow), createOwnPlayer({ media: () => own().media(), playMedia: (file) => own().playMedia(file), clearMedia: () => own().clearMedia() }, music)]

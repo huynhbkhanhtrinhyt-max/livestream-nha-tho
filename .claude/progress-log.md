@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-30 (khuya) — T56: đổi bài PowerPoint hết loé, hiện phần trăm chuẩn bị, phần mềm tự về màn hình chính, cửa sổ nhỏ sát góc
+
+**Đã hoàn thành** (chi tiết ở mục T56 của kế hoạch):
+- Đổi bài lúc đang live + bật cửa sổ nhỏ: loé slide cũ 8/8 lần → 0/8.
+- Vòng xoay + phần trăm; bấm bài chưa xong thì chờ rồi tự chiếu; các bài còn lại được mở nốt lúc slide đứng yên.
+- Kéo phần mềm sang máy chiếu lúc đang chiếu thì tự về; cửa sổ nhỏ ôm sát hình. Đối chiếu CLAUDE.md với code (/init).
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã phát thử trên hệ thống thật của máy dev với OBS, 10 file PowerPoint thật, 2 màn hình, bài FreeShow tự chiếu; chưa thử với FreeShow đang mở, camera thật.
+
+**Bước tiếp theo:** Daniel thử rồi duyệt lên `main`. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** đang chiếu vẫn mở sẵn bài khác (đảo quy tắc 29/12) nhưng chỉ khi slide đứng yên 4 giây, vì ngừng hẳn thì bấm chiếu sớm là khựng cả buổi.
+
 ### 2026-12-30 — T55: slide toàn màn hình thì camera / video hiện ở cửa sổ nhỏ
 
 **Đã hoàn thành** (chi tiết ở mục T55 của kế hoạch):
@@ -28,16 +41,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel rút / cắm dây thật. Viết lại hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** script có C# nạp lỗi thì im lặng bỏ qua, nên thêm test nạp thử thay vì tin là nó chạy.
-
-### 2026-12-29 (chiều) — T53: máy chiếu giống khung Xem live, hết nhấp nháy khi đổi bài, chỉnh được nền FreeShow
-
-**Đã hoàn thành** (chi tiết ở mục T53 của kế hoạch):
-- Chọn PowerPoint / FreeShow trong 1 bảng nhỏ. Cửa sổ nhỏ + đang mở OBS: máy chiếu y hệt khung Xem live, kể cả camera.
-- Đổi bài PowerPoint hết nhấp nháy (cùng 1 chuỗi đổi bài: 38 khung hình chớp → 0). Đổi bài FreeShow xong vẫn chỉnh được nền.
-- Đối chiếu CLAUDE.md với code (T50–T52).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev với OBS, PowerPoint, camera, 2 màn hình; chưa thử với FreeShow đang mở và chưa phát sóng thật.
-
-**Bước tiếp theo:** Daniel nhìn máy chiếu, duyệt thì đưa T50 → T53 lên `main`. Viết lại hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** máy chiếu lấy hình từ cửa sổ chiếu của OBS qua 1 cửa sổ "không cho quay", để OBS vẫn quay được slide thật ở dưới, giữ hiệu ứng chữ và không lồng hình.

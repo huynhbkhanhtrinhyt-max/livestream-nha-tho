@@ -52,6 +52,8 @@ public static class LiveProjector {
     public static bool Hold = false;
     // Đang mở sẵn các bài (Open-Ready, 29/12): cửa sổ chiếu PowerPoint hiện ra một chút rồi ẩn, không tính là đang chiếu, kẻo lên live.
     public static bool Preparing = false;
+    // Lúc mở sẵn mà có bài đang nằm trên máy chiếu (30/12): cửa sổ này vẫn tính là đang chiếu, không thì slide trên live bị ẩn một nhịp.
+    public static long Keep = 0;
 
     // Máy 1 màn hình: cửa sổ chiếu bị thu nhỏ là OBS mất hình → cho hiện lại nằm SAU mọi cửa sổ khác. FreeShow để "Always on top" thì che
     // kín màn hình duy nhất → bỏ kiểu đó, giữ nguyên chỗ (Alt + Tab là quay lại được). Không bao giờ giành bàn phím, không chờ phần mềm kia.
@@ -151,7 +153,7 @@ public static class LiveProjector {
             bool minimized = IsIconic(window);
             if (minimized && !Hold) return true;
             string app = AppOf(window);
-            if (app == null || (Preparing && app == "powerpoint")) return true;
+            if (app == null || (Preparing && app == "powerpoint" && window.ToInt64() != Keep)) return true;
             int cloaked; if (DwmGetWindowAttribute(window, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
             if (Hold) KeepDrawable(window);
             if (reorder && app == "freeshow" && freeshow == IntPtr.Zero) freeshow = window;

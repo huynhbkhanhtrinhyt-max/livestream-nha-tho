@@ -31,6 +31,18 @@ export const localScreenSchema = z.object({ id: z.string(), name: z.string(), pr
 /** API của FreeShow trên máy chính (bảng slide, phím ← → cần nó): `starting` = đã bật, chờ FreeShow mở xong; `off` = chưa bật, cần [Chỉnh giúp FreeShow]. */
 export const freeshowApiSchema = z.enum(['on', 'starting', 'off'])
 
+/** Phần mềm đang mở sẵn các bài PowerPoint ở phía sau (Daniel yêu cầu 30/12: hiện vòng xoay + phần trăm). */
+export const deckPrepSchema = z.object({
+  percent: z.number().int().min(0).max(100),
+  /** Mấy bài xong / tất cả. */
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+  /** `showId` các bài chưa xong: bấm chiếu thì phải chờ một chút. */
+  pending: z.array(z.string()),
+  /** Đang chờ slide trên máy chiếu đứng yên rồi mới làm tiếp. */
+  paused: z.boolean(),
+})
+
 export const localStateSchema = z.object({
   settings: localSettingsSchema,
   screens: z.array(localScreenSchema),
@@ -58,9 +70,11 @@ export const localStateSchema = z.object({
   /** Như trên, cho thư mục bài hát FreeShow. */
   showsStamp: z.string().default(''),
   music: freeshowMusicSchema.nullable().default(null),
+  /** null = các bài đều sẵn sàng. */
+  deckPrep: deckPrepSchema.nullable().default(null),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null, deckPrep: null }
 
 /** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })
@@ -69,5 +83,6 @@ export type LocalSettings = z.infer<typeof localSettingsSchema>
 export type LocalSettingsPatch = z.infer<typeof localSettingsPatchSchema>
 export type LocalScreen = z.infer<typeof localScreenSchema>
 export type FreeshowApi = z.infer<typeof freeshowApiSchema>
+export type DeckPrepState = z.infer<typeof deckPrepSchema>
 export type LocalState = z.infer<typeof localStateSchema>
 export type SlideStep = z.infer<typeof slideStepBodySchema>['step']

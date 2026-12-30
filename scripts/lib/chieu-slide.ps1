@@ -49,26 +49,6 @@ function Open-Show($Deck, [int]$Index) {
     $Deck.handle = [long](@([LiveProjector]::Shows() | Where-Object { $known -notcontains $_ }) | Select-Object -First 1)
 }
 
-# Mở sẵn 1 bài lúc chưa chiếu gì: mở cửa sổ chiếu rồi ẩn ngay. Cửa sổ đó hiện ra ~0,1 giây nên phải che máy chiếu lại, trừ khi cửa sổ của phần mềm đang nằm trên
-# cùng ($Covered). Máy 1 màn hình thì thôi (nó che kín màn hình điều khiển); bài có nhạc / video cũng thôi (nó kêu).
-function Open-Ready([string]$Path, [string]$Stamp, [bool]$Covered) {
-    $deck = Open-Deck $Path $Stamp
-    if ($deck.win -or $deck.media -or $deck.total -eq 0 -or [LiveProjector]::Screens() -lt 2) { return }
-    $sheet = -not $Covered -and $CoverReady -and [LiveCover]::ShowProjector()
-    if (-not $Covered -and -not $sheet) { return }
-    [LiveProjector]::Preparing = $true
-    try {
-        Open-Show $deck 1
-        # Hiệu ứng của slide 1 chạy lại từ đầu lúc chiếu thật (Enter-Slide), giờ cho đứng yên kẻo tốn máy. Ẩn trước: hỏi PowerPoint có khi phải chờ.
-        [LiveProjector]::Hide($deck.handle)
-        try { (Get-View $deck).State = 2 } catch { }
-    } finally {
-        Invoke-Later
-        [LiveProjector]::Preparing = $false
-        if ($sheet) { [LiveCover]::Fade(0) }
-    }
-}
-
 # Rời 1 bài: ẩn đi, giữ sẵn để quay lại. Có nhạc / video thì thoát hẳn.
 function Hide-Deck($Deck) {
     if ($Showing.Deck -eq $Deck) { $Showing.Deck = $null; Invoke-Later }

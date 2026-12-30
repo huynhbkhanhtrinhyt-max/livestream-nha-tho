@@ -12,6 +12,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\man-che.ps1"
 . "$PSScriptRoot\lib\cho-freeshow.ps1"
 . "$PSScriptRoot\lib\doi-man-hinh.ps1"
+. "$PSScriptRoot\lib\cua-so-dieu-khien.ps1"
+if ($RescueReady) { [LiveRescue]::Start() }
 
 # Nhịp nhanh: thoát trình chiếu là phải ẩn slide ngay, không để lộ màn hình nền lên live. Chưa mở PowerPoint thì hỏi PowerPoint thưa hơn,
 # nhưng đang có cửa sổ chiếu (FreeShow) thì vẫn xem thứ tự cửa sổ theo nhịp nhanh.
@@ -34,6 +36,7 @@ $ReadPowerPoint = {
     . "$Folder\lib\bang-slide.ps1"
     . "$Folder\lib\vi-tri-slide.ps1"
     . "$Folder\lib\chieu-slide.ps1"
+    . "$Folder\lib\mo-san-slide.ps1"
     # Dọn các đối tượng PowerPoint đã dùng xong đều đặn, không thì chúng dồn lại hàng nghìn cái trong 1 buổi.
     $ReleaseMs = 1000
 
@@ -43,7 +46,7 @@ $ReadPowerPoint = {
                 'warm' { [void](Get-PowerPoint); $reply = @{} }
                 'deck' { $reply = @{ total = [int](Open-Deck $Ask.id $Ask.stamp).total } }
                 'picture' { $reply = @{ picture = Get-SlidePicture (Open-Deck $Ask.id $Ask.stamp) $Ask.index } }
-                'ready' { Open-Ready $Ask.id $Ask.stamp ($Ask.index -eq 1); $reply = @{} }
+                'ready' { $reply = @{ done = [bool](@(Open-Ready $Ask.id $Ask.stamp ($Ask.index -eq 1))[-1]) } }
                 'show' { Start-Show $Ask.id $Ask.stamp $Ask.index ([bool]$Ask.covered); $reply = @{} }
                 'stop' { Stop-Show; $reply = @{} }
                 'quit' { Close-All; $reply = @{} }

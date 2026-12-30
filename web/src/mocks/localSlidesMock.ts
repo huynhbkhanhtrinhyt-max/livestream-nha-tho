@@ -1,12 +1,12 @@
 // Dữ liệu giả của kiểu "Máy này": PowerPoint đang chiếu ngay trên máy chính, máy chiếu là màn hình thứ 2.
-import { MOCK_PPT_FILE } from './deckMock'
+import { MOCK_OTHER_FILE, MOCK_PPT_FILE } from './deckMock'
 import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, type LocalState, type ProjectorView } from '@shared/protocol'
 
 /**
  * Vào thẳng kiểu "Máy này": ?slide=local (đang chiếu) · onescreen (máy 1 màn hình, slide vẫn lên live) · freeshow (1 màn hình, FreeShow không
- * chịu chiếu và chưa bật API: khung có nút [Chỉnh giúp FreeShow], bấm xong là có bảng slide) · both (đang mở FreeShow và nó đang chiếu) · idle (chưa mở phần mềm nào).
+ * chịu chiếu và chưa bật API: khung có nút [Chỉnh giúp FreeShow], bấm xong là có bảng slide) · both (đang mở FreeShow và nó đang chiếu) · idle (chưa mở phần mềm nào) · prep (đang mở sẵn các bài PowerPoint).
  */
-export const MOCK_LOCAL_SCENARIOS = ['local', 'onescreen', 'freeshow', 'both', 'idle'] as const
+export const MOCK_LOCAL_SCENARIOS = ['local', 'onescreen', 'freeshow', 'both', 'idle', 'prep'] as const
 export type MockLocalScenario = (typeof MOCK_LOCAL_SCENARIOS)[number]
 
 export const MOCK_LOCAL_ID = 'ppt:Máy chính'
@@ -39,6 +39,8 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     folderStamp: '1',
     showsStamp: '1',
     music: null,
+    // ?slide=prep: các bài PowerPoint đang được mở sẵn, xong 1/2 bài; bấm chiếu bài 2 thì chờ rồi tự chiếu.
+    deckPrep: scenario === 'prep' ? { percent: 62, done: 1, total: 2, pending: [MOCK_OTHER_FILE], paused: false } : null,
   }
 }
 

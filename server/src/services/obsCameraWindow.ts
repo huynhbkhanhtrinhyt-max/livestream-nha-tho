@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import type { CameraWindowPlace } from '../../../shared/protocol'
 import { log } from '../lib/log'
+import { cornerAlignment, emptyMargins } from './contentBox'
 import { boxTransform, pictureBox } from './hdmiLayout'
 import { CAMERA_WINDOW_SCENE } from './obsLayers'
 import { itemListSchema, listedSources, type SceneItem } from './obsSourceList'
@@ -61,12 +62,14 @@ export function createObsCameraWindow(request: Request) {
       if (!scenes.includes(CAMERA_WINDOW_SCENE)) await request('CreateScene', { sceneName: CAMERA_WINDOW_SCENE })
       const all = await items(sceneName)
       const shown = listedSources(all).filter((source) => source.visible).map(({ id }) => id)
-      await fill(all.filter((item) => shown.includes(item.sceneItemId)).sort((a, b) => a.sceneItemIndex - b.sceneItemIndex))
+      const wanted = all.filter((item) => shown.includes(item.sceneItemId)).sort((a, b) => a.sceneItemIndex - b.sceneItemIndex)
+      await fill(wanted)
 
       const old = all.find((item) => item.sourceName === CAMERA_WINDOW_SCENE)
       const sceneItemId = old?.sceneItemId ?? createdSchema.parse(await request('CreateSceneItem', { sceneName, sourceName: CAMERA_WINDOW_SCENE, sceneItemEnabled: false })).sceneItemId
       const box = pictureBox('window', corner, size, { width: baseWidth, height: baseHeight })
-      if (box) await request('SetSceneItemTransform', { sceneName, sceneItemId, sceneItemTransform: boxTransform(box) })
+      // Hình không phải 16:9 (ảnh dọc, camera 4:3): bỏ phần trống 2 bên và canh sát góc, không thì nhìn như cách mép rất xa (Daniel báo 30/12).
+      if (box) await request('SetSceneItemTransform', { sceneName, sceneItemId, sceneItemTransform: { ...boxTransform(box), ...emptyMargins(wanted, baseWidth, baseHeight), boundsAlignment: cornerAlignment(corner) } })
       await request('SetSceneItemLocked', { sceneName, sceneItemId, sceneItemLocked: true })
       const top = all.length - (old ? 1 : 0)
       if (old?.sceneItemIndex !== top) await request('SetSceneItemIndex', { sceneName, sceneItemId, sceneItemIndex: top })

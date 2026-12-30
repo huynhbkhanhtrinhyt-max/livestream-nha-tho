@@ -855,6 +855,13 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Máy chiếu hiện giống hệt khung Xem live (kiểu Máy này).
 - [ ] Daniel thử với camera thật, FreeShow, dây HDMI (mới thử với PowerPoint + video, OBS bản thử riêng).
 
+### T56. Đổi bài PowerPoint hết loé, hiện phần trăm chuẩn bị, phần mềm tự về màn hình chính, cửa sổ nhỏ sát góc (Daniel yêu cầu + chốt qua hộp câu hỏi 30/12)
+- [x] Đổi bài bị loé lại slide của lần đổi trước: tấm che hiện ra trước khi vẽ hình mới. Đo trên hình live, có bật cửa sổ nhỏ: 8/8 lần đổi bị loé → 0/8.
+- [x] Vòng xoay + phần trăm lúc mở sẵn các bài; bấm bài chưa xong thì chờ rồi tự chiếu. Đang chiếu, đang phát vẫn mở nốt các bài còn lại lúc slide đứng yên.
+- [x] Lỡ kéo phần mềm sang máy chiếu lúc đang chiếu: thả ra hoặc bấm taskbar là về màn hình chính.
+- [x] Cửa sổ nhỏ của camera / ảnh không phải 16:9: ôm sát hình, sát góc.
+- [ ] Daniel thử với FreeShow đang mở, camera thật, máy nhà thờ (máy yếu hơn).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

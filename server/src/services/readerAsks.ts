@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ServiceError } from '../lib/serviceError'
 
 export interface PowerpointAsk {
-  /** `warm`: mở sẵn PowerPoint ngầm · `ready`: mở sẵn 1 bài rồi ẩn (`index` 1 = máy chiếu đang được cửa sổ của phần mềm che) · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
+  /** `warm`: mở sẵn PowerPoint ngầm · `ready`: mở sẵn 1 bài rồi ẩn (`index` 1 = máy chiếu đang được cửa sổ của phần mềm che; trả `done`: false = để lần sau) · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
   do: 'warm' | 'deck' | 'picture' | 'ready' | 'show' | 'stop' | 'quit' | 'aside'
   /** Đường dẫn file PowerPoint. */
   id: string

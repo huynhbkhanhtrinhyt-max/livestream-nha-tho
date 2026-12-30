@@ -1,5 +1,5 @@
 // Chữ của bảng slide (hàm thuần để test được).
-import type { LyricsState, ProjectorApp, ProjectorView, SlideDeck } from '@shared/protocol'
+import type { DeckPrepState, LyricsState, ProjectorApp, ProjectorView, SlideDeck } from '@shared/protocol'
 
 const GROUP_LABEL: Record<string, string> = {
   verse: 'Câu',
@@ -37,6 +37,16 @@ export function currentIndex(deck: SlideDeck, device: ProjectorView | null, play
   const slide = device?.slide
   if (!slide?.index || slide.total !== deck.slides.length) return null
   return isPlaying(deck, device, playing) ? slide.index : null
+}
+
+/** Bài này đã mở sẵn chưa; chưa thì bấm chiếu phải chờ một chút. */
+export const isPending = (prep: DeckPrepState | null, showId: string | null): boolean => prep?.pending.some((id) => id.toLowerCase() === showId?.toLowerCase()) ?? false
+
+export function describePrep(prep: DeckPrepState | null, opening: string | null): string {
+  if (opening) return `Đang mở "${opening}", xong sẽ tự chiếu…`
+  if (!prep) return ''
+  const progress = `Đang chuẩn bị PowerPoint ${prep.percent}% · xong ${prep.done}/${prep.total} bài`
+  return prep.paused ? `${progress} · làm tiếp khi slide đứng yên` : progress
 }
 
 /** So tên bài không cần gõ dấu: "chua den" thấy "Chúa đến". */

@@ -1,51 +1,99 @@
-// Việc nền của thư mục PowerPoint (29/12): để ý file thêm / bớt / sửa, và lúc rảnh (chưa chiếu gì, chưa phát sóng) thì mở sẵn PowerPoint ngầm + chụp sẵn ảnh
-// slide cả thư mục, rồi mở sẵn mọi bài phía sau để bấm là đổi ngay (Daniel chốt 29/12, ~37 MB RAM / bài; máy còn ít RAM thì thôi). Đang chiếu mà mở file, chụp
-// ảnh thì slide trên máy chiếu bị khựng, nên lúc đó không làm gì.
+// Việc nền của thư mục PowerPoint (29/12): để ý file thêm / bớt / sửa, rồi lần lượt từng bài: chụp sẵn ảnh slide + mở sẵn bài đó phía sau để bấm là đổi ngay (Daniel
+// chốt 29/12, ~37 MB RAM / bài; máy còn ít RAM thì thôi). Báo phần trăm cho màn hình điều khiển (Daniel yêu cầu 30/12). Đang chiếu slide thì chỉ làm lúc slide đứng yên
+// (`busy`); trước 30/12 hễ đang chiếu hoặc đang phát là ngừng hẳn, nên bấm chiếu sớm thì các bài còn lại khựng cả buổi.
 import os from 'node:os'
+import type { DeckPrepState } from '../../../shared/protocol'
 import { shortHash, type FolderFile } from '../lib/folderFiles'
 import { log } from '../lib/log'
 import type { PowerpointDeck } from './powerpointDeck'
 
 export const PREP_MS = 5_000
+/** Lần đầu sau khi bật: chờ phần đọc PowerPoint kịp chạy. */
+const FIRST_MS = 1_000
 /** Còn ít hơn chừng này thì không mở sẵn thêm bài nào: OBS và hình live cần hơn. */
 export const MIN_FREE_BYTES = 1.5 * 1024 ** 3
 
 export interface DeckPrepDeps {
   /** Đang chọn kiểu "Máy này". */
   active: () => boolean
-  /** Đang có slide trên máy chiếu, hoặc đang phát sóng. */
+  /** Đừng đụng tới PowerPoint lúc này: slide trên máy chiếu đang chạy, FreeShow đang chiếu. */
   busy: () => boolean
   files: () => Promise<FolderFile[]>
-  deck: Pick<PowerpointDeck, 'prepare' | 'warm' | 'ready'>
+  deck: Pick<PowerpointDeck, 'prepare' | 'warm' | 'ready' | 'viewing'>
   /** Cửa sổ máy chiếu của phần mềm đang nằm trên cùng: khỏi phải che lúc mở sẵn. */
   covered: () => boolean
   /** Danh sách bài hát FreeShow (showFiles.ts): đổi thì bảng slide tải lại. */
   shows: () => Promise<FolderFile[]>
   freeBytes?: () => number
   sweep: () => Promise<void>
+  /** Thư mục đổi. */
   onChange: () => void
+  /** Phần trăm vừa đổi. */
+  onProgress: () => void
 }
 
-export function createDeckPrep({ active, busy, files, deck, covered, shows, sweep, onChange, freeBytes = os.freemem }: DeckPrepDeps) {
+const keyOf = (file: FolderFile) => `${file.path}|${file.stamp}`
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export function createDeckPrep({ active, busy, files, deck, covered, shows, sweep, onChange, onProgress, freeBytes = os.freemem }: DeckPrepDeps) {
   let stamp = ''
   let showsStamp = ''
   let working = false
   let warmed = false
-  let timer: NodeJS.Timeout | null = null
-  /** Bản nào của file nào đã xong, hoặc PowerPoint không mở được (khỏi thử lại mỗi 5 giây). */
-  const done = new Set<string>()
+  let timers: NodeJS.Timeout[] = []
+  let list: FolderFile[] = []
+  /** Không làm tiếp được nữa (hết RAM, chưa cài PowerPoint): đừng để vòng xoay quay mãi. */
+  let given = false
+  let paused = false
+  let told = ''
+  /** Phần ảnh đã chụp của từng bài (0–1); 1 cả khi PowerPoint không mở được file, khỏi thử lại mỗi 5 giây. */
+  const pictures = new Map<string, number>()
   const opened = new Set<string>()
-  const stampOf = (list: FolderFile[]) => shortHash(list.map((file) => `${file.path}|${file.stamp}`).join('\n'))
+  const stampOf = (found: FolderFile[]) => shortHash(found.map(keyOf).join('\n'))
 
-  /** Mỗi bài 1 lần. PowerPoint bị đóng giữa chừng thì lúc bấm chiếu nó mở lại như thường, chậm hơn một chút. */
-  async function openAll(list: FolderFile[]): Promise<void> {
-    for (const file of list) {
-      const key = `${file.path}|${file.stamp}`
-      if (opened.has(key)) continue
-      if (busy() || freeBytes() < MIN_FREE_BYTES) return
-      await deck.ready(file, covered()).catch((error: unknown) => log.warn(`Chưa mở sẵn được "${file.name}": ${error instanceof Error ? error.message : String(error)}`))
-      opened.add(key)
+  /** null = xong hết, hoặc không có gì để chuẩn bị. */
+  function getState(): DeckPrepState | null {
+    const pending = list.filter((file) => !opened.has(keyOf(file)))
+    if (!active() || given || pending.length === 0) return null
+    const parts = list.reduce((sum, file) => sum + (opened.has(keyOf(file)) ? 2 : (pictures.get(keyOf(file)) ?? 0)), 0)
+    return { percent: Math.floor((100 * parts) / (2 * list.length)), done: list.length - pending.length, total: list.length, pending: pending.map((file) => file.path), paused }
+  }
+  function tell(): void {
+    const next = JSON.stringify(getState())
+    if (next === told) return
+    told = next
+    onProgress()
+  }
+
+  /** Trả `false` = dừng ở đây, lượt sau làm tiếp. */
+  async function prepareOne(file: FolderFile): Promise<boolean> {
+    const key = keyOf(file)
+    if ((pictures.get(key) ?? 0) < 1) {
+      try {
+        const step = (part: number) => {
+          pictures.set(key, part)
+          tell()
+        }
+        if (!(await deck.prepare(file, busy, step))) return false
+      } catch (error) {
+        if (!active()) return false // vừa đổi sang kiểu nhận slide khác, không phải file hỏng
+        log.warn(`Chưa chụp sẵn được ảnh slide của "${file.name}": ${message(error)}`)
+        opened.add(key) // không mở được để chụp thì cũng không mở sẵn được
+      }
+      pictures.set(key, 1)
     }
+    if (opened.has(key)) return true
+    if (busy()) return false
+    given = freeBytes() < MIN_FREE_BYTES
+    if (given) return false
+    try {
+      if (!(await deck.ready(file, covered()))) return false
+    } catch (error) {
+      if (!active()) return false
+      log.warn(`Chưa mở sẵn được "${file.name}": ${message(error)}`)
+    }
+    opened.add(key)
+    return true
   }
 
   async function tick(): Promise<void> {
@@ -56,49 +104,53 @@ export function createDeckPrep({ active, busy, files, deck, covered, shows, swee
     if (working || !active()) return
     working = true
     try {
-      const list = await files()
+      list = await files()
       const [next, nextShows] = [stampOf(list), stampOf(await shows())]
       if (next !== stamp || nextShows !== showsStamp) {
         stamp = next
         showsStamp = nextShows
         onChange()
       }
-      if (list.length === 0 || busy()) return
+      if (list.every((file) => opened.has(keyOf(file)))) return
+      paused = busy()
+      tell()
+      if (paused) return
       if (!warmed) {
         await deck.warm()
         warmed = true
       }
-      for (const file of list) {
-        const key = `${file.path}|${file.stamp}`
-        if (done.has(key)) continue
-        if (busy()) return
-        try {
-          if (!(await deck.prepare(file, busy))) return
-        } catch (error) {
-          log.warn(`Chưa chụp sẵn được ảnh slide của "${file.name}": ${error instanceof Error ? error.message : String(error)}`)
-        }
-        done.add(key)
+      const wanted = deck.viewing()
+      // Bài người vận hành đang xem trong bảng thì làm trước.
+      for (const file of [...list].sort((a, b) => Number(b.path === wanted) - Number(a.path === wanted))) {
+        const go = await prepareOne(file)
+        tell()
+        if (go) continue
+        paused = !given
+        return
       }
-      await openAll(list)
     } catch (error) {
-      log.warn(`Chuẩn bị thư mục PowerPoint bị lỗi: ${error instanceof Error ? error.message : String(error)}`)
+      given = true
+      log.warn(`Chuẩn bị thư mục PowerPoint bị lỗi: ${message(error)}`)
     } finally {
       working = false
+      tell()
     }
   }
 
   return {
     stamp: (): string => stamp,
     showsStamp: (): string => showsStamp,
+    getState,
     /** Vừa đổi thư mục: xem lại ngay. */
     refresh: tick,
     start(): void {
+      if (timers.length > 0) return
       void sweep()
-      timer ??= setInterval(() => void tick(), PREP_MS)
+      timers = [setTimeout(() => void tick(), FIRST_MS), setInterval(() => void tick(), PREP_MS)]
     },
     stop(): void {
-      if (timer) clearInterval(timer)
-      timer = null
+      timers.forEach(clearTimeout)
+      timers = []
     },
   }
 }

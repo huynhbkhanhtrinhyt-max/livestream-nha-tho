@@ -65,6 +65,8 @@ public static class LiveCover {
     static Sheet sheet;
     static readonly ManualResetEvent ready = new ManualResetEvent(false);
     static int turn;
+    // Lần che thứ mấy: người che chỉ được bỏ đúng tấm của mình (mở sẵn bài vừa xong mà bỏ nhầm tấm của lần đổi bài thì hình cắt ngang, đo 30/12).
+    public static int Turn { get { return turn; } }
 
     static void Start() {
         if (sheet != null) return;
@@ -106,14 +108,16 @@ public static class LiveCover {
             using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(m.L, m.T, 0, 0, picture.Size);
             Bitmap old = sheet.Picture; sheet.Picture = picture; if (old != null) old.Dispose();
             IntPtr mirror = Mirror(), after = mirror != IntPtr.Zero ? mirror : (IntPtr)(-1);
-            // Vừa hiện ra thì Windows đặt nó trên cả gương vài mili giây (đo 29/12): để trong suốt tới khi xếp xong chỗ.
-            if (mirror != IntPtr.Zero && !shown) SetLayeredWindowAttributes(sheet.Handle, 0, 0, 2);
+            // Để trong suốt tới khi xếp xong chỗ VÀ vẽ xong hình mới: vừa hiện ra thì Windows đặt nó trên cả gương vài mili giây (đo 29/12), và trong cửa sổ còn
+            // nguyên hình của lần che trước, hiện rõ trước khi vẽ là loé lại slide cũ 2–4 khung hình ở mọi lần đổi bài (đo trên hình live 30/12).
+            if (!shown) SetLayeredWindowAttributes(sheet.Handle, 0, 0, 2);
             SetWindowPos(sheet.Handle, after, m.L, m.T, picture.Width, picture.Height, 0x10);
             ShowWindow(sheet.Handle, 8);
             if (mirror != IntPtr.Zero) SetWindowPos(sheet.Handle, after, 0, 0, 0, 0, 0x13);
+            sheet.Refresh();
+            DwmFlush();
             SetLayeredWindowAttributes(sheet.Handle, 0, 255, 2);
             shown = true;
-            sheet.Refresh();
             DwmFlush(); DwmFlush();
             return true;
         });

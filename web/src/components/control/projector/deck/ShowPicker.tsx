@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
-import type { SlideDeck } from '@shared/protocol'
+import { Check, ChevronDown, LoaderCircle } from 'lucide-react'
+import type { DeckPrepState, SlideDeck } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { findShows } from './deckText'
+import { findShows, isPending } from './deckText'
 
 /** Ít bài thì nhìn là thấy, khỏi hiện ô tìm. */
 const SEARCH_FROM = 8
 
-/** Chọn bài khác để xem slide (chưa chiếu): mọi bài trong FreeShow, hoặc các file PowerPoint đang mở. Gõ không dấu cũng tìm được. */
-export function ShowPicker({ deck, onPick }: { deck: SlideDeck; onPick: (id: string) => void }) {
+/** Chọn bài khác để xem slide (chưa chiếu): mọi bài trong FreeShow, hoặc các file PowerPoint đang mở. Gõ không dấu cũng tìm được. Bài chưa mở sẵn xong có vòng xoay. */
+export function ShowPicker({ deck, prep, onPick }: { deck: SlideDeck; prep: DeckPrepState | null; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const found = findShows(deck.shows, search)
@@ -42,7 +42,8 @@ export function ShowPicker({ deck, onPick }: { deck: SlideDeck; onPick: (id: str
                 onPick(show.id)
               }}
             >
-              <Check className={cn('size-4 shrink-0', show.id !== deck.showId && 'invisible')} /> <span className="min-w-0 wrap-anywhere">{show.name}</span>
+              <Check className={cn('size-4 shrink-0', show.id !== deck.showId && 'invisible')} /> <span className="min-w-0 flex-1 wrap-anywhere">{show.name}</span>
+              {isPending(prep, show.id) && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" aria-label="Đang chuẩn bị" />}
             </button>
           ))}
           {found.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Không thấy bài nào.</p>}

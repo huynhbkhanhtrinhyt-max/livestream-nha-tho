@@ -53,7 +53,9 @@ export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' 
   },
 
   async showDeck({ app, showId, index }) {
-    await delay(150)
+    const pending = getDashboard().lyrics.local.deckPrep?.pending.includes(showId)
+    await delay(pending ? 2000 : 150)
+    if (pending) patchLocal({ deckPrep: null })
     const { slides, title } = mockDeck(app, showId)
     const id = idOf(app)
     if (!getDashboard().lyrics.projectors.some((p) => p.id === id)) setLyrics((l) => ({ ...l, projectors: [...l.projectors, mockLocalProjector(null, app, id)] }))

@@ -8,7 +8,8 @@ import { useSlideDeck } from '@/hooks/useSlideDeck'
 import { toastError } from '@/lib/toastError'
 import { controlService } from '@/services/serviceFactory'
 import { FreeshowFix } from '../FreeshowFix'
-import { currentIndex, deviceOf, isPlaying, playingKey } from './deckText'
+import { DeckPrepBar } from './DeckPrepBar'
+import { currentIndex, deviceOf, isPending, isPlaying, playingKey } from './deckText'
 import { slidePictures } from './pictures'
 import { ShowPicker } from './ShowPicker'
 import { SlideSizeControl } from './SlideSizeControl'
@@ -43,6 +44,9 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
   const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}|${app === 'freeshow' && ownShow}`, stamp)
   const { busy, run } = useRunAction()
   const [version, setVersion] = useState(0)
+  /** Vừa bấm chiếu 1 bài chưa mở sẵn xong: tên bài đó, để báo "xong sẽ tự chiếu". */
+  const [opening, setOpening] = useState<string | null>(null)
+  const prep = app === 'powerpoint' ? lyrics.local.deckPrep : null
   const showing = lyrics.local.front === app
   const seen = useRef(stamp)
 
@@ -70,11 +74,19 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
   }
   if (!deck) return <Waiting text="Đang đọc slide…" />
 
-  /** Không khoá nút: người chiếu hay bấm nhanh. */
-  const show = async (index: number) => {
+  const start = async (index: number) => {
     if (!deck.showId) return
+    if (isPending(prep, deck.showId)) setOpening(deck.title)
     try {
       await controlService.showDeck({ app, showId: deck.showId, index })
+    } finally {
+      setOpening(null)
+    }
+  }
+  /** Không khoá nút: người chiếu hay bấm nhanh. */
+  const show = async (index: number) => {
+    try {
+      await start(index)
     } catch (cause) {
       toastError(cause)
     }
@@ -85,9 +97,9 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
 
   return (
     <>
-      <ShowPicker deck={deck} onPick={(id) => void load(id)} />
+      <ShowPicker deck={deck} prep={prep} onPick={(id) => void load(id)} />
       {(!showing || other) && (
-        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => controlService.showDeck({ app, showId: deck.showId ?? '', index: 0 }))}>
+        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => start(0))}>
           {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />} {other ? 'Chiếu bài này' : 'Bắt đầu chiếu'}
         </Button>
       )}
@@ -115,6 +127,7 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
       )}
       {folder}
       {deck.slides.length > 0 && <SlideSizeControl canZoomIn={size.canZoomIn} canZoomOut={size.canZoomOut} onZoom={size.zoom} />}
+      <DeckPrepBar prep={prep} opening={opening} />
       {deck.slides.length === 0 ? (
         <p className="w-full text-sm text-muted-foreground">{deck.showId ? 'Bài này chưa có slide nào.' : EMPTY[app]}</p>
       ) : (

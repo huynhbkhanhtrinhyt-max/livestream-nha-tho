@@ -159,8 +159,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
-    /** `folderStamp`, `showsStamp`, `music`: liveSlides ghép vào. */
-    getState(): Omit<LocalState, 'folderStamp' | 'showsStamp' | 'music'> {
+    /** `folderStamp`, `showsStamp`, `music`, `deckPrep`: liveSlides ghép vào. */
+    getState(): Omit<LocalState, 'folderStamp' | 'showsStamp' | 'music' | 'deckPrep'> {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
       return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, playing, freeshowApi: deps.freeshowSetup.api(), offScreen: !own.active() && oneScreen() && Boolean(tops?.[0]?.off), ownShow: own.active() || !freeshowOpen(), ...trouble() }

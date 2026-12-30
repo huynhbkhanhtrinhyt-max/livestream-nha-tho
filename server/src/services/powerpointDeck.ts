@@ -10,6 +10,7 @@ import type { AskPowerpoint } from './readerAsks'
 import type { SlideCache } from './slideCache'
 
 const deckSchema = z.object({ total: z.number().int().min(0) })
+const readySchema = z.object({ done: z.boolean() })
 const pictureSchema = z.object({ picture: z.string().min(1) })
 const GONE = 'Không thấy file này nữa. Xem lại thư mục PowerPoint (nút thư mục cạnh nút tải lại).'
 
@@ -27,6 +28,11 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointDeckDeps) {
   /** Bài xem / chiếu gần nhất: mở lại trang thì vẫn ở bài đó. */
   let last: string | null = null
+  /** Bài đã mở phía sau rồi (đường dẫn + bản). */
+  const opened = new Set<string>()
+  const keyOf = (file: FolderFile) => `${file.path}|${file.stamp}`
+  /** Đang đổi bài: việc mở sẵn bài khác phải nhường. */
+  let showing = 0
   const taking = new Map<string, Promise<Buffer>>()
 
   async function outside(file: string): Promise<FolderFile | null> {
@@ -73,6 +79,14 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     return taken
   }
 
+  async function change(file: FolderFile, index: number): Promise<void> {
+    // Bài chưa kịp mở sẵn (Daniel chốt 30/12 "chờ bài đó rồi tự chiếu"): đọc file trước, slide cũ vẫn chiếu bình thường, xong mới đổi.
+    if (!opened.has(keyOf(file))) await ask({ do: 'deck', id: file.path, stamp: file.stamp, index: 0 })
+    await ask({ do: 'show', id: file.path, stamp: file.stamp, index })
+    opened.add(keyOf(file))
+    last = file.path
+  }
+
   return {
     async load(wanted: string, fresh: boolean): Promise<SlideDeck> {
       const list = await entries()
@@ -92,23 +106,39 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     photo: async (show: string, index: number): Promise<Buffer> => takePicture(await find(show), index),
     async show(showId: string, index: number): Promise<void> {
       const file = await find(showId)
-      await ask({ do: 'show', id: file.path, stamp: file.stamp, index })
-      last = file.path
+      showing++
+      try {
+        await change(file, index)
+      } finally {
+        showing--
+      }
     },
+    showing: (): boolean => showing > 0,
+    /** Bài đang xem trong bảng slide. */
+    viewing: (): string | null => last,
     stop: async (): Promise<void> => void (await ask({ do: 'stop', id: '', stamp: '', index: 0 })),
     /** Tắt hệ thống live: đóng mọi bài phần mềm đã mở ngầm. */
     quit: async (): Promise<void> => void (await ask({ do: 'quit', id: '', stamp: '', index: 0 })),
-    warm: async (): Promise<void> => void (await ask({ do: 'warm', id: '', stamp: '', index: 0 })),
+    async warm(): Promise<void> {
+      opened.clear() // PowerPoint vừa được mở lại
+      await ask({ do: 'warm', id: '', stamp: '', index: 0 })
+    },
 
-    /** Mở sẵn 1 bài phía sau, bấm chiếu là có ngay (Daniel chốt 29/12). `covered`: xem PowerpointAsk. */
-    ready: async (file: FolderFile, covered: boolean): Promise<void> => void (await ask({ do: 'ready', id: file.path, stamp: file.stamp, index: covered ? 1 : 0 })),
+    /** Mở sẵn 1 bài phía sau, bấm chiếu là có ngay (Daniel chốt 29/12). `covered`: xem PowerpointAsk. `false` = lúc này chưa mở được, thử lại sau. */
+    async ready(file: FolderFile, covered: boolean): Promise<boolean> {
+      const { done } = readySchema.parse(await ask({ do: 'ready', id: file.path, stamp: file.stamp, index: covered ? 1 : 0 }))
+      if (done) opened.add(keyOf(file))
+      return done
+    },
 
     /** Chụp sẵn ảnh 1 bài lúc rảnh, từng tấm một; `busy()` thành true (vừa bấm chiếu) là dừng ngay. Trả `true` khi đủ ảnh. */
-    async prepare(file: FolderFile, busy: () => boolean): Promise<boolean> {
+    async prepare(file: FolderFile, busy: () => boolean, onStep: (part: number) => void = () => {}): Promise<boolean> {
       const total = await totalOf(file)
       for (let index = 1; index <= total; index++) {
         if (busy()) return false
-        if (!(await cache.hasPicture(file, index))) await takePicture(file, index)
+        if (await cache.hasPicture(file, index)) continue
+        await takePicture(file, index)
+        onStep(index / total)
       }
       return true
     },

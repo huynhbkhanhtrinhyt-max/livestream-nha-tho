@@ -8,6 +8,7 @@ import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { createLiveDecks } from './liveDecks'
+import { createStillSlide } from './services/stillSlide'
 import { createLiveStage, type LiveStageDeps } from './liveStage'
 import { isPortOpen } from './lib/portOpen'
 import { createFreeshowSetup } from './services/freeshow/freeshowSetup'
@@ -108,7 +109,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
       },
       getState() {
         const state = localSlides.getState()
-        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music() }
+        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music(), deckPrep: decks.prep.getState() }
       },
     },
     getScenes: () => (obsReady() ? getObs().scenes : null),
@@ -121,7 +122,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     local: localSlides,
     callFreeshow,
     freeshowSetup,
-    isStreaming: () => getObs().streaming,
+    slideStill: () => still.isStill(),
     own: () => stage.own,
     freeshowOpen: () => lyrics.localApps().includes('freeshow'),
     covered: () => stage.backdrop.covers(),
@@ -129,6 +130,8 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
   })
   // Cửa sổ máy chiếu của phần mềm + bài FreeShow tự chiếu (29/12): liveStage.ts.
   const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request), cameraWindow })
+  const still = createStillSlide(() => `${localSlides.playing()}|${lyrics.localDevice()?.slide?.index}`)
+  lyrics.onChange(still.check)
   // Xếp cửa sổ của phần mềm trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
   lyrics.onChange(() => stage.backdrop.update())
   lyrics.onChange(localSlides.slideChanged)

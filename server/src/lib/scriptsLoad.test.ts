@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { ROOT_DIR } from '../config'
 
 const LIB = path.join(ROOT_DIR, 'scripts', 'lib')
-const FILES = ['man-hinh-chieu', 'man-che', 'cho-freeshow', 'doi-man-hinh', 'cua-so-may-chieu', 'guong-obs']
-const CLASSES = ['LiveProjector', 'LiveCover', 'LiveFreeshow', 'LiveScreens', 'LiveBackdrop', 'LiveMirror']
+const FILES = ['man-hinh-chieu', 'man-che', 'cho-freeshow', 'doi-man-hinh', 'cua-so-may-chieu', 'guong-obs', 'cua-so-dieu-khien']
+const CLASSES = ['LiveProjector', 'LiveCover', 'LiveFreeshow', 'LiveScreens', 'LiveBackdrop', 'LiveMirror', 'LiveRescue']
 
 describe.runIf(process.platform === 'win32')('script Windows', () => {
   it('mọi lớp C# của phần máy chiếu nạp được', async () => {
