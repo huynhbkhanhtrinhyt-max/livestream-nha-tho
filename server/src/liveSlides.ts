@@ -23,6 +23,7 @@ import { createObsHdmi } from './services/obsHdmi'
 import { createObsScreen } from './services/obsScreen'
 import { createObsWindow } from './services/obsWindow'
 import { openObsProjector } from './services/projectors/obsMirror'
+import { slideCover } from './services/projectors/slideCover'
 import { createProjectorStore, EMPTY_PROJECTORS, storedProjectorsSchema } from './services/projectors/projectorStore'
 
 const NO_PROJECTOR = 'Chưa thấy máy chiếu nên slide chỉ có ở khung Xem live. Cắm dây rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
@@ -36,9 +37,10 @@ export interface LiveSlidesDeps {
   getIdlePicture: LiveStageDeps['getIdlePicture']
   lightFile: LiveStageDeps['lightFile']
   localUrl: string
+  cameraWindow: LiveStageDeps['cameraWindow']
 }
 
-export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lightFile, localUrl }: LiveSlidesDeps) {
+export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lightFile, localUrl, cameraWindow }: LiveSlidesDeps) {
   const obsReady = () => getObs().status === 'ready'
   // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
   const store = createProjectorStore({
@@ -126,10 +128,18 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     onChange: () => lyrics.notifyChange(),
   })
   // Cửa sổ máy chiếu của phần mềm + bài FreeShow tự chiếu (29/12): liveStage.ts.
-  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request) })
+  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request), cameraWindow })
   // Xếp cửa sổ của phần mềm trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
   lyrics.onChange(() => stage.backdrop.update())
   lyrics.onChange(localSlides.slideChanged)
 
-  return { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage }
+  /** Slide có đang phủ kín hình live không (cửa sổ nhỏ của camera). */
+  const getCover = () => {
+    const { source, hdmiMode } = hdmi.route()
+    const mode = source === 'network' ? store.settingsOf(store.activeId() ?? '').mode : hdmiMode
+    const { settings, problem } = hdmi.getState().hdmi
+    return slideCover({ source, mode, display: lyrics.currentDisplay(), hdmiReady: settings.inputName !== null && !problem, localShowing: localSlides.slideWindow() !== null })
+  }
+
+  return { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage }
 }

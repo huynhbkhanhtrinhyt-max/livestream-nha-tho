@@ -2,6 +2,7 @@
 import type {
   AudioPatch,
   CameraQuality,
+  CameraWindowPatch,
   CameraView,
   Dashboard,
   DeviceReport,
@@ -109,6 +110,8 @@ export interface ControlService extends MediaControls, ObsStartControls, SlideCo
   addLyricsToObs(): Promise<number>
   /** Thẻ Xem live: chỉ chiếu nguồn `id` trong cảnh đang phát (ẩn các nguồn khác). */
   showSource(id: number): Promise<void>
+  /** Slide toàn màn hình: hiện hình đang chiếu thành cửa sổ nhỏ, đổi góc / cỡ. */
+  setCameraWindow(patch: CameraWindowPatch): Promise<void>
   /** Xoay hình nguồn `id` tới `degrees` độ (0–359); 0 = như lúc chưa xoay. */
   rotateSource(id: number, degrees: number): Promise<void>
   /** Zoom gần / xa nguồn `id` ngay trên sóng, hoặc dời chỗ nhìn. */

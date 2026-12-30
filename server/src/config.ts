@@ -15,6 +15,7 @@ export const PROJECTORS_FILE = path.join(DATA_DIR, 'projectors.json')
 /** Vị trí trong OBS của các nguồn đang bị xoay, để về 0° là y như trước. */
 export const ROTATIONS_FILE = path.join(DATA_DIR, 'source-rotation.json')
 /** Điện thoại làm camera (mã bí mật của từng link). */
+export const CAMERA_WINDOW_FILE = path.join(DATA_DIR, 'camera-window.json')
 export const CAMERAS_FILE = path.join(DATA_DIR, 'cameras.json')
 
 /**

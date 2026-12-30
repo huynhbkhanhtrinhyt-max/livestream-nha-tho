@@ -80,6 +80,7 @@ const dashboard: Dashboard = {
   media: [],
   mediaStage: EMPTY_MEDIA_STAGE,
   autoOpenObs: true,
+  cameraWindow: { available: true, on: true, corner: 'bottom-right', size: 'medium' },
   sources: { scene: 'Scene', items: [{ id: 5, name: 'Video Capture Device', kind: 'camera', visible: true, rotation: 0, zoom: 100 }] },
   remoteView: { state: 'off', note: null, link: null, resolution: '480', approval: false, viewers: [], waiting: [] },
 }

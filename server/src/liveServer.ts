@@ -76,6 +76,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     getLyricsDelay: lyricsDelay.get,
     getStudio: s.studio.getState,
     getSources: s.obsSources.getState,
+    getCameraWindow: s.cameraWindow.getState,
     getMedia: s.media.list,
     getMediaStage: s.media.stage,
     getAutoOpenObs: s.settings.autoOpenObs,
@@ -98,6 +99,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     update: s.update,
     sources: s.obsSources,
     rotation: s.sourceRotation,
+    cameraWindow: s.cameraWindow,
     restartTvs: () => link.hub?.broadcastViewers({ type: 'player:restart' }),
     goLive: createGoLive({ list: s.presence.list, send: (connId) => link.hub?.sendViewer(connId, { type: 'player:live' }) ?? false }),
     openLiveChrome: async () => {
@@ -149,7 +151,6 @@ export function createLiveServer(env: Env, lanUrl: string) {
     onControlPing: (token) => void s.lock.touch(token),
   })
   link.hub = hub
-
   wireHubEvents(s, hub)
   const obsState = wireObsState(s, hub.pushDashboard)
   startPreviewPush(hub, s.obsPreview, s.obsHealth.isStrained)
@@ -184,7 +185,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.decks.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
-      for (const service of [s.media, s.light]) service.stop()
+      for (const service of [s.media, s.light, s.cameraWindow]) service.stop()
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()

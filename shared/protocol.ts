@@ -1,6 +1,7 @@
 // Nguồn sự thật cho mọi dữ liệu trao đổi giữa web và server (WebSocket + REST).
 // Sửa ở đây trước, rồi mới sửa server/web. Chi tiết: .claude/rules/ws-protocol.md
 import { z } from 'zod'
+import { CAMERA_WINDOW_OFF, cameraWindowSchema } from './cameraWindow'
 import { lyricsStateSchema } from './lyrics'
 import { lyricsDelaySchema } from './lyricsDelay'
 import { EMPTY_MEDIA_STAGE, mediaStageSchema, mediaViewSchema } from './media'
@@ -12,6 +13,7 @@ import { streamLagSchema } from './streamHealth'
 import { studioStateSchema } from './studio'
 import { deviceInfoSchema, lostViewerSchema, tvIdSchema, tvPresenceSchema, viewerHelloSchema, viewerStatusSchema } from './viewer'
 
+export * from './cameraWindow'
 export * from './lyrics'
 export * from './lyricsDelay'
 export * from './media'
@@ -97,6 +99,7 @@ export const dashboardSchema = z.object({
   studio: studioStateSchema,
   /** Nguồn của cảnh đang phát (thẻ Xem live: bấm 1 nguồn = chỉ chiếu nguồn đó, 21/12). */
   sources: obsSourcesSchema,
+  cameraWindow: cameraWindowSchema.default(CAMERA_WINDOW_OFF),
   /** Ảnh / video đã thêm (26/12), kể cả file buổi trước chưa nằm trong cảnh; server bản cũ không gửi. */
   media: z.array(mediaViewSchema).default([]),
   mediaStage: mediaStageSchema.default(EMPTY_MEDIA_STAGE),

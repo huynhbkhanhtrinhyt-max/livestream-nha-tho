@@ -2,7 +2,7 @@
 import {
   DEFAULT_STANDBY_LOOK,
   DEFAULT_TICKER_PRESETS,
-  EMPTY_MEDIA_STAGE,
+  CAMERA_WINDOW_OFF, EMPTY_MEDIA_STAGE,
   REMOTE_VIEW_OFF,
   type Dashboard,
   type DeviceInfo,
@@ -117,6 +117,7 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     mediaStage: EMPTY_MEDIA_STAGE,
     autoOpenObs: !s.manualObs,
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),
+    cameraWindow: CAMERA_WINDOW_OFF,
     remoteView: REMOTE_VIEW_OFF,
   }
 }

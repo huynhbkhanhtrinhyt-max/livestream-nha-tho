@@ -6,6 +6,7 @@ import { mockScenes } from '@/mocks/dashboardMock'
 import { MOCK_LAG } from '@/mocks/scenario'
 import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
+import { mockCameraWindow } from './mockCameraWindow'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockMediaControls, placeMockPrepared, tickMockMedia } from './mockMedia'
 import { createMockObsStart } from './mockObsStart'
@@ -191,10 +192,9 @@ const base: Omit<ControlService, keyof ObsStartControls> = {
     if (!isMainPc) throw new ServiceError('Chỉ máy chính mới tắt được hệ thống')
   },
 
-  windowClosing() {},
-  ...mockControlFeatures,
+  windowClosing() {}, ...mockControlFeatures,
   ...mockMediaControls,
-  ...mockRemoteControls,
+  ...mockRemoteControls, ...mockCameraWindow,
 }
 
 export const mockControlService: ControlService = { ...base, ...createMockObsStart(base) }

@@ -13,6 +13,7 @@ import { PreviewVideo } from './PreviewVideo'
 import { SceneButtons } from './SceneButtons'
 import { SoundButton } from './SoundButton'
 import { AddCameraButton } from './sources/AddCameraButton'
+import { CameraWindowRow } from './sources/CameraWindowRow'
 import { PreviewSources } from './sources/PreviewSources'
 import { SourceButtons } from './sources/SourceButtons'
 import { StreamConnectionNote } from './StreamConnectionNote'
@@ -48,12 +49,13 @@ export function MobileBroadcastTab({ dashboard, active, isMainPc }: { dashboard:
             <LyricsDelayNote delay={dashboard.lyricsDelay} online={dashboard.stream.online} />
             {!muted && <EchoWarning />}
           </div>
+          <CameraWindowRow window={dashboard.cameraWindow} />
           <SceneButtons
             obs={dashboard.obs}
             action={<SoundButton muted={muted} onToggleMute={() => setMuted((m) => !m)} studio={dashboard.studio} obsReady={obsReady} />}
           />
           {obsReady ? (
-            <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} cameras={studio.cameras} media={media} audio={studio.audio} />
+            <SourceButtons status={dashboard.obs.status} sources={dashboard.sources} small={dashboard.cameraWindow.on} cameras={studio.cameras} media={media} audio={studio.audio} />
           ) : (
             <PreviewSources lyrics={lyrics} media={media} stage={mediaStage} audio={studio.audio} />
           )}

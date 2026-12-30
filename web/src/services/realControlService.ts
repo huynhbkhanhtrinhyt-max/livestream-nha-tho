@@ -159,6 +159,7 @@ export const realControlService: ControlService = {
   },
   addLyricsToObs: async () => (await fetchAs(addToObsResultSchema, 'POST', '/lyrics/obs')).added,
   showSource: (id) => act('POST', `/obs/sources/${id}/show`),
+  setCameraWindow: (patch) => act('PUT', '/obs/camera-window', patch),
   rotateSource: (id, rotation) => act('PUT', `/obs/sources/${id}/rotation`, { rotation }),
   zoomSource: (id, body) => act('PUT', `/obs/sources/${id}/zoom`, body),
   openLiveChrome: () => fetchAs(liveChromeResultSchema, 'POST', '/obs/youtube'),

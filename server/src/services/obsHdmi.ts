@@ -10,6 +10,7 @@ import { log } from '../lib/log'
 import { boxTransform, type Box } from './hdmiLayout'
 import type { ObsClient } from './obsClient'
 import { removeHdmiLayers } from './obsHdmiRemove'
+import { CAMERA_WINDOW_SCENE } from './obsLayers'
 import { createRemovalWatch } from './obsHdmiWatch'
 import { LYRICS_INPUT_NAME } from './obsOverlay'
 import { pinToCanvas } from './obsPin'
@@ -93,10 +94,10 @@ export function createObsHdmi({ request, onRemoved = () => {} }: { request: Requ
     await request('RemoveSourceFilter', { sourceName, filterName: OLD_CHROMA_FILTER })
   }
 
-  /** Cảnh của người vận hành: thứ tự trên cùng là [hình HDMI, Lời bài hát] (Lời bài hát trên cùng). */
+  /** Cảnh của người vận hành: thứ tự trên cùng là [hình HDMI, Lời bài hát, cửa sổ nhỏ của camera nếu có]. */
   async function place(sceneName: string): Promise<void> {
     const list = await items(sceneName)
-    const wanted = [HDMI_PICTURE_SCENE, LYRICS_INPUT_NAME]
+    const wanted = [HDMI_PICTURE_SCENE, LYRICS_INPUT_NAME, CAMERA_WINDOW_SCENE]
       .map((name) => list.find((item) => item.sourceName === name))
       .filter((item) => item !== undefined)
     const top = list.length - 1

@@ -33,8 +33,8 @@ export const mockObsSources: Pick<ControlService, 'showSource' | 'rotateSource' 
   watchObsPreview(onFrame) {
     const canvas = document.createElement('canvas')
     const timer = setInterval(() => {
-      const { obs } = getDashboard()
-      if (obs.status === 'ready' && obs.currentScene) drawMockPreview(canvas, obs.currentScene, onFrame)
+      const { obs, cameraWindow } = getDashboard()
+      if (obs.status === 'ready' && obs.currentScene) drawMockPreview(canvas, obs.currentScene, cameraWindow, onFrame)
     }, MOCK_FRAME_MS)
     return () => clearInterval(timer)
   },

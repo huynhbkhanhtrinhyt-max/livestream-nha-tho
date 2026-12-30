@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, CAMERA_WINDOW_OFF, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, serverToControlSchema, serverToViewerSchema, type DeviceInfo } from '../../../shared/protocol'
 import { createDashboardService } from '../services/dashboardService'
 import { createPresenceService, type PresenceService } from '../services/presenceService'
 import { createHub, WS_CLOSE_INVALID_TOKEN, type Hub } from './hub'
@@ -52,6 +52,7 @@ beforeEach(async () => {
     getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }),
     getStudio: () => ({ audio: [], transition: null, cameras: [] }),
     getSources: () => EMPTY_OBS_SOURCES,
+    getCameraWindow: () => CAMERA_WINDOW_OFF,
     getMedia: () => [],
     getMediaStage: () => EMPTY_MEDIA_STAGE,
     getAutoOpenObs: () => true,

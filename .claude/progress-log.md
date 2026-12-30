@@ -4,6 +4,18 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-30 — T55: slide toàn màn hình thì camera / video hiện ở cửa sổ nhỏ
+
+**Đã hoàn thành** (chi tiết ở mục T55 của kế hoạch):
+- Hàng [Tắt] [Bật] + góc + cỡ dưới khung Xem live, TV, FB/YT và máy chiếu đều thấy. Thôi toàn màn hình thì hình to lại.
+- Bổ sung CLAUDE.md (test nạp script, xem-xa.yml, thư mục chỉ có ở máy dev).
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử với PowerPoint thật, 2 màn hình, OBS 33.0.3 bản riêng; chưa thử camera thật, FreeShow, dây HDMI.
+
+**Bước tiếp theo:** Daniel thử rồi duyệt. Thêm mục này vào hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** cửa sổ nhỏ là bản sao trong 1 cảnh phụ, không dời nguồn gốc, để tắt đi là hình về y như cũ kể cả khi phần mềm bị tắt ngang.
+
 ### 2026-12-29 (chiều tối) — T54: hết nhấp nháy khi cắm HDMI, tự nhận biết cắm / rút HDMI
 
 **Đã hoàn thành** (chi tiết ở mục T54 của kế hoạch):
@@ -29,15 +41,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel nhìn máy chiếu, duyệt thì đưa T50 → T53 lên `main`. Viết lại hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** máy chiếu lấy hình từ cửa sổ chiếu của OBS qua 1 cửa sổ "không cho quay", để OBS vẫn quay được slide thật ở dưới, giữ hiệu ứng chữ và không lồng hình.
-
-### 2026-12-29 (trưa) — T51: thẻ Xem live gọn, camera, thư mục PowerPoint / FreeShow, đổi bài mượt
-
-**Đã hoàn thành** (chi tiết ở mục T51 của kế hoạch):
-- Thẻ Xem live 1 hàng mỗi nguồn; video tự lặp, thanh giờ chạy đều; thêm / tắt / gỡ camera ngay ở thẻ.
-- Bài PowerPoint lấy từ thư mục, không cần mở PowerPoint; đổi bài mờ dần, bài đã chiếu giữ sẵn. FreeShow có tab Media + Âm thanh.
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev: OBS, PowerPoint, FreeShow, 2 màn hình.
-
-**Bước tiếp theo:** Daniel chép file vào `Documents\Powerpoint` rồi thử, duyệt thì đưa T50 + T51 lên `main`. Viết lại hướng dẫn sử dụng. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** đổi bài dùng tấm che chụp từ máy chiếu, không dùng ảnh slide mới, vì Daniel muốn giữ hiệu ứng chữ. Bài giữ sẵn phải ẩn cửa sổ, không thì bấm Esc là lộ bài cũ.

@@ -1,7 +1,7 @@
 // Mọi API điều khiển đều qua requireControl. Tắt hệ thống và bắt đầu cập nhật thêm điều kiện: chỉ máy chính.
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, sourceZoomBodySchema, tickerBodySchema, usbAddBodySchema, usbPowerBodySchema } from '../../../shared/protocol'
+import { cameraWindowPatchSchema, restreamTargetSchema, rotationBodySchema, sceneBodySchema, showSourceParamsSchema, sourceZoomBodySchema, tickerBodySchema, usbAddBodySchema, usbPowerBodySchema } from '../../../shared/protocol'
 import type { ActionsController } from '../controllers/actionsController'
 import { requireMainPc } from '../middleware/requireControl'
 import { validateBody, validateParams } from '../middleware/validate'
@@ -22,6 +22,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
   router.put('/obs/sources/:id/rotation', validateParams(showSourceParamsSchema), validateBody(rotationBodySchema), controller.rotateSource)
   router.put('/obs/sources/:id/zoom', validateParams(showSourceParamsSchema), validateBody(sourceZoomBodySchema), controller.zoomSource)
+  router.put('/obs/camera-window', validateBody(cameraWindowPatchSchema), controller.setCameraWindow)
   router.post('/obs/youtube', controller.openYoutube)
   router.post('/obs/cameras/lighten', controller.lightenCameras)
   // Camera cắm vào máy (29/12); `:id` là sceneItemId như các nút khác của hàng nguồn.

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 import { obsErrorCode, type ObsClient } from './obsClient'
+import { CAMERA_WINDOW_SCENE } from './obsLayers'
 import { pinToCanvas } from './obsPin'
 
 export const LYRICS_INPUT_NAME = 'Lời bài hát (tự động)'
@@ -71,13 +72,15 @@ export function createObsOverlay({ request, url, onChange = () => {}, readdDelay
     }
   }
 
-  /** Đưa lớp lên trên cùng cảnh (nguồn thêm sau nằm trên và che slide). Cảnh không có lớp thì thôi. */
+  /** Đưa lớp lên trên cùng cảnh (nguồn thêm sau nằm trên và che slide), chỉ dưới cửa sổ nhỏ của camera (30/12). Cảnh không có lớp thì thôi. */
   async function keepOnTop(sceneName: string): Promise<void> {
     const { sceneItems } = sceneItemsSchema.parse(await request('GetSceneItemList', { sceneName }))
     const lyrics = sceneItems.find((item) => item.sourceName === LYRICS_INPUT_NAME)
     const top = Math.max(...sceneItems.map((item) => item.sceneItemIndex))
-    if (!lyrics || lyrics.sceneItemIndex >= top) return
+    const small = sceneItems.find((item) => item.sourceName === CAMERA_WINDOW_SCENE)
+    if (!lyrics || (lyrics.sceneItemIndex >= top - (small ? 1 : 0) && (!small || small.sceneItemIndex === top))) return
     await request('SetSceneItemIndex', { sceneName, sceneItemId: lyrics.sceneItemId, sceneItemIndex: top })
+    if (small) await request('SetSceneItemIndex', { sceneName, sceneItemId: small.sceneItemId, sceneItemIndex: top })
     log.info(`Lớp trình chiếu: đưa lên trên cùng cảnh ${sceneName}`)
   }
 

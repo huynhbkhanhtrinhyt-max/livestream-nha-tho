@@ -19,6 +19,8 @@ export function wireObsState(s: LiveServices, pushDashboard: () => void): { sett
       building = (async () => {
         // Lần nối đầu sau khi bật hệ thống: gỡ nguồn điện thoại / Chrome cho live còn sót của buổi trước (Daniel chốt 22/12).
         if (firstTime) await s.sessionCleanup.cleanObs()
+        // Lần trước tắt ngang thì cửa sổ nhỏ của camera có thể còn sót trong OBS.
+        await s.cameraWindow.reset()
         await s.overlay.refresh(s.obs.getState().scenes)
         await s.cameras.ensureObs()
         await s.studio.refresh()
@@ -41,6 +43,7 @@ export function wireObsState(s: LiveServices, pushDashboard: () => void): { sett
       s.overlay.markDisconnected()
       s.studio.markDisconnected()
       s.obsSources.markDisconnected()
+      s.cameraWindow.markDisconnected()
       s.obsHdmi.markDisconnected()
       s.hdmi.markDisconnected()
     }

@@ -20,6 +20,8 @@ const KIND_ICON: Record<ObsSourceKind, LucideIcon> = {
 interface Props {
   status: ObsStatus
   sources: ObsSources
+  /** Nguồn đang chiếu chỉ hiện ở cửa sổ nhỏ trên slide (30/12). */
+  small?: boolean
   /** Điện thoại làm camera: nút nguồn của điện thoại hiện mức đang gửi, "Mạng yếu", "Ngừng kết nối"… */
   cameras?: CameraView[]
   /** Ảnh / video đã thêm: nút nguồn của nó có thêm hàng điều khiển. */
@@ -34,7 +36,7 @@ interface Props {
  * chọn cảnh ngay trên đã báo). Có ở thẻ Xem live và tab Phát sóng (điện thoại): điện thoại làm camera và Chrome cho live
  * được tự thêm vào đây (đang ẩn). Mỗi nguồn 1 hàng, có nút xoay hình (Daniel chốt 24/12) và zoom gần / xa (25/12).
  */
-export function SourceButtons({ status, sources, cameras = [], media = [], audio = [] }: Props) {
+export function SourceButtons({ status, sources, small = false, cameras = [], media = [], audio = [] }: Props) {
   const { busy, run } = useRunAction()
   if (status !== 'ready' || !sources.scene) return null
   /** Có hàng có nút ✕ thì các hàng khác chừa chỗ, cho cột nút thẳng nhau. */
@@ -59,6 +61,7 @@ export function SourceButtons({ status, sources, cameras = [], media = [], audio
           <SourceTile
             key={item.id}
             source={item}
+            small={small}
             icon={KIND_ICON[item.kind]}
             camera={camera}
             media={added}

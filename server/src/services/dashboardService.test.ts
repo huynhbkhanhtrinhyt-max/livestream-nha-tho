@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
+import { DEFAULT_HDMI_STATE, DEFAULT_LOCAL_STATE, DEFAULT_STANDBY_LOOK, EMPTY_MEDIA_STAGE, CAMERA_WINDOW_OFF, EMPTY_OBS_SOURCES, REMOTE_VIEW_OFF, dashboardSchema, type ObsState, type RestreamStatus } from '../../../shared/protocol'
 import { createDashboardService } from './dashboardService'
 import type { MediamtxState } from './mediamtxService'
 import { createPresenceService } from './presenceService'
@@ -28,6 +28,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getLyrics: () => ({ activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network' as const, hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE }),
   getStudio: () => ({ audio: [], cameras: [] }),
   getSources: () => EMPTY_OBS_SOURCES,
+  getCameraWindow: () => CAMERA_WINDOW_OFF,
   getMedia: () => [],
   getMediaStage: () => EMPTY_MEDIA_STAGE,
   getAutoOpenObs: () => true,

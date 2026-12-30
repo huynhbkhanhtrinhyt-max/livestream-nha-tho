@@ -2,7 +2,7 @@
 # projectorBackdrop.ts) bật ẩn file này khi dùng kiểu "Máy này", không ai bấm tay.
 # File này mở 1 cửa sổ Edge riêng (hồ sơ data\edge-may-chieu, không đụng Edge đang dùng) ở trang /nen-may-chieu rồi lo xếp chỗ; ảnh / video do trang đó
 # vẽ. Đã thử phát bằng MediaElement của Windows: đứng hình vài giây rồi vỡ hình (đo 29/12), đừng quay lại cách đó.
-# Vào: mỗi dòng 1 JSON {n, on, screen, front, under, mirror}. `mirror`: máy chiếu hiện y hệt hình đang phát của OBS (lib/guong-obs.ps1), nằm trên mọi thứ. `front`: đưa lên trên cùng; không thì nằm ngay dưới cửa sổ slide có mã `under`.
+# Vào: mỗi dòng 1 JSON {n, on, screen, front, under, mirror, page}. `page` sai: chưa cần cửa sổ Edge, đừng mở (nó vừa lên là đè slide một nhịp). `mirror`: máy chiếu hiện y hệt hình đang phát của OBS (lib/guong-obs.ps1), nằm trên mọi thứ. `front`: đưa lên trên cùng; không thì nằm ngay dưới cửa sổ slide có mã `under`.
 # Hiện / ẩn bằng cách mờ dần (Daniel 29/12: đổi bài phải mượt): cửa sổ luôn mở, "ẩn" là trong suốt hẳn và chuột bấm xuyên qua. Không dùng cách ẩn của Windows vì
 # Edge ngừng vẽ, lúc hiện lại loé hình cũ.
 # Ra: mỗi dòng {n, state}: showing · behind · no-screen · off · opening · mirror · need-obs (nhờ server bảo OBS mở cửa sổ chiếu) · no-mirror (Windows cũ, không làm được).
@@ -91,7 +91,8 @@ function Update-Edge {
         $found = [LiveBackdrop]::FindWindow($Title)
         if ($found -eq [IntPtr]::Zero) {
             # Mở sẵn cả khi chưa có ảnh / video, để tới lúc cần thì hiện ngay và không giành bàn phím giữa chừng.
-            if (([DateTime]::UtcNow - $openedAt).TotalSeconds -gt 20) { Open-BackdropEdge $box }
+            if (-not $order.page) { return 'off' }
+        if (([DateTime]::UtcNow - $openedAt).TotalSeconds -gt 20) { Open-BackdropEdge $box }
             return 'opening'
         }
         $script:window = $found
@@ -123,7 +124,7 @@ while ($true) {
     $lost = $order -and $box -and (Test-Mirror) -and -not [LiveMirror]::SourceAlive()
     if (([DateTime]::UtcNow - $raised).TotalMilliseconds -ge 200) { $raised = [DateTime]::UtcNow; [LiveMirror]::KeepTop() }
     # PowerShell coi -and, -or ngang hàng: phải có ngoặc.
-    $waiting = $lost -or ($order -and ($window -eq [IntPtr]::Zero -or -not [LiveBackdrop]::IsWindow($window)))
+    $waiting = $lost -or ($order -and $order.page -and ($window -eq [IntPtr]::Zero -or -not [LiveBackdrop]::IsWindow($window)))
     if ($order -and -not $fresh -and ([DateTime]::UtcNow - $checked).TotalMilliseconds -ge $(if ($waiting) { 60 } else { 500 })) {
         $checked = [DateTime]::UtcNow
         if ($waiting -or [LiveBackdrop]::Find([string]$order.screen) -ne $box) { $fresh = $true }

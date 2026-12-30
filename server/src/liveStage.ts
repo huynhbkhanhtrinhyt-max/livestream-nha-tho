@@ -30,9 +30,11 @@ export interface LiveStageDeps {
   localUrl: string
   /** Bảo OBS mở cửa sổ chiếu cho gương máy chiếu (obsMirror.ts). */
   openMirror: () => Promise<void>
+  /** Cửa sổ nhỏ của camera đang hiện trên hình live (cameraWindow.isShowing). */
+  cameraWindow: () => boolean
 }
 
-export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror }: LiveStageDeps) {
+export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror, cameraWindow }: LiveStageDeps) {
   const links = createSlideLinks()
   const own = createOwnShow({ shows, onSlide: (info) => lyrics().pushOwnShow(info) })
   /**
@@ -71,10 +73,15 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
 
   const feed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics().notifyChange() })
   const canMirror = (): boolean => obsReady() && !backdrop.mirror.failed()
+  /**
+   * Có bài hát FreeShow thì mở sẵn cửa sổ Edge: nó mất vài giây mới lên, lúc bấm chiếu phải có ngay. Toàn màn hình mà chỉ cần gương cho cửa sổ nhỏ của camera
+   * thì đừng mở: Edge vừa lên là đè slide một nhịp, live chớp tối (gặp 30/12).
+   */
+  const needsPage = () => alone || ['lyrics', 'window'].includes(store.local().mode) || own.active() || shows.count() > 0
   const backdrop = createProjectorBackdrop({
-    // Có bài hát FreeShow thì mở sẵn cửa sổ: Edge mất vài giây mới lên, lúc bấm chiếu phải có ngay.
-    enabled: () => local().active() && (alone || ['lyrics', 'window'].includes(store.local().mode) || own.active() || shows.count() > 0),
-    plan: () => planStage({ ...situation(lyrics().localDevice(), alone), hasPicture: feed.hasPicture(), slideShown: local().slideWindow() !== null, canMirror: canMirror() }),
+    enabled: () => local().active() && (needsPage() || store.local().mode === 'full'),
+    needsPage,
+    plan: () => planStage({ ...situation(lyrics().localDevice(), alone), hasPicture: feed.hasPicture(), slideShown: local().slideWindow() !== null, canMirror: canMirror(), cameraWindow: cameraWindow() }),
     screenId: () => store.local().screenId,
     slideWindow: () => local().slideWindow(),
     feed,

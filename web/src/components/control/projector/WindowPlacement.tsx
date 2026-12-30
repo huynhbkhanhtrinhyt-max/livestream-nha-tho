@@ -1,24 +1,26 @@
 import { ChevronDown } from 'lucide-react'
 import type { ProjectorSettings, ProjectorSettingsPatch } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CORNERS, SIZES } from './projectorText'
 
 interface Props {
-  settings: ProjectorSettings
+  settings: Pick<ProjectorSettings, 'corner' | 'size'>
   disabled: boolean
-  onChange: (patch: ProjectorSettingsPatch) => void
+  onChange: (patch: Pick<ProjectorSettingsPatch, 'corner' | 'size'>) => void
+  className?: string
 }
 
-/** Vị trí + cỡ của Cửa sổ nhỏ, gom vào 1 nút (Daniel chốt 26/12). Chọn xong vẫn mở để thử tiếp chỗ khác trong lúc nhìn khung Xem live. */
-export function WindowPlacement({ settings: { corner, size }, disabled, onChange }: Props) {
+/** Vị trí + cỡ của Cửa sổ nhỏ (slide, và camera / video khi slide toàn màn hình), gom vào 1 nút (Daniel chốt 26/12). Chọn xong vẫn mở để thử tiếp chỗ khác trong lúc nhìn khung Xem live. */
+export function WindowPlacement({ settings: { corner, size }, disabled, onChange, className }: Props) {
   const place = CORNERS.find((c) => c.corner === corner)?.label
   const scale = SIZES.find((s) => s.size === size)?.label
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-10 justify-between font-semibold max-sm:col-span-2" aria-label={`Cửa sổ nhỏ nằm ${place}, cỡ ${scale}. Bấm để đổi`}>
+        <Button variant="outline" className={cn('h-10 justify-between font-semibold max-sm:col-span-2', className)} aria-label={`Cửa sổ nhỏ nằm ${place}, cỡ ${scale}. Bấm để đổi`}>
           {place} · {scale} <ChevronDown className="opacity-60" />
         </Button>
       </PopoverTrigger>

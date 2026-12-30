@@ -44,6 +44,8 @@ function CameraNotes({ camera }: { camera: CameraView }): ReactNode {
 
 interface Props {
   source: ObsSource
+  /** Đang hiện ở cửa sổ nhỏ trên slide. */
+  small: boolean
   icon: LucideIcon
   /** Nguồn này là điện thoại làm camera. */
   camera?: CameraView
@@ -69,7 +71,7 @@ interface Props {
  * điện thoại có thêm hàng giảm độ nét, video có hàng tạm dừng / lặp, ảnh / video và camera thêm bằng phần mềm có nút ✕ gỡ ở cuối hàng (26/12), camera cắm vào máy có nút bật / tắt (29/12). Cột hẹp hoặc điện thoại: zoom +
  * xoay xuống hàng dưới, ✕ ở lại cạnh tên.
  */
-export function SourceTile({ source, icon, camera, media, sound, disabled, onShow, onRotate, onZoom, onLimit, onPower, onRemove, removeSpace }: Props) {
+export function SourceTile({ source, small, icon, camera, media, sound, disabled, onShow, onRotate, onZoom, onLimit, onPower, onRemove, removeSpace }: Props) {
   const Icon = camera ? Smartphone : icon
   const { usb } = source
   const oneRow = sound || usb ? ONE_ROW.more : ONE_ROW.plain
@@ -97,7 +99,7 @@ export function SourceTile({ source, icon, camera, media, sound, disabled, onSho
             {usb?.off ? (
               <span className="shrink-0 text-xs font-normal">Đang tắt</span>
             ) : (
-              source.visible && <span className="shrink-0 text-xs font-bold desk:text-[10px]">ĐANG HIỆN</span>
+              source.visible && <span className="shrink-0 text-xs font-bold desk:text-[10px]">{small ? 'ĐANG HIỆN NHỎ' : 'ĐANG HIỆN'}</span>
             )}
           </span>
         </Button>

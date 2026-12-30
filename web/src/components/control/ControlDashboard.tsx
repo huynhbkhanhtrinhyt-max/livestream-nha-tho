@@ -111,6 +111,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
                 ticker={dashboard.ticker}
                 lyricsDelay={dashboard.lyricsDelay}
                 sources={dashboard.sources}
+                cameraWindow={dashboard.cameraWindow}
                 media={dashboard.media}
                 stage={dashboard.mediaStage}
                 lyrics={dashboard.lyrics}

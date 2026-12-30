@@ -849,6 +849,12 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Test bắt lỗi script Windows không nạp được.
 - [ ] Daniel nhìn máy chiếu thật, rút / cắm dây thật (mới thử bằng lệnh đổi màn hình của Windows, chỉ với PowerPoint, chưa thử FreeShow).
 
+### T55. Slide toàn màn hình: camera / video hiện ở cửa sổ nhỏ (Daniel yêu cầu + chốt qua hộp câu hỏi 30/12)
+- [x] Hàng [Tắt] [Bật] + góc + cỡ dưới khung Xem live, chỉ có khi slide toàn màn hình; lần nào cũng bắt đầu ở Tắt. Có cả trên điện thoại.
+- [x] Bấm nguồn khác thì cửa sổ nhỏ đổi theo; giữ zoom, xoay, tiếng. Slide thôi toàn màn hình thì hình tự to lại.
+- [x] Máy chiếu hiện giống hệt khung Xem live (kiểu Máy này).
+- [ ] Daniel thử với camera thật, FreeShow, dây HDMI (mới thử với PowerPoint + video, OBS bản thử riêng).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

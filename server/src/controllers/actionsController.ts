@@ -1,7 +1,8 @@
 // Các nút của trang điều khiển: OBS, chữ chạy, Facebook/YouTube, kết nối lại TV, tắt hệ thống, cập nhật phần mềm.
 // Body/params đã được route kiểm bằng zod; ở đây chỉ gọi service và chọn mã HTTP.
 import type { Request, Response } from 'express'
-import type { LightenResult, LiveChromeResult, RestreamTarget, SourceZoomBody } from '../../../shared/protocol'
+import type { CameraWindowPatch, LightenResult, LiveChromeResult, RestreamTarget, SourceZoomBody } from '../../../shared/protocol'
+import type { CameraWindowService } from '../services/cameraWindow'
 import type { GoLive } from '../services/goLive'
 import type { ObsAutoStart } from '../services/obsAutoStart'
 import type { ObsService } from '../services/obsService'
@@ -24,6 +25,7 @@ export interface ActionsDeps {
   update: Pick<UpdateService, 'check' | 'start'>
   sources: Pick<ObsSourcesService, 'show'>
   rotation: Pick<SourceRotation, 'rotate' | 'zoom'>
+  cameraWindow: Pick<CameraWindowService, 'update'>
   restartTvs: () => void
   /** Cho 1 máy / mọi máy xem nhảy về hiện tại. */
   goLive: GoLive
@@ -41,7 +43,7 @@ const itemId = (res: Response) => (res.locals.params as { id: number }).id
 const target = (res: Response) => (res.locals.params as { target: RestreamTarget }).target
 
 export function createActionsController(deps: ActionsDeps) {
-  const { obs, autoStart, ticker, restream, system, update, sources, rotation, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras, usb } = deps
+  const { obs, autoStart, ticker, restream, system, update, sources, rotation, cameraWindow, restartTvs, goLive, openLiveChrome, windowClosing, lightenCameras, usb } = deps
   return {
     startStream: handle(async (_req, res) => void res.json(await obs.startStream())),
     /** DỪNG PHÁT tắt luôn Facebook/YouTube (Daniel chốt 24/12): để chờ thì lần phát sau, kể cả phát thử, tự lên mạng công khai. */
@@ -69,6 +71,8 @@ export function createActionsController(deps: ActionsDeps) {
     zoomSource: handle(async (req, res) => {
       res.json(await rotation.zoom((res.locals.params as { id: number }).id, req.body as SourceZoomBody))
     }),
+    /** PUT /api/obs/camera-window {on, corner, size}: cửa sổ nhỏ của camera / video khi slide toàn màn hình (30/12). */
+    setCameraWindow: handle(async (req, res) => void res.json(await cameraWindow.update(req.body as CameraWindowPatch))),
     /** POST /api/obs/youtube: mở Chrome riêng cho live + thêm nguồn "Chrome cho live" (ẩn) vào cảnh đang phát. */
     openYoutube: handle(async (_req, res) => void res.json(await openLiveChrome())),
     /** POST /api/obs/cameras/lighten: hình live giật → giảm camera USB. */

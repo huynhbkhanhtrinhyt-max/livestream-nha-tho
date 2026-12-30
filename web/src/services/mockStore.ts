@@ -1,6 +1,7 @@
 // Trạng thái chung của trang điều khiển giả (mock): dashboard trong bộ nhớ + người nghe. Dùng bởi
 // mockControlService.ts và mockControlFeatures.ts.
 import type { Dashboard } from '@shared/protocol'
+import { followSlide } from '@/mocks/cameraWindowMock'
 import { createInitialDashboard } from '@/mocks/dashboardMock'
 import { readScenario } from '@/mocks/scenario'
 
@@ -18,7 +19,7 @@ export const listeners = new Set<(d: Dashboard) => void>()
 export const getDashboard = (): Dashboard => dashboard
 
 export function update(change: (d: Dashboard) => Dashboard): void {
-  dashboard = change(dashboard)
+  dashboard = followSlide(change(dashboard))
   // ?server=lost: máy chính im từ giây thứ 5 (thử dòng "không trả lời" ở đầu trang).
   if (scenario.serverLost && performance.now() > 5000) return
   listeners.forEach((listener) => listener(dashboard))

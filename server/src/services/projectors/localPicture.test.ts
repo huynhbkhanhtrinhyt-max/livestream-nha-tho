@@ -11,7 +11,7 @@ const device = (app: 'powerpoint' | 'freeshow'): ProjectorDevice => ({
 })
 const at = (mode: ProjectionMode, patch: Partial<StageSituation> = {}): StageSituation => ({
   settings: { screenId: null, mode, corner: 'top-right', size: 'medium' },
-  alone: true, device: device('powerpoint'), own: null, photo: '/anh', copy: null, now: 0, hasPicture: true, slideShown: true, canMirror: true, ...patch,
+  alone: true, device: device('powerpoint'), own: null, photo: '/anh', copy: null, now: 0, hasPicture: true, slideShown: true, canMirror: true, cameraWindow: false, ...patch,
 })
 
 describe('chưa mở OBS: máy chiếu giống hệt khung Xem live', () => {
@@ -54,6 +54,13 @@ describe('đang mở OBS: chỉ Lời tự động làm máy chiếu đổi', ()
       expect(planStage(at('window', patch))).toEqual({ on: false, front: true, picture: false, display: null, mirror: true })
     }
     for (const mode of ['off', 'lyrics', 'full'] as const) expect(planStage(at(mode, show)).mirror).toBe(false)
+  })
+  it('Toàn màn hình + cửa sổ nhỏ của camera: máy chiếu cũng y hệt khung Xem live (Daniel chốt 30/12)', () => {
+    const on = { alone: false, cameraWindow: true }
+    expect(planStage(at('full', on)).mirror).toBe(true)
+    expect(planStage(at('full', { ...on, own })).mirror).toBe(true)
+    expect(planStage(at('off', on)).mirror).toBe(false)
+    expect(planStage(at('full', { ...on, canMirror: false })).mirror).toBe(false)
   })
   it('không làm gương được (Windows cũ, OBS vừa mất) thì Cửa sổ nhỏ cũng là slide gốc', () => {
     expect(planStage(at('window', { alone: false, canMirror: false }))).toMatchObject({ on: false, mirror: false })

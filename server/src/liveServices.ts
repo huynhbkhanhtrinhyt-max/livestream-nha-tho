@@ -90,16 +90,17 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: pushDashboard,
   })
   // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
-  const { freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage } = createLiveSlides({
+  const { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage } = createLiveSlides({
     request: obs.request,
     getObs: obs.getState,
     getInObs: overlay.inObs,
     getIdlePicture: () => media.idle(),
     lightFile: (file) => (light.want(file), light.fileOf(file)),
     localUrl,
+    cameraWindow: () => cameraWindow.isShowing(),
   })
   // Thẻ Xem live: nguồn của cảnh đang phát, ảnh / video, camera cắm vào máy (liveSources.ts).
-  const { obsSources, sourceRotation, media, light, usbCameras, currentScene: readyScene } = createLiveSources({
+  const { cameraWindow, obsSources, sourceRotation, media, light, usbCameras, currentScene: readyScene } = createLiveSources({
     obs,
     getObs: obs.getState,
     isFading: () => settings.transition() === 'fade',
@@ -109,7 +110,9 @@ export function createLiveServices(env: Env, link: HubLink) {
       stage.backdrop.update()
       pushDashboard()
     },
+    getCover,
   })
+  lyrics.onChange(cameraWindow.check)
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
   const chromeProfile = path.join(DATA_DIR, 'chrome-live')
@@ -144,7 +147,10 @@ export function createLiveServices(env: Env, link: HubLink) {
     isStreaming: () => obs.getState().streaming,
     stopStream: obs.stopStream,
     stopRestreams: restream.stopAll,
-    endSession: sessionCleanup.endSession,
+    endSession: async () => {
+      await cameraWindow.reset()
+      await sessionCleanup.endSession()
+    },
     killMediamtx: () => killProcess('mediamtx.exe'),
     revokeControl: lock.revokeAll,
     exit: () => process.exit(0),
@@ -166,7 +172,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, cameraWindow, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

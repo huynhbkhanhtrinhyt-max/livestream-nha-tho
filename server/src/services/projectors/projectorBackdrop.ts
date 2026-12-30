@@ -29,6 +29,8 @@ export interface BackdropProcess {
 export interface ProjectorBackdropDeps {
   /** Đang chọn "Máy này" và có thể phải dùng tới: mở sẵn cửa sổ, tới lúc cần là hiện ngay. */
   enabled: () => boolean
+  /** Có thể phải vẽ gì đó lên máy chiếu: mở cửa sổ Edge. Chỉ cần gương thì không (mặc định: có). */
+  needsPage?: () => boolean
   plan: () => StagePlan
   /** Màn hình người vận hành chọn làm máy chiếu; null = màn hình đầu tiên không phải màn hình chính. */
   screenId: () => string | null
@@ -58,7 +60,7 @@ const spawnBackdrop = (pageUrl: string): BackdropProcess =>
   spawn('cmd.exe', [backdropCommand(pageUrl)], { windowsHide: true, windowsVerbatimArguments: true, stdio: ['pipe', 'pipe', 'ignore'] })
 
 export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
-  const { enabled, plan, screenId, slideWindow, feed, pageUrl, onChange, openMirror, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
+  const { enabled, needsPage = () => true, plan, screenId, slideWindow, feed, pageUrl, onChange, openMirror, spawnFn = spawnBackdrop, restartMs = RESTART_MS } = deps
   let proc: BackdropProcess | null = null
   let restart: NodeJS.Timeout | undefined
   let state: State = 'off'
@@ -126,7 +128,7 @@ export function createProjectorBackdrop(deps: ProjectorBackdropDeps) {
     clearTimeout(restart)
     if (!enabled()) return stop()
     if (!proc) launch()
-    const place = { on, screen: screenId(), front, under: front ? 0 : (slideWindow() ?? 0), mirror: mirrored }
+    const place = { on, screen: screenId(), front, under: front ? 0 : (slideWindow() ?? 0), mirror: mirrored, page: needsPage() }
     const text = JSON.stringify(place)
     if (text === sent) return
     sent = text

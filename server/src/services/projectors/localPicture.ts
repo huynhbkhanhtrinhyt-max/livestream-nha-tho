@@ -3,7 +3,7 @@
 //   Tắt               ảnh / video                slide gốc
 //   Lời tự động       ảnh / video + lời          ảnh / video + lời
 //   Cửa sổ nhỏ        ảnh / video + slide nhỏ    y hệt hình đang phát, kể cả camera (gương, obsMirror.ts)
-//   Toàn màn hình     slide                      slide gốc
+//   Toàn màn hình     slide                      slide gốc; bật cửa sổ nhỏ của camera thì gương (30/12)
 // "Slide gốc" của PowerPoint và FreeShow (đang mở) là cửa sổ của chính nó, phần mềm chỉ việc tránh ra; bài FreeShow tự chiếu thì phần mềm vẽ.
 import type { LocalSettings, OverlayDisplay, ShowSlide } from '../../../../shared/protocol'
 import { computeDisplay, type ProjectorDevice } from './projectorDisplay'
@@ -59,6 +59,8 @@ export interface StageSituation extends LocalPictureDeps {
   slideShown: boolean
   /** OBS đang mở và làm gương được. */
   canMirror: boolean
+  /** Cửa sổ nhỏ của camera đang đè lên slide toàn màn hình (cameraWindow.ts). */
+  cameraWindow: boolean
 }
 
 const HIDDEN: StagePlan = { on: false, front: true, picture: false, display: null, mirror: false }
@@ -67,7 +69,7 @@ export function planStage(s: StageSituation): StagePlan {
   const { mode, corner, size } = s.settings
   const sameAsPreview = s.alone || mode === 'lyrics'
   if (!sameAsPreview) {
-    if (mode === 'window' && s.canMirror) return { ...HIDDEN, mirror: true }
+    if ((mode === 'window' || (mode === 'full' && s.cameraWindow)) && s.canMirror) return { ...HIDDEN, mirror: true }
     const full = { kind: 'show' as const, size: 'full' as const, corner, scale: size }
     return s.own ? { on: true, front: true, picture: false, display: { ...full, ...s.own }, mirror: false } : HIDDEN
   }
