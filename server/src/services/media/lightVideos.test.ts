@@ -14,11 +14,12 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 40))
 
-function setup(codec = 'av1') {
+function setup(codec = 'av1', height: 720 | 1080 = 1080) {
   const source = path.join(dir, 'Giáng sinh.mp4')
   writeFileSync(source, 'goc')
   const out = path.join(dir, 'nhe')
   let streaming = false
+  let on = true
   let finish: (ok: boolean) => void = () => {}
   let say: (percent: number) => void = () => {}
   const stop = vi.fn(() => finish(false))
@@ -27,8 +28,8 @@ function setup(codec = 'av1') {
     return { stop, done: new Promise<boolean>((resolve) => (finish = (ok) => (ok && writeFileSync(output, 'nhe'), resolve(ok)))) }
   })
   const onReady = vi.fn()
-  const deps = { dir: out, isStreaming: () => streaming, probe: async () => ({ hasPicture: true, seconds: 30, rotation: 0, codec, width: 3840, height: codec === 'av1' ? 2160 : 100, hdr: false }), onChange: vi.fn(), onReady, convert }
-  return { light: createLightVideos(deps), again: () => createLightVideos(deps), source, out, convert, onReady, stop, say: (p: number) => say(p), finish: (ok: boolean) => finish(ok), stream: (on: boolean) => void (streaming = on) }
+  const deps = { dir: out, isStreaming: () => streaming, isOn: () => on, getHeight: () => height, probe: async () => ({ hasPicture: true, seconds: 30, rotation: 0, codec, width: 3840, height: codec === 'av1' ? 2160 : 100, hdr: false }), onChange: vi.fn(), onReady, convert }
+  return { light: createLightVideos(deps), again: () => createLightVideos(deps), source, out, convert, onReady, stop, say: (p: number) => say(p), finish: (ok: boolean) => finish(ok), stream: (value: boolean) => void (streaming = value), turn: (value: boolean) => void (on = value) }
 }
 
 describe('bản nhẹ của video nặng (Daniel chốt 29/12)', () => {
@@ -74,6 +75,50 @@ describe('bản nhẹ của video nặng (Daniel chốt 29/12)', () => {
     s.light.start()
     s.light.stop()
     expect(s.light.isLight(s.source)).toBe(false)
+  })
+
+  it('đang phát mà thêm lại video đã có bản nhẹ: dùng bản nhẹ ngay lập tức, không chờ hết phát (31/12)', async () => {
+    const s = setup()
+    s.light.want(s.source)
+    await settle()
+    s.finish(true)
+    await settle()
+    s.stream(true)
+    const next = s.again()
+    next.want(s.source)
+    expect(next.fileOf(s.source)).toContain('nhe')
+    expect(s.convert).toHaveBeenCalledOnce()
+  })
+
+  it('tắt trong Cài đặt: chiếu file gốc, thôi làm dở; bật lại thì làm tiếp (31/12)', async () => {
+    const s = setup()
+    s.light.want(s.source)
+    await settle()
+    s.turn(false)
+    s.light.halt()
+    await settle()
+    expect(s.stop).toHaveBeenCalledOnce()
+    s.light.want(s.source)
+    await settle()
+    expect(s.convert).toHaveBeenCalledOnce()
+    s.turn(true)
+    s.light.want(s.source)
+    await settle()
+    s.finish(true)
+    await settle()
+    expect(s.light.isLight(s.source)).toBe(true)
+    s.turn(false)
+    expect(s.light.fileOf(s.source)).toBe(s.source)
+  })
+
+  it('máy yếu: làm bản 720p, để riêng với bản Full HD', async () => {
+    const s = setup('av1', 720)
+    s.light.want(s.source)
+    await settle()
+    s.finish(true)
+    await settle()
+    expect(s.convert.mock.calls[0]).toHaveLength(5)
+    expect(s.light.fileOf(s.source)).toMatch(/-720\.mp4$/)
   })
 
   it('không làm được thì chiếu file gốc, không thử lại hoài; xoá video thì xoá luôn bản nhẹ', async () => {

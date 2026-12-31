@@ -25,6 +25,7 @@ export function wireHubEvents(s: LiveServices, hub: Hub): void {
     // Sửa màn chờ: TV đang ở màn chờ thấy ngay. Đổi mật khẩu OBS: nối lại OBS bằng mật khẩu mới.
     if (change === 'standby') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     if (change === 'obsPassword') void s.obs.reconnect()
+    if (change === 'lightVideos') void s.applyLight()
     if (change === 'transition' && s.obs.getState().status === 'ready') void s.studio.applyTransition(s.settings.transition())
     hub.pushDashboard()
   })

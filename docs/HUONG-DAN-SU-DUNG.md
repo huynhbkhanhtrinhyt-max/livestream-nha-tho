@@ -16,8 +16,10 @@ Mỗi buổi lễ chỉ có **5 việc**. Làm từ trên xuống dưới.
 
 - [Hiện lời bài hát, slide](#hiện-lời-bài-hát-slide)
 - [Slide mở ngay trên máy này](#slide-mở-ngay-trên-máy-này)
+- [Slide toàn màn hình mà vẫn thấy camera](#slide-toàn-màn-hình-mà-vẫn-thấy-camera)
 - [Slide ở laptop khác](#slide-ở-laptop-khác)
 - [Chiếu ảnh, video](#chiếu-ảnh-video)
+- [Video 4K, máy chạy chậm](#video-4k-máy-chạy-chậm)
 - [Chiếu YouTube](#chiếu-youtube)
 - [Chạy chữ trên TV, đổi màn chờ](#chạy-chữ-trên-tv)
 - [Phát lên Facebook, YouTube](#phát-lên-facebook-youtube)
@@ -78,7 +80,7 @@ Máy chưa cài: xem [Hướng dẫn cài đặt](HUONG-DAN-CAI-DAT.md). Bản i
 
 1. Bấm **tên hình** muốn chiếu (số 1).
 
-   <img src="pdf/_nguon/anh/sd-4-doi-hinh.png" width="330" alt="Danh sách hình trong thẻ Xem live">
+   <img src="pdf/_nguon/anh/sd-4-doi-hinh.png" width="440" alt="Danh sách hình trong thẻ Xem live">
 
    - ✓ Hình đang chiếu có **viền đỏ**, chữ **ĐANG HIỆN**.
    - Có hàng nút như **Camera 1**, **Camera 2** (số 2) thì bấm nút đó cũng được.
@@ -125,25 +127,41 @@ Máy chưa cài: xem [Hướng dẫn cài đặt](HUONG-DAN-CAI-DAT.md). Bản i
 <!-- trang -->
 ## Slide mở ngay trên máy này
 
-1. Mở file PowerPoint, hoặc mở FreeShow.
+1. Chép file PowerPoint vào thư mục **Documents** (Tài liệu) → **Powerpoint**. Không cần mở PowerPoint. Bài hát FreeShow tự có sẵn.
 2. Làm theo số trong ảnh:
 
    <img src="pdf/_nguon/anh/sd-slide-may-nay.png" width="560" alt="Bảng slide kiểu Máy này">
 
    - **1.** Chọn **Máy này**.
    - **2.** Chọn cách hiện.
-   - **3.** Bấm **Bắt đầu chiếu**. Xong thì bấm **Dừng chiếu**.
-   - **4.** Bấm ô nào là chiếu slide đó.
-   - **5.** Qua slide: bấm phím **→**. Lùi lại: phím **←**.
+   - **3.** Chọn bài. Muốn bài hát FreeShow thì bấm nút **PowerPoint** bên trái, đổi sang **FreeShow**.
+   - **4.** Bấm **Bắt đầu chiếu**. Xong thì bấm **Dừng chiếu**.
+   - **5.** Bấm ô nào là chiếu slide đó. Qua slide: phím **→**. Lùi lại: phím **←**.
+   - **6.** File nằm ở thư mục khác: bấm hình thư mục, bấm **Đổi**.
    - ✓ Ô đang chiếu có viền đỏ **ĐANG CHIẾU**.
+   - Thấy **Đang chuẩn bị…** kèm số phần trăm: vẫn bấm chiếu được, máy chờ xong rồi tự chiếu.
    - ✗ Bấm phím mũi tên không chạy: bấm chuột vào 1 ô slide, rồi bấm phím lại.
    - ✗ Slide che kín màn hình: bấm **Alt + Tab** để về Live Nhà Thờ.
 
+<!-- trang -->
 **Dùng FreeShow mà thấy khung này:** bấm **Chỉnh giúp FreeShow**, chờ 10 giây. Chỉ làm 1 lần.
 
 <img src="pdf/_nguon/anh/sd-slide-freeshow.png" width="420" alt="Nút Chỉnh giúp FreeShow">
 
 **Có máy chiếu:** cắm vào máy này, bấm phím **Windows + P**, chọn **Extend** (Mở rộng).
+
+## Slide toàn màn hình mà vẫn thấy camera
+
+Camera hoặc video thu nhỏ vào 1 góc slide.
+
+1. Làm theo số trong ảnh:
+
+   <img src="pdf/_nguon/anh/sd-cua-so-camera.png" width="600" alt="Cửa sổ nhỏ camera / video">
+
+   - **1.** Bấm **Toàn màn hình**. **2.** Bấm **Bật**. **3.** Chọn góc và cỡ.
+   - ✓ Góc slide có hình camera. TV cũng thấy vậy.
+   - Đổi sang camera khác: bấm tên camera đó.
+   - ✗ Không thấy hàng này: slide chưa ở **Toàn màn hình**, hoặc chưa bấm **Bắt đầu chiếu**.
 
 <!-- trang -->
 ## Slide ở laptop khác
@@ -173,21 +191,36 @@ Máy chưa cài: xem [Hướng dẫn cài đặt](HUONG-DAN-CAI-DAT.md). Bản i
 
 1. Bấm **Ảnh / video** (số 1), chọn file.
 
-   <img src="pdf/_nguon/anh/sd-anh-video.png" width="300" alt="Nút Ảnh / video và file đang chiếu">
+   <img src="pdf/_nguon/anh/sd-anh-video.png" width="440" alt="Nút Ảnh / video và file đang chiếu">
 
    - ✓ Chưa phát: hình hiện luôn.
    - ✓ Đang phát: bấm **Chiếu ngay** thì TV mới thấy.
    - Chiếu lại: bấm **tên file** (số 2).
+   - Tua video: kéo chấm đỏ (số 5). Video có tiếng: bấm hình **loa** cạnh tên, bấm **Bật tiếng**.
    - Chiếu xong: bấm tên **camera** để về lại.
    - Bỏ file: bấm **✕** (số 3).
    - Buổi sau dùng lại: bấm **Thêm lại** (số 4).
    - ✗ Ảnh iPhone không nhận: chụp màn hình ảnh đó, rồi chọn ảnh vừa chụp.
 
+<!-- trang -->
+## Video 4K, máy chạy chậm
+
+Video 4K làm máy nặng, hình chạy chậm. Phần mềm tự làm thêm 1 bản nhẹ để chiếu. Hình trên TV vẫn nét như cũ.
+
+1. Thêm video **trước khi phát**. Chờ dòng **Đang làm bản nhẹ** chạy xong.
+2. Muốn bật hoặc tắt: bấm **☰**, chọn **Cài đặt**, tìm ô này, rồi bấm **LƯU**.
+
+   <img src="pdf/_nguon/anh/sd-video-nang.png" width="400" alt="Ô Tự giảm video nặng cho máy mượt">
+
+   - ✓ Nên để **Bật**.
+   - Video đã dùng buổi trước: có sẵn bản nhẹ, thêm lúc đang phát cũng được.
+   - ✗ Thêm video 4K **mới** lúc đang phát thì chưa có bản nhẹ, có thể bị giật.
+
 ## Chiếu YouTube
 
-1. Bấm **Mở Chrome cho live** (số 1). Một cửa sổ YouTube mở ra.
+1. Bấm **Chrome** (số 1). Một cửa sổ YouTube mở ra.
 
-   <img src="pdf/_nguon/anh/sd-youtube.png" width="300" alt="Nút Mở Chrome cho live">
+   <img src="pdf/_nguon/anh/sd-youtube.png" width="440" alt="Nút Chrome">
 2. Mở video trong **cửa sổ đó**. Đừng thu nhỏ nó.
 3. Quay về Live Nhà Thờ, bấm **Chrome cho live** (số 2).
    - ✓ Khung Xem live có video.
@@ -262,7 +295,7 @@ Dành cho người không đến được nhà thờ. Tối đa 50 người.
 <!-- trang -->
 ## Lấy điện thoại làm camera
 
-1. Trên máy này, bấm **Điện thoại làm camera**, rồi **Thêm điện thoại**.
+1. Trên máy này, bấm **Điện thoại**, rồi **Thêm điện thoại**.
 
    <img src="pdf/_nguon/anh/sd-camera-qr.png" width="440" alt="Mã vuông để điện thoại quét">
 2. Lấy điện thoại quét mã vuông. Điện thoại phải cùng wifi.
@@ -288,7 +321,7 @@ Dành cho người không đến được nhà thờ. Tối đa 50 người.
 
    <img src="pdf/_nguon/anh/sd-xoay.png" width="440" alt="Nút xoay và phóng to">
 
-   - Về như cũ: gõ **0** vào ô số độ, bấm **−** tới 100%.
+   - Về như cũ: bấm **⟳** tới khi hình đứng thẳng, bấm **−** tới 100%.
    - ✗ Đang phát thì TV cũng thấy. Nên chỉnh trước giờ lễ.
 
 ## Cập nhật phần mềm
@@ -325,6 +358,7 @@ Làm khi **không phát**. Máy tự tắt rồi tự mở lại, mất 2–5 ph
 | **Phần mềm live không trả lời** | TV còn hình thì cứ để yên. TV mất hình: bấm đúp biểu tượng, chọn **Mở lại** |
 | Camera bị sọc, đổi màu | Rút dây camera, cắm lại cho chặt, đúng lỗ cũ |
 | Chữ vàng **Hình đang giật** | Bấm nút ngay dưới dòng đó |
+| Video chạy chậm, giật | [Video 4K, máy chạy chậm](#video-4k-máy-chạy-chậm): xem ô đó đã **Bật** chưa |
 | **Internet: Mất** | TV trong nhà thờ vẫn xem được. Chỉ Facebook, YouTube bị dừng |
 
 **Lời bài hát, slide**

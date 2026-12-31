@@ -168,9 +168,9 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.freeshow.start()
       s.localSlides.sync()
       s.decks.start()
-      s.obsHealth.start()
-      for (const service of [s.media, s.light]) service.start()
+      for (const service of [s.obsHealth, s.media, s.light]) service.start()
       monitor.start()
+      void s.startLight()
       void s.cameras.start()
     },
     async stop(): Promise<void> {

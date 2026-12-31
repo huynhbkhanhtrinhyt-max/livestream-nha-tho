@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-31 (chiều) — T58: thanh thời gian hết giật lùi, tự giảm video nặng theo cấu hình máy
+
+**Đã hoàn thành** (chi tiết ở mục T58 của kế hoạch):
+- Video 4K thêm lúc đang phát nay dùng ngay bản nhẹ có sẵn: CPU OBS 52% → 11%, thanh thời gian 0 lần lùi.
+- Nút "Tự giảm video nặng cho máy mượt" trong Cài đặt, mức giảm theo card / CPU / RAM.
+- Cập nhật 2 hướng dẫn + PDF (cả `Business/guide`), CLAUDE.md (/init).
+
+**Trạng thái:** Daniel yêu cầu đưa lên `main` 31/12. Đã thử trên hệ thống thật của máy dev: không OBS, OBS chưa phát, đang phát. Chưa thử máy nhà thờ, máy yếu.
+
+**Bước tiếp theo:** Daniel duyệt có sửa 2 lỗi có sẵn ở T58 không; chọn thêm cách làm máy nhẹ (camera). Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** giảm xuống Full HD, không phải 2K: OBS và TV đều ở Full HD nên 2K không nét hơn mà máy nặng hơn.
+
 ### 2026-12-31 — T57: hết giật khi đổi PowerPoint ↔ FreeShow, phần trăm tải FreeShow, hết chớp cửa sổ đen
 
 **Đã hoàn thành** (chi tiết ở mục T57 của kế hoạch):
@@ -30,15 +43,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử rồi duyệt lên `main`. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** đang chiếu vẫn mở sẵn bài khác (đảo quy tắc 29/12) nhưng chỉ khi slide đứng yên 4 giây, vì ngừng hẳn thì bấm chiếu sớm là khựng cả buổi.
-
-### 2026-12-30 — T55: slide toàn màn hình thì camera / video hiện ở cửa sổ nhỏ
-
-**Đã hoàn thành** (chi tiết ở mục T55 của kế hoạch):
-- Hàng [Tắt] [Bật] + góc + cỡ dưới khung Xem live, TV, FB/YT và máy chiếu đều thấy. Thôi toàn màn hình thì hình to lại.
-- Bổ sung CLAUDE.md (test nạp script, xem-xa.yml, thư mục chỉ có ở máy dev).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử với PowerPoint thật, 2 màn hình, OBS 33.0.3 bản riêng; chưa thử camera thật, FreeShow, dây HDMI.
-
-**Bước tiếp theo:** Daniel thử rồi duyệt. Thêm mục này vào hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** cửa sổ nhỏ là bản sao trong 1 cảnh phụ, không dời nguồn gốc, để tắt đi là hình về y như cũ kể cả khi phần mềm bị tắt ngang.

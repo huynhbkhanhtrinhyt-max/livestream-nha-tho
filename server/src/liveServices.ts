@@ -9,6 +9,7 @@ import { createLiveCameras } from './liveCameras'
 import { createLiveSlides } from './liveSlides'
 import { createLiveSources } from './liveSources'
 import { createSupportServices } from './liveSupport'
+import { createMachinePower } from './lib/machinePower'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
@@ -37,11 +38,13 @@ export interface HubLink {
 
 export function createLiveServices(env: Env, link: HubLink) {
   const pushDashboard = () => link.hub?.pushDashboard()
+  const machine = createMachinePower()
   const settings = createSettingsService({
     initial: readJsonFile(SETTINGS_FILE, storedSettingsSchema, { restream: {} }),
     save: (data) => writeJsonFile(SETTINGS_FILE, data),
     env,
     readObsPassword: () => readObsPassword(),
+    getMachine: machine.get,
   })
   const mediamtx = createMediamtxService({ apiUrl: env.MEDIAMTX_API })
   const presence = createPresenceService()
@@ -100,7 +103,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     cameraWindow: () => cameraWindow.isShowing(),
   })
   // Thẻ Xem live: nguồn của cảnh đang phát, ảnh / video, camera cắm vào máy (liveSources.ts).
-  const { cameraWindow, obsSources, sourceRotation, media, light, usbCameras, currentScene: readyScene } = createLiveSources({
+  const { cameraWindow, obsSources, sourceRotation, media, light, prepareLight, applyLight, usbCameras, currentScene: readyScene } = createLiveSources({
     obs,
     getObs: obs.getState,
     isFading: () => settings.transition() === 'fade',
@@ -111,7 +114,14 @@ export function createLiveServices(env: Env, link: HubLink) {
       pushDashboard()
     },
     getCover,
+    lightOn: settings.lightVideos,
+    lightHeight: () => machine.get()?.videoHeight ?? 1080,
   })
+  /** Lúc bật: xem máy mạnh cỡ nào rồi làm sẵn bản nhẹ cho mọi video đã lưu. */
+  const startLight = async () => {
+    await machine.detect()
+    prepareLight()
+  }
   lyrics.onChange(cameraWindow.check)
   const obsPreview = createObsPreview({ request: obs.request, batch: obs.batch, currentScene: readyScene })
   // Đóng cửa sổ Chrome cho live thì gỡ nguồn của nó khỏi OBS (Daniel chốt 22/12).
@@ -172,7 +182,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, cameraWindow, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, cameraWindow, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, startLight, applyLight, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
   }
 }
 

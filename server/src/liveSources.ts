@@ -3,7 +3,7 @@
 import { cameraWindowPlaceSchema, DEFAULT_CAMERA_WINDOW_PLACE, type ObsState } from '../../shared/protocol'
 import { CAMERA_WINDOW_FILE, ROTATIONS_FILE } from './config'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
-import { createLiveMedia } from './liveMedia'
+import { createLiveMedia, type LiveMediaDeps } from './liveMedia'
 import { createCameraWindow, type CameraWindowDeps } from './services/cameraWindow'
 import { createObsCameraWindow } from './services/obsCameraWindow'
 import type { ObsService } from './services/obsService'
@@ -12,7 +12,7 @@ import { createSourceFade } from './services/sourceFade'
 import { createSourceRotation, storedRotationsSchema, type SourceRotationDeps } from './services/sourceRotation'
 import { createUsbCameras } from './services/usbCameras'
 
-export interface LiveSourcesDeps {
+export interface LiveSourcesDeps extends Pick<LiveMediaDeps, 'lightOn' | 'lightHeight'> {
   obs: Pick<ObsService, 'request' | 'batch'>
   getObs: () => ObsState
   /** Kiểu chuyển hình chọn trong Cài đặt. */
@@ -25,7 +25,7 @@ export interface LiveSourcesDeps {
   getCover: CameraWindowDeps['getCover']
 }
 
-export function createLiveSources({ obs, getObs, isFading, rotatePhone, onChange, onMediaChange, getCover }: LiveSourcesDeps) {
+export function createLiveSources({ obs, getObs, isFading, rotatePhone, onChange, onMediaChange, getCover, lightOn, lightHeight }: LiveSourcesDeps) {
   const { request, batch } = obs
   /** Cảnh đang phát; OBS chưa sẵn sàng = null. */
   const currentScene = () => (getObs().status === 'ready' ? getObs().currentScene : null)
@@ -55,7 +55,7 @@ export function createLiveSources({ obs, getObs, isFading, rotatePhone, onChange
     },
   })
   const screen = { currentScene, sources: obsSources.getState, show: obsSources.showName, leave: obsSources.leave, isStreaming }
-  const { media, light } = createLiveMedia({ request, onRotated: sourceRotation.adopt, ...screen, onChange: onMediaChange })
+  const { media, light, prepareLight, applyLight } = createLiveMedia({ request, lightOn, lightHeight, onRotated: sourceRotation.adopt, ...screen, onChange: onMediaChange })
   const usbCameras = createUsbCameras({ request, refresh: obsSources.refresh, ...screen })
   // Cửa sổ nhỏ của nguồn đang chiếu khi slide toàn màn hình (30/12); hiện / ẩn thì máy chiếu cũng đổi theo.
   const cameraWindow = createCameraWindow({
@@ -67,5 +67,5 @@ export function createLiveSources({ obs, getObs, isFading, rotatePhone, onChange
     save: (place) => writeJsonFile(CAMERA_WINDOW_FILE, place),
     onChange: onMediaChange,
   })
-  return { cameraWindow, obsSources, sourceRotation, media, light, usbCameras, currentScene }
+  return { cameraWindow, obsSources, sourceRotation, media, light, prepareLight, applyLight, usbCameras, currentScene }
 }

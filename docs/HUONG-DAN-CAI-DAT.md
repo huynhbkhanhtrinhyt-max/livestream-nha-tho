@@ -18,7 +18,7 @@ Làm **1 lần duy nhất**, trên **máy chính** (máy cắm camera). Cần c�
 - [B2. PowerPoint ở laptop khác](#b2-powerpoint-ở-laptop-khác)
 - [B3. FreeShow ngay trên máy chính](#b3-freeshow-ngay-trên-máy-chính)
 - [B4. Slide qua dây HDMI](#b4-slide-qua-dây-hdmi)
-- [B5. Thêm camera, chiếu YouTube, hình nét hơn](#b5-thêm-camera)
+- [B5. Thêm camera, chiếu YouTube, cho máy chạy mượt](#b5-thêm-camera)
 - [B6. TV không vào được link (chỉnh router)](#b6-tv-không-vào-được-link)
 - [B7. Internet yếu, dùng 4G](#b7-internet-yếu-dùng-4g)
 - [Bị lỗi thì làm gì?](#bị-lỗi-thì-làm-gì)
@@ -196,7 +196,7 @@ OBS là phần mềm lấy hình từ camera. Bộ cài đã cài sẵn. Chỉ c
    <img src="pdf/_nguon/anh/sd-slide-freeshow.png" width="440" alt="Nút Chỉnh giúp FreeShow">
 
    - ✓ Khoảng 10 giây sau có bảng slide.
-   - Dùng **PowerPoint** trên máy chính thì không phải chỉnh gì. Riêng máy có máy chiếu: trong PowerPoint vào **Slide Show** (Trình chiếu), bỏ tick **Use Presenter View** (Dùng Chế độ xem Diễn giả).
+   - Dùng **PowerPoint** trên máy chính: chép file vào **Documents** (Tài liệu) → **Powerpoint**, không phải chỉnh gì. Riêng máy có máy chiếu: trong PowerPoint vào **Slide Show** (Trình chiếu), bỏ tick **Use Presenter View** (Dùng Chế độ xem Diễn giả).
 
 <!-- trang -->
 ## B4. Slide qua dây HDMI
@@ -216,12 +216,18 @@ Cần mua: **bộ chia HDMI** (1 vào 2 ra) và **card thu HDMI** cắm USB.
 
 ## B5. Thêm camera
 
-1. Trong OBS, làm lại [Bước 4](#bước-4-thêm-camera) cho camera thứ hai.
-   - ✓ Live Nhà Thờ tự có thêm tên camera đó để bấm.
+1. Cắm camera. Trong Live Nhà Thờ, thẻ **Xem live**, bấm nút **Camera**.
+2. Bấm **Thêm** cạnh tên camera.
+   - ✓ Có thêm tên camera đó để bấm.
+   - ✗ Không thấy tên: rút ra cắm lại, bấm **Tìm lại**.
 
 **Chiếu YouTube:** cài Google Chrome ở [google.com/chrome](https://www.google.com/chrome). Xong, không phải chỉnh gì.
 
 **Muốn hình nét hơn** (máy có card NVIDIA): OBS → **Settings** (Thiết đặt) → **Video** → **Output (Scaled) Resolution** (Độ phân giải đầu ra): chọn `1920x1080` → **OK**.
+
+**Cho máy chạy mượt:** trong Live Nhà Thờ, bấm **☰** → **Cài đặt**, xem ô này đang **Bật**. Phần mềm tự xem máy mạnh hay yếu rồi giảm video 4K cho vừa.
+
+<img src="pdf/_nguon/anh/sd-video-nang.png" width="400" alt="Ô Tự giảm video nặng cho máy mượt">
 
 <!-- trang -->
 ## B6. TV không vào được link

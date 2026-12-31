@@ -53,8 +53,8 @@ export function createMediaService(deps: MediaServiceDeps) {
     const scene = currentScene()
     if (!scene) return null
     try {
+      files.lighten(item) // trước khi thêm: có sẵn bản nhẹ thì OBS mở thẳng nó, kể cả đang phát (31/12)
       await obs.add(item, files.of(item), scene)
-      files.lighten(item)
       return scene
     } catch (error) {
       log.warn(`OBS chưa thêm được "${item.name}": ${message(error)}`)

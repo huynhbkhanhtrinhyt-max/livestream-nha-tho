@@ -48,6 +48,9 @@ export const restreamSettingSchema = z.object({
 /** Mật khẩu OBS đang lấy từ đâu: nhập trên web · file .env · tự đọc cấu hình OBS · không có. */
 export const obsPasswordSourceSchema = z.enum(['web', 'env', 'obs', 'none'])
 
+/** Cấu hình máy chính và mức hình hợp với nó cho video nặng (31/12). */
+export const machinePowerSchema = z.object({ card: z.string().nullable(), threads: z.number(), ramGb: z.number(), videoHeight: z.union([z.literal(720), z.literal(1080)]) })
+
 export const settingsViewSchema = z.object({
   facebook: restreamSettingSchema,
   youtube: restreamSettingSchema,
@@ -56,6 +59,10 @@ export const settingsViewSchema = z.object({
   transition: transitionKindSchema,
   /** Bật phần mềm là mở OBS luôn (Daniel chốt 29/12: mặc định Bật). Tắt thì bấm phát mới mở. Script bật hệ thống đọc thẳng data/settings.json. */
   autoOpenObs: z.boolean().default(true),
+  /** Tự làm bản nhẹ cho video nặng (4K, kiểu nén mới); Tắt = luôn chiếu file gốc (31/12). */
+  lightVideos: z.boolean().default(true),
+  /** null = chưa đọc được. */
+  machine: machinePowerSchema.nullable().default(null),
 })
 
 const restreamPatchSchema = z.object({
@@ -82,11 +89,13 @@ export const settingsPatchSchema = z.object({
   obsPassword: z.string().min(1).max(200).nullable().optional(),
   transition: transitionKindSchema.optional(),
   autoOpenObs: z.boolean().optional(),
+  lightVideos: z.boolean().optional(),
 })
 
 export type Controller = z.infer<typeof controllerSchema>
 export type TickerPreset = z.infer<typeof tickerPresetSchema>
 export type RestreamSetting = z.infer<typeof restreamSettingSchema>
 export type ObsPasswordSource = z.infer<typeof obsPasswordSourceSchema>
+export type MachinePower = z.infer<typeof machinePowerSchema>
 export type SettingsView = z.infer<typeof settingsViewSchema>
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>

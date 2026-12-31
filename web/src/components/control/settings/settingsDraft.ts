@@ -11,6 +11,7 @@ export interface SettingsDraft {
   obsPasswordClear: boolean
   transition: TransitionKind
   autoOpenObs: boolean
+  lightVideos: boolean
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -21,6 +22,7 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     obsPasswordClear: false,
     transition: view.transition,
     autoOpenObs: view.autoOpenObs,
+    lightVideos: view.lightVideos,
   }
 }
 
@@ -53,5 +55,6 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
   else if (draft.obsPassword) patch.obsPassword = draft.obsPassword
   if (draft.transition !== view.transition) patch.transition = draft.transition
   if (draft.autoOpenObs !== view.autoOpenObs) patch.autoOpenObs = draft.autoOpenObs
+  if (draft.lightVideos !== view.lightVideos) patch.lightVideos = draft.lightVideos
   return { patch }
 }

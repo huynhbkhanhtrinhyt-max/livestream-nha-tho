@@ -11,7 +11,7 @@ import { mdToPages } from './md-html.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '../../..')
-const BAN = '26/12/2026'
+const BAN = '31/12/2026'
 /** Phần in được của tờ A4 (mm) và mức thu nhỏ tối đa khi 1 trang hơi dài. */
 const PAGE = { width: 184, height: 268, minZoom: 0.82 }
 const DOCS = {

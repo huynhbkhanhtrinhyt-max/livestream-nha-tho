@@ -51,6 +51,10 @@ describe('settingsService', () => {
     await settings.update({ autoOpenObs: false })
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ autoOpenObs: false }))
     expect(settings.autoOpenObs()).toBe(false)
+    expect(settings.lightVideos()).toBe(true)
+    await settings.update({ lightVideos: false })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ lightVideos: false }))
+    expect((await settings.view()).lightVideos).toBe(false)
   })
 
   it('key cũ trong .env vẫn dùng được; xoá trên web thì thôi dùng (không quay lại .env)', async () => {

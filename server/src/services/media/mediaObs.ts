@@ -15,6 +15,11 @@ const sizeSchema = z.object({ sceneItemTransform: z.object({ sourceWidth: z.numb
 const statusSchema = z.object({ mediaState: z.string(), mediaDuration: z.number().nullish(), mediaCursor: z.number().nullish() })
 const ACTIONS: Record<MediaAction | 'stop', string> = { play: 'PLAY', pause: 'PAUSE', restart: 'RESTART', stop: 'STOP' }
 
+/** Đổi file xong OBS mở lại từ đầu: hỏi mỗi chừng này, tối đa chừng này lần, thấy đã chạy lại từ đầu rồi mới được tua. */
+const REOPEN_STEP_MS = 100
+const REOPEN_TIMES = 30
+const REOPENED_MS = 1_000
+
 type Request = (requestType: string, requestData?: Record<string, unknown>) => Promise<unknown>
 
 function settingsOf(item: StoredMedia, file: string): { inputKind: string; inputSettings: Record<string, unknown> } {
@@ -39,6 +44,15 @@ export interface MediaObsDeps {
 }
 
 export function createMediaObs({ request, onRotated }: MediaObsDeps) {
+  /** OBS đã mở xong file mới chưa. Tua sớm hơn thì OBS bỏ lệnh, video chạy lại từ đầu (31/12). */
+  async function reopened(inputName: string): Promise<void> {
+    for (let i = 0; i < REOPEN_TIMES; i++) {
+      await new Promise((resolve) => setTimeout(resolve, REOPEN_STEP_MS))
+      const { mediaState, mediaDuration, mediaCursor } = statusSchema.parse(await request('GetMediaInputStatus', { inputName }))
+      if (/PLAYING/.test(mediaState) && mediaDuration && (mediaCursor ?? 0) > 0 && (mediaCursor ?? 0) < REOPENED_MS) return
+    }
+  }
+
   async function inScene(sceneName: string, sourceName: string): Promise<boolean> {
     try {
       await request('GetSceneItemId', { sceneName, sourceName })
@@ -78,7 +92,9 @@ export function createMediaObs({ request, onRotated }: MediaObsDeps) {
     },
     /** Đổi sang bản nhẹ của cùng video: OBS mở lại từ đầu, nơi gọi tự tua về chỗ cũ. */
     async setFile(name: string, file: string): Promise<void> {
-      if ((await inputs()).includes(name)) await request('SetInputSettings', { inputName: name, inputSettings: { local_file: file }, overlay: true })
+      if (!(await inputs()).includes(name)) return
+      await request('SetInputSettings', { inputName: name, inputSettings: { local_file: file }, overlay: true })
+      await reopened(name)
     },
     async setLoop(name: string, looping: boolean): Promise<void> {
       if ((await inputs()).includes(name)) await request('SetInputSettings', { inputName: name, inputSettings: { looping }, overlay: true })

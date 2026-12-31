@@ -12,6 +12,7 @@ import {
   standbyLookSchema,
   tickerPresetSchema,
   transitionKindSchema,
+  type MachinePower,
   type ObsPasswordSource,
   type RestreamSetting,
   type RestreamTarget,
@@ -40,11 +41,12 @@ export const storedSettingsSchema = z.object({
   transition: transitionKindSchema.optional(),
   /** Script bật hệ thống đọc thẳng trường này (Test-AutoOpenObs trong scripts/lib/mo-obs.ps1). */
   autoOpenObs: z.boolean().optional(),
+  lightVideos: z.boolean().optional(),
 })
 export type StoredSettings = z.infer<typeof storedSettingsSchema>
 type StoredRestream = z.infer<typeof storedRestreamSchema>
 
-export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition' | 'autoOpenObs'
+export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition' | 'autoOpenObs' | 'lightVideos'
 
 export interface SettingsDeps {
   initial: StoredSettings
@@ -52,6 +54,8 @@ export interface SettingsDeps {
   env: Pick<Env, 'FB_RTMP_URL' | 'YT_RTMP_URL' | 'STANDBY_TEXT' | 'OBS_WS_PASSWORD'>
   /** Mật khẩu trong cấu hình OBS trên máy chính (obsConfig.ts). */
   readObsPassword: () => Promise<string | undefined>
+  /** Cấu hình máy chính (machinePower.ts), hiện trong Cài đặt. */
+  getMachine?: () => MachinePower | null
   newId?: () => string
 }
 
@@ -66,7 +70,7 @@ export function splitStreamUrl(url: string): StoredRestream {
   return { server: url.slice(0, slash), key: url.slice(slash + 1) || null }
 }
 
-export function createSettingsService({ initial, save, env, readObsPassword, newId = randomUUID }: SettingsDeps) {
+export function createSettingsService({ initial, save, env, readObsPassword, getMachine = () => null, newId = randomUUID }: SettingsDeps) {
   let stored: StoredSettings = initial
   const events = new EventEmitter<{ change: [SettingsChange] }>()
   const envUrl: Record<RestreamTarget, string | undefined> = { facebook: env.FB_RTMP_URL, youtube: env.YT_RTMP_URL }
@@ -99,6 +103,8 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
   const transition = (): TransitionKind => stored.transition ?? 'fade'
   /** Bật phần mềm là mở OBS luôn (Daniel chốt 29/12: mặc định Bật để thấy lỗi camera, tiếng trước giờ lễ). */
   const autoOpenObs = (): boolean => stored.autoOpenObs ?? true
+  /** Tự giảm video nặng (Daniel yêu cầu nút bật / tắt 31/12): mặc định Bật. */
+  const lightVideos = (): boolean => stored.lightVideos ?? true
   /** Màn chờ TV: hộp "Sửa màn chờ" → dòng phụ nhập bản cũ / .env → mặc định. */
   const standby = (): StandbyLook =>
     stored.standby ?? { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: stored.standbyText ?? env.STANDBY_TEXT } }
@@ -115,6 +121,8 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       obsPassword: (await obsPassword()).source,
       transition: transition(),
       autoOpenObs: autoOpenObs(),
+      lightVideos: lightVideos(),
+      machine: getMachine(),
     }
   }
 
@@ -127,6 +135,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
     standby,
     transition,
     autoOpenObs,
+    lightVideos,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
     /** GET /api/settings */
@@ -144,6 +153,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, new
       if (patch.standby !== undefined) commit({ ...stored, standby: patch.standby }, 'standby')
       if (patch.transition !== undefined) commit({ ...stored, transition: patch.transition }, 'transition')
       if (patch.autoOpenObs !== undefined) commit({ ...stored, autoOpenObs: patch.autoOpenObs }, 'autoOpenObs')
+      if (patch.lightVideos !== undefined && patch.lightVideos !== lightVideos()) commit({ ...stored, lightVideos: patch.lightVideos }, 'lightVideos')
       if (patch.obsPassword !== undefined) {
         const { obsPassword: _old, ...rest } = stored
         commit(patch.obsPassword === null ? rest : { ...rest, obsPassword: patch.obsPassword }, 'obsPassword')

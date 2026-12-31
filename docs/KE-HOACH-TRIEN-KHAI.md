@@ -871,6 +871,16 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Màn hình điều khiển nhấp nháy mỗi 5 giây (dòng phần trăm FreeShow loé lên đẩy 3 khung bên phải nhảy) và co giãn khi đổi PowerPoint / FreeShow (Daniel gửi video 31/12).
 - [ ] Daniel thử với camera thật, máy nhà thờ (máy yếu hơn), bài hát có video nền.
 
+### T58. Thanh thời gian video giật lùi, tự giảm video nặng theo cấu hình máy (Daniel yêu cầu 31/12)
+- [x] Nguyên nhân: video 4K AV1 card GTX 1660 Ti không giải mã được; thêm video lúc đang phát thì phần mềm không dùng bản nhẹ có sẵn. Đo thật: OBS chạy chậm ~3 giây sau 12 giây, CPU 52% → hết chậm, 11%.
+- [x] Thanh thời gian không lùi nữa kể cả khi máy đuối (0 lần lùi ở cả 4 tình huống: không OBS, OBS chưa phát, đang phát, đang phát với file 4K gốc).
+- [x] Xem card, CPU, RAM để chọn mức giảm (Full HD / 720p); nút Bật / Tắt trong Cài đặt. Đổi file thì video chạy tiếp đúng chỗ.
+- [x] Hướng dẫn cài đặt + sử dụng + PDF cập nhật theo giao diện mới.
+- [ ] Lỗi có sẵn, thấy lúc đo, chưa sửa (chờ Daniel duyệt): OBS mở mà chưa phát, đổi PowerPoint → FreeShow thì máy chiếu trễ 2,5 giây rồi cắt ngang (3/5 lần, bản cũ cũng vậy).
+- [ ] Lỗi có sẵn, chưa sửa: chưa mở OBS mà có video nền, đổi bài PowerPoint thì video nền đứng ~0,25 giây (tấm che là ảnh tĩnh).
+- [ ] Video 4K **mới** thêm lúc đang phát vẫn chiếu file gốc tới hết buổi (làm bản nhẹ lúc phát dễ gây giật).
+- [ ] Thử trên máy nhà thờ, mức 720p trên máy yếu thật.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

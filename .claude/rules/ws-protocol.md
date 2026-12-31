@@ -95,7 +95,7 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `GET /api/update` | Bearer | `UpdateInfo` (`currentVersion`, `newChanges` null = không hỏi được GitHub / không phải nhánh main, `message`) |
 | `POST /api/update` | Bearer + chỉ máy chính | 202 (mở cửa sổ `cap-nhat.ps1 -TuWeb`) · 409 đang phát / đã mới nhất / đang cập nhật · 503 không hỏi được GitHub |
 | `POST /api/devices/report` | công khai, 20 lần/phút/IP | 204, ghi `data/device-reports.json` (giữ ≤ 200 bản) + log 1 dòng |
-| `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (`transition: 'fade'\|'cut'` = kiểu chuyển khi đổi cảnh + đổi nguồn, mặc định `fade`; stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`) |
+| `GET /api/settings` · `PUT /api/settings` (chỉ phần đổi) | Bearer | `SettingsView` (`transition: 'fade'\|'cut'` = kiểu chuyển khi đổi cảnh + đổi nguồn, mặc định `fade`; stream key chỉ 4 ký tự cuối `keyHint`; `obsPassword` = nguồn `'web'\|'env'\|'obs'\|'none'`; `lightVideos` = tự giảm video nặng, `machine: {card, threads, ramGb, videoHeight: 720\|1080}\|null` chỉ đọc, 31/12) |
 | `POST /api/ticker-presets` `{text}` · `DELETE /api/ticker-presets/:id` | Bearer | 200 danh sách câu (tối đa 10, trùng → 409) |
 | `POST /api/lyrics/slide` `{text, index, total, graphic, main?}` (`main` = dòng có cỡ chữ to hẳn, thường là tên bài, 25/12) | Bearer (laptop PowerPoint) | 200 `LyricsSenderStatus {use: 'none'|'off'|'lyrics'|'window'|'full'|'hdmi', showing}`: người vận hành đang lấy gì từ laptop này (24/12, cửa sổ trên laptop hiện theo; `projectors/senderStatus.ts`) |
 | `POST /api/lyrics/slide-image?index=N` (`image/jpeg`, ≤ 5 MB) | Bearer (laptop PowerPoint) | 204 · 400 không phải JPEG |

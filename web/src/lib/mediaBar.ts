@@ -1,7 +1,7 @@
 // 2 khối tự vẽ của thanh thời gian (phần đỏ + cục tròn), chạy bằng hiệu ứng `transform` của bộ ghép hình trong trình duyệt (Daniel báo giật 29/12): trang có
 // đang bận vẽ bảng slide thì thanh vẫn trượt đều, và trượt mịn hơn 1 chấm.
 import type { MediaPlay } from '@shared/protocol'
-import { catchUp, reportedAt } from './mediaTime'
+import { catchUp, reportedAt, seeked } from './mediaTime'
 
 /** Vừa tua xong: máy chính còn báo số cũ thêm chừng này, khoan nghe theo kẻo thanh nhảy về chỗ cũ rồi nhảy lại. */
 const HOLD_MS = 1_500
@@ -14,6 +14,8 @@ export function createMediaBar(fill: Element, thumb: Element, totalMs: number, l
   const runs = [fill.animate(FILL, options), thumb.animate(THUMB, options)]
   let running = false
   let holdUntil = 0
+  /** Lần báo trước: đang chạy tới đâu, lúc nào. */
+  let last: { at: number; when: number } | null = null
 
   const at = () => {
     const now = Number(runs[0].currentTime ?? 0)
@@ -32,12 +34,16 @@ export function createMediaBar(fill: Element, thumb: Element, totalMs: number, l
     /** Máy chính vừa báo. */
     follow(play: MediaPlay): void {
       const reported = reportedAt(play)
+      const when = performance.now()
+      const before = last
+      last = play.state === 'playing' ? { at: reported, when } : null
       if (play.state !== 'playing') {
         run(false)
         return jump(reported)
       }
-      if (performance.now() < holdUntil) return run(true)
-      const rate = running ? catchUp(at(), reported, totalMs, loop) : null
+      if (when < holdUntil) return run(true)
+      const moved = before !== null && seeked(before.at, reported, when - before.when, totalMs, loop)
+      const rate = running && !moved ? catchUp(at(), reported, totalMs, loop) : null
       if (rate === null) jump(reported)
       runs.forEach((animation) => animation.updatePlaybackRate(rate ?? 1))
       if (!running) run(true)

@@ -15,6 +15,8 @@ let settings: SettingsView = {
   obsPassword: 'obs',
   transition: 'fade',
   autoOpenObs: getDashboard().autoOpenObs,
+  lightVideos: true,
+  machine: { card: 'NVIDIA GeForce GTX 1660 Ti', threads: 8, ramGb: 16, videoHeight: 1080 },
 }
 let presetCounter = 0
 
@@ -51,6 +53,7 @@ export const mockControlFeatures: Features = {
     if (look) update((d) => ({ ...d, standby: { ...d.standby, look } }))
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     if (patch.transition !== undefined) next.transition = patch.transition
+    if (patch.lightVideos !== undefined) next.lightVideos = patch.lightVideos
     const { autoOpenObs } = patch
     if (autoOpenObs !== undefined) {
       next.autoOpenObs = autoOpenObs
