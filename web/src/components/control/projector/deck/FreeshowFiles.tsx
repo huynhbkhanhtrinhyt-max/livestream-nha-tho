@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Clapperboard, Image, Music, Square } from 'lucide-react'
-import type { FreeshowFile, FreeshowFiles as Files, FreeshowMusic } from '@shared/protocol'
+import type { FreeshowFile, FreeshowFiles as Files, FreeshowMusic, FreeshowPrepState } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { clock } from '../../media/mediaText'
+import { FreeshowPrepBar } from './DeckPrepBar'
 import { filePictures } from './pictures'
 import { LazyPicture } from './LazyPicture'
 
 /** Người dùng cũng bấm được trong cửa sổ FreeShow: xem lại file nào đang chiếu. */
 const REFRESH_MS = 4_000
+/** Danh sách lần trước: đổi tab thì hiện ngay trong lúc xem lại thư mục, thẻ không co lại rồi bung ra (31/12). */
+let lastFiles: Files | null = null
 const EMPTY = 'text-sm text-muted-foreground'
 
 interface MediaProps {
@@ -41,7 +44,7 @@ function MediaTiles({ files, playing, columns, onPlay }: MediaProps) {
             aria-pressed={on}
             aria-label={`Chiếu ${name}`}
             title={name}
-            className={cn('w-full overflow-hidden rounded-md border-2 bg-background text-left transition-colors hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', on && 'border-red-600 hover:border-red-600')}
+            className={cn('w-full overflow-hidden rounded-md border-2 bg-background text-left hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', on && 'border-red-600 hover:border-red-600')}
             onClick={() => onPlay(id)}
           >
             <span className="relative block aspect-video overflow-hidden bg-zinc-900">
@@ -89,16 +92,18 @@ function AudioList({ files, music, onPlay }: { files: FreeshowFile[]; music: Fre
 interface Props {
   tab: 'media' | 'audio'
   music: FreeshowMusic | null
+  prep: FreeshowPrepState
   columns: number
 }
 
 /** Tab Media và Âm thanh của FreeShow, chỉ ở kiểu "Máy này" (Daniel chốt 29/12). FreeShow đang mở thì nó phát, đang tắt thì phần mềm tự phát. */
-export function FreeshowFiles({ tab, music, columns }: Props) {
+export function FreeshowFiles({ tab, music, prep, columns }: Props) {
   const { busy, run } = useRunAction()
-  const [files, setFiles] = useState<Files | null>(null)
+  const [files, setFiles] = useState<Files | null>(() => lastFiles)
   const load = useCallback(async () => {
     try {
-      setFiles(await controlService.freeshowFiles())
+      lastFiles = await controlService.freeshowFiles()
+      setFiles(lastFiles)
     } catch (error) {
       toastError(error)
     }
@@ -114,7 +119,15 @@ export function FreeshowFiles({ tab, music, columns }: Props) {
   }, [load])
 
   if (!files) return <p className={EMPTY}>Đang xem thư mục…</p>
-  if (tab === 'audio') return <AudioList files={files.audio} music={music} onPlay={(id) => void run('play', () => controlService.playFreeshowAudio(id))} />
+  const progress = <FreeshowPrepBar prep={prep} part={tab} />
+  if (tab === 'audio') {
+    return (
+      <>
+        {progress}
+        <AudioList files={files.audio} music={music} onPlay={(id) => void run('play', () => controlService.playFreeshowAudio(id))} />
+      </>
+    )
+  }
   const after = async (task: Promise<void>) => {
     await task
     await load()
@@ -126,6 +139,7 @@ export function FreeshowFiles({ tab, music, columns }: Props) {
           <Square /> Tắt hình nền
         </Button>
       )}
+      {progress}
       <MediaTiles files={files.media} playing={files.playing} columns={columns} onPlay={(id) => void run('play', () => after(controlService.playFreeshowMedia(id)))} />
     </>
   )

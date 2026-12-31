@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EMPTY_STAGE, type StageView } from '@shared/protocol'
 import { IdlePicture } from '@/components/idle/IdlePicture'
 import { OverlayStage } from '@/components/overlay/OverlayStage'
@@ -29,6 +29,12 @@ export default function BackdropPage() {
     }
   }, [key])
 
+  // Cửa sổ còn trong suốt thì chưa ai thấy gì: vẽ đủ bài hát rồi báo máy chính cho cửa sổ hiện lên (31/12, trước đó hiện lên lúc còn đen).
+  const showKey = display?.kind === 'show' ? display.key : null
+  const covered = useCallback(() => {
+    if (showKey !== null) void backdropService.reportReady(key, showKey)
+  }, [key, showKey])
+
   return (
     <div className="fixed inset-0 cursor-none overflow-hidden bg-black">
       {/* Chưa tới lúc hiện thì vẫn nạp sẵn, video đứng yên cho nhẹ máy. */}
@@ -37,7 +43,7 @@ export default function BackdropPage() {
           <IdlePicture view={{ ...picture, running: picture.running && pictureOn }} onBroken={(url) => void backdropService.reportBroken(key, url)} />
         </div>
       )}
-      <OverlayStage display={display} className="absolute inset-0" />
+      <OverlayStage display={display} className="absolute inset-0" instantShow={!pictureOn} onShowCovered={covered} />
     </div>
   )
 }

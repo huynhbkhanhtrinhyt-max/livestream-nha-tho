@@ -4,4 +4,5 @@ rem Mo cua so cho co logo (man-hinh-cho.ps1); cua so do chay bat-he-thong-live.p
 rem "& exit /b": cmd khong doc tiep file nay sau khi phan mem duoc cap nhat.
 chcp 65001 >nul
 title Live Nha Tho
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0man-hinh-cho.ps1" -Viec mo -An & exit /b
+rem conhost --headless: khong co cua so den; cua so cmd nay dong lai ngay.
+start "" "%SystemRoot%\System32\conhost.exe" --headless powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0man-hinh-cho.ps1" -Viec mo & exit /b

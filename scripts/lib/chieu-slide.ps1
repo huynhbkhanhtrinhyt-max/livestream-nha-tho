@@ -63,8 +63,8 @@ function Test-SameShow([string]$Path, [string]$Stamp) {
 }
 
 # Chiếu file $Path tới slide $Index (0 = từ đầu; đang chiếu chính nó thì giữ nguyên slide). $Covered: doc-powerpoint.ps1 đã chụp máy chiếu làm tấm che ngay lúc
-# bấm; ở đây lo cho nó tan. Không có slide nào đang chiếu thì không che, kẻo màn hình nền bị giữ lại trên live.
-function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered) {
+# bấm; ở đây lo cho nó tan. $Brief: bài FreeShow tự chiếu còn nằm trên slide rồi mới mờ dần, khỏi chờ PowerPoint vẽ lại (đang bị che kín nó vẽ rất chậm, 31/12). Không có slide nào đang chiếu thì không che, kẻo màn hình nền bị giữ lại trên live.
+function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered, [bool]$Brief) {
     $old = Get-MyShow
     try {
         if (Test-SameShow $Path $Stamp) {
@@ -90,7 +90,7 @@ function Start-Show([string]$Path, [string]$Stamp, [int]$Index, [bool]$Covered) 
             [LiveScreens]::Place($deck.handle)
             if ($CoverReady -and [LiveCover]::Above() -ne 0 -and -not [LiveProjector]::Hold) { [LiveScreens]::RaiseUnder($deck.handle) } else { [LiveProjector]::Raise($deck.handle) }
             Set-Position $deck $to $(if ($again) { 400 } else { $deck.info[$to].effectMs + 300 })
-            if ($Covered) { if ($fresh) { Start-Sleep -Milliseconds $DrawMs } else { Wait-Redraw $deck $to } }
+            if ($Covered) { if ($fresh -or $Brief) { Start-Sleep -Milliseconds $DrawMs } else { Wait-Redraw $deck $to } }
         } catch {
             # Không mở được bài mới: bài cũ chạy tiếp.
             if ($old) { try { (Get-View $old).State = 1 } catch { } }
@@ -172,8 +172,9 @@ function Close-All([switch]$KeepShown) {
     # Không còn file nào và không có cửa sổ nào hiện ra: PowerPoint chỉ đang chạy ngầm cho phần mềm. (Đừng nhìn Visible: chiếu 1 lần là nó thành $true.)
     try {
         $window = @(Get-Process POWERPNT -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count
-        $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-        if ((Get-OpenFiles $ppt) -eq 0 -and $window -eq 0) { $ppt.Quit() }
+        # Windows có khi không thấy PowerPoint chạy ngầm (xem Get-RunningPowerPoint): nối thẳng, không thì nó chạy ngầm mãi.
+        if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { $ppt = New-Object -ComObject PowerPoint.Application }
+        if ($ppt -and (Get-OpenFiles $ppt) -eq 0 -and $window -eq 0) { $ppt.Quit() }
     } catch { }
     $ppt = $null
     foreach ($i in 1..2) { [GC]::Collect(); [GC]::WaitForPendingFinalizers() }

@@ -4,6 +4,7 @@ import type { DeckQuery, DeckShowBody, ProjectorApp, SlideDeck } from '../../../
 import { ServiceError } from '../lib/serviceError'
 import type { FreeshowDeck } from './freeshow/freeshowDeck'
 import type { FreeshowFilesService } from './freeshow/freeshowFiles'
+import { OWN_COVER_MS } from './freeshow/ownCover'
 import type { OwnShowService } from './freeshow/ownShow'
 import type { PowerpointDeck } from './powerpointDeck'
 import type { FrontApp } from './projectors/localDevice'
@@ -24,6 +25,10 @@ export interface SlideDeckDeps {
   freeshowBlocked: () => boolean
   /** Có máy chiếu: dời cửa sổ chính của FreeShow khỏi máy chiếu, không thì nó chiếu ngược về màn hình chính (cho-freeshow.ps1, 29/12). */
   moveFreeshowAside: () => Promise<void>
+  /** Giữ nguyên hình trên máy chiếu trong lúc `task` đổi slide PowerPoint sang FreeShow, xong thì tan dần (man-che.ps1, 31/12). */
+  behindCover: (task: () => Promise<void>) => Promise<void>
+  /** Cửa sổ chiếu của FreeShow còn mở ở dưới slide PowerPoint: đưa lên ngay dưới tấm che. false = nó chưa mở. */
+  raiseFreeshow: () => Promise<boolean>
   /** Bảo FreeShow chiếu mà nó không mở cửa sổ nào: cho hiện nút [Chỉnh giúp FreeShow]. */
   freeshowRefused: (refused: boolean) => void
 }
@@ -32,16 +37,19 @@ export interface SlideDeckDeps {
 export const OPEN_WAIT_MS = 4_000
 const OPEN_CHECK_MS = 200
 const QUIT_WAIT_MS = 4_000
-/** Cửa sổ của phần mềm hiện dần trong chừng này rồi mới dừng slide PowerPoint ở phía sau, không thì loé màn hình nền. */
-export const COVER_MS = 500
+/** Bài hát phủ kín rồi, OBS cũng đã tắt hình máy chiếu ở dưới (OWN_COVER_MS), mới dừng slide PowerPoint phía sau: sớm hơn là loé màn hình nền. */
+export const COVER_MS = OWN_COVER_MS + 300
+/** Cửa sổ chiếu của FreeShow vừa mở còn trống: chờ nó vẽ xong mới bỏ tấm che. */
+export const DRAW_MS = 500
 
-export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, freeshowOpen, active, front, freeshowBlocked, moveFreeshowAside, freeshowRefused }: SlideDeckDeps) {
+export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, freeshowOpen, active, front, freeshowBlocked, moveFreeshowAside, behindCover, raiseFreeshow, freeshowRefused }: SlideDeckDeps) {
+  let stopping: NodeJS.Timeout | undefined
   const check = () => {
     if (!active()) throw new ServiceError('conflict', 'Bảng slide chỉ dùng khi chọn "Máy này".')
   }
 
   async function untilOpened(): Promise<void> {
-    for (let waited = 0; front() === null; waited += OPEN_CHECK_MS) {
+    for (let waited = 0; front() === null || front() === 'powerpoint'; waited += OPEN_CHECK_MS) {
       if (waited >= OPEN_WAIT_MS) {
         freeshowRefused(true)
         throw new ServiceError('not-ready', 'FreeShow chưa mở được cửa sổ chiếu. Xem cách chỉnh ở cuối thẻ.')
@@ -55,15 +63,35 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
   async function onFreeshow(task: (opened: boolean) => Promise<void>): Promise<void> {
     if (freeshowBlocked() && front() !== 'freeshow') throw new ServiceError('conflict', 'Máy chỉ có 1 màn hình nên FreeShow chưa chiếu được. Bấm Chỉnh giúp FreeShow trước.')
     const opened = front() === 'freeshow'
-    if (!opened) await moveFreeshowAside()
-    await task(opened)
-    if (!opened) await untilOpened()
+    if (opened) return task(true)
+    if (front() !== 'powerpoint') {
+      await moveFreeshowAside()
+      await task(false)
+      return untilOpened()
+    }
+    const drawn = () => new Promise((resolve) => setTimeout(resolve, DRAW_MS))
+    await behindCover(async () => {
+      await moveFreeshowAside()
+      // Đổi bài lúc cửa sổ của nó còn nằm dưới, chờ vẽ xong rồi mới đưa lên. Chưa có cửa sổ thì mới bảo nó mở.
+      await task(true)
+      await drawn()
+      if (!(await raiseFreeshow())) {
+        await freeshow.open()
+        await drawn()
+      }
+      await untilOpened()
+    })
   }
 
   /** Phần mềm tự chiếu, đè lên slide PowerPoint đang có, rồi mới dừng PowerPoint. */
   async function onOwn(task: () => Promise<void>): Promise<void> {
     await task()
-    if (front() === 'powerpoint') setTimeout(() => own.active() && void powerpoint.stop().catch(() => {}), COVER_MS)
+    if (front() !== 'powerpoint') return
+    clearTimeout(stopping)
+    stopping = setTimeout(() => {
+      stopping = undefined
+      if (own.active()) void powerpoint.stop().catch(() => {})
+    }, COVER_MS)
   }
 
   return {
@@ -80,7 +108,7 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
     async show({ app, showId, index }: DeckShowBody): Promise<void> {
       check()
       if (app === 'freeshow' && !freeshowOpen()) return onOwn(() => own.show(showId, index))
-      if (app === 'powerpoint') await powerpoint.show(showId, index)
+      if (app === 'powerpoint') await powerpoint.show(showId, index, own.active())
       else await onFreeshow((opened) => freeshow.show(showId, index, opened))
       own.stop() // slide mới đã nằm sẵn phía dưới, cửa sổ của phần mềm mờ dần đi là thấy
     },
@@ -101,7 +129,13 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
     },
     async stop(app: ProjectorApp): Promise<void> {
       check()
-      if (app === 'freeshow' && own.active()) return own.stop()
+      if (app === 'freeshow' && own.active()) {
+        // Slide PowerPoint còn chờ ở phía sau: dừng luôn, không thì nó hiện ra lại.
+        if (stopping) await powerpoint.stop().catch(() => {})
+        clearTimeout(stopping)
+        stopping = undefined
+        return own.stop()
+      }
       await (app === 'freeshow' ? freeshow : powerpoint).stop()
     },
   }

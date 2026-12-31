@@ -11,7 +11,7 @@ const same = (a: Background | null, b: Background | null) => a?.url === b?.url
  * Nền (ảnh, video) của slide FreeShow tự vẽ. Đổi nền thì giữ nền cũ nguyên độ sáng ở dưới, nền mới có hình rồi mới hiện dần đè lên: video mất tới 1 giây mới có
  * khung đầu, cho mờ ngay thì đổi bài thấy tối sầm rồi sáng lại (29/12). Bỏ nền thì nền cũ mờ dần đi.
  */
-export function SlideBackground({ background }: { background: Background | null }) {
+export function SlideBackground({ background, onReady }: { background: Background | null; onReady?: () => void }) {
   const [old, setOld] = useState<Background | null>(null)
   const [now, setNow] = useState(background)
   const [ready, setReady] = useState(false)
@@ -25,12 +25,17 @@ export function SlideBackground({ background }: { background: Background | null 
     setReady(back)
   }
 
+  const loaded = () => {
+    setReady(true)
+    onReady?.()
+  }
+
   return (
     <>
       {old && !same(old, now) && (
         <Layer key={old.url} background={old} className={cn(!now && 'animate-out fade-out fill-mode-forwards duration-500')} onGone={() => !now && setOld(null)} />
       )}
-      {now && <Layer key={now.url} background={now} className={cn('transition-opacity duration-500', !ready && 'opacity-0')} onReady={() => setReady(true)} onShown={() => ready && setOld(null)} />}
+      {now && <Layer key={now.url} background={now} className={cn('transition-opacity duration-500', !ready && 'opacity-0')} onReady={loaded} onShown={() => ready && setOld(null)} />}
     </>
   )
 }

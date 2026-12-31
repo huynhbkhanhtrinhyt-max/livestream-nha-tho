@@ -79,10 +79,10 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     return taken
   }
 
-  async function change(file: FolderFile, index: number): Promise<void> {
+  async function change(file: FolderFile, index: number, over: boolean): Promise<void> {
     // Bài chưa kịp mở sẵn (Daniel chốt 30/12 "chờ bài đó rồi tự chiếu"): đọc file trước, slide cũ vẫn chiếu bình thường, xong mới đổi.
     if (!opened.has(keyOf(file))) await ask({ do: 'deck', id: file.path, stamp: file.stamp, index: 0 })
-    await ask({ do: 'show', id: file.path, stamp: file.stamp, index })
+    await ask({ do: 'show', id: file.path, stamp: file.stamp, index, ...(over && { over }) })
     opened.add(keyOf(file))
     last = file.path
   }
@@ -104,11 +104,11 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     },
     /** Ảnh slide đang chiếu cho khung Xem live và cửa sổ nhỏ trên máy chiếu (slideRoutes.ts). */
     photo: async (show: string, index: number): Promise<Buffer> => takePicture(await find(show), index),
-    async show(showId: string, index: number): Promise<void> {
+    async show(showId: string, index: number, over = false): Promise<void> {
       const file = await find(showId)
       showing++
       try {
-        await change(file, index)
+        await change(file, index, over)
       } finally {
         showing--
       }

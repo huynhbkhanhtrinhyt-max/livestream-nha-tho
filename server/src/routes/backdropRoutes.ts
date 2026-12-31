@@ -7,6 +7,7 @@ import { validateBody } from '../middleware/validate'
 import type { BackdropFeed } from '../services/projectors/backdropFeed'
 
 const brokenBody = z.object({ url: z.string().min(1).max(200) })
+const readyBody = z.object({ show: z.string().max(400) })
 
 export function createBackdropRoutes(feed: BackdropFeed): Router {
   const router = Router()
@@ -21,6 +22,10 @@ export function createBackdropRoutes(feed: BackdropFeed): Router {
   })
   router.post('/backdrop/broken', guard, validateBody(brokenBody), (req, res) => {
     feed.reportBroken((req.body as z.infer<typeof brokenBody>).url)
+    res.status(204).end()
+  })
+  router.post('/backdrop/ready', guard, validateBody(readyBody), (_req, res) => {
+    feed.reportReady()
     res.status(204).end()
   })
   return router

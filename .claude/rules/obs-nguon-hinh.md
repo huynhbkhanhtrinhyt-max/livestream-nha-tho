@@ -1,7 +1,7 @@
 ---
 paths:
   - "shared/cameraWindow.ts"
-  - "server/src/services/{camera*,studio*,source*,usb*,sessionCleanup*,liveChrome*,publishQuality*}.ts"
+  - "server/src/services/{camera*,studio*,source*,usb*,sessionCleanup*,liveChrome*,publishQuality*,contentBox*}.ts"
   - "server/src/services/obs*.ts"
   - "server/src/services/media/**"
   - "server/src/https/**"

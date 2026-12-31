@@ -1,6 +1,7 @@
 // Bảng slide của kiểu "Máy này" (tách khỏi liveSlides.ts cho gọn, 29/12): thư mục PowerPoint, thư mục của FreeShow (bài hát, ảnh / video nền, âm thanh), chụp
 // sẵn ảnh slide lúc rảnh.
 import path from 'node:path'
+import { z } from 'zod'
 import { DATA_DIR } from './config'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { documentsDir, openFolder, pickFolder } from './lib/pickFolder'
@@ -10,6 +11,7 @@ import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
 import { createFreeshowFiles } from './services/freeshow/freeshowFiles'
 import { createFreeshowFolders } from './services/freeshow/freeshowFolders'
 import { createAppPlayer, createOwnPlayer } from './services/freeshow/freeshowPlayer'
+import { createFreeshowPrep } from './services/freeshow/freeshowPrep'
 import type { FreeshowSetup } from './services/freeshow/freeshowSetup'
 import { createOwnMusic } from './services/freeshow/ownMusic'
 import type { OwnShowService } from './services/freeshow/ownShow'
@@ -20,6 +22,7 @@ import { createSlideCache } from './services/slideCache'
 import { createSlideDeck } from './services/slideDeck'
 import { createSlideFolders, storedFoldersSchema } from './services/slideFolders'
 
+const raisedSchema = z.object({ raised: z.boolean().default(false) })
 const FOLDERS_FILE = path.join(DATA_DIR, 'slide-folders.json')
 
 export interface LiveDecksDeps {
@@ -47,6 +50,7 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
     open: openFolder,
     onChange: () => {
       void prep.refresh()
+      void freeshowPrep.refresh()
       onChange()
     },
   })
@@ -79,6 +83,13 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
   const music = createOwnMusic()
   const [byApp, byUs] = [createAppPlayer(callFreeshow), createOwnPlayer({ media: () => own().media(), playMedia: (file) => own().playMedia(file), clearMedia: () => own().clearMedia() }, music)]
   const freeshowFiles = createFreeshowFiles({ player: () => (freeshowOpen() ? byApp : byUs), files: folders.files, cacheDir: path.join(DATA_DIR, 'anh-freeshow'), onChange })
+  const freeshowPrep = createFreeshowPrep({
+    active: local.active,
+    files: async (kind) => (await folders.files(kind)).files,
+    prepare: freeshowFiles.prepare,
+    readShows: shows.all,
+    onProgress: onChange,
+  })
   const slideDeck = createSlideDeck({
     freeshow: createFreeshowDeck(callFreeshow),
     powerpoint,
@@ -92,11 +103,27 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
       const { screenId } = local.getState()
       if (screenId) await local.askPowerpoint({ do: 'aside', id: screenId, stamp: '', index: 0 }).catch(() => {}) // không dời được thì cứ chiếu, có câu báo sau
     },
+    async behindCover(task) {
+      const ask = (what: 'cover' | 'uncover') => local.askPowerpoint({ do: what, id: '', stamp: '', index: 0 }).catch(() => {}) // không che được thì cứ đổi
+      await ask('cover')
+      try {
+        await task()
+      } finally {
+        await ask('uncover')
+      }
+    },
+    raiseFreeshow: async () => raisedSchema.parse(await local.askPowerpoint({ do: 'raise', id: '', stamp: '', index: 0 }).catch(() => ({}))).raised,
     freeshowRefused: freeshowSetup.setRefused,
   })
   return {
+    /** Bắt đầu chuẩn bị ngầm: PowerPoint + FreeShow. */
+    start(): void {
+      prep.start()
+      freeshowPrep.start()
+    },
     folders,
     prep,
+    freeshowPrep,
     freeshowFiles,
     slideDeck,
     shows,
@@ -108,6 +135,7 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
     },
     stop(): void {
       prep.stop()
+      freeshowPrep.stop()
       freeshowFiles.stop()
       music.close()
     },

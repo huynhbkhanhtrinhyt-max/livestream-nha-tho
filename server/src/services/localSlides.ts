@@ -66,6 +66,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
   const appFront = (): FrontApp => frontWindow()?.app ?? (tops && frontWindow() === null ? null : undefined)
   const front = (): FrontApp => (own.active() ? 'freeshow' : appFront())
 
+  /** Bài tự chiếu vừa bấm, chưa phủ kín: hình máy chiếu đang hiện thì giữ lại ở dưới, tắt sớm là lộ camera / màn đen (31/12). */
+  const underOwn = () => shown && own.active() && !own.covers() && Boolean(appFront())
   /** Trên máy chiếu đang có slide / hình thật (không tính cửa sổ chiếu đang trống). */
   function projecting(): boolean {
     // Bài tự chiếu thì lớp trong OBS tự vẽ, không quay máy chiếu.
@@ -74,7 +76,7 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
     // FreeShow khoá bằng mật khẩu: không biết đang trống hay không, nhưng cửa sổ chiếu đang mở thì cứ lấy hình.
     return isProjecting(getDevice()) || (front() === 'freeshow' && Boolean(getDevice()?.problem))
   }
-  const visible = () => usesPicture() && (oneScreen() ? Boolean(showWindow()) : screenId() !== null) && projecting()
+  const visible = () => usesPicture() && (oneScreen() ? Boolean(showWindow()) : screenId() !== null) && (underOwn() || projecting())
 
   function trouble() {
     if (own.active()) return { problem: null, freeshowFix: false }
@@ -159,8 +161,8 @@ export function createLocalSlides(deps: LocalSlidesDeps) {
       const layer = { prepare, visible, inputName, keep: [SCREEN_INPUT] }
       return { inputName: SCREEN_INPUT, picture: pictureBox(mode, corner, size, canvas), screen: layer }
     },
-    /** `folderStamp`, `showsStamp`, `music`, `deckPrep`: liveSlides ghép vào. */
-    getState(): Omit<LocalState, 'folderStamp' | 'showsStamp' | 'music' | 'deckPrep'> {
+    /** `folderStamp`, `showsStamp`, `music`, `deckPrep`, `freeshowPrep`: liveSlides ghép vào. */
+    getState(): Omit<LocalState, 'folderStamp' | 'showsStamp' | 'music' | 'deckPrep' | 'freeshowPrep'> {
       const base = { settings: store.local(), screens, screenId: screenId() }
       if (!active()) return { ...DEFAULT_LOCAL_STATE, ...base }
       return { ...base, deviceId: getDevice()?.id ?? null, openApps: deps.openApps(), front: front() ?? null, playing, freeshowApi: deps.freeshowSetup.api(), offScreen: !own.active() && oneScreen() && Boolean(tops?.[0]?.off), ownShow: own.active() || !freeshowOpen(), ...trouble() }

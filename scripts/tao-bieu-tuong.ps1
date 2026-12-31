@@ -9,7 +9,8 @@
 # WScript.Shell lưu theo bảng mã cũ (ANSI): tên file có dấu thì không lưu được, nên lưu tên tạm không dấu rồi đổi tên,
 # và không đặt chú thích (Description).
 # -ChiThuMuc: cap-nhat.ps1 dùng. Làm mới biểu tượng trong thư mục phần mềm; trên Desktop KHÔNG tạo biểu tượng nào
-# (Daniel yêu cầu 20/12), chỉ đổi biểu tượng cũ BẬT HỆ THỐNG LIVE đã có (trỏ vào phần mềm này) thành Live Nhà Thờ.
+# (Daniel yêu cầu 20/12), chỉ đổi biểu tượng cũ BẬT HỆ THỐNG LIVE đã có (trỏ vào phần mềm này) thành Live Nhà Thờ, và làm mới
+# biểu tượng Live Nhà Thờ đã có để hết chớp cửa sổ đen (Daniel chốt 31/12).
 # Chỉ bộ cài (cai-dat.ps1) mới tạo biểu tượng trên Desktop.
 # -Desktop / -DesktopChung: thử vào thư mục khác thay cho Desktop người dùng / Desktop chung (Public).
 param([string]$Desktop = '', [string]$DesktopChung = '', [switch]$ChiThuMuc)
@@ -52,10 +53,14 @@ function New-LiveShortcut($Shell, [string]$Folder) {
     # File tạm sót lại từ lần chạy lỗi trước: xoá để không mang theo thiết lập cũ.
     if (Test-Path -LiteralPath $tempLink) { Remove-Item -LiteralPath $tempLink -Force }
     $link = $Shell.CreateShortcut($tempLink)
-    $link.TargetPath = Join-Path $PSScriptRoot 'Bat-he-thong-live.cmd'
+    # conhost --headless: chạy thẳng cửa sổ chờ có logo, không có cửa sổ đen nào chớp lên (Daniel yêu cầu 31/12). Windows cũ hơn bản 1809 chưa có thì gọi .cmd như trước.
+    if ([Environment]::OSVersion.Version.Build -ge 17763) {
+        $link.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
+        $link.Arguments = "--headless powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File `"$PSScriptRoot\man-hinh-cho.ps1`" -Viec mo"
+    } else { $link.TargetPath = Join-Path $PSScriptRoot 'Bat-he-thong-live.cmd' }
     $link.WorkingDirectory = $LiveRoot
     $link.IconLocation = Get-LiveIconLocation
-    $link.WindowStyle = 7 # thu nhỏ: file .cmd chỉ chớp ở thanh dưới, cửa sổ chờ có logo hiện thay (23/12)
+    $link.WindowStyle = 7
     $link.Save()
     $final = Join-Path $Folder "$Name.lnk"
     Move-Item -LiteralPath $tempLink -Destination $final -Force
@@ -66,7 +71,8 @@ function New-LiveShortcut($Shell, [string]$Folder) {
 # không mở được file .lnk tên có dấu).
 function Test-OurShortcut([string]$Path) {
     $bytes = [IO.File]::ReadAllBytes($Path)
-    $text = [Text.Encoding]::Unicode.GetString($bytes) + [Text.Encoding]::Default.GetString($bytes)
+    # Chữ 2 byte có thể bắt đầu ở vị trí lẻ (đường dẫn nằm trong tham số): đọc cả 2 kiểu.
+    $text = [Text.Encoding]::Unicode.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1) + [Text.Encoding]::Default.GetString($bytes)
     return $text.IndexOf("$LiveRoot\scripts\", [StringComparison]::OrdinalIgnoreCase) -ge 0
 }
 
@@ -143,6 +149,14 @@ if ($ChiThuMuc) {
     $renamed = $false
     foreach ($folder in $desktops) {
         if (Rename-OldShortcut $shell $folder) { $renamed = $true }
+        $mine = Join-Path $folder "$Name.lnk"
+        if (-not (Test-Path -LiteralPath $mine)) { continue }
+        # Desktop chung cần quyền Admin: không ghi được thì biểu tượng cũ vẫn bấm được.
+        try { if (Test-OurShortcut $mine) { New-LiveShortcut $shell $folder | Out-Null } }
+        catch {
+            Write-LogLine 'WARN' "Chưa làm mới được $($mine): $($_.Exception.Message)"
+            Remove-Item -LiteralPath (Join-Path $folder $TempName) -Force -ErrorAction SilentlyContinue
+        }
     }
     if ($renamed) {
         Update-DesktopView

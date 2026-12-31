@@ -104,6 +104,39 @@ public static class LiveProjector {
         SetWindowPos((IntPtr)window, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
         SetWindowPos((IntPtr)window, (IntPtr)(-2), 0, 0, 0, 0, 0x13);
     }
+    // Cửa sổ chiếu của FreeShow vẫn đang mở, chỉ nằm dưới slide PowerPoint: tự đưa nó lên ngay dưới tấm che (31/12). Bảo FreeShow "mở" thì nó nhảy lên trên tấm che, máy
+    // chiếu loé bài cũ 1 khung hình. false = FreeShow chưa mở cửa sổ nào ở màn hình đó.
+    public static bool FreeshowUnder(long cover) {
+        bool done = false;
+        if (cover == 0) return false;
+        IntPtr monitor = MonitorFromWindow((IntPtr)cover, 1u);
+        EnumWindows(delegate(IntPtr window, IntPtr data) {
+            if (!IsWindowVisible(window) || IsIconic(window) || MonitorFromWindow(window, 0u) != monitor || AppOf(window) != "freeshow") return true;
+            done = SetWindowPos(window, (IntPtr)cover, 0, 0, 0, 0, 0x13);
+            return false;
+        }, IntPtr.Zero);
+        return done;
+    }
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr window, int index, int value);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr window, uint key, byte alpha, uint flags);
+    [DllImport("dwmapi.dll")] static extern int DwmFlush();
+    static readonly List<IntPtr> clear = new List<IntPtr>();
+    // Cửa sổ chiếu FreeShow đang đóng (nó chỉ ẩn đi): cho trong suốt trước khi bảo nó mở, vì vừa hiện là nó nằm trên tấm che 1 khung hình, canh nhanh mấy cũng lọt (đo
+    // 31/12). ShowFreeshow() trả lại rõ như cũ, luôn phải gọi sau đó.
+    public static void ClearFreeshow() {
+        EnumWindows(delegate(IntPtr window, IntPtr data) {
+            if (IsWindowVisible(window) || (GetWindowLong(window, -20) & 8) == 0 || AppOf(window) != "freeshow") return true;
+            SetWindowLong(window, -20, GetWindowLong(window, -20) | 0x80000);
+            if (SetLayeredWindowAttributes(window, 0, 0, 2)) clear.Add(window);
+            return true;
+        }, IntPtr.Zero);
+    }
+    public static void ShowFreeshow() {
+        if (clear.Count == 0) return;
+        foreach (IntPtr window in clear) { SetLayeredWindowAttributes(window, 0, 255, 2); SetWindowLong(window, -20, GetWindowLong(window, -20) & ~0x80000); }
+        clear.Clear();
+        DwmFlush(); DwmFlush();
+    }
     static long Top(string app) {
         foreach (string top in Tops()) { string[] parts = top.Split('\t'); if (app == null || parts[0] == app) return long.Parse(parts[2]); }
         return 0;

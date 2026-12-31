@@ -101,7 +101,10 @@ function Invoke-Later {
 # trả lời mất ~0,1 giây; hỏi đủ 25 câu như Get-CurrentSlide là 3 giây sau mới biết slide mấy, phím bấm cũng phải chờ.
 function Get-LocalSlide {
     $deck = $Showing.Deck
-    if (-not $deck -or [LiveProjector]::HasOtherShow((Get-MyHandles))) { Invoke-Later; return Get-CurrentSlide }
+    $other = [LiveProjector]::HasOtherShow((Get-MyHandles))
+    # Chỉ có các bài mở sẵn đang ẩn, không ai chiếu gì (vd đang chiếu bài FreeShow): khỏi hỏi PowerPoint, không thì bấm chiếu phải chờ câu hỏi đó thêm ~0,5 giây (đo 31/12).
+    if (-not $deck -and -not $other -and $Decks.Count -gt 0) { Invoke-Later; return $NoShow }
+    if (-not $deck -or $other) { Invoke-Later; return Get-CurrentSlide }
     if ([DateTime]::UtcNow -lt $Showing.QuietUntil -and [LiveProjector]::IsShown($deck.handle)) { return New-Position $deck $Showing.Index }
     Invoke-Later
     try { $state = (Get-View $deck).State } catch { [void](Get-MyShow); return Get-CurrentSlide }

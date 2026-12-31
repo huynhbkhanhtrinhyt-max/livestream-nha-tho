@@ -7,6 +7,8 @@ export interface BackdropService {
   /** Nhận hình hiện giờ và mỗi lần đổi. Trả hàm huỷ. */
   subscribe(key: string, onView: (view: StageView) => void): () => void
   reportBroken(key: string, url: string): Promise<void>
+  /** Bài FreeShow tự chiếu đã vẽ xong (`show` = key của slide). */
+  reportReady(key: string, show: string): Promise<void>
 }
 
 export const realBackdropService: BackdropService = {
@@ -23,6 +25,10 @@ export const realBackdropService: BackdropService = {
     const body = JSON.stringify({ url })
     await fetch(`/api/backdrop/broken?${new URLSearchParams({ key })}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {})
   },
+  async reportReady(key, show) {
+    const body = JSON.stringify({ show })
+    await fetch(`/api/backdrop/ready?${new URLSearchParams({ key })}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {})
+  },
 }
 
 /** Dữ liệu giả: logo nhà thờ. */
@@ -32,4 +38,5 @@ export const mockBackdropService: BackdropService = {
     return () => {}
   },
   async reportBroken() {},
+  async reportReady() {},
 }

@@ -108,11 +108,19 @@ export function createShowFiles(files: () => Promise<FolderFile[]>, read: (file:
     return parsed
   }
 
-  /** Đọc lại thư mục; file không đổi thì lấy bản đã đọc. */
-  async function all() {
+  /** Đọc lại thư mục; file không đổi thì lấy bản đã đọc. `onRead` chỉ gọi khi thật sự có file phải đọc, bài đã đọc tính là xong sẵn. */
+  async function all(onRead: (done: number, total: number) => void = () => {}) {
     const list = await files()
     const keys = new Set(list.map((file) => `${file.path}|${file.stamp}`))
-    const found = await Promise.all(list.map(open))
+    let done = list.filter((file) => cache.has(`${file.path}|${file.stamp}`)).length
+    const found = await Promise.all(
+      list.map(async (file) => {
+        const known = cache.has(`${file.path}|${file.stamp}`)
+        const show = await open(file)
+        if (!known) onRead(++done, list.length)
+        return show
+      }),
+    )
     for (const key of cache.keys()) if (!keys.has(key)) cache.delete(key)
     latest = found.filter((entry) => entry !== null && !entry.hidden) as typeof latest
     return latest

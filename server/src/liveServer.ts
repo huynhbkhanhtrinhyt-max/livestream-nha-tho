@@ -167,7 +167,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.lyrics.start()
       s.freeshow.start()
       s.localSlides.sync()
-      s.decks.prep.start()
+      s.decks.start()
       s.obsHealth.start()
       for (const service of [s.media, s.light]) service.start()
       monitor.start()

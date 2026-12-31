@@ -18,11 +18,13 @@ export interface BackdropFeedDeps {
   /** Ảnh / video đang chọn (mediaService.idle); null = chưa chọn gì. */
   picture: () => IdlePicture | null
   onChange: () => void
+  /** Trang vẽ xong bài FreeShow tự chiếu. */
+  onReady?: () => void
   now?: () => number
   key?: string
 }
 
-export function createBackdropFeed({ picture, onChange, now = Date.now, key = randomBytes(16).toString('hex') }: BackdropFeedDeps) {
+export function createBackdropFeed({ picture, onChange, onReady = () => {}, now = Date.now, key = randomBytes(16).toString('hex') }: BackdropFeedDeps) {
   const listeners = new Set<(view: StageView) => void>()
   let sent = EMPTY_STAGE
   let last: { view: BackdropView; totalMs: number | null; since: number } | null = null
@@ -71,6 +73,7 @@ export function createBackdropFeed({ picture, onChange, now = Date.now, key = ra
       listener({ ...sent, picture: read()?.view ?? null })
       return () => void listeners.delete(listener)
     },
+    reportReady: onReady,
     /** Trang báo máy này không chiếu được file `url`: coi như chưa chọn ảnh / video. */
     reportBroken(url: string): void {
       if (brokenUrl === url) return

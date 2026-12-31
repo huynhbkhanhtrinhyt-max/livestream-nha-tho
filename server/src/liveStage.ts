@@ -2,6 +2,7 @@
 // sổ máy chiếu của phần mềm. Quy tắc nằm ở projectors/localPicture.ts, ở đây chỉ gom số liệu.
 import type { OverlayDisplay } from '../../shared/protocol'
 import { shortHash } from './lib/folderFiles'
+import { createOwnCover } from './services/freeshow/ownCover'
 import { createOwnShow } from './services/freeshow/ownShow'
 import type { OwnSlide, ShowFiles } from './services/freeshow/showFiles'
 import type { LocalSlides } from './services/localSlides'
@@ -37,6 +38,7 @@ export interface LiveStageDeps {
 export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror, cameraWindow }: LiveStageDeps) {
   const links = createSlideLinks()
   const own = createOwnShow({ shows, onSlide: (info) => lyrics().pushOwnShow(info) })
+  const cover = createOwnCover({ run: own.run, onChange: () => lyrics().notifyChange() })
   /**
    * Máy chiếu đang theo quy tắc "chưa mở OBS". OBS mất giữa buổi thì KHÔNG đổi ngay: máy chiếu trong phòng đang có slide gốc mà tự thu nhỏ lại hay mất slide là
    * hỏng buổi lễ. Người vận hành bấm lại 1 nút cách hiện thì mới tính lại.
@@ -71,7 +73,7 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
     }
   }
 
-  const feed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics().notifyChange() })
+  const feed = createBackdropFeed({ picture: getIdlePicture, onChange: () => lyrics().notifyChange(), onReady: cover.ready })
   const canMirror = (): boolean => obsReady() && !backdrop.mirror.failed()
   /**
    * Có bài hát FreeShow thì mở sẵn cửa sổ Edge: nó mất vài giây mới lên, lúc bấm chiếu phải có ngay. Toàn màn hình mà chỉ cần gương cho cửa sổ nhỏ của camera
@@ -81,6 +83,7 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
   const backdrop = createProjectorBackdrop({
     enabled: () => local().active() && (needsPage() || store.local().mode === 'full'),
     needsPage,
+    drawing: cover.drawing,
     plan: () => planStage({ ...situation(lyrics().localDevice(), alone), hasPicture: feed.hasPicture(), slideShown: local().slideWindow() !== null, canMirror: canMirror(), cameraWindow: cameraWindow() }),
     screenId: () => store.local().screenId,
     slideWindow: () => local().slideWindow(),
@@ -92,6 +95,8 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
 
   return {
     own,
+    /** Bài hát tự chiếu đã phủ kín hình live chưa. */
+    ownCovers: cover.covered,
     links,
     feed,
     backdrop,

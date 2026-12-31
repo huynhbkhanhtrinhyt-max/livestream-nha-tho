@@ -1,6 +1,6 @@
 ﻿# Tấm che để đổi bài PowerPoint cho mượt (Daniel chốt 29/12): chụp đúng hình đang có trên máy chiếu, phủ lên trên cùng, chờ bài mới mở xong ở phía sau rồi cho
 # tan dần. Người xem chỉ thấy slide cũ mờ dần sang slide mới. Chạy ở luồng riêng: trong lúc đó PowerPoint đang bận mở bài.
-# Dùng: [LiveCover]::Show(mã cửa sổ slide) → $true nếu đã che; ShowProjector() che màn hình đầu tiên không phải màn hình chính (lúc mở sẵn các bài);
+# Dùng: [LiveCover]::Show(mã cửa sổ slide) → $true nếu đã che; ShowGuarded như trên nhưng canh cho không cửa sổ nào lên trên được; ShowProjector() che màn hình đầu tiên không phải màn hình chính (lúc mở sẵn các bài);
 # Fade(300) → tan dần rồi tự ẩn, không phải chờ. Above() → cửa sổ mà slide phải nằm dưới. Print(mã cửa sổ) → dấu của hình đang có trong cửa sổ, kể cả khi bị che.
 $CoverReady = $false
 try {
@@ -27,6 +27,10 @@ public static class LiveCover {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out RECT rect);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("dwmapi.dll")] static extern int DwmFlush();
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint which);
+    delegate void EventProc(IntPtr hook, uint kind, IntPtr window, int id, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, EventProc callback, uint process, uint thread, uint flags);
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
 
     // Gương máy chiếu (guong-obs.ps1, tiến trình khác) đang hiện thì mọi thứ khác nằm dưới nó.
     static IntPtr Mirror() { IntPtr found = FindWindow(null, "Gương máy chiếu · Live Nhà Thờ"); return found != IntPtr.Zero && IsWindowVisible(found) ? found : IntPtr.Zero; }
@@ -84,6 +88,38 @@ public static class LiveCover {
         ready.WaitOne(3000);
     }
 
+    // Che để FreeShow mở cửa sổ chiếu ở phía sau (31/12). Cửa sổ đó cũng "luôn trên cùng" và tự lên trên tấm che, máy chiếu cắt ngang sang màn đen 2-7 khung hình (đo
+    // 31/12): canh như gương (guong-obs.ps1), có gì đè lên là đưa tấm che lên lại trước khi màn hình kịp vẽ. Canh tới khi tan hết.
+    static volatile bool guarding;
+    static EventProc watcher; // giữ lại, không thì bị dọn mất
+    static Thread guard;
+    public static bool ShowGuarded(long window) {
+        bool done = Show(window);
+        if (done && guard == null) {
+            sheet.Invoke((Action)delegate {
+                watcher = delegate { Guard(); };
+                foreach (uint kind in new uint[] { 0x3, 0x8002, 0x8004 }) SetWinEventHook(kind, kind, IntPtr.Zero, watcher, 0, 0, 0);
+            });
+            guard = new Thread(delegate() { timeBeginPeriod(1); while (true) { Thread.Sleep(guarding ? 1 : 50); Guard(); } });
+            guard.IsBackground = true;
+            guard.Priority = ThreadPriority.Highest;
+            guard.Start();
+        }
+        guarding = done;
+        return done;
+    }
+    static void Guard() {
+        RECT mine, other;
+        if (!guarding || !shown || !GetWindowRect(known, out mine)) return;
+        IntPtr mirror = Mirror();
+        for (IntPtr above = GetWindow(known, 3); above != IntPtr.Zero; above = GetWindow(above, 3)) {
+            if (above == mirror || !IsWindowVisible(above) || !GetWindowRect(above, out other)) continue;
+            if (other.L >= mine.R || other.R <= mine.L || other.T >= mine.B || other.B <= mine.T) continue;
+            SetWindowPos(known, mirror != IntPtr.Zero ? mirror : (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+            return;
+        }
+    }
+
     public static bool Show(long window) { return window != 0 && Cover(MonitorFromWindow((IntPtr)window, 2u)); }
 
     public static bool ShowProjector() {
@@ -103,6 +139,7 @@ public static class LiveCover {
             MONITORINFO info = new MONITORINFO(); info.Size = Marshal.SizeOf(typeof(MONITORINFO));
             if (!GetMonitorInfo(monitor, ref info)) return false;
             turn++;
+            guarding = false;
             RECT m = info.Monitor;
             Bitmap picture = new Bitmap(m.R - m.L, m.B - m.T);
             using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(m.L, m.T, 0, 0, picture.Size);
@@ -137,6 +174,7 @@ public static class LiveCover {
             }
             if (mine != turn) return;
             shown = false;
+            guarding = false;
             ShowWindow(sheet.Handle, 0);
             if (sheet.Picture != null) { sheet.Picture.Dispose(); sheet.Picture = null; }
         });

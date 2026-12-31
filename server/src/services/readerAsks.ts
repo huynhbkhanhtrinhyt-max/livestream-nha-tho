@@ -4,12 +4,14 @@ import { ServiceError } from '../lib/serviceError'
 
 export interface PowerpointAsk {
   /** `warm`: mở sẵn PowerPoint ngầm · `ready`: mở sẵn 1 bài rồi ẩn (`index` 1 = máy chiếu đang được cửa sổ của phần mềm che; trả `done`: false = để lần sau) · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
-  do: 'warm' | 'deck' | 'picture' | 'ready' | 'show' | 'stop' | 'quit' | 'aside'
+  do: 'warm' | 'deck' | 'picture' | 'ready' | 'show' | 'stop' | 'quit' | 'aside' | 'cover' | 'raise' | 'uncover'
   /** Đường dẫn file PowerPoint. */
   id: string
   /** File đang ở bản nào: đổi là vừa được sửa, phải mở lại. */
   stamp: string
   index: number
+  /** `show`: bài FreeShow tự chiếu đang nằm trên máy chiếu, phải che cả nó. */
+  over?: boolean
 }
 export type AskPowerpoint = (request: PowerpointAsk) => Promise<unknown>
 

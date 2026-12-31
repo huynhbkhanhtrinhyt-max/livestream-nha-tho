@@ -862,6 +862,15 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Cửa sổ nhỏ của camera / ảnh không phải 16:9: ôm sát hình, sát góc.
 - [ ] Daniel thử với FreeShow đang mở, camera thật, máy nhà thờ (máy yếu hơn).
 
+### T57. Hết giật khi đổi PowerPoint ↔ FreeShow, phần trăm tải của FreeShow, hết chớp cửa sổ đen, công cụ đo giật (Daniel yêu cầu + chốt qua hộp câu hỏi 31/12)
+- [x] Đổi PowerPoint ↔ FreeShow: hai hình tan vào nhau, không còn khung đen hay lộ camera. Đo trên hình live: giật 11/12 → 0/12; chưa mở OBS và FreeShow đang mở cũng 0.
+- [x] Lỗi thấy thêm lúc đo: bật lại phần mềm khi đang có slide thì bài PowerPoint cũ kẹt trên máy chiếu và live đen.
+- [x] Bài hát, Media, Âm thanh của FreeShow có vòng xoay + phần trăm như PowerPoint.
+- [x] Mở phần mềm, cập nhật: không còn cửa sổ đen. Bộ cài chớp 1 lần.
+- [x] `scripts/do-giat.mjs` + luật tự đo sau mỗi lần sửa phần hình (mandatory-rules mục 9).
+- [x] Màn hình điều khiển nhấp nháy mỗi 5 giây (dòng phần trăm FreeShow loé lên đẩy 3 khung bên phải nhảy) và co giãn khi đổi PowerPoint / FreeShow (Daniel gửi video 31/12).
+- [ ] Daniel thử với camera thật, máy nhà thờ (máy yếu hơn), bài hát có video nền.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

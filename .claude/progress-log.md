@@ -4,6 +4,20 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2026-12-31 — T57: hết giật khi đổi PowerPoint ↔ FreeShow, phần trăm tải FreeShow, hết chớp cửa sổ đen
+
+**Đã hoàn thành** (chi tiết ở mục T57 của kế hoạch):
+- Đổi PowerPoint ↔ FreeShow trên live: giật 11/12 → 0. Đo cả lúc chưa mở OBS, đang phát, bật cửa sổ nhỏ, FreeShow đang mở.
+- Sửa lỗi có sẵn: bật lại phần mềm lúc đang có slide thì bài cũ kẹt trên máy chiếu, live đen.
+- FreeShow có phần trăm chuẩn bị từng mục; mở và cập nhật không còn cửa sổ đen; thêm công cụ `scripts/do-giat.mjs`. /init: rule phủ đủ các file mới.
+- Daniel gửi video: 3 khung bên phải của màn hình điều khiển nhảy mỗi 5 giây, do dòng phần trăm FreeShow loé lên cả khi không có gì phải đọc. Đã sửa, đo lại 0 lần.
+
+**Trạng thái:** Daniel yêu cầu đưa lên `main` 31/12. Chưa thử với camera thật, bài hát có video nền, máy nhà thờ.
+
+**Bước tiếp theo:** cập nhật máy nhà thờ rồi thử. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
+
+**Quyết định quan trọng & lý do:** sửa phần hình là phải tự đo giật trước khi báo xong (Daniel chốt), vì nhiều lần sửa chỗ này lại hỏng chỗ kia.
+
 ### 2026-12-30 (khuya) — T56: đổi bài PowerPoint hết loé, hiện phần trăm chuẩn bị, phần mềm tự về màn hình chính, cửa sổ nhỏ sát góc
 
 **Đã hoàn thành** (chi tiết ở mục T56 của kế hoạch):
@@ -28,16 +42,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel thử rồi duyệt. Thêm mục này vào hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** cửa sổ nhỏ là bản sao trong 1 cảnh phụ, không dời nguồn gốc, để tắt đi là hình về y như cũ kể cả khi phần mềm bị tắt ngang.
-
-### 2026-12-29 (chiều tối) — T54: hết nhấp nháy khi cắm HDMI, tự nhận biết cắm / rút HDMI
-
-**Đã hoàn thành** (chi tiết ở mục T54 của kế hoạch):
-- Đổi bài PowerPoint: slide đè lên gương 5 lần / 16 lần đổi → 0; hiệu ứng mờ dần có lại (tấm che hỏng ngầm từ T53).
-- Rút HDMI: khung Xem live không còn đứng hình, slide không che màn hình điều khiển. Cắm lại: slide tự về máy chiếu.
-- Đối chiếu CLAUDE.md với code.
-
-**Trạng thái:** đã lên `main` theo lời Daniel (T50 → T54). Đã thử trên hệ thống thật của máy dev với OBS, PowerPoint, 2 màn hình; rút / cắm giả lập bằng DisplaySwitch, chưa thử với FreeShow.
-
-**Bước tiếp theo:** Daniel rút / cắm dây thật. Viết lại hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** script có C# nạp lỗi thì im lặng bỏ qua, nên thêm test nạp thử thay vì tin là nó chạy.

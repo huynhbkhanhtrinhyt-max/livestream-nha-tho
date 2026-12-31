@@ -49,7 +49,7 @@ export function SlideTiles({ deck, current, columns, version, onShow }: Props) {
             aria-pressed={on}
             aria-label={`Chiếu slide ${index}${slide.text ? `: ${slide.text}` : ''}`}
             className={cn(
-              'w-full max-w-[calc((var(--box)-3rem)*16/9)] justify-self-center overflow-hidden rounded-md border-2 bg-background text-left transition-colors hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              'w-full max-w-[calc((var(--box)-3rem)*16/9)] justify-self-center overflow-hidden rounded-md border-2 bg-background text-left hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               on && 'border-red-600 hover:border-red-600',
             )}
             onClick={() => onShow(index)}

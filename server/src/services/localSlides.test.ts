@@ -184,6 +184,24 @@ describe('phần mềm đang tự chiếu bài FreeShow (29/12)', () => {
     expect(stepFreeshow).not.toHaveBeenCalled()
   })
 
+  it('bài hát chưa phủ kín thì OBS vẫn giữ hình PowerPoint ở dưới, phủ kín mới tắt (31/12)', async () => {
+    const { local, own, top, plan, pictures, lyrics } = setup()
+    local.sync()
+    await plan().screen?.prepare('c')
+    await local.getState()
+    top('powerpoint')
+    lyrics.pushLocalSlide({ text: 'Chúa yêu', index: 1, total: 2, graphic: false })
+    local.slideChanged()
+    expect(pictures.at(-1)).toBe(true)
+    own.active.mockReturnValue(true)
+    own.covers.mockReturnValue(false)
+    local.slideChanged()
+    expect(pictures.at(-1)).toBe(true)
+    own.covers.mockReturnValue(true)
+    local.slideChanged()
+    expect(pictures.at(-1)).toBe(false)
+  })
+
   it('bấm F5 trong PowerPoint thì nhường máy chiếu; PowerPoint đang nằm sẵn ở dưới thì không', () => {
     const { local, own, top, onTakeover } = setup()
     local.sync()

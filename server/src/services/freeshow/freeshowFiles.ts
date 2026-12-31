@@ -56,17 +56,19 @@ export function createFreeshowFiles({ player, files, cacheDir, onChange, probe =
     queue = next.catch(() => {})
     return next
   }
+  const lengthKey = (file: FolderFile) => `${file.path}|${file.stamp}`
   async function lengthOf(file: FolderFile): Promise<number | null> {
-    const key = `${file.path}|${file.stamp}`
+    const key = lengthKey(file)
     const known = lengths.get(key)
     if (known !== undefined) return known
     const seconds = (await serial(() => probe(file.path)).catch(() => null))?.seconds ?? null
     lengths.set(key, seconds)
     return seconds
   }
-  async function toView(file: FolderFile, audio: boolean): Promise<FreeshowFile> {
+  /** Chưa biết dài bao lâu thì để trống, không bắt cả danh sách phải chờ (freeshowPrep đang hỏi dần). */
+  function toView(file: FolderFile, audio: boolean): FreeshowFile {
     const kind = audio ? 'audio' : VIDEO.test(file.path) ? 'video' : 'image'
-    return { id: idOf(file), name: file.name, kind, seconds: kind === 'image' ? null : await lengthOf(file) }
+    return { id: idOf(file), name: file.name, kind, seconds: kind === 'image' ? null : (lengths.get(lengthKey(file)) ?? null) }
   }
   async function find(kind: 'backgrounds' | 'audio', id: string): Promise<FolderFile> {
     const file = (await files(kind)).files.find((entry) => idOf(entry) === id)
@@ -102,7 +104,25 @@ export function createFreeshowFiles({ player, files, cacheDir, onChange, probe =
     setMusic({ ...now, id: shortHash(now.path.toLowerCase()), by })
   }
 
+  async function pictureOf(file: FolderFile): Promise<Buffer> {
+    const target = path.join(cacheDir, `${shortHash(`${file.path}|${file.stamp}`)}.jpg`)
+    return readFile(target).catch(() =>
+      serial(async () => {
+        const taken = await readFile(target).catch(() => null) // vừa chụp xong lúc đang xếp hàng
+        if (taken) return taken
+        await mkdir(cacheDir, { recursive: true })
+        await takePicture(file.path, target)
+        return readFile(target)
+      }),
+    )
+  }
+
   return {
+    /** Làm sẵn ảnh nhỏ + hỏi độ dài 1 file (freeshowPrep.ts). */
+    async prepare(kind: 'backgrounds' | 'audio', file: FolderFile): Promise<void> {
+      if (kind === 'audio' || VIDEO.test(file.path)) await lengthOf(file)
+      if (kind === 'backgrounds') await pictureOf(file)
+    },
     music: (): FreeshowMusic | null => music && { id: music.id, name: music.name, paused: music.paused },
     /** GET /api/lyrics/freeshow-files */
     async list(): Promise<FreeshowFiles> {
@@ -110,23 +130,14 @@ export function createFreeshowFiles({ player, files, cacheDir, onChange, probe =
       const shown = await player().shownMedia()
       void checkMusic()
       return {
-        media: await Promise.all(media.files.map((file) => toView(file, false))),
-        audio: await Promise.all(audio.files.map((file) => toView(file, true))),
+        media: media.files.map((file) => toView(file, false)),
+        audio: audio.files.map((file) => toView(file, true)),
         playing: shown && media.files.some((file) => file.path.toLowerCase() === shown.toLowerCase()) ? shortHash(shown.toLowerCase()) : null,
       }
     },
     /** GET /api/lyrics/freeshow-files/:id/picture */
     async picture(id: string): Promise<string> {
-      const file = await find('backgrounds', id)
-      const target = path.join(cacheDir, `${shortHash(`${file.path}|${file.stamp}`)}.jpg`)
-      const jpeg = await readFile(target).catch(() =>
-        serial(async () => {
-          await mkdir(cacheDir, { recursive: true })
-          await takePicture(file.path, target)
-          return readFile(target)
-        }),
-      )
-      return `data:image/jpeg;base64,${jpeg.toString('base64')}`
+      return `data:image/jpeg;base64,${(await pictureOf(await find('backgrounds', id))).toString('base64')}`
     },
     /** Chiếu ảnh / video làm nền (lặp, không tiếng, như bấm trong FreeShow). Mở cửa sổ chiếu do slideDeck lo. */
     async playMedia(id: string): Promise<void> {

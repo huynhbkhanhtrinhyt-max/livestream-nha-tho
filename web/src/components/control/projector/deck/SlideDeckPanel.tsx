@@ -21,7 +21,7 @@ const FREESHOW_TABS: Array<{ tab: FreeshowTab; label: string }> = [
  * trong thư mục, FreeShow đang tắt thì phần mềm tự đọc file bài hát rồi tự chiếu. Ban đầu theo phần mềm đang chiếu.
  */
 export function SlideDeckPanel({ lyrics, isMainPc }: { lyrics: LyricsState; isMainPc: boolean }) {
-  const { front, freeshowApi, ownShow, music } = lyrics.local
+  const { front, freeshowApi, ownShow, music, freeshowPrep } = lyrics.local
   const [picked, setPicked] = useState<ProjectorApp | null>(null)
   const [tab, setTab] = useState<FreeshowTab>('shows')
   const size = useSlideColumns()
@@ -47,7 +47,7 @@ export function SlideDeckPanel({ lyrics, isMainPc }: { lyrics: LyricsState; isMa
         <>
           {folder}
           {filesTab === 'media' && <SlideSizeControl canZoomIn={size.canZoomIn} canZoomOut={size.canZoomOut} onZoom={size.zoom} />}
-          <FreeshowFiles tab={filesTab} music={music} columns={size.columns} />
+          <FreeshowFiles tab={filesTab} music={music} prep={freeshowPrep} columns={size.columns} />
         </>
       ) : (
         <AppDeck key={app} app={app} lyrics={lyrics} size={size} folder={folder} />

@@ -1,5 +1,5 @@
 // Chữ của bảng slide (hàm thuần để test được).
-import type { DeckPrepState, LyricsState, ProjectorApp, ProjectorView, SlideDeck } from '@shared/protocol'
+import type { DeckPrepState, FreeshowPrepState, LyricsState, ProjectorApp, ProjectorView, SlideDeck } from '@shared/protocol'
 
 const GROUP_LABEL: Record<string, string> = {
   verse: 'Câu',
@@ -47,6 +47,15 @@ export function describePrep(prep: DeckPrepState | null, opening: string | null)
   if (!prep) return ''
   const progress = `Đang chuẩn bị PowerPoint ${prep.percent}% · xong ${prep.done}/${prep.total} bài`
   return prep.paused ? `${progress} · làm tiếp khi slide đứng yên` : progress
+}
+
+const FREESHOW_PARTS: Record<keyof FreeshowPrepState, [name: string, unit: string]> = { shows: ['bài hát', 'bài'], media: ['Media', 'file'], audio: ['âm thanh', 'bài'] }
+
+export function describeFreeshowPrep(prep: FreeshowPrepState, part: keyof FreeshowPrepState): string {
+  const progress = prep[part]
+  if (!progress) return ''
+  const [name, unit] = FREESHOW_PARTS[part]
+  return `Đang chuẩn bị ${name} ${progress.percent}% · xong ${progress.done}/${progress.total} ${unit}`
 }
 
 /** So tên bài không cần gõ dấu: "chua den" thấy "Chúa đến". */

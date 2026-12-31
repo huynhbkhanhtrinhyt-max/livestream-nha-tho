@@ -13,6 +13,7 @@ paths:
   - "server/src/routes/remote*.ts"
   - "server/src/services/remote/**"
   - "server/src/services/standby*.ts"
+  - "server/src/controllers/standbyController.ts"
   - "server/src/lib/standbyVideoArgs.ts"
   - "shared/{remoteView,standby,viewer}*.ts"
   - "mediamtx/**"

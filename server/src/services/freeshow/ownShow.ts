@@ -22,8 +22,16 @@ export function createOwnShow({ shows, onSlide, exists = existsSync }: OwnShowDe
   /** Bài người vận hành đã tự chọn (hoặc tắt) nền: từ đó tới hết bài, nền ghi sẵn trong bài thua (Daniel báo 29/12: đổi bài là hết chỉnh được nền). */
   let chosenFor: string | null = null
   let last: string | null = null
+  /** Lần tự chiếu thứ mấy (từ lúc bấm chiếu tới lúc thôi). */
+  let run = 0
+  let running = false
 
-  const report = () => onSlide(now ? now.show.slides[now.index].info : media ? { ...emptySlideInfo(), hasBackground: true, showing: true } : null)
+  function report(): void {
+    const on = now !== null || media !== null
+    if (on && !running) run++
+    running = on
+    onSlide(now ? now.show.slides[now.index].info : media ? { ...emptySlideInfo(), hasBackground: true, showing: true } : null)
+  }
 
   /** File nền ghi trong bài đã bị xoá / dời chỗ thì coi như bài không có nền, kẻo màn hình đen mà bấm Media cũng không đổi (gặp 29/12). */
   function background(): ShowBackground | null {
@@ -40,6 +48,8 @@ export function createOwnShow({ shows, onSlide, exists = existsSync }: OwnShowDe
 
   return {
     active: (): boolean => now !== null || media !== null,
+    /** Số của lần tự chiếu này; 0 = không chiếu gì (ownCover.ts). */
+    run: (): number => (running ? run : 0),
     /** Nền đang thấy, của bài hay của tab Media. */
     media: (): string | null => background()?.path ?? null,
     /** Slide để vẽ. */

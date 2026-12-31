@@ -84,7 +84,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
     stepFreeshow: createFreeshowStep(callFreeshow),
-    own: { active: () => stage.own.active(), step: (step) => stage.own.step(step) },
+    own: { active: () => stage.own.active(), covers: () => stage.ownCovers(), step: (step) => stage.own.step(step) },
     onTakeover: () => stage.own.stop(),
     openApps: lyrics.localApps,
     freeshowSetup,
@@ -109,7 +109,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
       },
       getState() {
         const state = localSlides.getState()
-        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music(), deckPrep: decks.prep.getState() }
+        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music(), deckPrep: decks.prep.getState(), freeshowPrep: decks.freeshowPrep.getState() }
       },
     },
     getScenes: () => (obsReady() ? getObs().scenes : null),

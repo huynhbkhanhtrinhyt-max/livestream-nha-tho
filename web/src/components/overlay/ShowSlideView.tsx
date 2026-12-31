@@ -45,14 +45,19 @@ function TextBox({ item }: { item: ShowItem }) {
  * Slide của bài hát FreeShow do phần mềm tự vẽ (Daniel chốt 29/12): nền (màu, ảnh, video) ở dưới, chữ ở trên. Đổi slide thì chữ mờ dần 0,5 giây như FreeShow,
  * nền giống nhau thì chạy tiếp. Khung chứa phải có `@container`: mọi số đo tính theo bề ngang khung.
  */
-export function ShowSlideView({ slide, id, className }: { slide: ShowSlide; id: string; className?: string }) {
+export function ShowSlideView({ slide, id, className, onReady }: { slide: ShowSlide; id: string; className?: string; onReady?: () => void }) {
   useEffect(loadShowFonts, [])
   const { background, color, items } = slide
+  const plain = background === null
+  // Không có ảnh / video nền thì vẽ ra là đủ hình ngay.
+  useEffect(() => {
+    if (plain) onReady?.()
+  }, [plain, onReady])
 
   return (
     <div className={cn('@container relative overflow-hidden bg-black', className)} style={color ? { backgroundColor: color } : undefined}>
-      <SlideBackground background={background} />
-      <Fading id={id}>
+      <SlideBackground background={background} onReady={onReady} />
+      <Fading id={id} appear={false}>
         {items.map((item, i) => (
           <TextBox key={i} item={item} />
         ))}

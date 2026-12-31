@@ -98,10 +98,15 @@ function Update-Edge {
         $script:window = $found
         [LiveBackdrop]::Quiet($found)
         [LiveBackdrop]::GiveBack($before)
+        # Vẫn trong suốt, nhưng xếp đúng chỗ ngay: chưa từng xếp chỗ thì Edge không vẽ gì, bài hát đầu tiên phải chờ thêm 1,5 giây (đo 31/12).
+        [LiveBackdrop]::Fade($found, 0, 0, $false)
+        [LiveBackdrop]::Place($found, $box, $false, 0)
     }
     if (-not $order.on) { [LiveBackdrop]::Fade($window, 0, $FadeMs, $false); $script:above = $false; return 'off' }
     # Slide thật vừa mở xong ở phía dưới: cửa sổ này mờ dần đi rồi mới lui xuống dưới nó.
     if (-not $order.front -and $above) { [LiveBackdrop]::Fade($window, 0, $FadeMs, $true) }
+    # Đang chờ ở dưới slide mà phải lên đè slide đó (bài hát FreeShow, 31/12): trong suốt trước rồi mới lên, không thì hình cắt ngang.
+    if ($order.front -and $order.rise -and -not $above) { [LiveBackdrop]::Fade($window, 0, 0, $false) }
     $mirror = [LiveMirror]::Handle
     if ($order.front -and $mirror -ne 0) { [LiveBackdrop]::Place($window, $box, $false, $mirror) } else { [LiveBackdrop]::Place($window, $box, [bool]$order.front, [long]$order.under) }
     [LiveBackdrop]::Fade($window, 255, $(if ($order.front) { $FadeMs } else { 0 }), $false)

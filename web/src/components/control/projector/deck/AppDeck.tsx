@@ -8,7 +8,7 @@ import { useSlideDeck } from '@/hooks/useSlideDeck'
 import { toastError } from '@/lib/toastError'
 import { controlService } from '@/services/serviceFactory'
 import { FreeshowFix } from '../FreeshowFix'
-import { DeckPrepBar } from './DeckPrepBar'
+import { DeckPrepBar, FreeshowPrepBar } from './DeckPrepBar'
 import { currentIndex, deviceOf, isPending, isPlaying, playingKey } from './deckText'
 import { slidePictures } from './pictures'
 import { ShowPicker } from './ShowPicker'
@@ -72,7 +72,10 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
       </div>
     )
   }
-  if (!deck) return <Waiting text="Đang đọc slide…" />
+  if (!deck) {
+    const reading = app === 'freeshow' && lyrics.local.freeshowPrep.shows !== null
+    return reading ? <FreeshowPrepBar prep={lyrics.local.freeshowPrep} part="shows" /> : <Waiting text="Đang đọc slide…" />
+  }
 
   const start = async (index: number) => {
     if (!deck.showId) return
@@ -127,7 +130,7 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
       )}
       {folder}
       {deck.slides.length > 0 && <SlideSizeControl canZoomIn={size.canZoomIn} canZoomOut={size.canZoomOut} onZoom={size.zoom} />}
-      <DeckPrepBar prep={prep} opening={opening} />
+      {app === 'powerpoint' ? <DeckPrepBar prep={prep} opening={opening} /> : <FreeshowPrepBar prep={lyrics.local.freeshowPrep} part="shows" />}
       {deck.slides.length === 0 ? (
         <p className="w-full text-sm text-muted-foreground">{deck.showId ? 'Bài này chưa có slide nào.' : EMPTY[app]}</p>
       ) : (

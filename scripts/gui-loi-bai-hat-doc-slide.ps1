@@ -70,7 +70,11 @@ function Read-SlideInfo($Slide, $Setup) {
 function Get-CurrentSlide {
     try {
         $ppt = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application')
-    } catch { return $null }
+    } catch {
+        # Máy chính (bang-slide.ps1) có cách nối khác khi Windows báo không thấy; laptop thì không có hàm này.
+        $ppt = if (Get-Command Get-RunningPowerPoint -ErrorAction SilentlyContinue) { Get-RunningPowerPoint } else { $null }
+        if (-not $ppt) { return $null }
+    }
     try {
         if ($ppt.SlideShowWindows.Count -lt 1) {
             # Đã đóng cửa sổ mà PowerPoint còn chạy ngầm (vd khung xem trước của File Explorer giữ lại): coi như chưa mở (25/12).

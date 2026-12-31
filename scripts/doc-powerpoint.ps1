@@ -47,7 +47,7 @@ $ReadPowerPoint = {
                 'deck' { $reply = @{ total = [int](Open-Deck $Ask.id $Ask.stamp).total } }
                 'picture' { $reply = @{ picture = Get-SlidePicture (Open-Deck $Ask.id $Ask.stamp) $Ask.index } }
                 'ready' { $reply = @{ done = [bool](@(Open-Ready $Ask.id $Ask.stamp ($Ask.index -eq 1))[-1]) } }
-                'show' { Start-Show $Ask.id $Ask.stamp $Ask.index ([bool]$Ask.covered); $reply = @{} }
+                'show' { Start-Show $Ask.id $Ask.stamp $Ask.index ([bool]$Ask.covered) ([bool]$Ask.brief); $reply = @{} }
                 'stop' { Stop-Show; $reply = @{} }
                 'quit' { Close-All; $reply = @{} }
                 # Mã màn hình máy chiếu nằm ở id.
@@ -103,6 +103,7 @@ $in = New-Object IO.StreamReader ([Console]::OpenStandardInput()), $utf8
 # Đóng các bài giữ sẵn (đang ẩn), chờ tối đa 3 giây rồi thoát hẳn cả tiến trình, vì luồng kia có thể đang chờ PowerPoint. Bài đang nằm trên máy chiếu thì để
 # yên, bật lại là nhận lại (Restore-Decks).
 function Exit-Reader {
+    if ($TopsReady) { [LiveProjector]::ShowFreeshow() } # đang mở dở thì trả cửa sổ FreeShow lại như cũ
     $S.Replies.Clear()
     $S.Urgent.Enqueue([pscustomobject]@{ ask = 0; do = 'leave'; id = ''; stamp = ''; index = 0 }); [void]$S.Wake.Set()
     $until = [DateTime]::UtcNow.AddSeconds(3)
@@ -132,10 +133,22 @@ while ($true) {
             # Đừng gán "$queue = if (...) { $S.Asks }": PowerShell bung hàng đợi rỗng thành $null.
             $ask = $line | ConvertFrom-Json
             # Đổi bài: che ngay ở đây, đừng chờ luồng kia (nó có thể đang chờ PowerPoint). Slide cũ đứng yên từ lúc này, càng sớm mờ đi càng tốt.
-            if ($ask.do -eq 'show' -and $TopsReady -and $CoverReady -and [LiveProjector]::CanCover() -and "$($S.Slide.show)" -ne $ask.id) {
+            $canCover = $TopsReady -and $CoverReady
+            if ($ask.do -eq 'show' -and $canCover -and [LiveProjector]::CanCover() -and "$($S.Slide.show)" -ne $ask.id) {
                 $ask | Add-Member -NotePropertyName covered -NotePropertyValue ([LiveCover]::Show([LiveProjector]::TopHandle()))
+            } elseif ($ask.do -eq 'show' -and $canCover -and $ask.over -and -not [LiveProjector]::Hold) {
+                # Bài FreeShow do phần mềm tự chiếu đang nằm đó: không che thì cửa sổ PowerPoint ngoi lên trước 1 khung hình rồi mới nằm xuống dưới (đo 31/12).
+                $ask | Add-Member -NotePropertyName covered -NotePropertyValue ([LiveCover]::ShowProjector())
+                $ask | Add-Member -NotePropertyName brief -NotePropertyValue $true
             }
-            if (@('picture', 'ready') -contains $ask.do) { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
+            # Đổi PowerPoint sang FreeShow đang mở: giữ hình cũ trong lúc FreeShow mở cửa sổ chiếu (~1 giây).
+            if (@('cover', 'raise', 'uncover') -contains $ask.do) {
+                $raised = $false
+                if ($canCover) {
+                    if ($ask.do -eq 'raise') { $raised = [LiveProjector]::FreeshowUnder([LiveCover]::Above()); if (-not $raised) { [LiveProjector]::ClearFreeshow() } } elseif ($ask.do -eq 'uncover') { [void][LiveProjector]::FreeshowUnder([LiveCover]::Above()); [LiveProjector]::ShowFreeshow(); [LiveCover]::Fade(300) } elseif ([LiveProjector]::CanCover()) { [void][LiveCover]::ShowGuarded([LiveProjector]::TopHandle()) }
+                }
+                $S.Replies.Enqueue(@{ ask = $ask.ask; ok = $true; raised = $raised })
+            } elseif (@('picture', 'ready') -contains $ask.do) { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
             $waiting++
             [void]$S.Wake.Set()
         }

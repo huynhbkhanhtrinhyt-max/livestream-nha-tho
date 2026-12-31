@@ -22,7 +22,8 @@ function Send-LiveUi([string]$Kind, [string[]]$Fields = @()) {
     }
 }
 function Set-LiveStep([string]$Id) { Send-LiveUi 'BUOC' @($Id) }
-function Wait-LiveEnter { if (-not $UiFile) { Read-Host 'Bấm Enter để đóng' | Out-Null } }
+# Cai-dat.cmd chạy ẩn (LIVE_AN, 31/12): lỗi trước khi có cửa sổ chờ (vd bấm No ở hộp xin quyền) thì hiện hộp thông báo.
+function Wait-LiveEnter { if (-not $UiFile -and -not $env:LIVE_AN) { Read-Host 'Bấm Enter để đóng' | Out-Null } }
 function Write-LogLine([string]$Level, [string]$Message) {
     Send-LiveUi 'DONG' @($Level, $Message)
     if (-not $script:LogFile) { return }
@@ -38,6 +39,7 @@ function Stop-WithError([string]$Message) {
     Write-LogLine 'ERROR' $Message
     Write-Host 'Hãy chụp màn hình này gửi anh Daniel.' -ForegroundColor Red
     Send-LiveUi 'LOI' @("$Message`nHãy chụp màn hình này gửi anh Daniel.")
+    if (-not $UiFile -and $env:LIVE_AN) { [void](New-Object -ComObject WScript.Shell).Popup($Message, 0, 'Cài đặt Live Nhà Thờ', 48) }
     Wait-LiveEnter
     exit 1
 }

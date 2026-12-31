@@ -43,6 +43,12 @@ export const deckPrepSchema = z.object({
   paused: z.boolean(),
 })
 
+/** Tiến độ chuẩn bị 1 mục; null ở nơi dùng = xong hết. */
+export const prepProgressSchema = z.object({ percent: z.number().int().min(0).max(100), done: z.number().int().min(0), total: z.number().int().min(0) })
+/** 3 mục của FreeShow (Daniel yêu cầu 31/12). */
+export const freeshowPrepSchema = z.object({ shows: prepProgressSchema.nullable(), media: prepProgressSchema.nullable(), audio: prepProgressSchema.nullable() })
+export const FREESHOW_PREPARED: FreeshowPrepState = { shows: null, media: null, audio: null }
+
 export const localStateSchema = z.object({
   settings: localSettingsSchema,
   screens: z.array(localScreenSchema),
@@ -72,9 +78,10 @@ export const localStateSchema = z.object({
   music: freeshowMusicSchema.nullable().default(null),
   /** null = các bài đều sẵn sàng. */
   deckPrep: deckPrepSchema.nullable().default(null),
+  freeshowPrep: freeshowPrepSchema.default({ shows: null, media: null, audio: null }),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null, deckPrep: null }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null, deckPrep: null, freeshowPrep: FREESHOW_PREPARED }
 
 /** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })
@@ -84,5 +91,7 @@ export type LocalSettingsPatch = z.infer<typeof localSettingsPatchSchema>
 export type LocalScreen = z.infer<typeof localScreenSchema>
 export type FreeshowApi = z.infer<typeof freeshowApiSchema>
 export type DeckPrepState = z.infer<typeof deckPrepSchema>
+export type PrepProgress = z.infer<typeof prepProgressSchema>
+export type FreeshowPrepState = z.infer<typeof freeshowPrepSchema>
 export type LocalState = z.infer<typeof localStateSchema>
 export type SlideStep = z.infer<typeof slideStepBodySchema>['step']

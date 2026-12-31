@@ -13,14 +13,21 @@ $Decks = @{}
 $Power = @{ App = $null }
 
 # PowerPoint đang chạy thì dùng luôn, chưa thì tự mở ngầm. Giữ tham chiếu suốt lúc dùng kiểu "Máy này", không thì PowerPoint mở ngầm tự thoát.
+# PowerPoint đang chạy, không mở mới; $null = chưa mở. Chạy ngầm chưa từng được bấm vào thì Windows báo "không thấy" (MK_E_UNAVAILABLE) dù nó còn cửa sổ chiếu: tạo đối
+# tượng mới là nối vào đúng nó, vì PowerPoint chỉ chạy 1 bản. Trước 31/12 bỏ qua chỗ này nên bật lại phần mềm lúc đang có slide là bài cũ kẹt trên máy chiếu, live đen.
+function Get-RunningPowerPoint {
+    try { return [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application') } catch { }
+    try {
+        if (@([LiveProjector]::Shows()).Count -eq 0 -or -not (Get-Process POWERPNT -ErrorAction SilentlyContinue)) { return $null }
+        return New-Object -ComObject PowerPoint.Application
+    } catch { return $null }
+}
 function Get-PowerPoint([switch]$OnlyRunning) {
     if ($Power.App) {
         try { [void]$Power.App.Presentations.Count; return $Power.App } catch { $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null }
     }
-    try { $Power.App = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application') } catch {
-        if ($OnlyRunning) { return $null }
-        $Power.App = New-Object -ComObject PowerPoint.Application
-    }
+    $Power.App = Get-RunningPowerPoint
+    if (-not $Power.App -and -not $OnlyRunning) { $Power.App = New-Object -ComObject PowerPoint.Application }
     return $Power.App
 }
 

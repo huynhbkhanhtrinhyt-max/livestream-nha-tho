@@ -23,12 +23,14 @@ function setup() {
   let player: FreeshowPlayer = createAppPlayer(call)
   const files = createFreeshowFiles({ player: () => player, files: async (kind) => ({ files: lists[kind] }), cacheDir: dir, onChange, probe, takePicture })
   const sent = () => call.mock.calls.filter(([action]) => !action.startsWith('get_'))
-  return { files, call, probe, takePicture, onChange, sent, setPlaying: (next: unknown) => void (playing = next), use: (next: FreeshowPlayer) => void (player = next) }
+  return { files, lists, call, probe, takePicture, onChange, sent, setPlaying: (next: unknown) => void (playing = next), use: (next: FreeshowPlayer) => void (player = next) }
 }
 
 describe('ảnh / video nền và âm thanh của FreeShow (Daniel chốt 29/12)', () => {
   it('danh sách không lộ đường dẫn; biết file nào đang chiếu; dài bao lâu chỉ hỏi 1 lần', async () => {
-    const { files, probe } = setup()
+    const { files, probe, lists } = setup()
+    expect((await files.list()).media[0].seconds).toBeNull() // chưa biết thì để trống, không bắt danh sách phải chờ (31/12)
+    for (const kind of ['backgrounds', 'audio'] as const) for (const entry of lists[kind]) await files.prepare(kind, entry)
     const { media, audio, playing } = await files.list()
     expect(media).toMatchObject([{ name: 'Nền', kind: 'video', seconds: 20 }, { name: 'Thông báo', kind: 'image', seconds: null }])
     expect(audio).toMatchObject([{ kind: 'audio' }, { kind: 'audio' }])

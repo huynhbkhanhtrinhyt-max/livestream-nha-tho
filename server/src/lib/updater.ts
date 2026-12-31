@@ -20,12 +20,12 @@ export function createGitRunner(rootDir: string) {
 /**
  * Mở cửa sổ "Cập nhật Live Nhà Thờ" (có logo + từng bước, 23/12; cửa sổ đó chạy cap-nhat.ps1 -TuWeb ẩn) qua `cmd /c start`:
  * cmd thoát ngay nên cửa sổ cập nhật không còn là tiến trình con của server, và stop-all.ps1 (taskkill /T cây tiến trình
- * server) không tắt nhầm nó. `/min` + `-An`: cửa sổ đen chỉ chớp ở thanh dưới.
+ * server) không tắt nhầm nó. `conhost --headless`: không có cửa sổ đen nào chớp lên (Daniel yêu cầu 31/12).
  */
 export function launchUpdateWindow(rootDir: string): void {
   if (process.platform !== 'win32') throw new Error('Chỉ cập nhật được trên máy chính Windows')
   const script = path.join(rootDir, 'scripts', 'man-hinh-cho.ps1')
-  const command = `start "Cap nhat Live Nha Tho" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${script}" -Viec cap-nhat-web -An`
+  const command = `start "" "%SystemRoot%\\System32\\conhost.exe" --headless powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "${script}" -Viec cap-nhat-web`
   const child = spawn('cmd.exe', ['/d', '/c', command], {
     cwd: rootDir,
     detached: true,

@@ -31,7 +31,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   const stepFreeshow = vi.fn(async () => {})
   const onScreens = vi.fn(async () => {})
   const findFreeshow = vi.fn(async () => {})
-  const own = { active: vi.fn(() => false), step: vi.fn() }
+  const own = { active: vi.fn(() => false), covers: vi.fn(() => true), step: vi.fn() }
   const onTakeover = vi.fn()
   const freeshowSetup = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), isRefused: vi.fn(() => false), api: vi.fn((): FreeshowApi => 'on'), fix: vi.fn(async () => {}) }
   const local = createLocalSlides({
