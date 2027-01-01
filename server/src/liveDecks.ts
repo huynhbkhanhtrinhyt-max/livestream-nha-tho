@@ -81,7 +81,8 @@ export function createLiveDecks({ local, style, callFreeshow, freeshowSetup, sli
     if (powerpoint.showing()) return true
     // Chiếu nhẹ: PowerPoint không dính gì tới hình đang chiếu, trừ khi người dùng tự bấm F5 trong đó.
     if (style.light()) return local.appFront() === 'powerpoint'
-    if (own().active()) return !covered()
+    // Phần mềm tự chiếu trên máy 1 màn hình: không có cửa sổ máy chiếu nào để che, mà chụp ảnh thì cũng không dính gì tới hình đang chiếu.
+    if (own().active()) return local.oneScreen() ? local.appFront() === 'powerpoint' : !covered()
     const front = local.front()
     // Máy 1 màn hình không mở sẵn được bài nào: chỉ còn chụp ảnh nhỏ, để lúc không chiếu hãy làm, kẻo chuyển slide bị khựng (Daniel gặp 31/12).
     return front === 'powerpoint' ? local.oneScreen() || !slideStill() : front === 'freeshow'

@@ -12,13 +12,15 @@ interface Props {
   onChange: (patch: ProjectorSettingsPatch, done?: string) => void
   /** Chỉ hiện khi Cửa sổ nhỏ / Toàn màn hình, ngay dưới các nút cách hiện (ô chọn nguồn HDMI). */
   children?: ReactNode
+  /** Nút thêm ở cuối hàng (kiểu chiếu PowerPoint). */
+  end?: ReactNode
 }
 
 /**
  * Cách hiện của máy đang lên hình (mỗi máy nhớ riêng): Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, gọn trong 1 hàng (Daniel chốt 26/12);
  * Cửa sổ nhỏ có thêm nút chọn vị trí + cỡ. Giải thích từng cách nằm trong dấu ? của thẻ.
  */
-export function ProjectorOptions({ settings, disabled, onChange, children }: Props) {
+export function ProjectorOptions({ settings, disabled, onChange, children, end }: Props) {
   const { mode } = settings
 
   return (
@@ -37,6 +39,7 @@ export function ProjectorOptions({ settings, disabled, onChange, children }: Pro
           </Button>
         ))}
         {mode === 'window' && <WindowPlacement settings={settings} disabled={disabled} onChange={onChange} />}
+        {end}
       </div>
       {(mode === 'window' || mode === 'full') && children}
     </div>

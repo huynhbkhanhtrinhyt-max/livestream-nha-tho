@@ -21,7 +21,7 @@ export interface DeckPrepDeps {
   busy: () => boolean
   /** Đang chiếu bằng ảnh, không dùng PowerPoint (slideStyle.ts). */
   light: () => boolean
-  /** Máy 1 màn hình thì không mở sẵn được bài nào; cắm máy chiếu vào là phải mở sẵn lại từ đầu (1/1/2027). */
+  /** Máy 1 màn hình thì không mở sẵn được bài nào; chụp đủ ảnh là xong, kể cả lúc đang chiếu (trước đó thanh phần trăm đứng mãi ở 50%); cắm máy chiếu vào là phải mở sẵn lại từ đầu (1/1/2027). */
   oneScreen: () => boolean
   /** Kiểu "Nhẹ máy": chụp sẵn ảnh để chiếu; `null` = bài này cần PowerPoint thật, khỏi chụp. */
   preparePages: (file: FolderFile, busy: () => boolean, onStep: (part: number) => void) => Promise<boolean | null>
@@ -95,6 +95,10 @@ export function createDeckPrep({ active, light, oneScreen, preparePages, release
     }
     if (opened.has(key)) return true
     if (light()) return preparePage(file, key)
+    if (oneScreen()) {
+      opened.add(key)
+      return true
+    }
     if (busy()) return false
     given = freeBytes() < MIN_FREE_BYTES
     if (given) return false
@@ -153,9 +157,9 @@ export function createDeckPrep({ active, light, oneScreen, preparePages, release
       released = false
       paused = busy()
       tell()
-      if (paused && !light()) return // chiếu nhẹ: ảnh có sẵn rồi thì vẫn làm được
+      if (paused && !light() && !oneScreen()) return // chiếu nhẹ, 1 màn hình: ảnh có sẵn rồi thì vẫn làm được
       // Chiếu nhẹ mà ảnh có đủ từ buổi trước thì khỏi mở PowerPoint.
-      if (!warmed && !light()) {
+      if (!warmed && !light() && !paused) {
         await deck.warm()
         warmed = true
       }

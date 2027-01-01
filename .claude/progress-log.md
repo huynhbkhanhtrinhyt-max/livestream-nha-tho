@@ -10,6 +10,7 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Laptop 1 màn hình không còn bị slide đè; nhận đúng OBS chưa cài / tắt / treo, có [Mở lại OBS].
 - Kiểu "Nhẹ máy": PowerPoint chiếu bằng ảnh, không cần mở PowerPoint; tự chọn theo sức máy; nhận ra game.
 - Nút sức máy, nút gọn, Dừng chiếu đỏ, công tắc gạt. Sửa lỗi PowerPoint bị tắt ngang là bấm chiếu hỏng mãi.
+- Sau khi Daniel thử: nút Kiểu chiếu gọn vào hàng cách hiện, ẩn khi xem FreeShow; máy 1 màn hình hết đứng mãi ở "Đang chuẩn bị PowerPoint 50%". Chưa chạy thử trên hệ thống thật (máy đang phát), chưa đo giật lại.
 
 **Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev: không OBS, chưa phát, đang phát, Dây HDMI, mạng, 1 màn hình, OBS treo. Chưa thử laptop của Daniel, file game thật.
 

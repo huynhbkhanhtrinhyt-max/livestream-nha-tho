@@ -11,8 +11,8 @@ import { controlService } from '@/services/serviceFactory'
 import { STYLE_HINT, STYLE_LABEL, STYLES, styleNow } from './slideStyleText'
 
 /**
- * Đang chiếu PowerPoint kiểu nào + bấm để đổi (Daniel chốt 1/1/2027, ngay trên thẻ Thiết bị trình chiếu). Cùng 1 lựa chọn với Cài đặt. Máy yếu thì báo 1 lần cho
- * người dùng biết vì sao chữ không chạy hiệu ứng.
+ * Đang chiếu PowerPoint kiểu nào + bấm để đổi (Daniel chốt 1/1/2027, ngay trên thẻ Thiết bị trình chiếu): 1 nút cuối hàng cách hiện, không chiếm dòng riêng, chỉ có khi
+ * bảng slide đang ở PowerPoint. Cùng 1 lựa chọn với Cài đặt. Máy yếu thì báo 1 lần cho người dùng biết vì sao chữ không chạy hiệu ứng.
  */
 export function SlideStylePicker({ style }: { style: SlideStyleState }) {
   const [open, setOpen] = useState(false)
@@ -38,32 +38,37 @@ export function SlideStylePicker({ style }: { style: SlideStyleState }) {
   }
 
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Kiểu chiếu:</span>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="h-9 px-2.5 font-semibold desk:h-7 desk:text-[13px]" disabled={busy !== null} aria-label={`Kiểu chiếu PowerPoint: ${styleNow(style)}. Bấm để đổi`}>
-            {styleNow(style)} <ChevronDown className="opacity-60" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" collisionPadding={8} className="w-[min(92vw,20rem)] p-1">
-          {STYLES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={value === style.choice}
-              className="flex w-full items-start gap-2 rounded-sm p-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-              onClick={() => pick(value)}
-            >
-              <Check className={cn('mt-0.5 size-4 shrink-0', value !== style.choice && 'invisible')} />
-              <span>
-                <span className="block text-sm font-medium">{STYLE_LABEL[value]}</span>
-                <span className="block text-xs text-muted-foreground">{STYLE_HINT[value]}</span>
-              </span>
-            </button>
-          ))}
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className="h-10 justify-between px-3 font-semibold max-sm:col-span-2 sm:ml-auto desk:h-8"
+          disabled={busy !== null}
+          aria-label={`Kiểu chiếu PowerPoint: ${styleNow(style)}. Bấm để đổi`}
+        >
+          <span>
+            <span className="font-normal text-muted-foreground">Kiểu chiếu:</span> {styleNow(style)}
+          </span>
+          <ChevronDown className="opacity-60" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={8} className="w-[min(92vw,20rem)] p-1">
+        {STYLES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={value === style.choice}
+            className="flex w-full items-start gap-2 rounded-sm p-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+            onClick={() => pick(value)}
+          >
+            <Check className={cn('mt-0.5 size-4 shrink-0', value !== style.choice && 'invisible')} />
+            <span>
+              <span className="block text-sm font-medium">{STYLE_LABEL[value]}</span>
+              <span className="block text-xs text-muted-foreground">{STYLE_HINT[value]}</span>
+            </span>
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -1,4 +1,5 @@
-import type { LocalSettingsPatch, LyricsState } from '@shared/protocol'
+import { useState } from 'react'
+import type { LocalSettingsPatch, LyricsState, ProjectorApp } from '@shared/protocol'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRunAction } from '@/hooks/useRunAction'
 import { useSlideKeys } from '@/hooks/useSlideKeys'
@@ -19,7 +20,10 @@ const KEY = 'rounded border bg-muted px-1.5 font-semibold text-foreground'
  */
 export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState; obsReady: boolean; isMainPc: boolean }) {
   const { busy, run } = useRunAction()
-  const { settings, screens, screenId } = lyrics.local
+  const { settings, screens, screenId, front, slideStyle } = lyrics.local
+  /** Bảng slide đang ở phần mềm nào: ban đầu theo phần mềm đang chiếu. */
+  const [picked, setPicked] = useState<ProjectorApp | null>(null)
+  const app = picked ?? front ?? 'powerpoint'
   const device = localDevice(lyrics)
   /** FreeShow chưa bật API thì phím chưa qua slide được: khung [Chỉnh giúp FreeShow] đang thay chỗ bảng slide. */
   const canStep = device?.online === true && (device.app !== 'freeshow' || lyrics.local.ownShow || lyrics.local.freeshowApi === 'on')
@@ -28,7 +32,7 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
 
   return (
     <div className="space-y-2.5">
-      <ProjectorOptions settings={settings} disabled={busy !== null} onChange={change}>
+      <ProjectorOptions settings={settings} disabled={busy !== null} onChange={change} end={app === 'powerpoint' && <SlideStylePicker style={slideStyle} />}>
         {screens.length > 2 && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">Máy chiếu là màn hình:</span>
@@ -48,8 +52,7 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
           </div>
         )}
       </ProjectorOptions>
-      <SlideStylePicker style={lyrics.local.slideStyle} />
-      <SlideDeckPanel lyrics={lyrics} isMainPc={isMainPc} />
+      <SlideDeckPanel app={app} onPick={setPicked} lyrics={lyrics} isMainPc={isMainPc} />
       {lyrics.local.music && <MusicBar music={lyrics.local.music} />}
       {canStep && device.slide?.index && (
         <p className="flex items-center justify-between gap-3 text-sm text-muted-foreground">

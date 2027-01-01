@@ -180,6 +180,28 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
     expect(again.run.getState()).toBeNull()
   })
 
+  it('máy 1 màn hình: đủ ảnh là xong, đang chiếu cũng không đứng ở 50% (Daniel gặp 1/1/2027)', async () => {
+    const s = setup()
+    await prep(s, () => false).run.refresh() // ảnh có sẵn từ trước
+    s.ask.mockClear()
+    const { run } = prep(s, () => true, { oneScreen: () => true })
+    await run.refresh()
+    expect(run.getState()).toBeNull()
+    expect(s.ask).not.toHaveBeenCalled()
+  })
+
+  it('máy 1 màn hình còn thiếu ảnh mà đang chiếu: chờ, dừng chiếu thì chụp nốt', async () => {
+    const s = setup()
+    let busy = true
+    const { run } = prep(s, () => busy, { oneScreen: () => true })
+    await run.refresh()
+    expect(run.getState()).toMatchObject({ done: 0, paused: true })
+    busy = false
+    await run.refresh()
+    expect(run.getState()).toBeNull()
+    expect(s.asked('ready')).toHaveLength(0)
+  })
+
   it('đổi qua lại 2 kiểu: lần nào về Nhẹ máy cũng đóng PowerPoint, về Đủ hiệu ứng thì mở sẵn lại; cắm máy chiếu vào cũng mở sẵn lại (1/1/2027)', async () => {
     const s = setup()
     let light = false
@@ -189,7 +211,7 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
     await run.refresh()
     oneScreen = false
     await run.refresh()
-    expect(s.asked('ready')).toHaveLength(4)
+    expect(s.asked('ready')).toHaveLength(2)
     for (const times of [1, 2]) {
       light = true
       await run.refresh()
@@ -197,7 +219,7 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
       expect(release).toHaveBeenCalledTimes(times)
       light = false
       await run.refresh()
-      expect(s.asked('ready')).toHaveLength(4 + 2 * times)
+      expect(s.asked('ready')).toHaveLength(2 + 2 * times)
     }
   })
 })

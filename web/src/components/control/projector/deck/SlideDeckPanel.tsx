@@ -15,17 +15,22 @@ const FREESHOW_TABS: Array<{ tab: FreeshowTab; label: string }> = [
   { tab: 'audio', label: 'Âm thanh' },
 ]
 
+interface Props {
+  app: ProjectorApp
+  onPick: (app: ProjectorApp) => void
+  lyrics: LyricsState
+  isMainPc: boolean
+}
+
 /**
  * Bảng slide của kiểu "Máy này" (Daniel chốt 26/12): xem hết slide của bài đang chọn, bấm slide nào chiếu slide đó, chọn bài khác, bắt đầu / dừng
  * chiếu, phóng to / thu nhỏ. Có cả trên điện thoại. Từ 29/12 lúc nào cũng chọn được PowerPoint hay FreeShow (1 nút, AppPicker), không cần mở phần mềm nào: PowerPoint lấy bài
- * trong thư mục, FreeShow đang tắt thì phần mềm tự đọc file bài hát rồi tự chiếu. Ban đầu theo phần mềm đang chiếu.
+ * trong thư mục, FreeShow đang tắt thì phần mềm tự đọc file bài hát rồi tự chiếu. `app` do LocalPanel giữ (nút Kiểu chiếu chỉ có ở PowerPoint).
  */
-export function SlideDeckPanel({ lyrics, isMainPc }: { lyrics: LyricsState; isMainPc: boolean }) {
+export function SlideDeckPanel({ app, onPick, lyrics, isMainPc }: Props) {
   const { front, freeshowApi, ownShow, music, freeshowPrep } = lyrics.local
-  const [picked, setPicked] = useState<ProjectorApp | null>(null)
   const [tab, setTab] = useState<FreeshowTab>('shows')
   const size = useSlideColumns()
-  const app = picked ?? front ?? 'powerpoint'
   /** FreeShow đang mở mà chưa bật API thì chỉ có khung chỉnh (AppDeck lo). */
   const usable = app === 'freeshow' && (ownShow || freeshowApi === 'on')
   const filesTab = usable && tab !== 'shows' ? tab : null
@@ -33,7 +38,7 @@ export function SlideDeckPanel({ lyrics, isMainPc }: { lyrics: LyricsState; isMa
 
   return (
     <section className="flex flex-wrap items-center gap-2" aria-label="Bảng slide">
-      <AppPicker app={app} front={front} onPick={setPicked} />
+      <AppPicker app={app} front={front} onPick={onPick} />
       {usable && (
         <div className="flex gap-1 max-sm:w-full" role="group" aria-label="Phần của FreeShow">
           {FREESHOW_TABS.map(({ tab: value, label }) => (
