@@ -208,7 +208,7 @@ Camera hoặc video thu nhỏ vào 1 góc slide.
 Video 4K làm máy nặng, hình chạy chậm. Phần mềm tự làm thêm 1 bản nhẹ để chiếu. Hình trên TV vẫn nét như cũ.
 
 1. Thêm video **trước khi phát**. Chờ dòng **Đang làm bản nhẹ** chạy xong.
-2. Muốn bật hoặc tắt: bấm **☰**, chọn **Cài đặt**, tìm ô này, rồi bấm **LƯU**.
+2. Muốn bật hoặc tắt: bấm **☰**, chọn **Cài đặt**, tìm ô này rồi gạt. Gạt là lưu ngay.
 
    <img src="pdf/_nguon/anh/sd-video-nang.png" width="400" alt="Ô Tự giảm video nặng cho máy mượt">
 

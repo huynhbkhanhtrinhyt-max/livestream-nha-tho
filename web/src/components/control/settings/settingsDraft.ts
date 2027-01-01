@@ -1,5 +1,6 @@
-// Biến những gì người dùng sửa trong hộp Cài đặt thành PUT /api/settings (chỉ gửi phần đã đổi).
-import type { RestreamTarget, SettingsPatch, SettingsView, SlideStyle, TransitionKind } from '@shared/protocol'
+// Biến các ô phải gõ trong hộp Cài đặt (stream key, mật khẩu OBS) thành PUT /api/settings (chỉ gửi phần đã đổi). Công tắc và ô chọn không đi đường này: gạt là lưu ngay
+// (SettingsDialog).
+import type { RestreamTarget, SettingsPatch, SettingsView } from '@shared/protocol'
 import { isServerUrl, parsePastedKey, streamKeyProblem } from '@/lib/streamKeyInput'
 import type { KeyDraft } from './StreamKeyField'
 
@@ -9,10 +10,6 @@ export interface SettingsDraft {
   obsPassword: string
   /** Bấm "Tự lấy từ OBS": xoá mật khẩu đã nhập trên web. */
   obsPasswordClear: boolean
-  transition: TransitionKind
-  autoOpenObs: boolean
-  lightVideos: boolean
-  slideStyle: SlideStyle
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -21,10 +18,6 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     youtube: { key: '', server: view.youtube.server, clear: false },
     obsPassword: '',
     obsPasswordClear: false,
-    transition: view.transition,
-    autoOpenObs: view.autoOpenObs,
-    lightVideos: view.lightVideos,
-    slideStyle: view.slideStyle,
   }
 }
 
@@ -55,9 +48,11 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
   }
   if (draft.obsPasswordClear) patch.obsPassword = null
   else if (draft.obsPassword) patch.obsPassword = draft.obsPassword
-  if (draft.transition !== view.transition) patch.transition = draft.transition
-  if (draft.autoOpenObs !== view.autoOpenObs) patch.autoOpenObs = draft.autoOpenObs
-  if (draft.lightVideos !== view.lightVideos) patch.lightVideos = draft.lightVideos
-  if (draft.slideStyle !== view.slideStyle) patch.slideStyle = draft.slideStyle
   return { patch }
+}
+
+/** Có ô nào gõ rồi mà chưa bấm LƯU không (ô điền sai cũng tính). */
+export function isUnsaved(view: SettingsView, draft: SettingsDraft): boolean {
+  const result = buildPatch(view, draft)
+  return 'error' in result || Object.keys(result.patch).length > 0
 }

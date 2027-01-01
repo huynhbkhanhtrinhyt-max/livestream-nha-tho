@@ -890,6 +890,7 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Sửa lỗi có sẵn: PowerPoint bị tắt ngang thì bấm chiếu lần nào cũng lỗi.
 - [x] Đo giật: đang phát 0 lần ở cả 2 kiểu (kèm cửa sổ nhỏ camera); OBS mở chưa phát 0 lần; nhận slide qua Dây HDMI và Mạng nội bộ đúng ở cả lúc phát lẫn chưa phát.
 - [x] Nút Kiểu chiếu gọn vào cuối hàng cách hiện, ẩn khi xem FreeShow. Máy 1 màn hình đổi Nhẹ máy → Đủ hiệu ứng không còn đứng mãi ở "50% · xong 0/10 bài" (phần mềm chờ mở sẵn bài, việc máy 1 màn hình không làm được).
+- [x] Cài đặt: công tắc và ô chọn lưu ngay khi gạt. Trước đó phải kéo xuống bấm LƯU, đóng hộp là mất nên "Tự mở OBS" tắt rồi vẫn bật lại; 4 mục đầu đều bị.
 - [ ] Đo lại giật sau khi sửa phần chuẩn bị bài (lúc sửa máy đang phát sóng, chỉ có 1 màn hình nên chưa đo).
 - [ ] Chưa mở OBS, đổi PowerPoint → FreeShow ở kiểu Đủ hiệu ứng: thỉnh thoảng giật (4/26 lần đổi; bản cũ 1/20). Chưa sửa.
 - [ ] Thử trên laptop của Daniel (1 màn hình, máy yếu thật), file game thật, nút [Mở PowerPoint] rồi F5.

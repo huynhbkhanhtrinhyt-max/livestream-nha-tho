@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import type { ObsPasswordSource, SettingsView } from '@shared/protocol'
+import type { ObsPasswordSource, SettingsPatch, SettingsView } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useRunAction } from '@/hooks/useRunAction'
 import { controlService } from '@/services/serviceFactory'
 import { AutoOpenObsField } from './AutoOpenObsField'
 import { LightVideosField } from './LightVideosField'
-import { buildPatch, draftFrom, type SettingsDraft } from './settingsDraft'
+import { buildPatch, draftFrom, isUnsaved, type SettingsDraft } from './settingsDraft'
 import { SlideStyleField } from './SlideStyleField'
 import { StreamKeyField } from './StreamKeyField'
 import { TransitionField } from './TransitionField'
@@ -33,7 +34,8 @@ interface Props {
 
 /**
  * ⚙ Cài đặt: kiểu chuyển hình, tự mở OBS (29/12), tự giảm video nặng (31/12), kiểu chiếu PowerPoint (1/1/2027), stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
- * và Cập nhật phần mềm (chỉ máy chính bấm được).
+ * và Cập nhật phần mềm (chỉ máy chính bấm được). Công tắc và ô chọn lưu ngay khi gạt; LƯU chỉ dành cho ô phải gõ. Trước 1/1/2027 gạt xong phải kéo xuống bấm LƯU, đóng hộp là
+ * mất mà không báo gì (Daniel gặp với "Tự mở OBS").
  */
 export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpdateStarted }: Props) {
   return (
@@ -41,7 +43,7 @@ export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpda
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Cài đặt</DialogTitle>
-          <DialogDescription>Lưu trên máy chính. Tắt máy, bật lại vẫn còn.</DialogDescription>
+          <DialogDescription>Công tắc gạt là lưu ngay. Khoá và mật khẩu thì bấm LƯU.</DialogDescription>
         </DialogHeader>
         {/* Nội dung chỉ có khi hộp đang mở: mỗi lần mở là tải lại cài đặt mới nhất. */}
         <SettingsBody onClose={() => onOpenChange(false)}>
@@ -64,6 +66,7 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
   const [view, setView] = useState<SettingsView | null>(null)
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [saving, setSaving] = useState(false)
+  const { busy, run } = useRunAction()
   const closeRef = useRef(onClose)
   useLayoutEffect(() => {
     closeRef.current = onClose
@@ -87,6 +90,25 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
       cancelled = true
     }
   }, [])
+
+  /** Công tắc, ô chọn: hiện ngay rồi lưu; máy chính không nhận thì về như cũ. */
+  const apply = (patch: Pick<SettingsPatch, 'transition' | 'autoOpenObs' | 'lightVideos' | 'slideStyle'>) => {
+    if (!view) return
+    setView({ ...view, ...patch })
+    void run(
+      'apply',
+      async () => {
+        try {
+          await controlService.saveSettings(patch)
+        } catch (error) {
+          setView(view)
+          throw error
+        }
+      },
+      'Đã lưu',
+    )
+  }
+  const unsaved = view !== null && draft !== null && isUnsaved(view, draft)
 
   const save = async () => {
     if (!view || !draft) return
@@ -122,10 +144,12 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
             void save()
           }}
         >
-          <TransitionField value={draft.transition} onChange={(transition) => setDraft({ ...draft, transition })} />
-          <AutoOpenObsField value={draft.autoOpenObs} onChange={(autoOpenObs) => setDraft({ ...draft, autoOpenObs })} />
-          <LightVideosField value={draft.lightVideos} machine={view.machine} onChange={(lightVideos) => setDraft({ ...draft, lightVideos })} />
-          <SlideStyleField value={draft.slideStyle} machine={view.machine} onChange={(slideStyle) => setDraft({ ...draft, slideStyle })} />
+          <fieldset className="space-y-4" disabled={busy !== null}>
+            <TransitionField value={view.transition} onChange={(transition) => apply({ transition })} />
+            <AutoOpenObsField value={view.autoOpenObs} onChange={(autoOpenObs) => apply({ autoOpenObs })} />
+            <LightVideosField value={view.lightVideos} machine={view.machine} onChange={(lightVideos) => apply({ lightVideos })} />
+            <SlideStyleField value={view.slideStyle} machine={view.machine} onChange={(slideStyle) => apply({ slideStyle })} />
+          </fieldset>
           <StreamKeyField
             target="youtube"
             current={view.youtube}
@@ -172,11 +196,13 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
         </form>
       )}
       {children}
-      <DialogFooter>
+      {/* Luôn nằm ở đáy hộp: gõ khoá xong là thấy nút LƯU, khỏi kéo xuống. */}
+      <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 items-center border-t bg-background px-6 py-3">
+        {unsaved && <p className="text-sm font-medium text-amber-700 sm:mr-auto dark:text-amber-400">Chưa lưu. Bấm LƯU để giữ lại.</p>}
         <Button variant="outline" className="h-10" onClick={onClose}>
-          Huỷ
+          {unsaved ? 'Huỷ' : 'Đóng'}
         </Button>
-        <Button type="submit" form="settings-form" className="h-10" disabled={!draft || saving}>
+        <Button type="submit" form="settings-form" className="h-10" disabled={!unsaved || saving}>
           {saving ? <Loader2 className="animate-spin" /> : <Save />} LƯU
         </Button>
       </DialogFooter>
