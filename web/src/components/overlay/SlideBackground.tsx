@@ -7,44 +7,56 @@ type Background = NonNullable<ShowSlide['background']>
 const FILL = 'absolute inset-0 size-full object-cover'
 /** Ảnh có sẵn trong bộ nhớ thì nạp xong trước cả khi trình duyệt kịp vẽ lúc còn trong suốt: hiện bật lên, không mờ dần (đo 1/1/2027). Chờ một nhịp rồi mới cho hiện. */
 const PAINT_MS = 40
+/** Slide PowerPoint chiếu bằng ảnh (có `fit`): mờ dần đúng như chữ của FreeShow, 0,5 giây, nhịp "sine" (Daniel yêu cầu 1/1/2027, trước là 0,3 giây). */
+const SLIDE_FADE = 'duration-500 ease-[cubic-bezier(0.37,0,0.63,1)]'
 const same = (a: Background | null, b: Background | null) => a?.url === b?.url
 
+interface Stacked {
+  id: number
+  background: Background
+  /** Đã có hình: đang hiện dần hoặc đã hiện hết. */
+  ready: boolean
+}
+
 /**
- * Nền (ảnh, video) của slide FreeShow tự vẽ. Đổi nền thì giữ nền cũ nguyên độ sáng ở dưới, nền mới có hình rồi mới hiện dần đè lên: video mất tới 1 giây mới có
- * khung đầu, cho mờ ngay thì đổi bài thấy tối sầm rồi sáng lại (29/12). Bỏ nền thì nền cũ mờ dần đi.
+ * Nền (ảnh, video) của slide FreeShow tự vẽ. Đổi nền thì giữ nền cũ ở dưới, nền mới có hình rồi mới hiện dần đè lên: video mất tới 1 giây mới có khung đầu, cho mờ
+ * ngay thì đổi bài thấy tối sầm rồi sáng lại (29/12). Bấm qua slide dồn dập thì các nền đang hiện dở xếp chồng và hiện tiếp, nền nào hiện hết mới bỏ các nền dưới nó:
+ * bỏ sớm là tối một nhịp (đo 1/1/2027). Bỏ nền thì nền cũ mờ dần đi.
  */
 export function SlideBackground({ background, onReady }: { background: Background | null; onReady?: () => void }) {
-  const [old, setOld] = useState<Background | null>(null)
-  const [now, setNow] = useState(background)
-  /** Link của nền đã có hình. */
-  const [readyUrl, setReadyUrl] = useState<string | null>(null)
-  const ready = now !== null && readyUrl === now.url
+  const [wanted, setWanted] = useState(background)
+  const [layers, setLayers] = useState<Stacked[]>(background ? [{ id: 0, background, ready: false }] : [])
+  const [nextId, setNextId] = useState(1)
   const painting = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(painting.current), [])
 
-  if (!same(now, background)) {
-    // Quay lại đúng nền cũ khi nền kia chưa kịp hiện: dùng luôn, khỏi nạp lại.
-    const back = old !== null && same(old, background)
-    if (back) setOld(null)
-    else if (now && ready) setOld(now)
-    setNow(background)
-    if (back) setReadyUrl(background?.url ?? null)
+  if (!same(wanted, background)) {
+    setWanted(background)
+    // Nền chưa kịp có hình thì bỏ luôn. Quay lại đúng nền trên cùng: dùng tiếp, khỏi nạp lại.
+    const kept = layers.filter(({ ready }) => ready)
+    const back = same(kept.at(-1)?.background ?? null, background)
+    setLayers(background && !back ? [...kept, { id: nextId, background, ready: false }] : kept)
+    setNextId(nextId + 1)
   }
 
-  const loaded = (url: string) => {
+  const loaded = (id: number) => {
     clearTimeout(painting.current)
-    painting.current = setTimeout(() => setReadyUrl(url), PAINT_MS)
+    painting.current = setTimeout(() => setLayers((all) => all.map((layer) => (layer.id === id ? { ...layer, ready: true } : layer))), PAINT_MS)
     onReady?.()
   }
+  /** Nền này đã phủ kín: các nền dưới nó thôi không cần. */
+  const shown = (id: number) => setLayers((all) => all.slice(Math.max(0, all.findIndex((layer) => layer.id === id))))
 
-  return (
-    <>
-      {old && !same(old, now) && (
-        <Layer key={old.url} background={old} className={cn(!now && 'animate-out fade-out fill-mode-forwards duration-500')} onGone={() => !now && setOld(null)} />
-      )}
-      {now && <Layer key={now.url} background={now} className={cn('transition-opacity', now.fit ? 'duration-300' : 'duration-500', !ready && 'opacity-0')} onReady={() => loaded(now.url)} onShown={() => ready && setOld(null)} />}
-    </>
-  )
+  return layers.map(({ id, background: picture, ready }) => (
+    <Layer
+      key={id}
+      background={picture}
+      className={cn('transition-opacity', picture.fit ? SLIDE_FADE : 'duration-500', !ready && 'opacity-0', !background && 'animate-out fade-out fill-mode-forwards duration-500')}
+      onReady={() => loaded(id)}
+      onShown={() => shown(id)}
+      onGone={() => !background && setLayers([])}
+    />
+  ))
 }
 
 interface LayerProps {

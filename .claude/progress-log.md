@@ -11,11 +11,11 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 - Kiểu "Nhẹ máy": PowerPoint chiếu bằng ảnh, không cần mở PowerPoint; tự chọn theo sức máy; nhận ra game.
 - Nút sức máy, nút gọn, Dừng chiếu đỏ, công tắc gạt. Sửa lỗi PowerPoint bị tắt ngang là bấm chiếu hỏng mãi.
 - Cài đặt: công tắc và ô chọn lưu ngay khi gạt (trước đó đóng hộp mà chưa bấm LƯU là mất).
-- Sau khi Daniel thử: nút Kiểu chiếu gọn vào hàng cách hiện, ẩn khi xem FreeShow; máy 1 màn hình hết đứng mãi ở "Đang chuẩn bị PowerPoint 50%". Chưa chạy thử trên hệ thống thật (máy đang phát), chưa đo giật lại.
+- Sau khi Daniel thử: nút Kiểu chiếu gọn vào hàng cách hiện, ẩn khi xem FreeShow; máy 1 màn hình hết đứng mãi ở "Đang chuẩn bị PowerPoint 50%". Slide Nhẹ máy mờ dần như FreeShow. Đã thử trên hệ thống thật, 1 màn hình, đang phát: 0/12 lần giật; chưa đo lại trên máy chiếu.
 
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev: không OBS, chưa phát, đang phát, Dây HDMI, mạng, 1 màn hình, OBS treo. Chưa thử laptop của Daniel, file game thật.
+**Trạng thái:** Daniel yêu cầu đưa lên `main` 1/1/2027. Đã thử trên hệ thống thật của máy dev: không OBS, chưa phát, đang phát, Dây HDMI, mạng, 1 màn hình, OBS treo. Chưa thử laptop của Daniel, file game thật.
 
-**Bước tiếp theo:** Daniel thử trên laptop rồi duyệt lên `main`. Chụp lại ảnh hướng dẫn + PDF. Xem chỗ giật thỉnh thoảng khi chưa mở OBS (PowerPoint → FreeShow).
+**Bước tiếp theo:** Daniel cập nhật laptop rồi thử. Chụp lại ảnh hướng dẫn + PDF. Xem chỗ giật thỉnh thoảng khi chưa mở OBS (PowerPoint → FreeShow).
 
 **Quyết định quan trọng & lý do:** máy mạnh (8 luồng, 16 GB) giữ PowerPoint thật vì Daniel muốn đủ hiệu ứng; máy yếu không tự chiếu game mà khuyên mở PowerPoint.
 
