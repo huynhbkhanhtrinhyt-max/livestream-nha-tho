@@ -41,7 +41,7 @@ function NetworkSteps({ lanUrl }: { lanUrl: string }) {
       <HelpStep n={1} title="Nối laptop slide (cùng wifi với máy chính)">
         <div className="flex gap-2 py-1" role="group" aria-label="Phần mềm trình chiếu">
           {APPS.map((a) => (
-            <Button key={a.app} variant={app === a.app ? 'default' : 'outline'} aria-pressed={app === a.app} className="h-10 flex-1" onClick={() => setApp(a.app)}>
+            <Button key={a.app} variant={app === a.app ? 'default' : 'outline'} aria-pressed={app === a.app} className="h-10 desk:h-8 flex-1" onClick={() => setApp(a.app)}>
               {a.label}
             </Button>
           ))}

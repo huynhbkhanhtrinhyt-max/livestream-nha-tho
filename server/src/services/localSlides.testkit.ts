@@ -24,6 +24,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   })
   let tops: (next: ProjectorTop[] | null, busy: boolean) => void = () => {}
   let screensMoved: () => void = () => {}
+  let monitors: (count: number) => void = () => {}
   const reader = { start: vi.fn(), stop: vi.fn(), step: vi.fn(), hold: vi.fn(), ask: vi.fn(async () => ({})) }
   const screen = { ensure: vi.fn(async () => {}), layout: vi.fn(async () => 'như lúc đầu'), screens: vi.fn(async () => screens), use: vi.fn(async () => {}) }
   const window = { ensure: vi.fn(async () => {}), use: vi.fn(async () => {}) }
@@ -31,7 +32,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   const stepFreeshow = vi.fn(async () => {})
   const onScreens = vi.fn(async () => {})
   const findFreeshow = vi.fn(async () => {})
-  const own = { active: vi.fn(() => false), covers: vi.fn(() => true), step: vi.fn() }
+  const own = { app: vi.fn((): ProjectorTop['app'] => 'freeshow'), file: vi.fn((): string | null => null), active: vi.fn(() => false), covers: vi.fn(() => true), step: vi.fn() }
   const onTakeover = vi.fn()
   const freeshowSetup = { check: vi.fn(async () => {}), isBlocked: vi.fn(() => false), isRefused: vi.fn(() => false), api: vi.fn((): FreeshowApi => 'on'), fix: vi.fn(async () => {}) }
   const local = createLocalSlides({
@@ -41,6 +42,7 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
     createReader: (events) => {
       tops = events.onTops
       screensMoved = events.onScreens
+      monitors = events.onMonitors
       return reader
     },
     getDevice: lyrics.localDevice,
@@ -63,5 +65,5 @@ export function setup(screens: LocalScreen[] = [MAIN, BEAMER]) {
   /** Cửa sổ trình chiếu trên cùng ở màn hình máy chiếu (m2). */
   const top = (app: ProjectorTop['app'] | null, screenId = 'M2', handle = 7, busy = false, off = false) =>
     tops(app ? [{ app, screen: screenId, handle, off, window: `${app}:lop:${app}.exe` }] : [], busy)
-  return { top, screensMoved: () => screensMoved(), tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, own, onTakeover, plan }
+  return { top, screensMoved: () => screensMoved(), monitors: (count: number) => monitors(count), tops: (next: ProjectorTop[] | null) => tops(next, false), window, store, lyrics, local, reader, screen, pictures, stepFreeshow, onScreens, findFreeshow, freeshowSetup, own, onTakeover, plan }
 }

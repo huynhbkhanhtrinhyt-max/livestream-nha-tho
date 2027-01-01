@@ -10,12 +10,14 @@ export const OBS_PROBLEMS = {
   auth: 'Sai mật khẩu kết nối OBS. Vào menu ☰ → Cài đặt → Mật khẩu OBS: để trống để tự lấy từ OBS, rồi Lưu.',
   noWebsocket:
     'OBS đã mở nhưng chưa cho phép điều khiển. Trong OBS: Tools (Công cụ) → WebSocket Server Settings → tick "Enable WebSocket server".',
+  hung: 'OBS không trả lời (có thể bị treo). Bấm Mở lại OBS.',
+  notInstalled: 'Máy chính chưa cài OBS nên chưa phát live được. Slide vẫn chiếu bình thường.',
   cannotLaunch: 'Không mở được OBS. Nhờ anh Daniel kiểm tra OBS đã cài chưa.',
 } as const
 
-type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene' | 'autoStart'>
+type ObsData = Pick<ObsState, 'streaming' | 'startedAt' | 'scenes' | 'currentScene' | 'autoStart' | 'hung'>
 /** Chưa nối OBS thì không có số liệu phát/cảnh. `autoStart` do obsAutoStart quyết định, ghép vào lúc dựng dashboard. */
-export const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false }
+export const NO_DATA: ObsData = { streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false, hung: false }
 
 export interface DisconnectedInput {
   now: number

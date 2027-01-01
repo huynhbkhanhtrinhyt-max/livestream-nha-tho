@@ -6,6 +6,8 @@ import { lyricsStateSchema } from './lyrics'
 import { lyricsDelaySchema } from './lyricsDelay'
 import { EMPTY_MEDIA_STAGE, mediaStageSchema, mediaViewSchema } from './media'
 import { obsSourcesSchema } from './obsSources'
+import { obsStateSchema } from './obsState'
+import { POWER_UNKNOWN, powerSchema } from './power'
 import { REMOTE_VIEW_OFF, remoteViewSchema } from './remoteView'
 import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
@@ -19,6 +21,8 @@ export * from './lyricsDelay'
 export * from './media'
 export * from './projectorStage'
 export * from './obsSources'
+export * from './obsState'
+export * from './power'
 export * from './remoteView'
 export * from './settings'
 export * from './slideKind'
@@ -35,24 +39,6 @@ export const tickerSchema = z.object({
   text: z.string().min(1).max(200),
   repeat: z.number().int().min(1).max(5),
   startedAt: z.number(),
-})
-
-/**
- * Kết nối tới OBS: `off` OBS chưa mở · `starting` đang mở / đang nối · `ready` sẵn sàng ·
- * `error` OBS mở rồi nhưng không nối được (vd sai mật khẩu, chưa bật WebSocket).
- */
-export const obsStatusSchema = z.enum(['off', 'starting', 'ready', 'error'])
-
-export const obsStateSchema = z.object({
-  status: obsStatusSchema,
-  /** Khi `status = 'error'`: lý do bằng lời đời thường cho người vận hành, vd "Sai mật khẩu kết nối OBS". */
-  problem: z.string().max(200).nullable(),
-  streaming: z.boolean(),
-  startedAt: z.number().nullable(),
-  scenes: z.array(z.string()),
-  currentScene: z.string().nullable(),
-  /** Đã bấm MỞ OBS VÀ PHÁT: chờ OBS mở xong là tự phát (29/12). */
-  autoStart: z.boolean().default(false),
 })
 
 export const restreamTargetSchema = z.enum(['facebook', 'youtube'])
@@ -107,6 +93,8 @@ export const dashboardSchema = z.object({
   autoOpenObs: z.boolean().default(true),
   /** Link xem từ xa (24/12); server bản cũ không gửi thì coi như đang tắt. */
   remoteView: remoteViewSchema.default(REMOTE_VIEW_OFF),
+  /** Sức máy chính (1/1/2027). */
+  power: powerSchema.default(POWER_UNKNOWN),
 })
 
 // ---------- WebSocket: trình duyệt → server ----------
@@ -182,8 +170,6 @@ export const apiErrorSchema = z.object({ error: z.string(), code: z.enum(['pin-r
 // ---------- Type xuất ra cho web và server ----------
 
 export type Ticker = z.infer<typeof tickerSchema>
-export type ObsStatus = z.infer<typeof obsStatusSchema>
-export type ObsState = z.infer<typeof obsStateSchema>
 export type RestreamTarget = z.infer<typeof restreamTargetSchema>
 export type RestreamStatus = z.infer<typeof restreamStatusSchema>
 export type InternetState = z.infer<typeof internetStateSchema>

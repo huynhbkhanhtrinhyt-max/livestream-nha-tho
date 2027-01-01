@@ -10,6 +10,9 @@ export interface DeckControllerDeps {
   slideDeck: SlideDeckService
   folders: SlideFoldersService
   freeshowFiles: FreeshowFilesService
+  openFile: (showId: string) => Promise<void>
+  /** slideStyle.setToday */
+  setLightToday: (on: boolean) => void
 }
 
 const kindOf = (res: Response) => (res.locals.params as { kind: FolderKind }).kind
@@ -21,7 +24,7 @@ const done = (task: (res: Response) => Promise<void>) =>
     res.status(204).end()
   })
 
-export function createDeckController({ slideDeck, folders, freeshowFiles }: DeckControllerDeps) {
+export function createDeckController({ slideDeck, folders, freeshowFiles, openFile, setLightToday }: DeckControllerDeps) {
   return {
     /** GET /api/lyrics/deck?app=&show=&fresh= */
     load: handle(async (_req, res) => void res.json(await slideDeck.load(res.locals.query as DeckQuery))),
@@ -33,6 +36,16 @@ export function createDeckController({ slideDeck, folders, freeshowFiles }: Deck
     /** POST /api/lyrics/deck/show {app, showId, index} */
     show: handle(async (req, res) => {
       await slideDeck.show(req.body as DeckShowBody)
+      res.status(204).end()
+    }),
+    /** POST /api/lyrics/deck/open {showId}: mở file trên máy chính, kể cả khi bấm từ điện thoại. */
+    open: handle(async (req, res) => {
+      await openFile((req.body as { showId: string }).showId)
+      res.status(204).end()
+    }),
+    /** PUT /api/lyrics/deck/light-today {on} */
+    lightToday: handle((req, res) => {
+      setLightToday((req.body as { on: boolean }).on)
       res.status(204).end()
     }),
     /** POST /api/lyrics/deck/stop {app} */

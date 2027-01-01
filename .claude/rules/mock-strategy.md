@@ -59,6 +59,7 @@ Báo mất kết nối / kết nối kém (18/12; chữ đỏ = Mất kết nố
 Trang trí theo mùa (chạy cả ở bản thật): `?season=christmas` (tuyết, ngôi sao) hoặc `?season=normal` (nền trơn, hình nhà thờ). Không có thì tính theo ngày (1/12 → 6/1 là mùa Giáng sinh).
 
 Kết nối OBS và máy chủ hình:
+- `?obs=missing` (máy chưa cài OBS) · `?obs=hung` (OBS treo, có [Mở lại OBS]) · `?power=heavy` (máy quá tải) · `?style=light` (máy yếu, PowerPoint chiếu bằng ảnh; chọn bài "Rung chuông vàng" để thấy hộp hỏi game) (1/1/2027).
 - `?obs=off`: OBS chưa mở. Bấm [Mở OBS] → "Đang mở OBS…" 3 giây → sẵn sàng.
 - `?obs=starting`: vào trang lúc OBS đang mở dở, 5 giây sau sẵn sàng.
 - `?obs=error`: OBS mở nhưng không nối được ("Sai mật khẩu kết nối OBS."). [Thử kết nối lại] → đang mở → sẵn sàng.

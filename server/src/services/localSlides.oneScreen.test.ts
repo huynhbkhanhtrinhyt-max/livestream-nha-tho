@@ -123,7 +123,7 @@ describe('localSlides, máy 1 màn hình (Daniel chốt 26/12)', () => {
     await expect(local.fixFreeshow()).rejects.toThrow(/chiếu được rồi/)
   })
 
-  it('cắm thêm máy chiếu giữa chừng: quay về lấy màn hình thứ 2, thôi giữ cửa sổ; Lời tự động cũng không đụng tới cửa sổ', async () => {
+  it('cắm thêm máy chiếu giữa chừng: quay về lấy màn hình thứ 2, thôi giữ cửa sổ; rút ra thì giữ lại, kể cả ở Lời tự động', async () => {
     const { store, screen, reader, plan } = setup([MAIN])
     await plan().screen?.prepare('_HDMI hình')
     screen.screens.mockResolvedValue([MAIN, BEAMER])
@@ -134,6 +134,14 @@ describe('localSlides, máy 1 màn hình (Daniel chốt 26/12)', () => {
     screen.screens.mockResolvedValue([MAIN])
     store.updateLocal({ mode: 'lyrics' })
     await plan().screen?.prepare('_HDMI hình')
+    expect(reader.hold).toHaveBeenLastCalledWith(true)
+  })
+
+  it('chưa mở OBS vẫn biết máy có 1 màn hình nhờ Windows: slide nằm phía sau, không che màn hình điều khiển (Daniel gặp 31/12)', () => {
+    const { reader, monitors } = setup([])
+    monitors(1)
+    expect(reader.hold).toHaveBeenLastCalledWith(true)
+    monitors(2)
     expect(reader.hold).toHaveBeenLastCalledWith(false)
   })
 })

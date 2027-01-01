@@ -11,10 +11,10 @@ export const LOCAL_NOTES_ID = 'local-notes'
  * bỏ 29/12 theo ý Daniel.
  */
 export function LocalNotes({ lyrics }: { lyrics: LyricsState }) {
-  const { screens, problem, freeshowFix, freeshowApi, front, offScreen } = lyrics.local
+  const { screens, problem, freeshowFix, freeshowApi, front, offScreen, asPicture } = lyrics.local
   const fixHere = freeshowFix && freeshowApi !== 'off'
   // 1 màn hình (26/12): cửa sổ trình chiếu che kín cửa sổ này, người mới không biết quay lại bằng cách nào.
-  const oneScreen = screens.length === 1 && !problem
+  const oneScreen = screens.length === 1 && !problem && !asPicture // chiếu bằng ảnh thì không có cửa sổ nào che
   if (!problem && !fixHere && !oneScreen) return null
 
   return (

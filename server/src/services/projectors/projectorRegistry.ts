@@ -126,11 +126,17 @@ export function createProjectorRegistry({ now, onUpdate, onOnline }: ProjectorRe
       onUpdate()
     },
     freeshowSlide,
-    /** Bài FreeShow do phần mềm tự chiếu (ownShow.ts, 29/12): 1 máy riêng, chỉ có mặt lúc đang chiếu. */
-    ownShow(info: FreeshowSlideInfo | null): void {
+    /** Bài FreeShow hoặc ảnh slide PowerPoint do phần mềm tự chiếu (ownShow.ts, 29/12): 1 máy riêng, chỉ có mặt lúc đang chiếu. */
+    ownShow(info: FreeshowSlideInfo | null, app: Device['app'] = 'freeshow'): void {
       if (!info) return void (devices.delete(freeshowId(OWN_HOST)) && onUpdate())
-      upsert(freeshowId(OWN_HOST), 'Máy chính', 'freeshow').online = true
-      freeshowSlide(OWN_HOST, info)
+      const device = upsert(freeshowId(OWN_HOST), 'Máy chính', app)
+      // Không có ai gửi đều đặn nên không bao giờ tính là im lặng quá lâu (sweep).
+      Object.assign(device, { online: true, app, lastSeen: Infinity })
+      if (app === 'freeshow') freeshowSlide(OWN_HOST, info)
+      else {
+        device.showing = true
+        setSlide(device, { text: info.text, index: info.index, total: info.total, ctx: { app, graphic: info.hasBackground, mainLine: info.mainLine } })
+      }
       onUpdate() // cùng chữ mà đổi ảnh / video nền thì cũng phải vẽ lại
     },
     /**

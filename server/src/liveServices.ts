@@ -10,6 +10,7 @@ import { createLiveSlides } from './liveSlides'
 import { createLiveSources } from './liveSources'
 import { createSupportServices } from './liveSupport'
 import { createMachinePower } from './lib/machinePower'
+import { createObsFinder } from './lib/findObs'
 import { readObsPassword } from './lib/obsConfig'
 import { isProcessRunning, killProcess } from './lib/processes'
 import { createControlLock, sha256Hex } from './services/controlLock'
@@ -68,7 +69,9 @@ export function createLiveServices(env: Env, link: HubLink) {
       return client
     },
     isObsRunning: () => isProcessRunning('obs64.exe'),
-    launchObs: (onError) => spawnObs(env.OBS_PATH, onError),
+    findObs: createObsFinder(env.OBS_PATH),
+    killObs: () => killProcess('obs64.exe'),
+    launchObs: (onError, file) => spawnObs(file, onError),
   })
   const studio = createStudioService({
     request: obs.request,
@@ -93,7 +96,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     onChange: pushDashboard,
   })
   // Thiết bị trình chiếu: qua mạng nội bộ, dây HDMI hoặc chiếu ngay trên máy này (liveSlides.ts).
-  const { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage } = createLiveSlides({
+  const { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage, style, styleChanged } = createLiveSlides({
     request: obs.request,
     getObs: obs.getState,
     getInObs: overlay.inObs,
@@ -101,6 +104,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     lightFile: (file) => (light.want(file), light.fileOf(file)),
     localUrl,
     cameraWindow: () => cameraWindow.isShowing(),
+    slideStyle: settings.slideStyle,
   })
   // Thẻ Xem live: nguồn của cảnh đang phát, ảnh / video, camera cắm vào máy (liveSources.ts).
   const { cameraWindow, obsSources, sourceRotation, media, light, prepareLight, applyLight, usbCameras, currentScene: readyScene } = createLiveSources({
@@ -165,7 +169,7 @@ export function createLiveServices(env: Env, link: HubLink) {
     revokeControl: lock.revokeAll,
     exit: () => process.exit(0),
   })
-  const { deviceReports, update, standby, obsCameras, obsHealth } = createSupportServices({
+  const { deviceReports, update, standby, obsCameras, obsHealth, power, powerDetail } = createSupportServices({
     settings,
     request: obs.request,
     getObs: obs.getState,
@@ -182,7 +186,7 @@ export function createLiveServices(env: Env, link: HubLink) {
 
   return {
     settings, mediamtx, presence, ticker, internet, restream, obs, overlay, studio, cameras, lyrics, freeshow, lock, system, update,
-    deviceReports, status, cameraWindow, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, startLight, applyLight, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth,
+    deviceReports, status, cameraWindow, obsSources, sourceRotation, obsHdmi, hdmi, localSlides, decks, stage, liveChrome, media, light, startLight, applyLight, usbCameras, obsPreview, standby, sessionCleanup, obsCameras, obsHealth, power, powerDetail, style, styleChanged,
   }
 }
 

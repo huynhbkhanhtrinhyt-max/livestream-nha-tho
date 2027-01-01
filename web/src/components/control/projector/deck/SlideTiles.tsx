@@ -32,7 +32,7 @@ export function SlideTiles({ deck, current, columns, version, onShow }: Props) {
   return (
     <div
       ref={list}
-      className="relative grid max-h-(--box) w-full gap-2 overflow-y-auto rounded-md border bg-muted/40 p-2 [--box:20rem] md:[--box:max(14rem,calc(100svh-27.5rem))]"
+      className="relative grid max-h-(--box) w-full gap-2 overflow-y-auto rounded-md border bg-muted/40 p-2 [--box:20rem] md:[--box:max(14rem,calc(100svh-24rem))]"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } as CSSProperties}
       role="group"
       aria-label={`Slide của ${deck.title}`}

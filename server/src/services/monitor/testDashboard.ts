@@ -17,7 +17,7 @@ export const testViewer = (patch: Partial<TvPresence> = {}): TvPresence => ({
 export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   lanUrl: 'http://192.168.1.10',
   internet: 'ok',
-  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false },
+  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false, installed: true, hung: false },
   stream: { mediamtxUp: true, online: true, bitrateKbps: 3400, readers: 2, weak: false, lag: null },
   viewers: [testViewer()],
   viewersLost: [],
@@ -35,5 +35,6 @@ export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   mediaStage: EMPTY_MEDIA_STAGE,
   autoOpenObs: true,
   remoteView: REMOTE_VIEW_OFF,
+  power: { level: 'ok', cpu: 10, ramUsedGb: 6, ramGb: 16 },
   ...patch,
 })

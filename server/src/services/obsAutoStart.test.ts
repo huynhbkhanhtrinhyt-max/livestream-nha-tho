@@ -4,7 +4,7 @@ import { createObsAutoStart } from './obsAutoStart'
 import { NO_DATA, OBS_PROBLEMS } from './obsStatus'
 
 function setup({ hostUp = true, waitMs = 1_000 } = {}) {
-  let state: ObsState = { status: 'off', problem: null, ...NO_DATA }
+  let state: ObsState = { status: 'off', problem: null, ...NO_DATA, installed: true }
   const listeners = new Set<(state: ObsState) => void>()
   const set = (patch: Partial<ObsState>) => {
     state = { ...state, ...patch }

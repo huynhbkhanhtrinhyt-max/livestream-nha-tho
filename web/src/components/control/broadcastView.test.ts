@@ -11,7 +11,7 @@ const obs = (patch: Partial<ObsState> = {}): ObsState => ({
   startedAt: null,
   scenes: ['Màn chờ', 'Camera 1'],
   currentScene: 'Màn chờ',
-  autoStart: false,
+  autoStart: false, installed: true, hung: false,
   ...patch,
 })
 
@@ -71,5 +71,13 @@ describe('describeBroadcast', () => {
   it(`quá ${NO_SIGNAL_AFTER_MS / 1000} giây vẫn chưa có hình → báo lỗi, gợi ý dừng rồi phát lại`, () => {
     const view = describeBroadcast(obs({ streaming: true, startedAt: NOW - NO_SIGNAL_AFTER_MS }), stream(), NOW)
     expect(view).toMatchObject({ title: 'Máy chủ chưa nhận được hình', action: 'stop', waiting: false })
+  })
+
+  it('chưa cài OBS / OBS bị treo: nói đúng tình trạng, có nút đúng việc; đang phát mà treo thì chỉ cảnh báo (1/1/2027)', () => {
+    expect(describeBroadcast(obs({ status: 'off', installed: false }), stream(), NOW)).toMatchObject({ title: 'Máy chưa cài OBS', action: 'install' })
+    expect(describeBroadcast(obs({ status: 'error', hung: true }), stream(), NOW)).toMatchObject({ title: 'OBS không trả lời', action: 'reopen' })
+    const live = describeBroadcast(obs({ streaming: true, startedAt: NOW, hung: true }), stream({ online: true }), NOW)
+    expect(live).toMatchObject({ live: true, action: 'stop' })
+    expect(live.warning).toMatch(/không trả lời/)
   })
 })

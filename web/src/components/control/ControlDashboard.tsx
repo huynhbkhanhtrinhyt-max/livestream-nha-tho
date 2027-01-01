@@ -84,6 +84,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
         sessionId={sessionId}
         controllers={dashboard?.controllers ?? []}
         streaming={dashboard?.obs.streaming ?? false}
+        power={dashboard ? { power: dashboard.power, lag: dashboard.stream.lag, style: dashboard.lyrics.local.slideStyle } : undefined}
         onOpenSettings={openSettings}
         onOpenGuide={() => setGuideOpen(true)}
         onLogout={onLogout}
@@ -99,7 +100,7 @@ export function ControlDashboard({ deviceName, isMainPc, sessionId, onLogout, on
           <MobileControl dashboard={dashboard} tab={tab} onTab={setTab} onOpenSettings={openSettings} isMainPc={isMainPc} />
         </div>
       ) : (
-        <main inert={lost} className={cn('mx-auto max-w-[150rem] space-y-4 p-4 md:p-6', lost && 'opacity-40')}>
+        <main inert={lost} className={cn('mx-auto max-w-[150rem] space-y-4 p-4 md:p-6 desk:space-y-3 desk:py-3', lost && 'opacity-40')}>
           <BroadcastHero obs={dashboard.obs} stream={dashboard.stream} autoOpenObs={dashboard.autoOpenObs} />
           {/* Trải gần hết bề ngang, Thiết bị trình chiếu đứng đầu cột phải để bảng slide nằm ngang hình Xem live (Daniel chốt 26/12). Các thẻ còn
               lại không nối đuôi trong cột nào cả mà nằm cạnh nhau, để không bên nào trống (Daniel chốt 29/12). */}

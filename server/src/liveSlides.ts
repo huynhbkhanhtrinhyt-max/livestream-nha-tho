@@ -8,6 +8,8 @@ import { freeshowApp } from './lib/freeshowApp'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { localIpv4s } from './lib/lanAddress'
 import { createLiveDecks } from './liveDecks'
+import { isStrongMachine } from './lib/machinePower'
+import { createSlideStyle, type SlideStyleDeps } from './services/slideStyle'
 import { createStillSlide } from './services/stillSlide'
 import { createLiveStage, type LiveStageDeps } from './liveStage'
 import { isPortOpen } from './lib/portOpen'
@@ -39,9 +41,16 @@ export interface LiveSlidesDeps {
   lightFile: LiveStageDeps['lightFile']
   localUrl: string
   cameraWindow: LiveStageDeps['cameraWindow']
+  /** Cài đặt "Kiểu chiếu PowerPoint". */
+  slideStyle: SlideStyleDeps['choice']
 }
 
-export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lightFile, localUrl, cameraWindow }: LiveSlidesDeps) {
+export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, lightFile, localUrl, cameraWindow, slideStyle }: LiveSlidesDeps) {
+  const style = createSlideStyle({ choice: slideStyle, strong: isStrongMachine(), onChange: () => styleChanged() })
+  const styleChanged = () => {
+    void decks.prep.refresh()
+    lyrics.notifyChange()
+  }
   const obsReady = () => getObs().status === 'ready'
   // Thiết bị trình chiếu: PowerPoint gửi qua REST, FreeShow tự tìm trong wifi (cổng Stage 5511).
   const store = createProjectorStore({
@@ -84,7 +93,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     onClosed: lyrics.closeLocal,
     onFront: lyrics.refreshDisplay,
     stepFreeshow: createFreeshowStep(callFreeshow),
-    own: { active: () => stage.own.active(), covers: () => stage.ownCovers(), step: (step) => stage.own.step(step) },
+    own: { app: () => stage.own.app(), file: () => stage.own.file(), active: () => stage.own.active(), covers: () => stage.ownCovers(), step: (step) => stage.own.step(step) },
     onTakeover: () => stage.own.stop(),
     openApps: lyrics.localApps,
     freeshowSetup,
@@ -109,7 +118,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
       },
       getState() {
         const state = localSlides.getState()
-        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music(), deckPrep: decks.prep.getState(), freeshowPrep: decks.freeshowPrep.getState() }
+        return { ...state, problem: stage.missingScreen() ? NO_PROJECTOR : state.problem, folderStamp: decks.prep.stamp(), showsStamp: decks.prep.showsStamp(), music: decks.freeshowFiles.music(), deckPrep: decks.prep.getState(), freeshowPrep: decks.freeshowPrep.getState(), slideStyle: style.getState() }
       },
     },
     getScenes: () => (obsReady() ? getObs().scenes : null),
@@ -120,6 +129,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
   // Bảng slide của kiểu "Máy này" (26/12) + thư mục PowerPoint, FreeShow (29/12): liveDecks.ts.
   const decks = createLiveDecks({
     local: localSlides,
+    style,
     callFreeshow,
     freeshowSetup,
     slideStill: () => still.isStill(),
@@ -129,7 +139,7 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     onChange: () => lyrics.notifyChange(),
   })
   // Cửa sổ máy chiếu của phần mềm + bài FreeShow tự chiếu (29/12): liveStage.ts.
-  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request), cameraWindow })
+  const stage = createLiveStage({ store, shows: decks.shows, lyrics: () => lyrics, local: () => localSlides, obsReady, getIdlePicture, lightFile, folderStamp: () => decks.prep.stamp(), localUrl, openMirror: () => openObsProjector(request), light: style.light, cameraWindow })
   const still = createStillSlide(() => `${localSlides.playing()}|${lyrics.localDevice()?.slide?.index}`)
   lyrics.onChange(still.check)
   // Xếp cửa sổ của phần mềm trước, rồi mới hiện / ẩn hình máy chiếu trong OBS.
@@ -144,5 +154,5 @@ export function createLiveSlides({ request, getObs, getInObs, getIdlePicture, li
     return slideCover({ source, mode, display: lyrics.currentDisplay(), hdmiReady: settings.inputName !== null && !problem, localShowing: localSlides.slideWindow() !== null })
   }
 
-  return { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage }
+  return { getCover, freeshow, lyrics, obsHdmi, hdmi, localSlides, decks, stage, style, styleChanged }
 }

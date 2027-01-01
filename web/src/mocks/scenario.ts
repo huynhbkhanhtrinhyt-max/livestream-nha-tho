@@ -5,9 +5,9 @@ import type { MockLyricsIssue } from './lyricsMock'
 import type { MockCameraScenario } from './studioMock'
 
 /** Tình huống OBS để duyệt giao diện kết nối OBS. */
-export type MockObsScenario = 'ready' | 'off' | 'starting' | 'error' | 'nosignal' | 'noscene'
+export type MockObsScenario = 'ready' | 'off' | 'starting' | 'error' | 'nosignal' | 'noscene' | 'missing' | 'hung'
 
-const OBS_SCENARIOS: MockObsScenario[] = ['off', 'starting', 'error', 'nosignal', 'noscene']
+const OBS_SCENARIOS: MockObsScenario[] = ['off', 'starting', 'error', 'nosignal', 'noscene', 'missing', 'hung']
 
 export const MOCK_OBS_PROBLEM = 'Sai mật khẩu kết nối OBS.'
 
@@ -42,6 +42,10 @@ export interface MockScenario {
   usedMedia: boolean
   /** ?openobs=0: Cài đặt đang tắt "Tự mở OBS" (dùng chung với ?obs=off). */
   manualObs: boolean
+  /** ?power=heavy: máy chính đang quá tải. */
+  heavy: boolean
+  /** ?style=light: máy yếu, PowerPoint chiếu bằng ảnh. */
+  light: boolean
 }
 
 /** ?stream=lag */
@@ -53,7 +57,7 @@ export const MOCK_LAG: StreamLag = {
 }
 
 /**
- * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene ?mediamtx=down
+ * Đọc tình huống giả lập từ URL: ?obs=off|starting|error|nosignal|noscene|missing|hung ?power=heavy ?style=light ?mediamtx=down
  * ?internet=down|slow ?empty=1 ?fb=none ?lyrics=none|noimage|offline|slow ?slide=local|onescreen|freeshow|both|idle ?camera=lost|weak|4k ?stream=weak|lag
  * ?viewer=weak|lost ?audio=lost ?restream=retrying ?server=lost ?media=used ?openobs=0 (xem .claude/rules/mock-strategy.md).
  */
@@ -84,5 +88,7 @@ export function readScenario(search: string): MockScenario {
     serverLost: p.get('server') === 'lost',
     usedMedia: p.get('media') === 'used',
     manualObs: p.get('openobs') === '0',
+    heavy: p.get('power') === 'heavy',
+    light: p.get('style') === 'light',
   }
 }

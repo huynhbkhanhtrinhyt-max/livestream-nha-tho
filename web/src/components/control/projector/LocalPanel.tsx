@@ -7,6 +7,7 @@ import { MusicBar } from './deck/MusicBar'
 import { SlideDeckPanel } from './deck/SlideDeckPanel'
 import { LocalNotes } from './LocalNotes'
 import { localDevice, slidePosition } from './localText'
+import { SlideStylePicker } from './SlideStylePicker'
 import { ProjectorOptions } from './ProjectorOptions'
 
 const KEY = 'rounded border bg-muted px-1.5 font-semibold text-foreground'
@@ -32,7 +33,7 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">Máy chiếu là màn hình:</span>
             <Select value={screenId ?? ''} onValueChange={(id) => change({ screenId: id }, 'Đã đổi màn hình máy chiếu')} disabled={!obsReady || busy !== null}>
-              <SelectTrigger className="h-10 min-w-56 flex-1 bg-background sm:flex-none" aria-label="Chọn màn hình máy chiếu">
+              <SelectTrigger className="h-10 desk:h-8 min-w-56 flex-1 bg-background sm:flex-none" aria-label="Chọn màn hình máy chiếu">
                 <SelectValue placeholder="Chọn màn hình" />
               </SelectTrigger>
               <SelectContent>
@@ -47,6 +48,7 @@ export function LocalPanel({ lyrics, obsReady, isMainPc }: { lyrics: LyricsState
           </div>
         )}
       </ProjectorOptions>
+      <SlideStylePicker style={lyrics.local.slideStyle} />
       <SlideDeckPanel lyrics={lyrics} isMainPc={isMainPc} />
       {lyrics.local.music && <MusicBar music={lyrics.local.music} />}
       {canStep && device.slide?.index && (

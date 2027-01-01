@@ -1,10 +1,11 @@
 // Hỏi – trả lời với scripts/doc-powerpoint.ps1 (bảng slide, 26/12): mỗi câu hỏi 1 dòng JSON có số `ask`, câu trả lời mang lại đúng số đó.
 import { z } from 'zod'
+import { log } from '../lib/log'
 import { ServiceError } from '../lib/serviceError'
 
 export interface PowerpointAsk {
-  /** `warm`: mở sẵn PowerPoint ngầm · `ready`: mở sẵn 1 bài rồi ẩn (`index` 1 = máy chiếu đang được cửa sổ của phần mềm che; trả `done`: false = để lần sau) · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
-  do: 'warm' | 'deck' | 'picture' | 'ready' | 'show' | 'stop' | 'quit' | 'aside' | 'cover' | 'raise' | 'uncover'
+  /** `warm`: mở sẵn PowerPoint ngầm · `page`: ảnh Full HD + chữ của 1 slide (lightDeck.ts) · `ready`: mở sẵn 1 bài rồi ẩn (`index` 1 = máy chiếu đang được cửa sổ của phần mềm che; trả `done`: false = để lần sau) · `quit`: đóng mọi bài phần mềm đã mở · `aside`: dời cửa sổ FreeShow khỏi máy chiếu (`id` = mã màn hình đó). */
+  do: 'warm' | 'deck' | 'picture' | 'page' | 'ready' | 'show' | 'stop' | 'quit' | 'aside' | 'cover' | 'raise' | 'uncover'
   /** Đường dẫn file PowerPoint. */
   id: string
   /** File đang ở bản nào: đổi là vừa được sửa, phải mở lại. */
@@ -27,7 +28,12 @@ const REASONS: Array<[RegExp, string]> = [
   [/chưa có slide/, 'File này chưa có slide nào.'],
   [/80040154|class not registered|Retrieving the COM class/i, 'Máy chính chưa cài PowerPoint.'],
 ]
-const explain = (why = '') => REASONS.find(([pattern]) => pattern.test(why))?.[1] ?? FAILED
+/** Lỗi lạ thì ghi nguyên văn vào nhật ký, người vận hành chỉ thấy câu chung. */
+function explain(why = ''): string {
+  const known = REASONS.find(([pattern]) => pattern.test(why))?.[1]
+  if (!known) log.warn(`PowerPoint báo lỗi: ${why}`)
+  return known ?? FAILED
+}
 
 export function createReaderAsks(write: (line: string) => boolean) {
   const waiting = new Map<number, { done: (reply: unknown) => void; fail: (error: Error) => void }>()

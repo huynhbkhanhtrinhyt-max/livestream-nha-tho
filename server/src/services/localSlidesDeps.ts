@@ -11,7 +11,7 @@ export interface LocalSlidesDeps {
   store: ProjectorStore
   screen: ObsScreen
   window: ObsWindow
-  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops' | 'onScreens'>>) => LocalPowerpoint
+  createReader: (events: Required<Pick<LocalPowerpointDeps, 'onSlide' | 'onClosed' | 'onTops' | 'onScreens' | 'onMonitors'>>) => LocalPowerpoint
   /** PowerPoint / FreeShow trên máy chính (lyricsService.localDevice). */
   getDevice: () => Device | null
   onSlide: (slide: LyricsSlide) => void
@@ -19,8 +19,8 @@ export interface LocalSlidesDeps {
   /** Cửa sổ trình chiếu nằm trên cùng vừa đổi: tính lại thứ lên hình (lyricsService.refreshDisplay). */
   onFront: () => void
   stepFreeshow: (step: SlideStep) => Promise<void>
-  /** Bài FreeShow phần mềm tự chiếu (ownShow.ts). */
-  own: { active: () => boolean; covers: () => boolean; step: (step: SlideStep) => void }
+  /** Bài FreeShow, hoặc ảnh slide PowerPoint, do phần mềm tự chiếu (ownShow.ts). `file`: file PowerPoint đó. */
+  own: { app: () => ProjectorApp; file: () => string | null; active: () => boolean; covers: () => boolean; step: (step: SlideStep) => void }
   /** Người dùng tự chiếu bằng F5 trong PowerPoint lúc phần mềm đang tự chiếu bài FreeShow: nhường máy chiếu. */
   onTakeover: () => void
   /** Phần mềm trình chiếu đang mở trên máy chính (lyricsService.localApps). */

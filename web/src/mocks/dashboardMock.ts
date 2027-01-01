@@ -58,16 +58,16 @@ export const MOCK_VIEWERS: TvPresence[] = [
 ]
 
 function initialObs(s: MockObsScenario): ObsState {
-  const status = s === 'off' || s === 'starting' || s === 'error' ? s : 'ready'
+  const status = s === 'missing' ? 'off' : s === 'hung' ? 'error' : s === 'off' || s === 'starting' || s === 'error' ? s : 'ready'
   const scenes = status === 'ready' && s !== 'noscene' ? mockScenes() : []
   return {
     status,
-    problem: s === 'error' ? MOCK_OBS_PROBLEM : null,
+    problem: s === 'error' ? MOCK_OBS_PROBLEM : s === 'hung' ? 'OBS không trả lời (có thể bị treo). Bấm Mở lại OBS.' : null,
     streaming: false,
     startedAt: null,
     scenes,
     currentScene: scenes[0] ?? null,
-    autoStart: false,
+    autoStart: false, installed: s !== 'missing', hung: s === 'hung',
   }
 }
 
@@ -98,6 +98,8 @@ function initialRestream(s: MockScenario): Dashboard['restream'] {
 }
 
 export function createInitialDashboard(s: MockScenario, me: { sessionId: string; isMainPc: boolean }): Dashboard {
+  const lyrics = initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue, s.slide)
+  if (s.light) lyrics.local = { ...lyrics.local, slideStyle: { choice: 'auto', now: 'light', today: false }, asPicture: true }
   return {
     lanUrl: MOCK_LAN_URL,
     internet: s.internet,
@@ -110,7 +112,8 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     tickerPresets: DEFAULT_TICKER_PRESETS.map((text, i) => ({ id: `mac-dinh-${i + 1}`, text })),
     standby: MOCK_STANDBY,
     controllers: initialControllers(me),
-    lyrics: initialMockLyrics(s.noLyrics, s.obs === 'ready', s.lyricsIssue, s.slide),
+    lyrics,
+    power: s.heavy ? { level: 'heavy', cpu: 94, ramUsedGb: 14.2, ramGb: 16 } : { level: 'ok', cpu: 32, ramUsedGb: 8.1, ramGb: 16 },
     lyricsDelay: s.lyricsSlow ? mockLyricsDelay(s.camera) : null,
     studio: initialMockStudio(s.obs === 'ready', s.camera),
     media: initialMockMedia(s.usedMedia),

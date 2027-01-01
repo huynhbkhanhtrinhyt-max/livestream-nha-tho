@@ -16,7 +16,7 @@ import type { UsbCameras } from '../services/usbCameras'
 import { handle } from './handle'
 
 export interface ActionsDeps {
-  obs: Pick<ObsService, 'startStream' | 'stopStream' | 'setScene' | 'launch'>
+  obs: Pick<ObsService, 'startStream' | 'stopStream' | 'setScene' | 'launch' | 'restart'>
   /** Nút MỞ OBS VÀ PHÁT + Huỷ (29/12). */
   autoStart: Pick<ObsAutoStart, 'start' | 'cancel'>
   ticker: Pick<TickerService, 'show' | 'hide'>
@@ -60,6 +60,8 @@ export function createActionsController(deps: ActionsDeps) {
       res.status(204).end()
     }),
     launchObs: handle(async (_req, res) => void res.json(await obs.launch())),
+    /** POST /api/obs/restart: OBS bị treo, tắt hẳn rồi mở lại; đang phát thì từ chối. */
+    restartObs: handle(async (_req, res) => void res.json(await obs.restart())),
     /** POST /api/obs/sources/:id/show: chỉ chiếu nguồn này trong cảnh đang phát. */
     showSource: handle(async (_req, res) => void res.json(await sources.show((res.locals.params as { id: number }).id))),
     /** PUT /api/obs/sources/:id/rotation {rotation}: xoay hình 1 nguồn (điện thoại xoay trong trang /xem-camera). */

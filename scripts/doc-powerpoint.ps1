@@ -1,8 +1,8 @@
 ﻿# Đọc PowerPoint đang chiếu NGAY TRÊN MÁY CHÍNH cho kiểu "Máy này" (Daniel chốt 25/12). Server (services/localPowerpoint.ts) bật ẩn
-# file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed, screens}; `screens`: cách xếp màn hình, đổi là vừa cắm / rút dây HDMI; `tops`: mỗi màn hình đang có
+# file này, không ai bấm tay. Ra: mỗi dòng 1 JSON {open, text, index, total, graphic, main, tops, busy, failed, screens, monitors}; `monitors`: Windows đang có mấy màn hình (biết cả khi chưa mở OBS); `screens`: cách xếp màn hình, đổi là vừa cắm / rút dây HDMI; `tops`: mỗi màn hình đang có
 # cửa sổ trình chiếu nào nằm trên cùng, PowerPoint hay FreeShow (null = không hỏi được Windows); `busy`: PowerPoint đang bận, chưa biết slide mấy.
 # Vào: mỗi dòng 1 lệnh next / previous, hoặc hold / release (máy 1 màn hình: giữ cho OBS luôn quay được cửa sổ chiếu, Daniel chốt 26/12), hoặc JSON
-# {ask, do: warm | deck | picture | ready | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1
+# {ask, do: warm | deck | picture | page | ready | show | stop | quit | aside, id, stamp, index} của bảng slide (lib/bang-slide.ps1, lib/chieu-slide.ps1); trả lời bằng 1
 # dòng {ask, ...} riêng. ready = mở sẵn 1 bài rồi ẩn, `index` 1 = máy chiếu đang được cửa sổ khác che sẵn. `show` trong dòng thường: đường dẫn bài đang chiếu.
 # 2 luồng (26/12): slide có hiệu ứng lặp mãi làm PowerPoint trả lời chậm tới 3,4 giây (slide thường 3 ms, có video 0,27 giây), nên việc nhìn cửa
 # sổ nằm ở luồng chính, không bao giờ chờ PowerPoint; đọc chữ + chuyển slide ở luồng riêng.
@@ -40,12 +40,25 @@ $ReadPowerPoint = {
     # Dọn các đối tượng PowerPoint đã dùng xong đều đặn, không thì chúng dồn lại hàng nghìn cái trong 1 buổi.
     $ReleaseMs = 1000
 
+    # PowerPoint vừa chết hoặc đang thoát dở thì lệnh nào cũng hỏng (gặp 1 lần 1/1/2027, lúc đổi từ Nhẹ máy về Đủ hiệu ứng): bỏ mối nối cũ, chờ một chút rồi làm lại đúng 1 lần.
+    function Reset-DeadPowerPoint {
+        if (Test-PowerPointAlive) { return $false }
+        $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null; $Showing.Later = $null
+        Start-Sleep -Milliseconds 800
+        return $true
+    }
     function Get-Reply($Ask) {
+        $reply = Get-Answer $Ask
+        if (-not $reply.ok -and @('warm', 'deck', 'picture', 'page', 'ready', 'show') -contains $Ask.do -and $reply.why -notmatch 'Không thấy file|chưa có slide|80040154' -and (Reset-DeadPowerPoint)) { $reply = Get-Answer $Ask }
+        return $reply
+    }
+    function Get-Answer($Ask) {
         try {
             switch ($Ask.do) {
                 'warm' { [void](Get-PowerPoint); $reply = @{} }
                 'deck' { $reply = @{ total = [int](Open-Deck $Ask.id $Ask.stamp).total } }
                 'picture' { $reply = @{ picture = Get-SlidePicture (Open-Deck $Ask.id $Ask.stamp) $Ask.index } }
+                'page' { $reply = Get-SlidePage (Open-Deck $Ask.id $Ask.stamp) $Ask.index }
                 'ready' { $reply = @{ done = [bool](@(Open-Ready $Ask.id $Ask.stamp ($Ask.index -eq 1))[-1]) } }
                 'show' { Start-Show $Ask.id $Ask.stamp $Ask.index ([bool]$Ask.covered) ([bool]$Ask.brief); $reply = @{} }
                 'stop' { Stop-Show; $reply = @{} }
@@ -55,7 +68,7 @@ $ReadPowerPoint = {
                 'leave' { Close-All -KeepShown; $reply = @{} }
             }
             $reply.ok = $true
-        } catch { $reply = @{ ok = $false; why = [string]$_.Exception.Message } }
+        } catch { $reply = @{ ok = $false; why = "$($_.Exception.Message) ($($_.InvocationInfo.ScriptLineNumber): $(([string]$_.InvocationInfo.Line).Trim()))" } }
         $reply.ask = $Ask.ask
         return $reply
     }
@@ -148,7 +161,7 @@ while ($true) {
                     if ($ask.do -eq 'raise') { $raised = [LiveProjector]::FreeshowUnder([LiveCover]::Above()); if (-not $raised) { [LiveProjector]::ClearFreeshow() } } elseif ($ask.do -eq 'uncover') { [void][LiveProjector]::FreeshowUnder([LiveCover]::Above()); [LiveProjector]::ShowFreeshow(); [LiveCover]::Fade(300) } elseif ([LiveProjector]::CanCover()) { [void][LiveCover]::ShowGuarded([LiveProjector]::TopHandle()) }
                 }
                 $S.Replies.Enqueue(@{ ask = $ask.ask; ok = $true; raised = $raised })
-            } elseif (@('picture', 'ready') -contains $ask.do) { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
+            } elseif (@('picture', 'page', 'ready') -contains $ask.do) { $S.Asks.Enqueue($ask) } else { $S.Urgent.Enqueue($ask) }
             $waiting++
             [void]$S.Wake.Set()
         }
@@ -167,6 +180,7 @@ while ($true) {
         }
     }
     $tops = $null
+    $monitors = $(if ($TopsReady) { [LiveProjector]::Screens() } else { $null })
     if ($TopsReady) { $tops = @(Get-TopProjector) }
     $since = $S.Since
     $busy = $null -ne $since -and ([DateTime]::UtcNow - $since).TotalMilliseconds -ge $BusyMs
@@ -174,7 +188,7 @@ while ($true) {
     if ($null -eq $slide) { $slide = @{ open = $false; text = ''; index = $null; total = $null; graphic = $false; main = $null; show = $null } }
     $failed = $S.Failed
     if ($failed) { $S.Failed = $false }
-    $json = [ordered]@{ open = $slide.open; text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic; main = $slide.main; show = $slide.show; tops = $tops; busy = $busy; failed = $failed; screens = $screens } | ConvertTo-Json -Compress -Depth 4
+    $json = [ordered]@{ open = $slide.open; text = $slide.text; index = $slide.index; total = $slide.total; graphic = $slide.graphic; main = $slide.main; show = $slide.show; tops = $tops; busy = $busy; failed = $failed; screens = $screens; monitors = $monitors } | ConvertTo-Json -Compress -Depth 4
     if ($json -ne $last -or ((Get-Date) - $lastSent).TotalSeconds -ge $HeartbeatSeconds) {
         try { $out.WriteLine($json) } catch { [Environment]::Exit(0) }
         $last = $json; $lastSent = Get-Date

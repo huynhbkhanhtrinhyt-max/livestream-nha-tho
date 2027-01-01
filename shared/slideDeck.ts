@@ -7,6 +7,9 @@ import { projectorAppSchema } from './projectorModes'
 export const MAX_DECK_SLIDES = 2_000
 const showId = z.string().max(600)
 
+/** `game`: tên file hoặc slide đầu ghi là trò chơi · `effects`: có nhạc, video, hiệu ứng bấm chuột, nút nhảy slide… Cả hai chỉ PowerPoint thật mới chiếu đủ. */
+export const deckKindSchema = z.enum(['game', 'effects'])
+
 export const slideDeckSchema = z.object({
   app: projectorAppSchema,
   /** Bài đang xem; null = chưa mở bài nào. */
@@ -14,7 +17,7 @@ export const slideDeckSchema = z.object({
   /** Tên bài, trùng `slide.showName` của máy khi FreeShow đang chiếu chính bài đó. */
   title: z.string(),
   /** Các bài chọn được: mọi bài trong FreeShow, hoặc các file trong thư mục PowerPoint (29/12), xếp theo tên. */
-  shows: z.array(z.object({ id: z.string(), name: z.string() })),
+  shows: z.array(z.object({ id: z.string(), name: z.string(), kind: deckKindSchema.optional() })),
   /** Theo đúng thứ tự chiếu. `group`: đoạn của bài hát trong FreeShow (verse, chorus…). PowerPoint: chữ trống, xem bằng ảnh. */
   slides: z.array(z.object({ text: z.string(), group: z.string().nullable() })),
 })
@@ -24,11 +27,16 @@ export const deckQuerySchema = z.object({ app: projectorAppSchema, show: showId.
 /** GET /api/lyrics/deck/picture: ảnh 1 slide PowerPoint. */
 export const deckPictureQuerySchema = z.object({ show: showId.min(1), index: z.coerce.number().int().min(1).max(MAX_DECK_SLIDES) })
 export const deckPictureSchema = z.object({ picture: z.string().startsWith('data:image/') })
-/** POST /api/lyrics/deck/show: chiếu slide `index` (đếm từ 1); 0 = bắt đầu chiếu từ đầu. */
-export const deckShowBodySchema = z.object({ app: projectorAppSchema, showId: showId.min(1), index: z.number().int().min(0).max(MAX_DECK_SLIDES) })
+/** POST /api/lyrics/deck/show: chiếu slide `index` (đếm từ 1); 0 = bắt đầu chiếu từ đầu. `asPicture`: đang chiếu nhẹ, biết là game mà vẫn muốn chiếu bằng ảnh. */
+export const deckShowBodySchema = z.object({ app: projectorAppSchema, showId: showId.min(1), index: z.number().int().min(0).max(MAX_DECK_SLIDES), asPicture: z.boolean().optional() })
+/** POST /api/lyrics/deck/open: mở file trong PowerPoint trên máy chính để người dùng tự bấm F5 (1/1/2027). */
+export const deckOpenBodySchema = z.object({ showId: showId.min(1) })
+/** PUT /api/lyrics/deck/light-today: [Chiếu nhẹ cho buổi này]; tắt hệ thống là hết. */
+export const lightTodayBodySchema = z.object({ on: z.boolean() })
 /** POST /api/lyrics/deck/stop */
 export const deckStopBodySchema = z.object({ app: projectorAppSchema })
 
+export type DeckKind = z.infer<typeof deckKindSchema>
 export type SlideDeck = z.infer<typeof slideDeckSchema>
 export type DeckQuery = z.infer<typeof deckQuerySchema>
 export type DeckPictureQuery = z.infer<typeof deckPictureQuerySchema>

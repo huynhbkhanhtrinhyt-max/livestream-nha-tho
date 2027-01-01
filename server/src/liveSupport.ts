@@ -8,6 +8,8 @@ import { createGitRunner, launchUpdateWindow } from './lib/updater'
 import { createDeviceReportService, storedReportsSchema } from './services/deviceReportService'
 import { createObsCameras } from './services/obsCameras'
 import { createObsHealth } from './services/obsHealth'
+import { createPowerDetail } from './services/powerDetail'
+import { createPowerWatch } from './services/powerWatch'
 import type { SettingsService } from './services/settingsService'
 import { createStandbyService } from './services/standbyService'
 import { createUpdateService } from './services/updateService'
@@ -48,5 +50,5 @@ export function createSupportServices(deps: SupportDeps) {
     heavyCameras: obsCameras.heavy,
     onChange: deps.onChange,
   })
-  return { deviceReports, update, standby, obsCameras, obsHealth }
+  return { deviceReports, update, standby, obsCameras, obsHealth, power: createPowerWatch(), powerDetail: createPowerDetail() }
 }

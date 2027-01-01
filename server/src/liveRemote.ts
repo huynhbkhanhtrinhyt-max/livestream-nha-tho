@@ -92,3 +92,5 @@ export function createLiveRemote({ env, isOnline, onChange, hlsBase = HLS_BASE, 
     },
   }
 }
+
+export type LiveRemote = ReturnType<typeof createLiveRemote>

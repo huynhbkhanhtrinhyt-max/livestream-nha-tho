@@ -52,6 +52,15 @@ export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' 
     return mockPicture(index)
   },
 
+  async openDeck() {
+    await delay(300)
+  },
+
+  async setLightToday(on) {
+    await delay(100)
+    patchLocal({ slideStyle: { ...getDashboard().lyrics.local.slideStyle, today: on, now: on ? 'light' : 'full' } })
+  },
+
   async showDeck({ app, showId, index }) {
     const pending = getDashboard().lyrics.local.deckPrep?.pending.includes(showId)
     await delay(pending ? 2000 : 150)
@@ -62,7 +71,7 @@ export const mockSlideDeck: Omit<SlideControls, 'setSlideSource' | 'updateHdmi' 
     const at = index || 1
     const ctx = app === 'freeshow' ? { ...freeshowContext(at), showName: title } : PPT_CONTEXT
     patchDevice(id, (p) => ({ ...p, slide: mockSlide(slides.map(({ text }, i) => text || `Slide ${i + 1}`), at, ctx) }))
-    patchLocal({ front: app, playing: app === 'powerpoint' ? showId : null, deviceId: id, problem: null, offScreen: app === 'freeshow' && getDashboard().lyrics.local.screens.length === 1 })
+    patchLocal({ front: app, playing: app === 'powerpoint' ? showId : null, asPicture: app === 'powerpoint' && getDashboard().lyrics.local.slideStyle.now === 'light', deviceId: id, problem: null, offScreen: app === 'freeshow' && getDashboard().lyrics.local.screens.length === 1 })
   },
 
   async stopDeck(app) {

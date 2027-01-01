@@ -1,5 +1,5 @@
 // Biến những gì người dùng sửa trong hộp Cài đặt thành PUT /api/settings (chỉ gửi phần đã đổi).
-import type { RestreamTarget, SettingsPatch, SettingsView, TransitionKind } from '@shared/protocol'
+import type { RestreamTarget, SettingsPatch, SettingsView, SlideStyle, TransitionKind } from '@shared/protocol'
 import { isServerUrl, parsePastedKey, streamKeyProblem } from '@/lib/streamKeyInput'
 import type { KeyDraft } from './StreamKeyField'
 
@@ -12,6 +12,7 @@ export interface SettingsDraft {
   transition: TransitionKind
   autoOpenObs: boolean
   lightVideos: boolean
+  slideStyle: SlideStyle
 }
 
 export function draftFrom(view: SettingsView): SettingsDraft {
@@ -23,6 +24,7 @@ export function draftFrom(view: SettingsView): SettingsDraft {
     transition: view.transition,
     autoOpenObs: view.autoOpenObs,
     lightVideos: view.lightVideos,
+    slideStyle: view.slideStyle,
   }
 }
 
@@ -56,5 +58,6 @@ export function buildPatch(view: SettingsView, draft: SettingsDraft): { patch: S
   if (draft.transition !== view.transition) patch.transition = draft.transition
   if (draft.autoOpenObs !== view.autoOpenObs) patch.autoOpenObs = draft.autoOpenObs
   if (draft.lightVideos !== view.lightVideos) patch.lightVideos = draft.lightVideos
+  if (draft.slideStyle !== view.slideStyle) patch.slideStyle = draft.slideStyle
   return { patch }
 }

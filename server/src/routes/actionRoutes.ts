@@ -19,6 +19,7 @@ export function createActionRoutes(controller: ActionsController, requireControl
   router.delete('/obs/stream/open-and-start', controller.cancelOpenAndStart)
   router.post('/obs/scene', validateBody(sceneBodySchema), controller.setScene)
   router.post('/obs/launch', controller.launchObs)
+  router.post('/obs/restart', controller.restartObs)
   router.post('/obs/sources/:id/show', validateParams(showSourceParamsSchema), controller.showSource)
   router.put('/obs/sources/:id/rotation', validateParams(showSourceParamsSchema), validateBody(rotationBodySchema), controller.rotateSource)
   router.put('/obs/sources/:id/zoom', validateParams(showSourceParamsSchema), validateBody(sourceZoomBodySchema), controller.zoomSource)

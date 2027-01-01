@@ -1,12 +1,20 @@
 // Câu nhắc người vận hành của kiểu "Máy này" khi đang chiếu mà live không lấy được hình, hoặc bấm phím ← → chưa được (tách khỏi
 // localSlides.ts cho gọn, 26/12). Hàm thuần, localSlides gom số liệu rồi hỏi.
-import type { FreeshowApi, ProjectorApp } from '../../../shared/protocol'
-import type { FrontApp } from './projectors/localDevice'
+import type { FreeshowApi, ProjectorApp, SlideStep } from '../../../shared/protocol'
+import { ServiceError } from '../lib/serviceError'
+import { isProjecting, type FrontApp } from './projectors/localDevice'
+import type { Device } from './projectors/projectorRegistry'
 
 /** Windows không cho hỏi cửa sổ nào đang chiếu (hiếm): chỉ còn cách lấy hình ở màn hình thứ 2. */
 export const NO_WINDOWS = 'Máy này không quay được cửa sổ trình chiếu. Cắm thêm màn hình rồi bấm phím Windows + P, chọn Extend (Mở rộng).'
-export const NOTHING_OPEN = 'Chưa chiếu slide nào. Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
-export const NOT_SHOWING = 'Chưa chiếu slide nào (hoặc đã hết bài). Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
+const NOTHING_OPEN = 'Chưa chiếu slide nào. Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
+const NOT_SHOWING = 'Chưa chiếu slide nào (hoặc đã hết bài). Bấm 1 ô slide ở thẻ Thiết bị trình chiếu là chiếu.'
+/** Phím ← → lúc này có chuyển slide được không; không thì ném câu báo. Đã qua slide cuối (màn đen "hết bài") thì vẫn cho bấm Trước để quay lại. */
+export function checkStep(device: Device | null, step: SlideStep): Device {
+  if (!device?.online) throw new ServiceError('not-ready', device?.problem ?? NOTHING_OPEN)
+  if (device.app === 'powerpoint' && step === 'next' && !isProjecting(device)) throw new ServiceError('not-ready', NOT_SHOWING)
+  return device
+}
 /** Có máy chiếu: đang chiếu mà không có cửa sổ nào ở màn hình máy chiếu. */
 const NOT_ON_SCREEN: Record<ProjectorApp, string> = {
   freeshow: 'FreeShow chưa mở cửa sổ chiếu ra máy chiếu. Bấm vào FreeShow rồi bấm Ctrl + O, chưa thấy thì bấm thêm lần nữa.',

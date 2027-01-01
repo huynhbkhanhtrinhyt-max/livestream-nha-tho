@@ -4,6 +4,19 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2027-01-01 — T59: OBS treo / chưa cài, chiếu PowerPoint nhẹ máy, sức máy chính, nút gọn
+
+**Đã hoàn thành** (chi tiết ở mục T59 của kế hoạch):
+- Laptop 1 màn hình không còn bị slide đè; nhận đúng OBS chưa cài / tắt / treo, có [Mở lại OBS].
+- Kiểu "Nhẹ máy": PowerPoint chiếu bằng ảnh, không cần mở PowerPoint; tự chọn theo sức máy; nhận ra game.
+- Nút sức máy, nút gọn, Dừng chiếu đỏ, công tắc gạt. Sửa lỗi PowerPoint bị tắt ngang là bấm chiếu hỏng mãi.
+
+**Trạng thái:** trên `dev`, chưa lên `main`. Đã thử trên hệ thống thật của máy dev: không OBS, chưa phát, đang phát, Dây HDMI, mạng, 1 màn hình, OBS treo. Chưa thử laptop của Daniel, file game thật.
+
+**Bước tiếp theo:** Daniel thử trên laptop rồi duyệt lên `main`. Chụp lại ảnh hướng dẫn + PDF. Xem chỗ giật thỉnh thoảng khi chưa mở OBS (PowerPoint → FreeShow).
+
+**Quyết định quan trọng & lý do:** máy mạnh (8 luồng, 16 GB) giữ PowerPoint thật vì Daniel muốn đủ hiệu ứng; máy yếu không tự chiếu game mà khuyên mở PowerPoint.
+
 ### 2026-12-31 (chiều) — T58: thanh thời gian hết giật lùi, tự giảm video nặng theo cấu hình máy
 
 **Đã hoàn thành** (chi tiết ở mục T58 của kế hoạch):
@@ -30,16 +43,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** cập nhật máy nhà thờ rồi thử. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** sửa phần hình là phải tự đo giật trước khi báo xong (Daniel chốt), vì nhiều lần sửa chỗ này lại hỏng chỗ kia.
-
-### 2026-12-30 (khuya) — T56: đổi bài PowerPoint hết loé, hiện phần trăm chuẩn bị, phần mềm tự về màn hình chính, cửa sổ nhỏ sát góc
-
-**Đã hoàn thành** (chi tiết ở mục T56 của kế hoạch):
-- Đổi bài lúc đang live + bật cửa sổ nhỏ: loé slide cũ 8/8 lần → 0/8.
-- Vòng xoay + phần trăm; bấm bài chưa xong thì chờ rồi tự chiếu; các bài còn lại được mở nốt lúc slide đứng yên.
-- Kéo phần mềm sang máy chiếu lúc đang chiếu thì tự về; cửa sổ nhỏ ôm sát hình. Đối chiếu CLAUDE.md với code (/init).
-
-**Trạng thái:** trên `dev`, chưa lên `main`. Đã phát thử trên hệ thống thật của máy dev với OBS, 10 file PowerPoint thật, 2 màn hình, bài FreeShow tự chiếu; chưa thử với FreeShow đang mở, camera thật.
-
-**Bước tiếp theo:** Daniel thử rồi duyệt lên `main`. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** đang chiếu vẫn mở sẵn bài khác (đảo quy tắc 29/12) nhưng chỉ khi slide đứng yên 4 giây, vì ngừng hẳn thì bấm chiếu sớm là khựng cả buổi.

@@ -22,7 +22,7 @@ export function LyricsDelayNote({ delay, online }: { delay: LyricsDelay | null; 
       </ConnectionNote>
       {action && camera && (
         <Button
-          className="h-10"
+          className="h-10 desk:h-8"
           disabled={busy !== null}
           onClick={() =>
             void run('limit', () => controlService.limitCamera(camera.id, camera.reduceTo), `${camera.name}: tối đa ${CAMERA_QUALITY_NAME[camera.reduceTo]}`)

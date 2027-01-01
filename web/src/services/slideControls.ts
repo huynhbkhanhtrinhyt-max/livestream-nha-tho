@@ -41,6 +41,10 @@ export interface SlideControls {
   /** Chiếu slide `index` (0 = bắt đầu chiếu từ đầu). */
   showDeck(body: DeckShowBody): Promise<void>
   stopDeck(app: ProjectorApp): Promise<void>
+  /** Mở file trong PowerPoint trên máy chính để người dùng tự bấm F5 (game). */
+  openDeck(showId: string): Promise<void>
+  /** [Chiếu nhẹ cho buổi này]: PowerPoint chiếu bằng ảnh tới khi tắt hệ thống. */
+  setLightToday(on: boolean): Promise<void>
   /** Thư mục PowerPoint, bài hát / ảnh video nền / âm thanh của FreeShow (29/12). */
   loadFolders(): Promise<SlideFolder[]>
   /** Chỉ máy chính: Windows hiện hộp chọn thư mục, chờ tới khi người dùng chọn xong. */
@@ -68,6 +72,8 @@ export const realSlideControls: SlideControls = {
   deckPicture: async (show, index) => (await fetchAs(deckPictureSchema, 'GET', `/lyrics/deck/picture?${new URLSearchParams({ show, index: String(index) })}`)).picture,
   showDeck: (body) => act('POST', '/lyrics/deck/show', body),
   stopDeck: (app) => act('POST', '/lyrics/deck/stop', { app }),
+  openDeck: (showId) => act('POST', '/lyrics/deck/open', { showId }),
+  setLightToday: (on) => act('PUT', '/lyrics/deck/light-today', { on }),
   loadFolders: async () => (await fetchAs(slideFoldersSchema, 'GET', '/lyrics/folders')).folders,
   pickFolder: (kind) => fetchAs(folderPickResultSchema, 'POST', `/lyrics/folders/${kind}/pick`),
   openFolder: (kind) => act('POST', `/lyrics/folders/${kind}/open`),

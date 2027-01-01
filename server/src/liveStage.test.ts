@@ -17,7 +17,7 @@ function setup(obs = false) {
   store.setSource('local')
   const shows = { all: async () => [{ show: SHOW, hidden: false, used: 1 }], count: () => 0, find: async () => SHOW, peek: () => null } as ShowFiles
   const lyrics = { pushOwnShow: vi.fn(), localDevice: () => null, refreshDisplay: vi.fn(), notifyChange: vi.fn() }
-  const stage = createLiveStage({ store, shows, lyrics: () => lyrics, local: () => ({ active: () => true, playing: () => 'C:\\Bai\\1.pptx', slideWindow: () => 7 }), obsReady: () => ready, getIdlePicture: () => null, lightFile: (file) => file, folderStamp: () => 'x', localUrl: 'http://127.0.0.1', openMirror: async () => {}, cameraWindow: () => false })
+  const stage = createLiveStage({ store, shows, lyrics: () => lyrics, local: () => ({ active: () => true, playing: () => 'C:\\Bai\\1.pptx', slideWindow: () => 7 }), obsReady: () => ready, getIdlePicture: () => null, lightFile: (file) => file, folderStamp: () => 'x', localUrl: 'http://127.0.0.1', openMirror: async () => {}, light: () => false, cameraWindow: () => false })
   const mode = (next: 'off' | 'window' | 'full') => {
     store.updateLocal({ mode: next })
     stage.settingsChanged()

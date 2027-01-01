@@ -22,7 +22,7 @@ export function AppPicker({ app, front, onPick }: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="secondary" className="h-10 border px-3 font-semibold max-sm:w-full max-sm:justify-between" aria-label={`Đang xem bài của ${APP_LABEL[app]}. Bấm để đổi phần mềm`}>
+        <Button variant="secondary" className="h-10 desk:h-8 border px-3 font-semibold max-sm:w-full max-sm:justify-between" aria-label={`Đang xem bài của ${APP_LABEL[app]}. Bấm để đổi phần mềm`}>
           <span className="flex items-center gap-2">
             {APP_LABEL[app]}
             {app === front && <span className="size-2 rounded-full bg-red-600" title="Đang chiếu" />}

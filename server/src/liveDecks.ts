@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { DATA_DIR } from './config'
 import { readJsonFile, writeJsonFile } from './lib/jsonFile'
 import { documentsDir, openFolder, pickFolder } from './lib/pickFolder'
+import { ServiceError } from './lib/serviceError'
 import { createDeckPrep } from './services/deckPrep'
 import type { FreeshowCall } from './services/freeshow/freeshowApi'
 import { createFreeshowDeck } from './services/freeshow/freeshowDeck'
@@ -17,16 +18,23 @@ import { createOwnMusic } from './services/freeshow/ownMusic'
 import type { OwnShowService } from './services/freeshow/ownShow'
 import { createShowFiles } from './services/freeshow/showFiles'
 import type { LocalSlides } from './services/localSlides'
+import { createLightDeck } from './services/lightDeck'
 import { createPowerpointDeck } from './services/powerpointDeck'
 import { createSlideCache } from './services/slideCache'
 import { createSlideDeck } from './services/slideDeck'
+import { createSlideKinds } from './services/slideKinds'
+import type { SlideStyleService } from './services/slideStyle'
 import { createSlideFolders, storedFoldersSchema } from './services/slideFolders'
 
 const raisedSchema = z.object({ raised: z.boolean().default(false) })
+const GAME = 'Đây là game. Nên mở bằng PowerPoint để chơi được, đủ hiệu ứng và âm thanh.'
+const EFFECTS = 'File này có nhạc, video hoặc hiệu ứng bấm chuột. Nên mở bằng PowerPoint để chiếu đủ.'
 const FOLDERS_FILE = path.join(DATA_DIR, 'slide-folders.json')
 
 export interface LiveDecksDeps {
-  local: Pick<LocalSlides, 'active' | 'front' | 'appFront' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState'>
+  local: Pick<LocalSlides, 'active' | 'front' | 'appFront' | 'askPowerpoint' | 'playing' | 'freeshowBlocked' | 'getState' | 'oneScreen'>
+  /** Chiếu bằng PowerPoint thật hay bằng ảnh (slideStyle.ts). */
+  style: Pick<SlideStyleService, 'light'>
   callFreeshow: FreeshowCall
   freeshowSetup: Pick<FreeshowSetup, 'setRefused' | 'whileClosed'>
   /** Slide PowerPoint trên máy chiếu đã đứng yên vài giây (stillSlide.ts). */
@@ -40,7 +48,7 @@ export interface LiveDecksDeps {
   onChange: () => void
 }
 
-export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill, own, freeshowOpen, covered, onChange }: LiveDecksDeps) {
+export function createLiveDecks({ local, style, callFreeshow, freeshowSetup, slideStill, own, freeshowOpen, covered, onChange }: LiveDecksDeps) {
   const folders = createSlideFolders({
     initial: readJsonFile(FOLDERS_FILE, storedFoldersSchema, { powerpoint: null, backgrounds: null, audio: null }),
     save: (data) => writeJsonFile(FOLDERS_FILE, data),
@@ -56,18 +64,34 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
   })
   const files = async () => (await folders.files('powerpoint')).files
   const cache = createSlideCache(path.join(DATA_DIR, 'anh-slide'))
-  const powerpoint = createPowerpointDeck({ ask: local.askPowerpoint, files, cache, playing: local.playing })
+  const kinds = createSlideKinds()
+  const powerpoint = createPowerpointDeck({ ask: local.askPowerpoint, files, cache, playing: local.playing, kindOf: kinds.of })
+  const lightDeck = createLightDeck({ ask: local.askPowerpoint, cache, total: powerpoint.total })
+  async function asPictures(showId: string, agreed: boolean) {
+    if (!style.light()) return null
+    const file = await powerpoint.find(showId)
+    const kind = agreed ? null : await kinds.of(file)
+    if (kind) throw new ServiceError('conflict', kind === 'game' ? GAME : EFFECTS)
+    return lightDeck.open(file)
+  }
   const showList = async () => (await folders.files('shows')).files
   const shows = createShowFiles(showList)
   /** Mở sẵn bài khác lúc này thì người xem thấy khựng. Đang phát sóng mà máy chiếu trống thì vẫn làm: để dở là đổi bài khựng cả buổi (30/12). */
   function prepBusy(): boolean {
     if (powerpoint.showing()) return true
+    // Chiếu nhẹ: PowerPoint không dính gì tới hình đang chiếu, trừ khi người dùng tự bấm F5 trong đó.
+    if (style.light()) return local.appFront() === 'powerpoint'
     if (own().active()) return !covered()
     const front = local.front()
-    return front === 'powerpoint' ? !slideStill() : front === 'freeshow'
+    // Máy 1 màn hình không mở sẵn được bài nào: chỉ còn chụp ảnh nhỏ, để lúc không chiếu hãy làm, kẻo chuyển slide bị khựng (Daniel gặp 31/12).
+    return front === 'powerpoint' ? local.oneScreen() || !slideStill() : front === 'freeshow'
   }
   const prep = createDeckPrep({
     active: local.active,
+    light: style.light,
+    oneScreen: local.oneScreen,
+    preparePages: async (file, busy, onStep) => ((await kinds.of(file)) ? null : lightDeck.prepare(file, busy, onStep)),
+    release: () => powerpoint.quit().catch(() => {}),
     busy: prepBusy,
     files,
     deck: powerpoint,
@@ -94,7 +118,8 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
     freeshow: createFreeshowDeck(callFreeshow),
     powerpoint,
     freeshowFiles,
-    own: { active: () => own().active(), load: (id) => own().load(id), show: (id, index) => own().show(id, index), stop: () => own().stop() },
+    asPictures,
+    own: { app: () => own().app(), play: (show, index) => own().play(show, index), active: () => own().active(), load: (id) => own().load(id), show: (id, index) => own().show(id, index), stop: () => own().stop() },
     freeshowOpen,
     active: local.active,
     front: local.appFront,
@@ -128,6 +153,8 @@ export function createLiveDecks({ local, callFreeshow, freeshowSetup, slideStill
     slideDeck,
     shows,
     photo: powerpoint.photo,
+    /** POST /api/lyrics/deck/open: người dùng tự chiếu game bằng PowerPoint (F5). Chỉ mở file có trong danh sách. */
+    openFile: async (showId: string): Promise<void> => openFolder((await powerpoint.find(showId)).path),
     /** Người dùng tắt hệ thống live. */
     async quit(): Promise<void> {
       music.close()

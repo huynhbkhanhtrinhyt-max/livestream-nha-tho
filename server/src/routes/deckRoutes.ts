@@ -1,6 +1,6 @@
 // Route bảng slide của kiểu "Máy này" (26/12), thư mục + file của FreeShow (29/12), đều qua requireControl (cả GET: nội dung bài hát, tên file trên máy chính).
 import { Router, type RequestHandler } from 'express'
-import { deckPictureQuerySchema, deckQuerySchema, deckShowBodySchema, deckStopBodySchema, folderParamsSchema, freeshowAudioBodySchema, freeshowFileParamsSchema } from '../../../shared/protocol'
+import { deckOpenBodySchema, lightTodayBodySchema, deckPictureQuerySchema, deckQuerySchema, deckShowBodySchema, deckStopBodySchema, folderParamsSchema, freeshowAudioBodySchema, freeshowFileParamsSchema } from '../../../shared/protocol'
 import type { DeckController } from '../controllers/deckController'
 import { requireMainPc } from '../middleware/requireControl'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate'
@@ -11,6 +11,8 @@ export function createDeckRoutes(c: DeckController, requireControl: RequestHandl
   router.get('/lyrics/deck', validateQuery(deckQuerySchema), c.load)
   router.get('/lyrics/deck/picture', validateQuery(deckPictureQuerySchema), c.picture)
   router.post('/lyrics/deck/show', validateBody(deckShowBodySchema), c.show)
+  router.post('/lyrics/deck/open', validateBody(deckOpenBodySchema), c.open)
+  router.put('/lyrics/deck/light-today', validateBody(lightTodayBodySchema), c.lightToday)
   router.post('/lyrics/deck/stop', validateBody(deckStopBodySchema), c.stop)
 
   const kind = validateParams(folderParamsSchema)

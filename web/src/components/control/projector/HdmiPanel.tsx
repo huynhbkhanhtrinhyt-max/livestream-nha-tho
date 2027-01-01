@@ -37,7 +37,7 @@ export function HdmiPanel({ hdmi, obsReady, networkText }: Props) {
             onValueChange={(inputName) => change({ inputName }, `Hình HDMI: ${inputName}`)}
             disabled={!obsReady || busy !== null || inputs.length === 0}
           >
-            <SelectTrigger className="h-10 min-w-56 flex-1 bg-background sm:flex-none" aria-label="Chọn nguồn OBS là hình HDMI">
+            <SelectTrigger className="h-10 desk:h-8 min-w-56 flex-1 bg-background sm:flex-none" aria-label="Chọn nguồn OBS là hình HDMI">
               <SelectValue placeholder="Chọn nguồn OBS" />
             </SelectTrigger>
             <SelectContent>

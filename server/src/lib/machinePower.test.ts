@@ -3,7 +3,7 @@ import { createMachinePower, rateMachine } from './machinePower'
 
 describe('máy chính mạnh cỡ nào (31/12)', () => {
   it('máy thường giảm xuống Full HD; card rời được ghi tên trước card trong CPU', () => {
-    expect(rateMachine(['Intel(R) UHD Graphics 630', 'NVIDIA GeForce GTX 1660 Ti'], 8, 15.9)).toEqual({ card: 'NVIDIA GeForce GTX 1660 Ti', threads: 8, ramGb: 16, videoHeight: 1080 })
+    expect(rateMachine(['Intel(R) UHD Graphics 630', 'NVIDIA GeForce GTX 1660 Ti'], 8, 15.9)).toEqual({ card: 'NVIDIA GeForce GTX 1660 Ti', threads: 8, ramGb: 16, videoHeight: 1080, strong: true })
     expect(rateMachine(['Intel(R) UHD Graphics 620'], 8, 7.8).videoHeight).toBe(1080)
   })
 

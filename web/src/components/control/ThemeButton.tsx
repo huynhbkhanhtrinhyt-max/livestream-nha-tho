@@ -12,7 +12,7 @@ export function ThemeButton() {
     <Button
       variant="outline"
       size="icon"
-      className="ml-auto size-10 sm:ml-0"
+      className="size-10 desk:size-8"
       aria-label={label}
       title={label}
       onClick={() => {

@@ -71,7 +71,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
           onRemove={(id) => void run('remove', async () => void (await controlService.removeProjector(id)), 'Đã gỡ máy khỏi danh sách')}
         />
       )}
-      <Button variant="outline" className="h-10" disabled={scanning || busy !== null} onClick={() => void scan()}>
+      <Button variant="outline" className="h-10 desk:h-8" disabled={scanning || busy !== null} onClick={() => void scan()}>
         {scanning ? <LoaderCircle className="animate-spin" /> : <Search />} Tìm máy FreeShow
       </Button>
     </div>
@@ -107,7 +107,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
             <p className="flex-1">OBS chưa có lớp trình chiếu nên slide chưa vào live. Bấm để thêm vào mọi cảnh.</p>
             <Button
               variant="outline"
-              className="h-10 bg-background"
+              className="h-10 desk:h-8 bg-background"
               disabled={busy !== null}
               onClick={() => void run('obs', async () => void (await controlService.addLyricsToObs()), 'Đã thêm lớp trình chiếu vào OBS')}
             >

@@ -16,6 +16,7 @@ const inputListSchema = z.object({ inputs: z.array(z.object({ inputName: z.strin
 const videoSchema = z.object({ baseWidth: z.number(), baseHeight: z.number() })
 const OBS_FAILED = 'OBS chưa làm theo được lớp hình HDMI. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
 const LOCAL_FAILED = 'OBS chưa lấy được hình trình chiếu trên máy này. Chờ vài giây rồi bấm lại; vẫn lỗi thì nhờ người kỹ thuật.'
+const OBS_WAIT_MS = 1_500
 const SOURCE_NAME: Record<SlideSource, string> = { network: 'mạng nội bộ', hdmi: 'dây HDMI', local: 'máy này' }
 
 export interface HdmiServiceDeps {
@@ -129,7 +130,8 @@ export function createHdmiService({ store, request, layers, local, getScenes, on
     async updateLocal(patch: LocalSettingsPatch): Promise<void> {
       store.updateLocal(patch)
       onLocalSettings()
-      await sync()
+      // OBS chậm hay treo thì nút không bị khoá theo; lỗi (nếu có) hiện ở `problem`.
+      await Promise.race([sync(), new Promise((resolve) => setTimeout(resolve, OBS_WAIT_MS))])
     },
 
     /** OBS vừa nối, danh sách cảnh đổi, hoặc lớp / cảnh phụ HDMI bị xoá trong OBS (obsHdmiWatch, 22/12). */

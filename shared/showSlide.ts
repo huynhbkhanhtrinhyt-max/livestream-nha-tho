@@ -18,7 +18,8 @@ export const showSlideSchema = z.object({
   items: z.array(showItemSchema),
   /** Màu nền; null = đen. */
   color: z.string().nullable(),
-  background: z.object({ url: z.string(), kind: z.enum(['image', 'video']), loop: z.boolean() }).nullable(),
+  /** `fit: 'contain'`: ảnh slide PowerPoint, hiện đủ cả hình (slide 4:3 có viền đen 2 bên), không cắt cho kín. */
+  background: z.object({ url: z.string(), kind: z.enum(['image', 'video']), loop: z.boolean(), fit: z.literal('contain').optional() }).nullable(),
 })
 
 export type ShowItem = z.infer<typeof showItemSchema>

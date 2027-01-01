@@ -127,17 +127,17 @@ function RestreamRow({ target, name, badge, badgeClass, status, internet, stream
           destructive
           onConfirm={() => void run('stop', () => controlService.stopRestream(target), `Đã dừng ${name}`)}
         >
-          <Button variant="outline" className="h-10" disabled={busy !== null}>
+          <Button variant="outline" className="h-10 desk:h-8" disabled={busy !== null}>
             Dừng
           </Button>
         </ConfirmAction>
       ) : !status.configured ? (
-        <Button variant="outline" className="h-10" onClick={onOpenSettings}>
+        <Button variant="outline" className="h-10 desk:h-8" onClick={onOpenSettings}>
           <KeyRound /> Dán stream key
         </Button>
       ) : (
         <Button
-          className="h-10"
+          className="h-10 desk:h-8"
           disabled={blockedReason !== null || busy !== null}
           onClick={() => void run('start', () => controlService.startRestream(target), `Đang phát lên ${name}`)}
         >

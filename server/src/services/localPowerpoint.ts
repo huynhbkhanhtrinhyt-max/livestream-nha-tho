@@ -12,7 +12,7 @@ import { createReaderAsks } from './readerAsks'
 /** Cửa sổ trình chiếu nằm trên cùng ở 1 màn hình; `screen` cùng mã với OBS (monitor_id), `window` là giá trị ô Window của OBS, `off`: nằm ngoài mọi màn hình. */
 const topSchema = z.object({ app: projectorAppSchema, screen: z.string(), handle: z.number().default(0), window: z.string().default(''), off: z.boolean().default(false) })
 export type ProjectorTop = z.infer<typeof topSchema>
-const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish(), show: z.string().nullish(), screens: z.string().nullish() })
+const lineSchema = lyricsSlideBodySchema.extend({ open: z.boolean(), failed: z.boolean(), busy: z.boolean().default(false), tops: z.array(topSchema).nullish(), show: z.string().nullish(), screens: z.string().nullish(), monitors: z.number().int().nullish() })
 const SCRIPT = path.join(ROOT_DIR, 'scripts', 'doc-powerpoint.ps1')
 export const RESTART_MS = 5_000
 
@@ -40,11 +40,13 @@ export interface LocalPowerpointDeps {
   onTops?: (tops: ProjectorTop[] | null, busy: boolean, playing?: string | null) => void
   /** Vừa cắm / rút dây HDMI, hoặc bấm Windows + P. */
   onScreens?: () => void
+  /** Windows đang có mấy màn hình: biết ngay cả khi chưa mở OBS (1/1/2027). Gọi trước onTops. */
+  onMonitors?: (count: number) => void
   spawnFn?: () => ReaderProcess
   restartMs?: number
 }
 
-export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, onScreens = () => {}, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
+export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, onScreens = () => {}, onMonitors = () => {}, spawnFn = spawnReader, restartMs = RESTART_MS }: LocalPowerpointDeps) {
   let wanted = false
   let proc: ReaderProcess | null = null
   let restart: NodeJS.Timeout | undefined
@@ -62,10 +64,11 @@ export function createLocalPowerpoint({ onSlide, onClosed, onTops = () => {}, on
     if (asks.take(raw)) return
     const parsed = lineSchema.safeParse(raw)
     if (!parsed.success) return
-    const { open, failed, busy, tops, show, screens, ...slide } = parsed.data
+    const { open, failed, busy, tops, show, screens, monitors, ...slide } = parsed.data
     const before = layout
     layout = screens ?? layout
     if (before !== null && layout !== before) onScreens()
+    if (monitors) onMonitors(monitors)
     onTops(tops ?? null, busy, (open && slide.index !== null && show) || null)
     if (failed) log.warn('PowerPoint không nhận lệnh chuyển slide')
     if (open) onSlide(slide)

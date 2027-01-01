@@ -15,7 +15,7 @@ const media = (patch: Partial<MediamtxState>): MediamtxState => ({
   ...patch,
 })
 
-const OBS: ObsState = { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false }
+const OBS: ObsState = { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Camera 1'], currentScene: 'Camera 1', autoStart: false, installed: true, hung: false }
 const restream = (configured: boolean): RestreamStatus => ({ configured, state: 'stopped', since: null, lastError: null })
 const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getObs: () => OBS,
@@ -35,6 +35,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getLyricsDelay: () => null,
   getLag: () => null,
   getRemoteView: () => REMOTE_VIEW_OFF,
+  getPower: () => ({ level: 'ok' as const, cpu: 12, ramUsedGb: 7.5, ramGb: 16 }),
 })
 
 describe('dashboardService', () => {

@@ -64,7 +64,7 @@ export function TickerCard({ ticker, presets }: { ticker: Ticker | null; presets
           <div className="space-y-2">
             <Label>Chạy</Label>
             <Select value={repeat} onValueChange={setRepeat}>
-              <SelectTrigger className="h-10 w-28">
+              <SelectTrigger className="h-10 desk:h-8 w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -78,7 +78,7 @@ export function TickerCard({ ticker, presets }: { ticker: Ticker | null; presets
           </div>
           <div className="flex min-w-48 flex-1 gap-2">
             <Button
-              className="h-10 flex-1"
+              className="h-10 desk:h-8 flex-1"
               disabled={!trimmed || busy !== null}
               onClick={() => void run('show', () => controlService.showTicker(trimmed, Number(repeat)), 'Đã hiện chữ chạy')}
             >
@@ -86,7 +86,7 @@ export function TickerCard({ ticker, presets }: { ticker: Ticker | null; presets
             </Button>
             <Button
               variant="outline"
-              className="h-10"
+              className="h-10 desk:h-8"
               disabled={!ticker || busy !== null}
               onClick={() => void run('hide', () => controlService.hideTicker(), 'Đã ẩn chữ chạy')}
             >

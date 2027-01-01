@@ -31,13 +31,15 @@ export interface LiveStageDeps {
   localUrl: string
   /** Bảo OBS mở cửa sổ chiếu cho gương máy chiếu (obsMirror.ts). */
   openMirror: () => Promise<void>
+  /** Đang chiếu PowerPoint bằng ảnh: cửa sổ máy chiếu phải mở sẵn. */
+  light: () => boolean
   /** Cửa sổ nhỏ của camera đang hiện trên hình live (cameraWindow.isShowing). */
   cameraWindow: () => boolean
 }
 
-export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror, cameraWindow }: LiveStageDeps) {
+export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdlePicture, lightFile, folderStamp, localUrl, openMirror, light, cameraWindow }: LiveStageDeps) {
   const links = createSlideLinks()
-  const own = createOwnShow({ shows, onSlide: (info) => lyrics().pushOwnShow(info) })
+  const own = createOwnShow({ shows, onSlide: (info, app) => lyrics().pushOwnShow(info, app) })
   const cover = createOwnCover({ run: own.run, onChange: () => lyrics().notifyChange() })
   /**
    * Máy chiếu đang theo quy tắc "chưa mở OBS". OBS mất giữa buổi thì KHÔNG đổi ngay: máy chiếu trong phòng đang có slide gốc mà tự thu nhỏ lại hay mất slide là
@@ -79,7 +81,7 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
    * Có bài hát FreeShow thì mở sẵn cửa sổ Edge: nó mất vài giây mới lên, lúc bấm chiếu phải có ngay. Toàn màn hình mà chỉ cần gương cho cửa sổ nhỏ của camera
    * thì đừng mở: Edge vừa lên là đè slide một nhịp, live chớp tối (gặp 30/12).
    */
-  const needsPage = () => alone || ['lyrics', 'window'].includes(store.local().mode) || own.active() || shows.count() > 0
+  const needsPage = () => alone || ['lyrics', 'window'].includes(store.local().mode) || own.active() || shows.count() > 0 || light()
   const backdrop = createProjectorBackdrop({
     enabled: () => local().active() && (needsPage() || store.local().mode === 'full'),
     needsPage,

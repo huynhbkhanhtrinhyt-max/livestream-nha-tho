@@ -22,9 +22,12 @@ function Get-RunningPowerPoint {
         return New-Object -ComObject PowerPoint.Application
     } catch { return $null }
 }
+# PowerPoint đã chết thì hỏi nó có khi KHÔNG ném lỗi mà trả về rỗng (đo 1/1/2027): phải nhìn giá trị, không thì giữ mãi mối nối hỏng, bấm chiếu lần nào cũng lỗi.
+function Test-PowerPointAlive { try { return $null -ne $Power.App -and [bool][string]$Power.App.Version } catch { return $false } }
 function Get-PowerPoint([switch]$OnlyRunning) {
     if ($Power.App) {
-        try { [void]$Power.App.Presentations.Count; return $Power.App } catch { $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null }
+        if (Test-PowerPointAlive) { return $Power.App }
+        $Power.App = $null; $Decks.Clear(); $Showing.Deck = $null; $Showing.Later = $null
     }
     $Power.App = Get-RunningPowerPoint
     if (-not $Power.App -and -not $OnlyRunning) { $Power.App = New-Object -ComObject PowerPoint.Application }
@@ -59,13 +62,21 @@ function Open-Deck([string]$Path, [string]$Stamp) {
 }
 
 # Ảnh nhỏ của 1 slide (JPEG, base64). Chụp ra file tạm vì PowerPoint không trả ảnh thẳng.
-function Get-SlidePicture($Deck, [int]$Index) {
+function Get-SlidePicture($Deck, [int]$Index, [int]$Width = $PictureWidth) {
     $setup = $Deck.pres.PageSetup
     $file = Join-Path ([IO.Path]::GetTempPath()) "live-nha-tho-slide-$PID.jpg"
     try {
-        $Deck.pres.Slides.Item($Index).Export($file, 'JPG', $PictureWidth, [int]($PictureWidth * $setup.SlideHeight / $setup.SlideWidth))
+        $Deck.pres.Slides.Item($Index).Export($file, 'JPG', $Width, [int]($Width * $setup.SlideHeight / $setup.SlideWidth))
         return [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
     } finally { Remove-Item $file -ErrorAction SilentlyContinue }
+}
+
+# Kiểu "Nhẹ máy" (1/1/2027, lightDeck.ts): ảnh Full HD để chiếu + chữ của slide cho Lời tự động.
+$PageWidth = 1920
+function Get-SlidePage($Deck, [int]$Index) {
+    $slide = $Deck.pres.Slides.Item($Index)
+    $info = Read-SlideInfo $slide $Deck.pres.PageSetup
+    return @{ picture = Get-SlidePicture $Deck $Index $PageWidth; text = [string]$info.text; main = $info.main; graphic = [bool]$info.graphic; hidden = $slide.SlideShowTransition.Hidden -ne 0 }
 }
 
 # Có nhạc / video trong bài: rời bài thì phải thoát hẳn, giữ lại phía sau là nó vẫn kêu. Xem tên file nằm trong file .pptx (vài mili giây); hỏi PowerPoint

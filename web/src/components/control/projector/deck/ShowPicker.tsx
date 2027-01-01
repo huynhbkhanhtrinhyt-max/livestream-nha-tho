@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { KIND_BADGE } from '../slideStyleText'
 import { findShows, isPending } from './deckText'
 
 /** Ít bài thì nhìn là thấy, khỏi hiện ô tìm. */
@@ -25,7 +26,7 @@ export function ShowPicker({ deck, prep, onPick }: { deck: SlideDeck; prep: Deck
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-10 min-w-0 flex-1 basis-36 justify-between text-base font-semibold" aria-label={`Bài đang xem: ${deck.title}. Bấm để chọn bài khác`}>
+        <Button variant="outline" className="h-10 desk:h-8 min-w-0 flex-1 basis-36 justify-between text-base desk:text-sm font-semibold" aria-label={`Bài đang xem: ${deck.title}. Bấm để chọn bài khác`}>
           <span className="truncate">{deck.title || 'Chọn bài'}</span> <ChevronDown className="opacity-60" />
         </Button>
       </PopoverTrigger>
@@ -43,6 +44,7 @@ export function ShowPicker({ deck, prep, onPick }: { deck: SlideDeck; prep: Deck
               }}
             >
               <Check className={cn('size-4 shrink-0', show.id !== deck.showId && 'invisible')} /> <span className="min-w-0 flex-1 wrap-anywhere">{show.name}</span>
+              {show.kind && <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{KIND_BADGE[show.kind]}</span>}
               {isPending(prep, show.id) && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" aria-label="Đang chuẩn bị" />}
             </button>
           ))}

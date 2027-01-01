@@ -9,11 +9,13 @@ const OTHER_SONGS = ['Chúa đến', 'Đêm huy hoàng', 'Giê-xu Chúa bình an
 export const MOCK_PPT_FILE = 'C:\\Bai\\1. BTC Duy Nhất Giêsu.pptx'
 export const MOCK_OTHER_FILE = 'C:\\Bai\\2. Thông báo tuần này.pptx'
 
+const MOCK_GAME_FILE = 'C:\\Bai\\3. Rung chuông vàng.pptx'
+
 export function mockDeck(app: SlideDeck['app'], show: string): SlideDeck {
   if (app === 'powerpoint') {
     const showId = show || MOCK_PPT_FILE
     const texts = showId === MOCK_PPT_FILE ? MOCK_LYRIC_SLIDES : [...MOCK_PROGRAM_SLIDES, ...MOCK_LYRIC_SLIDES, ...MOCK_PROGRAM_SLIDES]
-    const shows = [MOCK_PPT_FILE, MOCK_OTHER_FILE].map((id) => ({ id, name: id.replace(/^.*\\|\.pptx$/g, '') }))
+    const shows = [MOCK_PPT_FILE, MOCK_OTHER_FILE, MOCK_GAME_FILE].map((id) => ({ id, name: id.replace(/^.*\\|\.pptx$/g, ''), ...(id === MOCK_GAME_FILE && { kind: 'game' as const }) }))
     return { app, showId, title: shows.find(({ id }) => id === showId)?.name ?? '', shows, slides: texts.map(() => ({ text: '', group: null })) }
   }
   const shows = [{ id: SONG_ID, name: MOCK_SONG_NAME }, ...OTHER_SONGS.map((name, i) => ({ id: `bai-${i + 2}`, name }))]

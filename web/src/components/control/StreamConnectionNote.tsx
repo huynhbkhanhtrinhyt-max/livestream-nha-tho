@@ -27,7 +27,7 @@ export function StreamConnectionNote({ obs, stream, className }: { obs: ObsState
       <ConnectionNote tone={note.tone}>{note.text}</ConnectionNote>
       {note.canLighten && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button className="h-10" disabled={busy !== null} onClick={() => void lighten()}>
+          <Button className="h-10 desk:h-8" disabled={busy !== null} onClick={() => void lighten()}>
             {busy ? 'Đang giảm…' : 'Giảm camera xuống 30'}
           </Button>
           <span className="text-sm text-muted-foreground">Hình camera chớp khoảng 1–2 giây.</span>

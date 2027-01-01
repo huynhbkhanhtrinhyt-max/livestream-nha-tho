@@ -44,7 +44,7 @@ export function WatchingDevices({ viewers, lost }: Props) {
         <div className="flex flex-wrap gap-2 max-sm:w-full">
           <Button
             variant="outline"
-            className="h-10 max-sm:flex-1"
+            className="h-10 desk:h-8 max-sm:flex-1"
             title="Chỉ các máy đang trễ từ 1 giây trở lên, hình chớp một chút"
             disabled={busy !== null || watching.length === 0}
             onClick={() => void run('live', async () => void toast.success(describeGoLive(await controlService.sendToLive(null))))}
@@ -57,7 +57,7 @@ export function WatchingDevices({ viewers, lost }: Props) {
             confirmLabel="Kết nối lại"
             onConfirm={() => void run('restart', () => controlService.restartTvs(), 'Đã gửi lệnh kết nối lại')}
           >
-            <Button variant="outline" className="h-10 max-sm:flex-1" disabled={busy !== null}>
+            <Button variant="outline" className="h-10 desk:h-8 max-sm:flex-1" disabled={busy !== null}>
               <RefreshCw /> Kết nối lại
             </Button>
           </ConfirmAction>
@@ -101,7 +101,7 @@ export function WatchingDevices({ viewers, lost }: Props) {
                 {v.connId && (
                   <Button
                     variant="outline"
-                    className="h-10 shrink-0 px-3"
+                    className="h-10 desk:h-8 shrink-0 px-3"
                     title="Về hiện tại: chỉ máy này, hình chớp một chút"
                     aria-label={`Cho ${v.tvName} về hiện tại`}
                     disabled={busy !== null}

@@ -135,7 +135,7 @@ export function FreeshowFiles({ tab, music, prep, columns }: Props) {
   return (
     <>
       {files.playing && (
-        <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('clear', () => after(controlService.clearFreeshowMedia()))}>
+        <Button variant="outline" className="h-10 desk:h-8" disabled={busy !== null} onClick={() => void run('clear', () => after(controlService.clearFreeshowMedia()))}>
           <Square /> Tắt hình nền
         </Button>
       )}

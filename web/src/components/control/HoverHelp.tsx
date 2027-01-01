@@ -34,7 +34,7 @@ export function HoverHelp({ label, children }: { label: string; children: ReactN
         <Button
           variant="ghost"
           size="icon"
-          className="size-10 text-muted-foreground"
+          className="size-10 desk:size-8 text-muted-foreground"
           aria-label={label}
           onPointerEnter={enter}
           onPointerLeave={leave}

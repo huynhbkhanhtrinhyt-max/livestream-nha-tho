@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LoaderCircle, Play, RefreshCw, Square } from 'lucide-react'
-import type { LyricsState, ProjectorApp } from '@shared/protocol'
+import type { DeckKind, LyricsState, ProjectorApp } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { useRunAction } from '@/hooks/useRunAction'
 import type { useSlideColumns } from '@/hooks/useSlideColumns'
 import { useSlideDeck } from '@/hooks/useSlideDeck'
 import { toastError } from '@/lib/toastError'
+import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
+import { needsPowerpoint } from '../slideStyleText'
+import { ACTION } from '../../sources/compact'
+import { PowerpointNeeded } from './PowerpointNeeded'
 import { FreeshowFix } from '../FreeshowFix'
 import { DeckPrepBar, FreeshowPrepBar } from './DeckPrepBar'
 import { currentIndex, deviceOf, isPending, isPlaying, playingKey } from './deckText'
@@ -45,6 +49,8 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
   const { busy, run } = useRunAction()
   const [version, setVersion] = useState(0)
   /** Vừa bấm chiếu 1 bài chưa mở sẵn xong: tên bài đó, để báo "xong sẽ tự chiếu". */
+  /** Đang hỏi: bấm chiếu game ở kiểu Nhẹ máy. `index`: ô vừa bấm. */
+  const [asking, setAsking] = useState<{ kind: DeckKind; index: number } | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const prep = app === 'powerpoint' ? lyrics.local.deckPrep : null
   const showing = lyrics.local.front === app
@@ -77,19 +83,23 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
     return reading ? <FreeshowPrepBar prep={lyrics.local.freeshowPrep} part="shows" /> : <Waiting text="Đang đọc slide…" />
   }
 
-  const start = async (index: number) => {
+  const start = async (index: number, agreed = false) => {
     if (!deck.showId) return
+    // Đang chiếu chính bài đó bằng ảnh rồi thì khỏi hỏi lại mỗi slide.
+    const asPicture = agreed || (lyrics.local.asPicture && isPlaying(deck, device, playing))
+    const kind = asPicture ? null : needsPowerpoint(deck, lyrics.local.slideStyle)
+    if (kind) return setAsking({ kind, index })
     if (isPending(prep, deck.showId)) setOpening(deck.title)
     try {
-      await controlService.showDeck({ app, showId: deck.showId, index })
+      await controlService.showDeck({ app, showId: deck.showId, index, ...(asPicture && { asPicture }) })
     } finally {
       setOpening(null)
     }
   }
   /** Không khoá nút: người chiếu hay bấm nhanh. */
-  const show = async (index: number) => {
+  const show = async (index: number, agreed = false) => {
     try {
-      await start(index)
+      await start(index, agreed)
     } catch (cause) {
       toastError(cause)
     }
@@ -100,22 +110,23 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
 
   return (
     <>
+      <PowerpointNeeded kind={asking?.kind ?? null} showId={deck.showId ?? ''} onClose={() => setAsking(null)} onPicture={() => void (asking && show(asking.index, true))} />
       <ShowPicker deck={deck} prep={prep} onPick={(id) => void load(id)} />
       {(!showing || other) && (
-        <Button className="h-10" disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => start(0))}>
+        <Button className={ACTION} disabled={busy !== null || !deck.showId || deck.slides.length === 0} onClick={() => void run('start', () => start(0))}>
           {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />} {other ? 'Chiếu bài này' : 'Bắt đầu chiếu'}
         </Button>
       )}
       {showing && (
-        <Button variant="outline" className="h-10" disabled={busy !== null} onClick={() => void run('stop', () => controlService.stopDeck(app))}>
-          <Square /> Dừng chiếu
+        <Button className={cn(ACTION, 'bg-red-600 text-white hover:bg-red-700')} disabled={busy !== null} onClick={() => void run('stop', () => controlService.stopDeck(app))}>
+          <Square className="fill-white" /> Dừng chiếu
         </Button>
       )}
       {app === 'powerpoint' && (
         <Button
           variant="ghost"
           size="icon"
-          className="size-10"
+          className="size-10 desk:size-8"
           disabled={loading}
           aria-label="Tải lại ảnh slide"
           title="Tải lại ảnh slide"

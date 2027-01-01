@@ -16,6 +16,8 @@ export interface ShowBackground {
   path: string
   kind: 'image' | 'video'
   loop: boolean
+  /** Ảnh slide PowerPoint: hiện đủ, không cắt. */
+  fit?: 'contain'
 }
 export interface OwnSlide {
   info: FreeshowSlideInfo
@@ -23,11 +25,15 @@ export interface OwnSlide {
   color: string | null
   /** Nền của slide này, hoặc của slide gần nhất phía trước (FreeShow giữ nền tới khi có nền khác). */
   background: ShowBackground | null
+  /** Slide đang ẩn trong PowerPoint: qua slide thì bỏ qua, bấm thẳng vào ô thì vẫn chiếu. */
+  hidden?: boolean
 }
 export interface OwnShow {
   id: string
   name: string
   slides: OwnSlide[]
+  /** Bài PowerPoint chiếu bằng ảnh (lightDeck.ts); không có = bài hát FreeShow. */
+  app?: 'powerpoint'
 }
 
 const css = z.string().nullish()

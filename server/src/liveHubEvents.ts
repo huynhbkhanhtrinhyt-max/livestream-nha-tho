@@ -26,6 +26,7 @@ export function wireHubEvents(s: LiveServices, hub: Hub): void {
     if (change === 'standby') hub.broadcastViewers({ type: 'state', ...s.status.getViewerState() })
     if (change === 'obsPassword') void s.obs.reconnect()
     if (change === 'lightVideos') void s.applyLight()
+    if (change === 'slideStyle') s.styleChanged()
     if (change === 'transition' && s.obs.getState().status === 'ready') void s.studio.applyTransition(s.settings.transition())
     hub.pushDashboard()
   })

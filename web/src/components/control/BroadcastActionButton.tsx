@@ -1,4 +1,4 @@
-import { Loader2, MonitorPlay, Radio, RefreshCw, Square, X } from 'lucide-react'
+import { Download, Loader2, MonitorPlay, Radio, RefreshCw, Square, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { BroadcastViewModel } from '@/hooks/useBroadcastView'
@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from './ConfirmAction'
 
-const BIG = 'h-14 w-full shrink-0 px-8 text-base font-bold tracking-wide sm:w-auto [&_svg]:size-5'
+const BIG = 'h-14 w-full shrink-0 px-8 text-base font-bold tracking-wide sm:w-auto desk:h-11 desk:px-6 desk:text-sm [&_svg]:size-5'
 
 /** Chờ cả phút OBS mới mở xong nên không khoá nút: trong lúc chờ phải bấm Huỷ được. */
 async function openAndStart(): Promise<void> {
@@ -55,6 +55,22 @@ export function BroadcastActionButton({ view, className }: { view: BroadcastView
         <Button size="lg" className={cn(BIG, className)} disabled>
           <Loader2 className="animate-spin" /> Đang mở OBS…
         </Button>
+      )
+    case 'install':
+      return (
+        <Button size="lg" variant="outline" className={cn(BIG, className)} asChild>
+          <a href="https://obsproject.com/download" target="_blank" rel="noreferrer">
+            <Download /> Tải OBS
+          </a>
+        </Button>
+      )
+    case 'reopen':
+      return (
+        <ConfirmAction title="Mở lại OBS?" description="Phần mềm tắt hẳn OBS đang treo rồi mở lại. Thứ gì vừa chỉnh trong OBS mà chưa kịp lưu thì mất." confirmLabel="Mở lại OBS" onConfirm={() => void run('obs', () => controlService.restartObs(), 'Đang mở lại OBS, chờ khoảng 15 giây')}>
+          <Button size="lg" className={cn(BIG, className)} disabled={disabled}>
+            <RefreshCw /> {busy === 'obs' ? 'Đang mở lại…' : 'Mở lại OBS'}
+          </Button>
+        </ConfirmAction>
       )
     case 'retry':
       return (

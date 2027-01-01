@@ -1,6 +1,6 @@
 // Dữ liệu giả của kiểu "Máy này": PowerPoint đang chiếu ngay trên máy chính, máy chiếu là màn hình thứ 2.
 import { MOCK_OTHER_FILE, MOCK_PPT_FILE } from './deckMock'
-import { DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, FREESHOW_PREPARED, type LocalState, type ProjectorView } from '@shared/protocol'
+import { DEFAULT_SLIDE_STYLE, DEFAULT_LOCAL_SETTINGS, DEFAULT_PROJECTOR_SETTINGS, FREESHOW_PREPARED, type LocalState, type ProjectorView } from '@shared/protocol'
 
 /**
  * Vào thẳng kiểu "Máy này": ?slide=local (đang chiếu) · onescreen (máy 1 màn hình, slide vẫn lên live) · freeshow (1 màn hình, FreeShow không
@@ -36,6 +36,8 @@ export function initialMockLocal(scenario: MockLocalScenario | null): LocalState
     offScreen: false,
     ownShow: !(freeshow || scenario === 'both'),
     playing: scenario === 'idle' || onFreeshow ? null : MOCK_PPT_FILE,
+    slideStyle: DEFAULT_SLIDE_STYLE,
+    asPicture: false,
     folderStamp: '1',
     showsStamp: '1',
     music: null,

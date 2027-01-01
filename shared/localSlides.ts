@@ -4,7 +4,7 @@
 // PowerPoint (scripts/doc-powerpoint.ps1) hoặc FreeShow đang mở trên chính máy đó. lyrics.ts xuất lại mọi thứ ở đây.
 import { z } from 'zod'
 import { freeshowMusicSchema } from './slideFolders'
-import { projectionModeSchema, projectorAppSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
+import { projectionModeSchema, projectorAppSchema, slideStyleSchema, windowCornerSchema, windowSizeSchema } from './projectorModes'
 
 /** Không đặt `.default()` ở đây: `.partial()` của zod 4 vẫn điền giá trị mặc định, đổi 1 mục là các mục khác bị đưa về mặc định. */
 export const localSettingsSchema = z.object({
@@ -49,6 +49,10 @@ export const prepProgressSchema = z.object({ percent: z.number().int().min(0).ma
 export const freeshowPrepSchema = z.object({ shows: prepProgressSchema.nullable(), media: prepProgressSchema.nullable(), audio: prepProgressSchema.nullable() })
 export const FREESHOW_PREPARED: FreeshowPrepState = { shows: null, media: null, audio: null }
 
+/** Đang chiếu PowerPoint kiểu nào (1/1/2027). `choice`: chọn trong Cài đặt · `now`: kiểu đang dùng · `today`: đã bấm [Chiếu nhẹ cho buổi này]. */
+export const slideStyleStateSchema = z.object({ choice: slideStyleSchema, now: z.enum(['full', 'light']), today: z.boolean() })
+export const DEFAULT_SLIDE_STYLE: SlideStyleState = { choice: 'auto', now: 'full', today: false }
+
 export const localStateSchema = z.object({
   settings: localSettingsSchema,
   screens: z.array(localScreenSchema),
@@ -79,13 +83,17 @@ export const localStateSchema = z.object({
   /** null = các bài đều sẵn sàng. */
   deckPrep: deckPrepSchema.nullable().default(null),
   freeshowPrep: freeshowPrepSchema.default({ shows: null, media: null, audio: null }),
+  slideStyle: slideStyleStateSchema.default({ choice: 'auto', now: 'full', today: false }),
+  /** Bài PowerPoint đang chiếu là ảnh do phần mềm tự chiếu, không phải PowerPoint thật. */
+  asPicture: z.boolean().default(false),
 })
 
-export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null, deckPrep: null, freeshowPrep: FREESHOW_PREPARED }
+export const DEFAULT_LOCAL_STATE: LocalState = { settings: DEFAULT_LOCAL_SETTINGS, screens: [], screenId: null, deviceId: null, openApps: [], front: null, problem: null, freeshowFix: false, freeshowApi: 'on', offScreen: false, ownShow: false, playing: null, folderStamp: '', showsStamp: '', music: null, deckPrep: null, freeshowPrep: FREESHOW_PREPARED, slideStyle: DEFAULT_SLIDE_STYLE, asPicture: false }
 
 /** POST /api/lyrics/step: phím ← → chuyển slide của PowerPoint / FreeShow trên máy chính. */
 export const slideStepBodySchema = z.object({ step: z.enum(['previous', 'next']) })
 
+export type SlideStyleState = z.infer<typeof slideStyleStateSchema>
 export type LocalSettings = z.infer<typeof localSettingsSchema>
 export type LocalSettingsPatch = z.infer<typeof localSettingsPatchSchema>
 export type LocalScreen = z.infer<typeof localScreenSchema>

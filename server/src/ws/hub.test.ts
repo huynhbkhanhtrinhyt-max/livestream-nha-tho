@@ -42,7 +42,7 @@ beforeEach(async () => {
     lanUrl: 'http://192.168.1.10',
     mediamtx,
     presence,
-    getObs: () => ({ status: 'off', problem: null, streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false }),
+    getObs: () => ({ status: 'off', problem: null, streaming: false, startedAt: null, scenes: [], currentScene: null, autoStart: false, installed: true, hung: false }),
     getTicker: () => null,
     getInternet: () => 'unknown',
     getRestream: () => ({ facebook: stopped, youtube: stopped }),
@@ -59,6 +59,7 @@ beforeEach(async () => {
     getLyricsDelay: () => null,
     getLag: () => null,
     getRemoteView: () => REMOTE_VIEW_OFF,
+    getPower: () => ({ level: 'ok' as const, cpu: 0, ramUsedGb: 0, ramGb: 0 }),
   })
   server = createServer()
   hub = createHub(server, {

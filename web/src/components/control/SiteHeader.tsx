@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CircleHelp, LogOut, Menu, Monitor, Power, Settings, Smartphone } from 'lucide-react'
-import type { Controller } from '@shared/protocol'
+import type { Controller, Power as MachineLoad, SlideStyleState, StreamLag } from '@shared/protocol'
 import { BrandIcon } from '@/components/BrandIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ import { useRunAction } from '@/hooks/useRunAction'
 import { formatClock } from '@/lib/format'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmDialog } from './ConfirmDialog'
+import { PowerButton } from './PowerButton'
 import { ThemeButton } from './ThemeButton'
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   sessionId: string
   controllers: Controller[]
   streaming: boolean
+  /** Sức máy chính; chưa nối được thì không có. */
+  power?: { power: MachineLoad; lag: StreamLag | null | undefined; style: SlideStyleState }
   onOpenSettings: () => void
   onOpenGuide: () => void
   onLogout: () => void
@@ -33,24 +36,25 @@ interface Props {
 }
 
 /** Thanh trên cùng: tên hệ thống, các máy đang điều khiển, nút giao diện sáng / tối, menu Cài đặt / Thoát / Tắt hệ thống. */
-export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, onOpenSettings, onOpenGuide, onLogout, onShutdown }: Props) {
+export function SiteHeader({ deviceName, isMainPc, sessionId, controllers, streaming, power, onOpenSettings, onOpenGuide, onLogout, onShutdown }: Props) {
   const [confirmShutdown, setConfirmShutdown] = useState(false)
   const [kickTarget, setKickTarget] = useState<Controller | null>(null)
   const { run } = useRunAction()
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[150rem] items-center gap-3 px-4 md:px-6">
-        <BrandIcon className="size-10" />
+      <div className="mx-auto flex h-16 desk:h-13 max-w-[150rem] items-center gap-3 px-4 md:px-6">
+        <BrandIcon className="size-10 desk:size-9" />
         <span className="text-lg font-bold tracking-tight uppercase">{APP_NAME}</span>
-        <Badge variant="outline" className="ml-auto hidden h-8 px-3 sm:inline-flex">
+        {power && <PowerButton {...power} streaming={streaming} />}
+        <Badge variant="outline" className={`${power ? '' : 'ml-auto '}hidden h-8 px-3 sm:inline-flex`}>
           {deviceName}
           {controllers.length > 1 ? ` · ${controllers.length} máy đang điều khiển` : ''}
         </Badge>
         <ThemeButton />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="size-10" aria-label="Menu" data-guide="menu">
+            <Button variant="outline" size="icon" className="size-10 desk:size-8" aria-label="Menu" data-guide="menu">
               <Menu />
             </Button>
           </DropdownMenuTrigger>

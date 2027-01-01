@@ -53,7 +53,7 @@ export async function safeDisconnect(client: ObsClient): Promise<void> {
 const OBS_HUNG = 'OBS không trả lời (có thể bị treo). Bấm lại; vẫn vậy thì bấm đúp biểu tượng "Live Nhà Thờ" trên máy chính để mở lại.'
 
 /** OBS treo thì lệnh không bao giờ có trả lời: quá `timeoutMs` là báo lỗi, không thì nút trên màn hình bị khoá mãi (sửa 24/12). */
-export async function callInTime(client: ObsClient, timeoutMs: number, requestType: string, requestData?: Record<string, unknown>): Promise<unknown> {
+export async function callInTime(client: Pick<ObsClient, 'call'>, timeoutMs: number, requestType: string, requestData?: Record<string, unknown>): Promise<unknown> {
   let timer: NodeJS.Timeout | undefined
   const tooLong = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new ServiceError('not-ready', OBS_HUNG)), timeoutMs)

@@ -18,7 +18,7 @@ export function SlideSourceSwitch({ source, disabled, onChange }: { source: Slid
     <div className="flex items-center gap-2">
       <span className="hidden text-sm text-muted-foreground sm:inline">Nhận slide qua:</span>
       <Select value={source} onValueChange={(value) => onChange(value as SlideSource)} disabled={disabled}>
-        <SelectTrigger className="font-semibold data-[size=default]:h-10" aria-label="Nhận slide qua">
+        <SelectTrigger className="font-semibold data-[size=default]:h-10 desk:data-[size=default]:h-8" aria-label="Nhận slide qua">
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">

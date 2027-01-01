@@ -82,7 +82,7 @@ describe('obsService', () => {
       startedAt: null,
       scenes: ['Màn chờ', 'Camera 1'],
       currentScene: 'Camera 1',
-      autoStart: false,
+      autoStart: false, installed: true, hung: false,
     })
     await obs.stop()
   })
@@ -200,6 +200,73 @@ describe('obsService', () => {
     await obs.launch()
     expect(launchObs).toHaveBeenCalledOnce()
     expect(obs.getState().status).toBe('starting')
+    await obs.stop()
+  })
+})
+
+describe('OBS bị treo / chưa cài (Daniel gặp 31/12: báo sẵn sàng mà OBS không làm gì)', () => {
+  const build = (extra: Partial<Parameters<typeof createObsService>[0]> = {}) =>
+    createObsService({ url: 'x', getPassword: async () => undefined, createClient: () => fake, isObsRunning: async () => obsRunning, launchObs, now: () => clock, reconnectMs: 10_000, streamWaitMs: 200, stuckMs: 30, ...extra })
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  /** Lệnh `type` không trả lời tới khi gọi hàm trả về. */
+  function hang(type: string): () => void {
+    let free = () => {}
+    const call = fake.call.bind(fake)
+    fake.call = (name, data) => (name === type ? new Promise((resolve) => (free = () => resolve({}))) : call(name, data))
+    return () => free()
+  }
+
+  it('lệnh không có trả lời: thôi báo sẵn sàng, lệnh sau báo lỗi ngay; OBS trả lời lại thì tự sẵn sàng', async () => {
+    const free = hang('CreateInput')
+    const obs = build()
+    obs.start()
+    await settle()
+    await expect(obs.request('CreateInput')).rejects.toThrow(/không trả lời/)
+    expect(obs.getState()).toMatchObject({ status: 'error', hung: true, problem: OBS_PROBLEMS.hung })
+    await expect(obs.request('GetSceneList')).rejects.toThrow(/không trả lời/)
+    free()
+    await settle()
+    expect(obs.getState()).toMatchObject({ status: 'ready', hung: false, problem: null })
+    await obs.stop()
+  })
+
+  it('đang phát mà treo: chỉ cảnh báo, không coi là mất OBS, không cho mở lại', async () => {
+    fake.streaming = true
+    hang('CreateInput')
+    const killObs = vi.fn(async () => {})
+    const obs = build({ killObs })
+    obs.start()
+    await settle()
+    await obs.request('CreateInput').catch(() => {})
+    expect(obs.getState()).toMatchObject({ status: 'ready', hung: true, streaming: true })
+    await expect(obs.restart()).rejects.toThrow(/Đang phát sóng/)
+    expect(killObs).not.toHaveBeenCalled()
+    await obs.stop()
+  })
+
+  it('bấm Mở lại OBS: tắt hẳn bản đang treo rồi mở bản mới', async () => {
+    hang('CreateInput')
+    const killObs = vi.fn(async () => void (obsRunning = false))
+    const obs = build({ killObs })
+    obs.start()
+    await settle()
+    await obs.request('CreateInput').catch(() => {})
+    await obs.restart()
+    expect(killObs).toHaveBeenCalledOnce()
+    expect(launchObs).toHaveBeenCalledOnce()
+    await wait(20)
+    await obs.stop()
+  })
+
+  it('máy chưa cài OBS: nói rõ, bấm Mở OBS thì báo chứ không chờ mãi', async () => {
+    obsRunning = false
+    fake.connectError = new Error('không nối được')
+    const obs = build({ findObs: async () => null })
+    obs.start()
+    await settle()
+    expect(obs.getState()).toMatchObject({ status: 'off', installed: false })
+    await expect(obs.launch()).rejects.toThrow(/chưa cài OBS/)
+    expect(launchObs).not.toHaveBeenCalled()
     await obs.stop()
   })
 })

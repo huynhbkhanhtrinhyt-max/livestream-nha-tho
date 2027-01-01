@@ -13,6 +13,7 @@ import { createStatusController } from './controllers/statusController'
 import { createStudioController } from './controllers/studioController'
 import type { Env } from './env'
 import { createFailureLimiter } from './lib/failureLimiter'
+import { createLiveDashboard } from './liveDashboard'
 import { wireHubEvents } from './liveHubEvents'
 import { createLiveMonitor } from './liveMonitor'
 import { wireObsState } from './liveObsEvents'
@@ -27,11 +28,10 @@ import { createDownloadRoutes } from './routes/downloadRoutes'
 import { createFeatureRoutes } from './routes/featureRoutes'
 import { createDeckRoutes } from './routes/deckRoutes'
 import { createMediaRoutes } from './routes/mediaRoutes'
+import { createPowerRoutes } from './routes/powerRoutes'
 import { createRemoteRoutes } from './routes/remoteRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
-import { createDashboardService } from './services/dashboardService'
-import { createLyricsDelay } from './services/lyricsDelay'
 import { createGoLive } from './services/goLive'
 import { createObsAutoStart } from './services/obsAutoStart'
 import { createWindowClose } from './services/windowClose'
@@ -43,7 +43,6 @@ export function createLiveServer(env: Env, lanUrl: string) {
   const link: HubLink = { hub: null }
   const s = createLiveServices(env, link)
   const requireControl = createRequireControl(s.lock)
-  const lyricsDelay = createLyricsDelay({ getLyrics: s.lyrics.getState, lagOf: s.freeshow.lagOf, getCameras: s.cameras.views })
 
   const remote = createLiveRemote({ env, isOnline: () => s.mediamtx.getState().online, onChange: () => link.hub?.pushDashboard() })
 
@@ -61,28 +60,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
     return s.system.shutdown()
   }
 
-  const dashboard = createDashboardService({
-    lanUrl,
-    mediamtx: s.mediamtx,
-    presence: s.presence,
-    getObs: () => ({ ...s.obs.getState(), autoStart: autoStart.pending() }),
-    getTicker: s.ticker.current,
-    getInternet: s.internet.getState,
-    getRestream: s.restream.getAll,
-    getTickerPresets: s.settings.tickerPresets,
-    getStandby: s.standby.getState,
-    getControllers: s.lock.list,
-    getLyrics: s.lyrics.getState,
-    getLyricsDelay: lyricsDelay.get,
-    getStudio: s.studio.getState,
-    getSources: s.obsSources.getState,
-    getCameraWindow: s.cameraWindow.getState,
-    getMedia: s.media.list,
-    getMediaStage: s.media.stage,
-    getAutoOpenObs: s.settings.autoOpenObs,
-    getLag: s.obsHealth.getLag,
-    getRemoteView: remote.service.getState,
-  })
+  const dashboard = createLiveDashboard(s, lanUrl, autoStart, remote)
   // Đang phát mà đóng cửa sổ điều khiển trên máy chính: dừng phát + tắt hệ thống (Daniel chốt 24/12).
   const windowClose = createWindowClose({
     // Đang chờ OBS mở để tự phát cũng tính: đóng cửa sổ rồi thì không được tự lên sóng.
@@ -131,9 +109,10 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createActionRoutes(actions, requireControl),
       createFeatureRoutes(features, requireControl),
       createStudioRoutes(createStudioController({ studio: s.studio, cameras: s.cameras }), requireControl),
-      createDeckRoutes(createDeckController(s.decks), requireControl),
+      createDeckRoutes(createDeckController({ ...s.decks, setLightToday: s.style.setToday }), requireControl),
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
+      createPowerRoutes(s.powerDetail, requireControl),
       ...createStageRoutes(s.stage, s.decks.photo),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],
@@ -168,7 +147,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.freeshow.start()
       s.localSlides.sync()
       s.decks.start()
-      for (const service of [s.obsHealth, s.media, s.light]) service.start()
+      for (const service of [s.obsHealth, s.media, s.light, s.power]) service.start()
       monitor.start()
       void s.startLight()
       void s.cameras.start()
@@ -185,7 +164,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       s.decks.stop()
       s.lyrics.stop()
       s.obsHealth.stop()
-      for (const service of [s.media, s.light, s.cameraWindow]) service.stop()
+      for (const service of [s.media, s.light, s.cameraWindow, s.power, s.powerDetail]) service.stop()
       s.hdmi.markDisconnected()
       await s.freeshow.stop()
       studioPush.stop()

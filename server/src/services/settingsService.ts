@@ -9,6 +9,7 @@ import {
   DEFAULT_STANDBY_LOOK,
   DEFAULT_TICKER_PRESETS,
   MAX_TICKER_PRESETS,
+  slideStyleSchema,
   standbyLookSchema,
   tickerPresetSchema,
   transitionKindSchema,
@@ -18,6 +19,7 @@ import {
   type RestreamTarget,
   type SettingsPatch,
   type SettingsView,
+  type SlideStyle,
   type StandbyLook,
   type TickerPreset,
   type TransitionKind,
@@ -42,11 +44,12 @@ export const storedSettingsSchema = z.object({
   /** Script bật hệ thống đọc thẳng trường này (Test-AutoOpenObs trong scripts/lib/mo-obs.ps1). */
   autoOpenObs: z.boolean().optional(),
   lightVideos: z.boolean().optional(),
+  slideStyle: slideStyleSchema.optional(),
 })
 export type StoredSettings = z.infer<typeof storedSettingsSchema>
 type StoredRestream = z.infer<typeof storedRestreamSchema>
 
-export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition' | 'autoOpenObs' | 'lightVideos'
+export type SettingsChange = 'restream' | 'standby' | 'obsPassword' | 'presets' | 'transition' | 'autoOpenObs' | 'lightVideos' | 'slideStyle'
 
 export interface SettingsDeps {
   initial: StoredSettings
@@ -105,6 +108,8 @@ export function createSettingsService({ initial, save, env, readObsPassword, get
   const autoOpenObs = (): boolean => stored.autoOpenObs ?? true
   /** Tự giảm video nặng (Daniel yêu cầu nút bật / tắt 31/12): mặc định Bật. */
   const lightVideos = (): boolean => stored.lightVideos ?? true
+  /** Cách chiếu PowerPoint (Daniel chốt 1/1/2027): mặc định theo sức máy. */
+  const slideStyle = (): SlideStyle => stored.slideStyle ?? 'auto'
   /** Màn chờ TV: hộp "Sửa màn chờ" → dòng phụ nhập bản cũ / .env → mặc định. */
   const standby = (): StandbyLook =>
     stored.standby ?? { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: stored.standbyText ?? env.STANDBY_TEXT } }
@@ -122,6 +127,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, get
       transition: transition(),
       autoOpenObs: autoOpenObs(),
       lightVideos: lightVideos(),
+      slideStyle: slideStyle(),
       machine: getMachine(),
     }
   }
@@ -136,6 +142,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, get
     transition,
     autoOpenObs,
     lightVideos,
+    slideStyle,
     obsPassword: async (): Promise<string | undefined> => (await obsPassword()).value,
     tickerPresets: presets,
     /** GET /api/settings */
@@ -154,6 +161,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, get
       if (patch.transition !== undefined) commit({ ...stored, transition: patch.transition }, 'transition')
       if (patch.autoOpenObs !== undefined) commit({ ...stored, autoOpenObs: patch.autoOpenObs }, 'autoOpenObs')
       if (patch.lightVideos !== undefined && patch.lightVideos !== lightVideos()) commit({ ...stored, lightVideos: patch.lightVideos }, 'lightVideos')
+      if (patch.slideStyle !== undefined) commit({ ...stored, slideStyle: patch.slideStyle }, 'slideStyle')
       if (patch.obsPassword !== undefined) {
         const { obsPassword: _old, ...rest } = stored
         commit(patch.obsPassword === null ? rest : { ...rest, obsPassword: patch.obsPassword }, 'obsPassword')

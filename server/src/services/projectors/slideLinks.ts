@@ -21,7 +21,7 @@ export function createSlideLinks(key = randomBytes(16).toString('hex')) {
     show: ({ items, color, background }: OwnSlide): ShowSlide => ({
       items,
       color,
-      background: background && { url: link('slide-file', background.path), kind: background.kind, loop: background.loop },
+      background: background && { url: link('slide-file', background.path), kind: background.kind, loop: background.loop, ...(background.fit && { fit: background.fit }) },
     }),
     /** Đường dẫn thật; mã sai hoặc file chưa từng đưa ra thì null. */
     resolve: (id: string, given: string): string | null => (given === key ? (files.get(id) ?? null) : null),

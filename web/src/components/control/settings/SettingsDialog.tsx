@@ -10,6 +10,7 @@ import { controlService } from '@/services/serviceFactory'
 import { AutoOpenObsField } from './AutoOpenObsField'
 import { LightVideosField } from './LightVideosField'
 import { buildPatch, draftFrom, type SettingsDraft } from './settingsDraft'
+import { SlideStyleField } from './SlideStyleField'
 import { StreamKeyField } from './StreamKeyField'
 import { TransitionField } from './TransitionField'
 import { UpdateSection } from './UpdateSection'
@@ -31,7 +32,7 @@ interface Props {
 }
 
 /**
- * ⚙ Cài đặt: kiểu chuyển hình, tự mở OBS (29/12), tự giảm video nặng (31/12), stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
+ * ⚙ Cài đặt: kiểu chuyển hình, tự mở OBS (29/12), tự giảm video nặng (31/12), kiểu chiếu PowerPoint (1/1/2027), stream key Facebook/YouTube, mật khẩu OBS (chữ màn chờ nằm ở thẻ "Màn chờ trên TV" trên trang) (máy nào đang điều khiển cũng sửa được)
  * và Cập nhật phần mềm (chỉ máy chính bấm được).
  */
 export function SettingsDialog({ open, onOpenChange, isMainPc, streaming, onUpdateStarted }: Props) {
@@ -124,6 +125,7 @@ function SettingsBody({ onClose, children }: { onClose: () => void; children: Re
           <TransitionField value={draft.transition} onChange={(transition) => setDraft({ ...draft, transition })} />
           <AutoOpenObsField value={draft.autoOpenObs} onChange={(autoOpenObs) => setDraft({ ...draft, autoOpenObs })} />
           <LightVideosField value={draft.lightVideos} machine={view.machine} onChange={(lightVideos) => setDraft({ ...draft, lightVideos })} />
+          <SlideStyleField value={draft.slideStyle} machine={view.machine} onChange={(slideStyle) => setDraft({ ...draft, slideStyle })} />
           <StreamKeyField
             target="youtube"
             current={view.youtube}

@@ -29,7 +29,7 @@ export function ProjectorOptions({ settings, disabled, onChange, children }: Pro
             key={m.mode}
             variant={mode === m.mode ? 'default' : 'outline'}
             aria-pressed={mode === m.mode}
-            className={cn('h-10 px-3 font-semibold', mode === m.mode && m.mode !== 'off' && 'bg-red-600 text-white hover:bg-red-700')}
+            className={cn('h-10 desk:h-8 px-3 font-semibold', mode === m.mode && m.mode !== 'off' && 'bg-red-600 text-white hover:bg-red-700')}
             disabled={disabled}
             onClick={() => onChange({ mode: m.mode }, m.done)}
           >

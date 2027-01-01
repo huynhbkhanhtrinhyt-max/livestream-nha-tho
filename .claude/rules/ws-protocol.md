@@ -40,6 +40,7 @@ paths:
 
 - `Controller = {id, deviceName, isMainPc, since}` (mã công khai, **không có token**).
 - `LyricsState = {activeId: string|null, projectors: ProjectorView[], display: OverlayDisplay|null, inObs: boolean|null, scanning: boolean, source: 'network'|'hdmi'|'local', hdmi: HdmiState, local: LocalState}` (thiết bị trình chiếu, 18/12; nhận slide qua HDMI 21/12). `HdmiState = {settings: {inputName: string|null, mode, corner, size}, inputs: {name, kind}[], problem: string|null}` (`shared/hdmi.ts`; `inputs` = nguồn OBS có hình, bỏ lớp tự động).
+- `LocalState.slideStyle = {choice: 'auto'|'full'|'light', now: 'full'|'light', today}`, `LocalState.asPicture` (1/1/2027, 2 kiểu chiếu PowerPoint; chọn bằng `PUT /api/settings {slideStyle}`); `SlideDeck.shows[].kind?: 'game'|'effects'`.
 - `LocalState.freeshowPrep = {shows, media, audio}` (31/12), mỗi mục `{percent, done, total}` hoặc `null` = xong. `POST /api/backdrop/ready?key=…` `{show}`: trang `/nen-may-chieu` vẽ xong bài hát (mã bí mật + chỉ máy chính, như `/api/backdrop`).
 - `LocalState = {settings: {screenId: string|null, mode, corner, size}, screens: {id, name, primary}[], screenId: string|null, deviceId: string|null, openApps: ProjectorApp[], front: ProjectorApp|null, playing: string|null (đường dẫn bài PowerPoint đang chiếu), folderStamp: string (đổi = thư mục có file mới / vừa sửa), music: {id, name, paused}|null, deckPrep: {percent, done, total, pending: string[] (showId các bài chưa mở sẵn), paused}|null (null = xong hết, 30/12), problem: string|null, freeshowFix: boolean, freeshowApi: 'on'|'starting'|'off', offScreen: boolean}` (`shared/localSlides.ts`, 25/12, kiểu "Máy này"; `front` = phần mềm có cửa sổ chiếu nằm trên cùng, `freeshowFix` = hiện nút [Chỉnh giúp FreeShow] (máy 1 màn hình mà FreeShow không chịu chiếu, hoặc `freeshowApi` = `off`), `freeshowApi` theo cổng 5506 thật (`starting` = đã bật, chờ FreeShow mở xong tối đa 30 giây), `offScreen` = FreeShow đang chiếu ngoài màn hình, 26/12): `screenId` = màn hình đang dùng làm máy chiếu; `deviceId` = dòng trong `projectors` đang chiếu trên máy chính (`ppt:Máy chính` / `freeshow:127.0.0.1`): cái có cửa sổ trình chiếu nằm trên cùng ở màn hình đó (`localSlides.front`).
 - `ObsSource` (trong `sources.items`) có thêm `zoom` 100–400 (25/12).
@@ -58,7 +59,7 @@ paths:
 Từ 16/12 mọi trường đều là dữ liệu thật (`server/src/liveServer.ts` nối các service vào `dashboardService`). `internet` = `'unknown'` cho tới lần kiểm tra đầu tiên.
 
 ### Kiểu dữ liệu
-- `ObsState = {status: 'off'|'starting'|'ready'|'error', problem: string|null, streaming, startedAt: number|null, scenes: string[], currentScene: string|null}`. `problem` là lý do bằng lời đời thường khi `status = 'error'`. `scenes` đã bỏ cảnh tên bắt đầu bằng `_`.
+- `ObsState = {status: 'off'|'starting'|'ready'|'error', problem: string|null, streaming, startedAt: number|null, scenes: string[], currentScene: string|null, autoStart, installed: boolean, hung: boolean}` (`installed`, `hung` từ 1/1/2027, `shared/obsState.ts`). `problem` là lý do bằng lời đời thường khi `status = 'error'`. `scenes` đã bỏ cảnh tên bắt đầu bằng `_`.
 - `stream.mediamtxUp`: API MediaMTX trả lời được (thành `false` sau 2 lần hỏi lỗi liên tiếp). `stream.online`: path `live` đang có hình.
 - `Ticker = {id, text (1..200 ký tự), repeat (1..5), startedAt}`.
 - `RestreamStatus = {configured, state: 'stopped'|'starting'|'running'|'retrying'|'error', since: number|null, lastError: string|null}`. `lastError` đã che stream key.
@@ -81,7 +82,9 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/control/logout` | Bearer | 204 |
 | `POST /api/obs/stream/start` · `POST /api/obs/stream/stop` | Bearer | 200 `ObsState` · 409 OBS không phát / không dừng được · 503 OBS chưa kết nối hoặc không trả lời quá 10 giây. `stop` tắt luôn Facebook/YouTube (Daniel chốt 24/12) |
 | `POST /api/obs/scene` `{sceneName}` | Bearer | 200 `ObsState` · 503 |
-| `POST /api/obs/launch` | Bearer | 200 `ObsState` |
+| `POST /api/obs/launch` | Bearer | 200 `ObsState` · 503 máy chưa cài OBS |
+| `POST /api/obs/restart` | Bearer | 200 `ObsState`: tắt hẳn OBS đang treo rồi mở lại (1/1/2027) · 409 đang phát |
+| `GET /api/power` | Bearer | 200 `PowerDetail` `{gpu: number\|null, apps: {name, cpu, ramMb}[]}` (`shared/power.ts`); mức chung ở `dashboard.power` `{level: 'ok'\|'busy'\|'heavy', cpu, ramUsedGb, ramGb}` · 503 chưa đo được |
 | `POST /api/obs/stream/open-and-start` | Bearer | 200 `{started}`: mở OBS, chờ nối được + dựng xong nguồn rồi phát (`obsAutoStart`, 29/12); giữ kết nối tới khi xong, tối đa 90 giây; `started: false` = có người bấm Huỷ · 409 đang mở rồi · 503 không mở được |
 | `DELETE /api/obs/stream/open-and-start` | Bearer | 204: Huỷ, OBS vẫn mở mà không phát |
 | `POST /api/ticker` `{text, repeat}` | Bearer | 200 `Ticker` (text trim 1..200, repeat 1..5, mặc định 2) |
@@ -143,7 +146,9 @@ Body được validate bằng zod **ở route**. Lỗi luôn là `{error: '<câu
 | `POST /api/lyrics/freeshow-fix` | Bearer | 204: đóng FreeShow → bật API, máy 1 màn hình thì đặt cửa sổ chiếu ra ngoài màn hình → mở lại (tới 20 giây; ~7 giây sau API mới mở) · 409 không có gì phải chỉnh / FreeShow có nhiều cửa sổ chiếu · 503 FreeShow chưa chịu đóng (đang hỏi lưu bài) |
 | `GET /api/lyrics/deck?app=powerpoint\|freeshow&show=&fresh=0\|1` | Bearer | 200 `SlideDeck` (`shared/slideDeck.ts`, 26/12): bảng slide của kiểu Máy này, PowerPoint = file trong thư mục (29/12); `show` trống = bài đang chiếu / vừa xem / bài đầu; `fresh=1` chụp lại ảnh PowerPoint; FreeShow đang tắt thì đọc thẳng file bài hát · 503 FreeShow đang mở mà chưa bật API (có "Cách setting") |
 | `GET /api/lyrics/deck/picture?show=&index=` | Bearer | 200 `{picture: data URL}` ảnh 1 slide PowerPoint |
-| `POST /api/lyrics/deck/show` `{app, showId, index}` | Bearer | 204: chiếu slide `index` (từ 1; 0 = từ đầu), tự mở cửa sổ chiếu · 409 FreeShow cần [Chỉnh giúp FreeShow] trước |
+| `POST /api/lyrics/deck/show` `{app, showId, index, asPicture?}` | Bearer | 204: chiếu slide `index` (từ 1; 0 = từ đầu), tự mở cửa sổ chiếu · 409 FreeShow cần [Chỉnh giúp FreeShow] trước, hoặc đang chiếu Nhẹ máy mà file là game (gửi `asPicture: true` để vẫn chiếu bằng ảnh) |
+| `POST /api/lyrics/deck/open` `{showId}` | Bearer | 204: mở file trong PowerPoint trên máy chính (chỉ file có trong danh sách) |
+| `PUT /api/lyrics/deck/light-today` `{on}` | Bearer | 204: chiếu PowerPoint bằng ảnh tới khi tắt hệ thống |
 | `POST /api/lyrics/deck/stop` `{app}` | Bearer | 204: tắt cửa sổ chiếu |
 | `GET /api/lyrics/folders` · `POST …/:kind/pick` · `POST …/:kind/open` | Bearer (pick, open: chỉ máy chính) | 200 `{folders: SlideFolder[]}`, `kind` = powerpoint, shows, backgrounds, audio · 200 + `changed`: chờ người dùng chọn xong trong hộp của Windows · 204 mở File Explorer (29/12, `shared/slideFolders.ts`) |
 | `GET /api/lyrics/freeshow-files` · `GET …/:id/picture` | Bearer | 200 `{media, audio, playing}` file trong thư mục của FreeShow · 200 `{picture: data URL}` |

@@ -3,7 +3,7 @@
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
-import type { SlideDeck } from '../../../shared/protocol'
+import type { DeckKind, SlideDeck } from '../../../shared/protocol'
 import type { FolderFile } from '../lib/folderFiles'
 import { ServiceError } from '../lib/serviceError'
 import type { AskPowerpoint } from './readerAsks'
@@ -21,11 +21,13 @@ export interface PowerpointDeckDeps {
   cache: SlideCache
   /** Bài đang nằm trên máy chiếu; người dùng tự chiếu bằng F5 thì có thể nằm ngoài thư mục. */
   playing: () => string | null
+  /** Game / có hiệu ứng phải dùng PowerPoint thật (slideKinds.ts). */
+  kindOf?: (file: FolderFile) => Promise<DeckKind | null>
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointDeckDeps) {
+export function createPowerpointDeck({ ask, files, cache, playing, kindOf = async () => null }: PowerpointDeckDeps) {
   /** Bài xem / chiếu gần nhất: mở lại trang thì vẫn ở bài đó. */
   let last: string | null = null
   /** Bài đã mở phía sau rồi (đường dẫn + bản). */
@@ -88,11 +90,20 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
   }
 
   return {
+    /** File trong danh sách; không có thì ném lỗi. */
+    find,
+    /** Bài có mấy slide. */
+    total: totalOf,
     async load(wanted: string, fresh: boolean): Promise<SlideDeck> {
       const list = await entries()
       const pick = (id: string | null) => (id ? list.find((file) => same(file.path, id)) : undefined)
       const file = pick(wanted) ?? pick(playing()) ?? pick(last) ?? list[0]
-      const shows = list.map(({ path: id, name }) => ({ id, name }))
+      const shows = await Promise.all(
+        list.map(async (entry) => {
+          const kind = await kindOf(entry)
+          return { id: entry.path, name: entry.name, ...(kind && { kind }) }
+        }),
+      )
       if (!file) return { app: 'powerpoint', showId: null, title: '', shows, slides: [] }
       if (fresh) await cache.forget(file)
       const total = await totalOf(file)
@@ -118,7 +129,10 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
     viewing: (): string | null => last,
     stop: async (): Promise<void> => void (await ask({ do: 'stop', id: '', stamp: '', index: 0 })),
     /** Tắt hệ thống live: đóng mọi bài phần mềm đã mở ngầm. */
-    quit: async (): Promise<void> => void (await ask({ do: 'quit', id: '', stamp: '', index: 0 })),
+    async quit(): Promise<void> {
+      opened.clear()
+      await ask({ do: 'quit', id: '', stamp: '', index: 0 })
+    },
     async warm(): Promise<void> {
       opened.clear() // PowerPoint vừa được mở lại
       await ask({ do: 'warm', id: '', stamp: '', index: 0 })
@@ -133,10 +147,12 @@ export function createPowerpointDeck({ ask, files, cache, playing }: PowerpointD
 
     /** Chụp sẵn ảnh 1 bài lúc rảnh, từng tấm một; `busy()` thành true (vừa bấm chiếu) là dừng ngay. Trả `true` khi đủ ảnh. */
     async prepare(file: FolderFile, busy: () => boolean, onStep: (part: number) => void = () => {}): Promise<boolean> {
+      // Có sẵn từ buổi trước thì xong luôn, không cần chờ PowerPoint rảnh.
+      if (busy() && (await cache.total(file)) === null) return false
       const total = await totalOf(file)
       for (let index = 1; index <= total; index++) {
-        if (busy()) return false
         if (await cache.hasPicture(file, index)) continue
+        if (busy()) return false
         await takePicture(file, index)
         onStep(index / total)
       }

@@ -6,6 +6,7 @@ import type { FreeshowDeck } from './freeshow/freeshowDeck'
 import type { FreeshowFilesService } from './freeshow/freeshowFiles'
 import { OWN_COVER_MS } from './freeshow/ownCover'
 import type { OwnShowService } from './freeshow/ownShow'
+import type { OwnShow } from './freeshow/showFiles'
 import type { PowerpointDeck } from './powerpointDeck'
 import type { FrontApp } from './projectors/localDevice'
 
@@ -14,7 +15,9 @@ export interface SlideDeckDeps {
   powerpoint: PowerpointDeck
   freeshowFiles: Pick<FreeshowFilesService, 'playMedia'>
   /** Tự chiếu bài FreeShow lúc FreeShow đang tắt (Daniel chốt 29/12). */
-  own: Pick<OwnShowService, 'active' | 'load' | 'show' | 'stop'>
+  own: Pick<OwnShowService, 'active' | 'app' | 'load' | 'show' | 'play' | 'stop'>
+  /** Kiểu "Nhẹ máy" (1/1/2027): bài này ở dạng ảnh; null = chiếu bằng PowerPoint thật. Là game mà chưa đồng ý chiếu bằng ảnh thì ném câu nhắc. */
+  asPictures: (showId: string, agreed: boolean) => Promise<OwnShow | null>
   /** FreeShow đang mở trên máy chính: chiếu qua nó. */
   freeshowOpen: () => boolean
   /** Đang chọn kiểu "Máy này". */
@@ -42,8 +45,11 @@ export const COVER_MS = OWN_COVER_MS + 300
 /** Cửa sổ chiếu của FreeShow vừa mở còn trống: chờ nó vẽ xong mới bỏ tấm che. */
 export const DRAW_MS = 500
 
-export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, freeshowOpen, active, front, freeshowBlocked, moveFreeshowAside, behindCover, raiseFreeshow, freeshowRefused }: SlideDeckDeps) {
+export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, asPictures, freeshowOpen, active, front, freeshowBlocked, moveFreeshowAside, behindCover, raiseFreeshow, freeshowRefused }: SlideDeckDeps) {
   let stopping: NodeJS.Timeout | undefined
+  /** Phần mềm còn nằm phía sau bài tự chiếu, chờ dừng. */
+  let behind: ProjectorApp | null = null
+  const stopBehind = async () => void (await (behind === 'freeshow' ? freeshow : powerpoint).stop().catch(() => {}))
   const check = () => {
     if (!active()) throw new ServiceError('conflict', 'Bảng slide chỉ dùng khi chọn "Máy này".')
   }
@@ -83,21 +89,28 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
     })
   }
 
-  /** Phần mềm tự chiếu, đè lên slide PowerPoint đang có, rồi mới dừng PowerPoint. */
+  /** Phần mềm tự chiếu, đè lên slide PowerPoint (hoặc FreeShow) đang có, rồi mới dừng phần mềm đó. */
   async function onOwn(task: () => Promise<void>): Promise<void> {
     await task()
-    if (front() !== 'powerpoint') return
+    const now = front()
+    if (!now) return
+    behind = now
     clearTimeout(stopping)
     stopping = setTimeout(() => {
       stopping = undefined
-      if (own.active()) void powerpoint.stop().catch(() => {})
+      if (own.active()) void stopBehind()
     }, COVER_MS)
   }
 
   return {
     async load({ app, show, fresh }: DeckQuery): Promise<SlideDeck> {
       check()
-      if (app === 'powerpoint') return powerpoint.load(show, fresh === '1')
+      if (app === 'powerpoint') {
+        const deck = await powerpoint.load(show, fresh === '1')
+        // Vừa xoá ảnh cũ của bài đang chiếu: chụp lại ngay, không thì qua slide là màn đen.
+        if (fresh === '1' && deck.showId && own.active() && own.app() === 'powerpoint') await asPictures(deck.showId, true)
+        return deck
+      }
       return freeshowOpen() ? freeshow.load(show) : own.load(show)
     },
     /** Ảnh 1 slide PowerPoint (data URL). */
@@ -105,9 +118,11 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
       check()
       return powerpoint.picture(show, index)
     },
-    async show({ app, showId, index }: DeckShowBody): Promise<void> {
+    async show({ app, showId, index, asPicture = false }: DeckShowBody): Promise<void> {
       check()
       if (app === 'freeshow' && !freeshowOpen()) return onOwn(() => own.show(showId, index))
+      const pictures = app === 'powerpoint' ? await asPictures(showId, asPicture) : null
+      if (pictures) return onOwn(async () => own.play(pictures, index))
       if (app === 'powerpoint') await powerpoint.show(showId, index, own.active())
       else await onFreeshow((opened) => freeshow.show(showId, index, opened))
       own.stop() // slide mới đã nằm sẵn phía dưới, cửa sổ của phần mềm mờ dần đi là thấy
@@ -129,9 +144,9 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, free
     },
     async stop(app: ProjectorApp): Promise<void> {
       check()
-      if (app === 'freeshow' && own.active()) {
-        // Slide PowerPoint còn chờ ở phía sau: dừng luôn, không thì nó hiện ra lại.
-        if (stopping) await powerpoint.stop().catch(() => {})
+      if (own.active() && own.app() === app) {
+        // Slide còn chờ ở phía sau: dừng luôn, không thì nó hiện ra lại.
+        if (stopping) await stopBehind()
         clearTimeout(stopping)
         stopping = undefined
         return own.stop()

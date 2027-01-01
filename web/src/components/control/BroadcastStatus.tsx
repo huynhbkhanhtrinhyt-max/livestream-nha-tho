@@ -19,7 +19,7 @@ export function BroadcastStatus({ view, className }: { view: BroadcastViewModel;
         )}
       </span>
       <div className="min-w-0">
-        <p className={cn('text-xl font-bold tracking-tight sm:text-2xl', TONE_TEXT[view.tone])}>
+        <p className={cn('text-xl font-bold tracking-tight sm:text-2xl desk:text-xl', TONE_TEXT[view.tone])}>
           {view.title}
           {view.elapsed && <span className="ml-3 tabular-nums">{view.elapsed}</span>}
         </p>
@@ -29,8 +29,9 @@ export function BroadcastStatus({ view, className }: { view: BroadcastViewModel;
             <span className={cn('font-semibold', TONE_TEXT[QUALITY_TONE[view.quality]])}>{QUALITY_LABEL[view.quality]}</span>
           </p>
         ) : (
-          <p className="text-pretty text-muted-foreground">{view.detail}</p>
+          <p className="text-pretty text-muted-foreground desk:text-sm">{view.detail}</p>
         )}
+        {view.warning && <p className="text-sm text-amber-700 dark:text-amber-400">{view.warning}</p>}
       </div>
     </div>
   )

@@ -27,7 +27,7 @@ const device: DeviceInfo = {
 const dashboard: Dashboard = {
   lanUrl: 'http://192.168.1.10',
   internet: 'ok',
-  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Màn chờ', 'Camera 1'], currentScene: 'Camera 1', autoStart: false },
+  obs: { status: 'ready', problem: null, streaming: true, startedAt: 1, scenes: ['Màn chờ', 'Camera 1'], currentScene: 'Camera 1', autoStart: false, installed: true, hung: false },
   stream: { mediamtxUp: true, online: true, bitrateKbps: 3500, readers: 3, weak: false },
   viewers: [{ tvId: 'tang-3', tvName: 'Tầng 3', device, playback: 'hls', state: 'playing', quality: 'good', connectedAt: 2 }],
   viewersLost: [{ tvId: 'tang-4', tvName: 'Tầng 4', lostAt: 5 }],
@@ -59,6 +59,7 @@ const dashboard: Dashboard = {
     hdmi: DEFAULT_HDMI_STATE,
   local: DEFAULT_LOCAL_STATE,
   },
+  power: { level: 'ok', cpu: 10, ramUsedGb: 6, ramGb: 16 },
   lyricsDelay: { state: 'slow', machine: 'LAPTOP-CHIEU', cause: 'camera', camera: { id: 'dt1', name: 'Điện thoại 1', quality: '2160', reduceTo: '1080' } },
   studio: {
     audio: [{ name: 'Bàn mixer', volumeDb: -3, muted: false }],

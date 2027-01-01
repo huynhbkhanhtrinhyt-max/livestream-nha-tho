@@ -18,7 +18,7 @@ export function StandbyCard({ standby, streaming }: { standby: StandbyState; str
       <CardHeader>
         <CardTitle>Màn chờ trên TV</CardTitle>
         <CardAction>
-          <Button variant="outline" className="h-10" onClick={() => setOpen(true)}>
+          <Button variant="outline" className="h-10 desk:h-8" onClick={() => setOpen(true)}>
             <Pencil /> Sửa màn chờ
           </Button>
         </CardAction>

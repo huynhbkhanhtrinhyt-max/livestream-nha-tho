@@ -101,7 +101,7 @@ export function FolderButton({ app, isMainPc }: { app: ProjectorApp; isMainPc: b
   return (
     <Popover onOpenChange={(open) => void (open && load())}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-10" aria-label="Thư mục" title="Đang lấy bài ở thư mục nào, đổi thư mục">
+        <Button variant="ghost" size="icon" className="size-10 desk:size-8" aria-label="Thư mục" title="Đang lấy bài ở thư mục nào, đổi thư mục">
           <Folder />
         </Button>
       </PopoverTrigger>

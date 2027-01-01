@@ -20,5 +20,14 @@ export function createMockObsStart(obs: Pick<ControlService, 'launchObs' | 'star
     async cancelOpenAndStart() {
       setAutoStart(false)
     },
+    async restartObs() {
+      update((d) => ({ ...d, obs: { ...d.obs, status: 'off', hung: false, problem: null } }))
+      await obs.launchObs()
+    },
+    async loadPower() {
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      const heavy = getDashboard().power.level !== 'ok'
+      return { gpu: heavy ? 71 : 18, apps: [...(heavy ? [{ name: 'Chrome', cpu: 38.2, ramMb: 2150 }] : []), { name: 'OBS', cpu: 12.4, ramMb: 412 }, { name: 'PowerPoint', cpu: 6.1, ramMb: 380 }, { name: 'Live Nhà Thờ', cpu: 2.3, ramMb: 320 }] }
+    },
   }
 }

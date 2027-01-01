@@ -64,8 +64,8 @@ describe('bảng slide PowerPoint lấy từ thư mục (Daniel chốt 29/12)', 
 })
 
 describe('chuẩn bị sẵn lúc rảnh', () => {
-  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, { onChange = vi.fn(), free = 8, covered = false, active = (): boolean => true, onProgress = vi.fn() } = {}) =>
-    ({ onChange, onProgress, run: createDeckPrep({ active, busy, files: s.files, deck: s.deck, covered: () => covered, shows: async () => [], sweep: async () => {}, onChange, onProgress, freeBytes: () => free * 1024 ** 3 }) })
+  const prep = (s: ReturnType<typeof setup>, busy: () => boolean, { onChange = vi.fn(), free = 8, covered = false, active = (): boolean => true, onProgress = vi.fn(), light = (): boolean => false, oneScreen = (): boolean => false, preparePages = async (_file: FolderFile): Promise<boolean | null> => true, release = async (): Promise<void> => {} } = {}) =>
+    ({ onChange, onProgress, run: createDeckPrep({ active, light, oneScreen, preparePages, release, busy, files: s.files, deck: s.deck, covered: () => covered, shows: async () => [], sweep: async () => {}, onChange, onProgress, freeBytes: () => free * 1024 ** 3 }) })
 
   it('mở sẵn PowerPoint, chụp đủ ảnh cả thư mục; file hỏng thì bỏ qua, không thử lại hoài', async () => {
     const s = setup([file('hỏng'), file('1. Bài A')])
@@ -164,5 +164,40 @@ describe('chuẩn bị sẵn lúc rảnh', () => {
     await s.deck.show('C:\\Le\\1. Bài A.pptx', 1)
     expect(during).toBe(true)
     expect(s.deck.showing()).toBe(false)
+  })
+
+  it('kiểu Nhẹ máy: chụp ảnh để chiếu thay vì mở sẵn bài, xong hết thì đóng PowerPoint; game thì khỏi chụp (1/1/2027)', async () => {
+    const s = setup()
+    const light = { preparePages: vi.fn(async (f: FolderFile) => (f.name === '2. Bài B' ? null : true) as boolean | null), release: vi.fn(async () => {}) }
+    const again = prep(s, () => false, { light: () => true, ...light })
+    await again.run.refresh()
+    expect(light.preparePages).toHaveBeenCalledTimes(2)
+    expect(s.asked('ready')).toHaveLength(0)
+    expect(s.asked('warm')).toHaveLength(0)
+    expect(light.release).toHaveBeenCalledOnce()
+    await again.run.refresh()
+    expect(light.release).toHaveBeenCalledOnce()
+    expect(again.run.getState()).toBeNull()
+  })
+
+  it('đổi qua lại 2 kiểu: lần nào về Nhẹ máy cũng đóng PowerPoint, về Đủ hiệu ứng thì mở sẵn lại; cắm máy chiếu vào cũng mở sẵn lại (1/1/2027)', async () => {
+    const s = setup()
+    let light = false
+    let oneScreen = true
+    const release = vi.fn(async () => {})
+    const { run } = prep(s, () => false, { light: () => light, oneScreen: () => oneScreen, release })
+    await run.refresh()
+    oneScreen = false
+    await run.refresh()
+    expect(s.asked('ready')).toHaveLength(4)
+    for (const times of [1, 2]) {
+      light = true
+      await run.refresh()
+      await run.refresh()
+      expect(release).toHaveBeenCalledTimes(times)
+      light = false
+      await run.refresh()
+      expect(s.asked('ready')).toHaveLength(4 + 2 * times)
+    }
   })
 })

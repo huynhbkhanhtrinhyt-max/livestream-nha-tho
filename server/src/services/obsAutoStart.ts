@@ -33,7 +33,7 @@ export function createObsAutoStart({ obs, settled, hostUp, onChange, waitMs = OP
       }
       const check = ({ status, problem }: ObsState) => {
         if (status === 'ready') finish(() => resolve(true))
-        else if (problem === OBS_PROBLEMS.auth || problem === OBS_PROBLEMS.cannotLaunch) finish(() => reject(new ServiceError('not-ready', problem)))
+        else if (problem === OBS_PROBLEMS.auth || problem === OBS_PROBLEMS.cannotLaunch || problem === OBS_PROBLEMS.hung) finish(() => reject(new ServiceError('not-ready', problem)))
       }
       const timer = setTimeout(() => finish(() => reject(new ServiceError('not-ready', obs.getState().problem ?? NOT_OPENED))), waitMs)
       const stopListening = obs.onChange(check)

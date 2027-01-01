@@ -353,6 +353,11 @@ Làm khi **không phát**. Máy tự tắt rồi tự mở lại, mất 2–5 ph
 | Thấy gì | Làm gì |
 |---|---|
 | **OBS chưa mở** | Bấm **Mở OBS**, chờ 10 giây |
+| **OBS không trả lời** | Slide vẫn chiếu được. Bấm **Mở lại OBS**, chờ 15 giây |
+| **Máy chưa cài OBS** | Vẫn chiếu slide được. Muốn phát live thì bấm **Tải OBS** để cài |
+| **Máy: Quá tải** (góc trên) | Bấm vào đó, làm theo câu màu vàng. Vẫn nặng thì bấm **Chiếu nhẹ cho buổi này** |
+| **Chữ PowerPoint không chạy hiệu ứng** | Ở thẻ **Thiết bị trình chiếu**, bấm **Kiểu chiếu**, chọn **Đủ hiệu ứng** (máy yếu có thể giật) |
+| **Chơi game PowerPoint** | Bấm chiếu, chọn **Mở PowerPoint**, mở xong bấm phím **F5** |
 | **Không kết nối được OBS** | Bấm đúp lại biểu tượng **Live Nhà Thờ** |
 | Lỡ bấm X lúc đang phát | Bấm đúp biểu tượng **ngay trong 10 giây**, TV không mất hình |
 | **Phần mềm live không trả lời** | TV còn hình thì cứ để yên. TV mất hình: bấm đúp biểu tượng, chọn **Mở lại** |

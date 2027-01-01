@@ -20,7 +20,7 @@ export function WindowPlacement({ settings: { corner, size }, disabled, onChange
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn('h-10 justify-between font-semibold max-sm:col-span-2', className)} aria-label={`Cửa sổ nhỏ nằm ${place}, cỡ ${scale}. Bấm để đổi`}>
+        <Button variant="outline" className={cn('h-10 desk:h-8 justify-between font-semibold max-sm:col-span-2', className)} aria-label={`Cửa sổ nhỏ nằm ${place}, cỡ ${scale}. Bấm để đổi`}>
           {place} · {scale} <ChevronDown className="opacity-60" />
         </Button>
       </PopoverTrigger>
@@ -30,7 +30,7 @@ export function WindowPlacement({ settings: { corner, size }, disabled, onChange
           <p className="text-sm text-muted-foreground">Vị trí</p>
           <div className="grid grid-cols-2 gap-2">
             {CORNERS.map((c) => (
-              <Button key={c.corner} variant={corner === c.corner ? 'default' : 'outline'} aria-pressed={corner === c.corner} className="h-10" disabled={disabled} onClick={() => onChange({ corner: c.corner })}>
+              <Button key={c.corner} variant={corner === c.corner ? 'default' : 'outline'} aria-pressed={corner === c.corner} className="h-10 desk:h-8" disabled={disabled} onClick={() => onChange({ corner: c.corner })}>
                 {c.label}
               </Button>
             ))}
@@ -40,7 +40,7 @@ export function WindowPlacement({ settings: { corner, size }, disabled, onChange
           <p className="text-sm text-muted-foreground">Cỡ</p>
           <div className="grid grid-cols-3 gap-2">
             {SIZES.map((s) => (
-              <Button key={s.size} variant={size === s.size ? 'default' : 'outline'} aria-pressed={size === s.size} className="h-10" disabled={disabled} onClick={() => onChange({ size: s.size })}>
+              <Button key={s.size} variant={size === s.size ? 'default' : 'outline'} aria-pressed={size === s.size} className="h-10 desk:h-8" disabled={disabled} onClick={() => onChange({ size: s.size })}>
                 {s.label}
               </Button>
             ))}

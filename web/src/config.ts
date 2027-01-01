@@ -73,6 +73,8 @@ export const STORAGE_KEYS = {
   updated: 'livestream.updated',
   /** Máy này đã xem (hoặc bỏ qua) hướng dẫn cho người mới. */
   guideSeen: 'livestream.guide-seen',
+  /** Đã báo 1 lần "máy này chiếu PowerPoint bằng ảnh". */
+  lightSeen: 'livestream.light-seen',
   /** Giao diện sáng / tối của màn hình điều khiển trên máy này (lib/theme.ts). */
   theme: 'livestream.theme',
   /** Cột trái của màn hình điều khiển chiếm bao nhiêu bề ngang (lib/columnSplit.ts). */

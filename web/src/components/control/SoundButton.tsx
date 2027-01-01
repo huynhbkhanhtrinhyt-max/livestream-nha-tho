@@ -27,7 +27,7 @@ export function SoundButton({ muted, onToggleMute, studio, obsReady }: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="size-10" aria-label={muted ? 'Âm thanh (đang tắt tiếng)' : 'Âm thanh (đang nghe)'}>
+        <Button variant="outline" size="icon" className="size-10 desk:size-8" aria-label={muted ? 'Âm thanh (đang tắt tiếng)' : 'Âm thanh (đang nghe)'}>
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </Button>
       </PopoverTrigger>

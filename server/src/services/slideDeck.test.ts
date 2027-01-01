@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FrontApp } from './projectors/localDevice'
 import { createFreeshowDeck } from './freeshow/freeshowDeck'
+import type { OwnShow } from './freeshow/showFiles'
 import type { PowerpointDeck } from './powerpointDeck'
 import { COVER_MS, createSlideDeck, DRAW_MS, OPEN_WAIT_MS } from './slideDeck'
 
@@ -23,7 +24,8 @@ const SHOWS = {
 
 function setup({ raises = false, front = null as FrontApp, blocked = false, output = null as unknown, opens = true, freeshowOpen = true } = {}) {
   let owning = false
-  const own = { active: vi.fn(() => owning), load: vi.fn(async () => ({ app: 'freeshow' as const, showId: 'tự', title: '', shows: [], slides: [] })), show: vi.fn(async () => void (owning = true)), stop: vi.fn(() => void (owning = false)) }
+  const own = { app: vi.fn((): 'powerpoint' | 'freeshow' => 'freeshow'), play: vi.fn(() => void (owning = true)), active: vi.fn(() => owning), load: vi.fn(async () => ({ app: 'freeshow' as const, showId: 'tự', title: '', shows: [], slides: [] })), show: vi.fn(async () => void (owning = true)), stop: vi.fn(() => void (owning = false)) }
+  const asPictures = vi.fn(async (): Promise<OwnShow | null> => null)
   const refused = vi.fn()
   const aside = vi.fn(async () => {})
   const raise = vi.fn(async () => {
@@ -37,9 +39,9 @@ function setup({ raises = false, front = null as FrontApp, blocked = false, outp
   })
   const freeshowFiles = { playMedia: vi.fn(async (id: string) => void (await call('play_media', { path: id }))) }
   const powerpoint = { load: vi.fn(), picture: vi.fn(), show: vi.fn(async () => {}), stop: vi.fn(async () => {}), quit: vi.fn(() => new Promise<void>(() => {})), warm: vi.fn(), prepare: vi.fn() } as unknown as PowerpointDeck
-  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, own, freeshowOpen: () => freeshowOpen, active: () => true, front: () => front, freeshowBlocked: () => blocked, moveFreeshowAside: aside, behindCover, raiseFreeshow: raise, freeshowRefused: refused })
+  const deck = createSlideDeck({ freeshow: createFreeshowDeck(call), powerpoint, freeshowFiles, own, asPictures, freeshowOpen: () => freeshowOpen, active: () => true, front: () => front, freeshowBlocked: () => blocked, moveFreeshowAside: aside, behindCover, raiseFreeshow: raise, freeshowRefused: refused })
   const sent = () => call.mock.calls.filter(([action]) => !action.startsWith('get_'))
-  return { deck, call, powerpoint, own, sent, refused, aside, behindCover }
+  return { asPictures, setFront: (next: FrontApp) => void (front = next), deck, call, powerpoint, own, sent, refused, aside, behindCover }
 }
 const freeshow = { app: 'freeshow', show: '', fresh: '0' } as const
 afterEach(() => vi.useRealTimers())
@@ -170,5 +172,45 @@ describe('bảng slide (Daniel chốt 26/12)', () => {
     vi.mocked(powerpoint.show).mockImplementation(async () => expect(own.stop).not.toHaveBeenCalled())
     await deck.show({ app: 'powerpoint', showId: 'C:\\a.pptx', index: 1 })
     expect(own.stop).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PowerPoint kiểu "Nhẹ máy": chiếu bằng ảnh (Daniel chốt 1/1/2027)', () => {
+  const show: OwnShow = { id: 'C:\\a.pptx', name: 'a', slides: [], app: 'powerpoint' }
+  const body = { app: 'powerpoint' as const, showId: show.id, index: 2 }
+
+  it('phần mềm tự chiếu, không gọi PowerPoint; đang có FreeShow / PowerPoint thật phía sau thì phủ kín rồi mới dừng nó', async () => {
+    vi.useFakeTimers()
+    const s = setup({ front: 'powerpoint' })
+    s.asPictures.mockResolvedValue(show)
+    await s.deck.show(body)
+    expect(s.own.play).toHaveBeenCalledWith(show, 2)
+    expect(s.powerpoint.show).not.toHaveBeenCalled()
+    expect(s.powerpoint.stop).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(COVER_MS + 50)
+    expect(s.powerpoint.stop).toHaveBeenCalledOnce()
+    const other = setup({ front: 'freeshow' })
+    other.asPictures.mockResolvedValue(show)
+    await other.deck.show(body)
+    await vi.advanceTimersByTimeAsync(COVER_MS + 50)
+    expect(other.sent().at(-1)).toEqual(['toggle_output_windows', { value: false }])
+  })
+
+  it('Dừng chiếu chỉ dừng đúng phần mềm đang chiếu', async () => {
+    const s = setup()
+    s.asPictures.mockResolvedValue(show)
+    s.own.app.mockReturnValue('powerpoint')
+    await s.deck.show(body)
+    await s.deck.stop('powerpoint')
+    expect(s.own.stop).toHaveBeenCalledOnce()
+    expect(s.powerpoint.stop).not.toHaveBeenCalled()
+  })
+
+  it('game chưa đồng ý chiếu bằng ảnh: báo câu nhắc, không chiếu gì', async () => {
+    const s = setup()
+    s.asPictures.mockRejectedValue(new Error('Đây là game'))
+    await expect(s.deck.show(body)).rejects.toThrow(/game/)
+    expect(s.own.play).not.toHaveBeenCalled()
+    expect(s.asPictures).toHaveBeenCalledWith(show.id, false)
   })
 })

@@ -15,11 +15,11 @@ const GROUP_LABEL: Record<string, string> = {
 /** Đoạn của bài hát bằng tiếng Việt; tên tự đặt trong FreeShow thì giữ nguyên. */
 export const groupLabel = (group: string | null): string => (group ? (GROUP_LABEL[group.toLowerCase().replace(/[\s-]+/g, '_')] ?? group) : '')
 
-/** FreeShow: bài phần mềm tự chiếu (FreeShow đang tắt) đứng trước, rồi tới FreeShow đang mở. */
-const LOCAL_IDS: Record<ProjectorApp, string[]> = { powerpoint: ['ppt:Máy chính'], freeshow: ['freeshow:tu-chieu', 'freeshow:127.0.0.1'] }
+/** Bài phần mềm tự chiếu (FreeShow đang tắt, hoặc PowerPoint chiếu bằng ảnh) đứng trước, rồi tới phần mềm đang mở. */
+const LOCAL_IDS: Record<ProjectorApp, string[]> = { powerpoint: ['freeshow:tu-chieu', 'ppt:Máy chính'], freeshow: ['freeshow:tu-chieu', 'freeshow:127.0.0.1'] }
 
 export function deviceOf(lyrics: LyricsState, app: ProjectorApp): ProjectorView | null {
-  const found = LOCAL_IDS[app].map((id) => lyrics.projectors.find((p) => p.id === id))
+  const found = LOCAL_IDS[app].map((id) => lyrics.projectors.find((p) => p.id === id && p.app === app))
   return found.find((device) => device !== undefined) ?? null
 }
 

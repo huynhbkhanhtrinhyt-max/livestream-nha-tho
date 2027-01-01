@@ -881,6 +881,18 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Video 4K **mới** thêm lúc đang phát vẫn chiếu file gốc tới hết buổi (làm bản nhẹ lúc phát dễ gây giật).
 - [ ] Thử trên máy nhà thờ, mức 720p trên máy yếu thật.
 
+### T59. OBS treo / chưa cài, chiếu PowerPoint nhẹ máy, sức máy chính, nút gọn (Daniel yêu cầu 1/1/2027)
+- [x] Laptop 1 màn hình: slide không còn đè màn hình chính, dù OBS mở, tắt hay treo. Nguyên nhân: phần mềm chỉ biết số màn hình nhờ hỏi OBS.
+- [x] Nhận đúng 4 tình trạng OBS (chưa cài, tắt, sẵn sàng, treo) + nút [Mở lại OBS]. Thử bằng cách tạm ngưng OBS: báo sau ~16 giây, nút bấm vẫn dưới 25 ms, mở lại xong sau ~7 giây.
+- [x] Chiếu PowerPoint bằng ảnh ("Nhẹ máy"), PowerPoint tự đóng khi chuẩn bị xong. Mặc định Tự động theo sức máy, chọn được ở thẻ và Cài đặt. Nhận ra game.
+- [x] Nút "Máy: Tốt" trên đầu: CPU, card, RAM, phần mềm nặng nhất, [Chiếu nhẹ cho buổi này].
+- [x] Nút gọn cho laptop, Dừng chiếu màu đỏ, 3 công tắc gạt trong Cài đặt.
+- [x] Sửa lỗi có sẵn: PowerPoint bị tắt ngang thì bấm chiếu lần nào cũng lỗi.
+- [x] Đo giật: đang phát 0 lần ở cả 2 kiểu (kèm cửa sổ nhỏ camera); OBS mở chưa phát 0 lần; nhận slide qua Dây HDMI và Mạng nội bộ đúng ở cả lúc phát lẫn chưa phát.
+- [ ] Chưa mở OBS, đổi PowerPoint → FreeShow ở kiểu Đủ hiệu ứng: thỉnh thoảng giật (4/26 lần đổi; bản cũ 1/20). Chưa sửa.
+- [ ] Thử trên laptop của Daniel (1 màn hình, máy yếu thật), file game thật, nút [Mở PowerPoint] rồi F5.
+- [ ] Ảnh trong 2 hướng dẫn + PDF còn theo giao diện cũ.
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

@@ -7,9 +7,9 @@ export const NO_SIGNAL_AFTER_MS = 12_000
 
 /**
  * Nút lớn của khối trạng thái: mở OBS, đang mở, thử nối lại, bắt đầu phát, dừng phát. `open-start`: [Mở OBS] + [MỞ OBS VÀ PHÁT] khi tắt công tắc "Tự
- * mở OBS"; `cancel`: đang chờ OBS mở để tự phát, bấm Huỷ được (29/12).
+ * mở OBS"; `install`: máy chưa cài OBS · `reopen`: OBS bị treo, tắt hẳn rồi mở lại (1/1/2027) · `cancel`: đang chờ OBS mở để tự phát, bấm Huỷ được (29/12).
  */
-export type BroadcastAction = 'launch' | 'launching' | 'retry' | 'start' | 'stop' | 'open-start' | 'cancel'
+export type BroadcastAction = 'launch' | 'launching' | 'retry' | 'start' | 'stop' | 'open-start' | 'cancel' | 'install' | 'reopen'
 
 export interface BroadcastView {
   tone: Tone
@@ -21,6 +21,8 @@ export interface BroadcastView {
   waiting: boolean
   action: BroadcastAction
   actionDisabled: boolean
+  /** Câu cảnh báo thêm lúc đang phát. */
+  warning?: string
 }
 
 const MEDIAMTX_DOWN_HINT = `Tắt hệ thống live (nút ☰ góc trên) rồi bấm đúp biểu tượng "${LAUNCHER_NAME}" để bật lại.`
@@ -31,6 +33,9 @@ export function describeBroadcast(obs: ObsState, stream: StreamStats, now: numbe
 
   if (obs.autoStart && !obs.streaming) {
     return { ...base, tone: 'warn', title: 'Đang mở OBS, xong sẽ tự phát…', detail: 'Khoảng 15 giây. Đổi ý thì bấm Huỷ.', waiting: true, action: 'cancel' }
+  }
+  if (obs.status === 'off' && !obs.installed) {
+    return { ...base, tone: 'off', title: 'Máy chưa cài OBS', detail: 'Vẫn chiếu slide được bình thường. Muốn phát live thì cài OBS.', action: 'install' }
   }
   if (obs.status === 'off' && !autoOpenObs) {
     return { ...base, tone: 'off', title: 'Đang chỉ chiếu slide, OBS chưa mở', detail: 'Cần chọn camera, thử tiếng trước thì bấm Mở OBS', action: 'open-start' }
@@ -50,6 +55,9 @@ export function describeBroadcast(obs: ObsState, stream: StreamStats, now: numbe
       actionDisabled: true,
     }
   }
+  if (obs.status === 'error' && obs.hung) {
+    return { ...base, tone: 'live', title: 'OBS không trả lời', detail: 'OBS bị treo. Slide vẫn chiếu bình thường. Bấm Mở lại OBS rồi chờ khoảng 15 giây.', action: 'reopen' }
+  }
   if (obs.status === 'error') {
     const reason = obs.problem ?? 'OBS đang mở nhưng phần mềm chưa điều khiển được.'
     return {
@@ -62,7 +70,7 @@ export function describeBroadcast(obs: ObsState, stream: StreamStats, now: numbe
   }
 
   if (obs.streaming) {
-    if (stream.online) return { ...base, tone: 'live', title: 'ĐANG PHÁT SÓNG', detail: '', live: true, action: 'stop' }
+    if (stream.online) return { ...base, tone: 'live', title: 'ĐANG PHÁT SÓNG', detail: '', live: true, action: 'stop', ...(obs.hung && { warning: 'OBS không trả lời lệnh. Hình vẫn đang phát thì cứ để yên, xong lễ hãy mở lại OBS.' }) }
     if (!stream.mediamtxUp) {
       return { ...base, tone: 'live', title: 'Máy chủ hình chưa chạy', detail: `TV không xem được. Bấm DỪNG PHÁT. ${MEDIAMTX_DOWN_HINT}`, action: 'stop' }
     }

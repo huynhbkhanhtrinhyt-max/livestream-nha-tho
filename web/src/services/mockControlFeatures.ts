@@ -16,7 +16,8 @@ let settings: SettingsView = {
   transition: 'fade',
   autoOpenObs: getDashboard().autoOpenObs,
   lightVideos: true,
-  machine: { card: 'NVIDIA GeForce GTX 1660 Ti', threads: 8, ramGb: 16, videoHeight: 1080 },
+  slideStyle: getDashboard().lyrics.local.slideStyle.choice,
+  machine: { card: 'NVIDIA GeForce GTX 1660 Ti', threads: 8, ramGb: 16, videoHeight: 1080, strong: getDashboard().lyrics.local.slideStyle.now === 'full' },
 }
 let presetCounter = 0
 
@@ -54,7 +55,12 @@ export const mockControlFeatures: Features = {
     if (patch.obsPassword !== undefined) next.obsPassword = patch.obsPassword === null ? 'obs' : 'web'
     if (patch.transition !== undefined) next.transition = patch.transition
     if (patch.lightVideos !== undefined) next.lightVideos = patch.lightVideos
-    const { autoOpenObs } = patch
+    const { autoOpenObs, slideStyle } = patch
+    if (slideStyle) {
+      next.slideStyle = slideStyle
+      const now = slideStyle === 'light' || (slideStyle === 'auto' && !next.machine?.strong) ? 'light' : 'full'
+      update((d) => ({ ...d, lyrics: { ...d.lyrics, local: { ...d.lyrics.local, slideStyle: { choice: slideStyle, now, today: false } } } }))
+    }
     if (autoOpenObs !== undefined) {
       next.autoOpenObs = autoOpenObs
       update((d) => ({ ...d, autoOpenObs }))

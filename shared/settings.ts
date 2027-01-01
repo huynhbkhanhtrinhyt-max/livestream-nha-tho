@@ -1,6 +1,7 @@
 // Cài đặt nhập trên trang điều khiển (menu ☰ → Cài đặt), câu chữ chạy có sẵn, các máy đang điều khiển.
 // protocol.ts xuất lại mọi thứ ở đây: web/server import từ protocol như cũ.
 import { z } from 'zod'
+import { slideStyleSchema } from './projectorModes'
 import { standbyLookSchema } from './standby'
 import { transitionKindSchema } from './studio'
 
@@ -48,8 +49,8 @@ export const restreamSettingSchema = z.object({
 /** Mật khẩu OBS đang lấy từ đâu: nhập trên web · file .env · tự đọc cấu hình OBS · không có. */
 export const obsPasswordSourceSchema = z.enum(['web', 'env', 'obs', 'none'])
 
-/** Cấu hình máy chính và mức hình hợp với nó cho video nặng (31/12). */
-export const machinePowerSchema = z.object({ card: z.string().nullable(), threads: z.number(), ramGb: z.number(), videoHeight: z.union([z.literal(720), z.literal(1080)]) })
+/** Cấu hình máy chính và mức hình hợp với nó cho video nặng (31/12). `strong`: đủ sức chiếu bằng PowerPoint thật lúc đang live (1/1/2027). */
+export const machinePowerSchema = z.object({ card: z.string().nullable(), threads: z.number(), ramGb: z.number(), videoHeight: z.union([z.literal(720), z.literal(1080)]), strong: z.boolean().default(true) })
 
 export const settingsViewSchema = z.object({
   facebook: restreamSettingSchema,
@@ -61,6 +62,8 @@ export const settingsViewSchema = z.object({
   autoOpenObs: z.boolean().default(true),
   /** Tự làm bản nhẹ cho video nặng (4K, kiểu nén mới); Tắt = luôn chiếu file gốc (31/12). */
   lightVideos: z.boolean().default(true),
+  /** Cách chiếu PowerPoint (1/1/2027). */
+  slideStyle: slideStyleSchema.default('auto'),
   /** null = chưa đọc được. */
   machine: machinePowerSchema.nullable().default(null),
 })
@@ -90,6 +93,7 @@ export const settingsPatchSchema = z.object({
   transition: transitionKindSchema.optional(),
   autoOpenObs: z.boolean().optional(),
   lightVideos: z.boolean().optional(),
+  slideStyle: slideStyleSchema.optional(),
 })
 
 export type Controller = z.infer<typeof controllerSchema>

@@ -9,6 +9,7 @@ paths:
   - "server/src/ws/{preview,studio}*.ts"
   - "server/src/lib/{chrome,lightVideo,machinePower,mediaProbe}*.ts"
   - "server/src/controllers/{studio,media}Controller.ts"
+  - "server/src/routes/{mediaRoutes,studioRoutes}.ts"
   - "shared/{cameraQuality,obsSources,usbCameras,rotation,sourceZoom,studio,media,previewFrame,lyricsDelay,streamHealth}.ts"
   - "web/src/components/camera/**"
   - "web/src/components/control/{sources,studio,media}/**"

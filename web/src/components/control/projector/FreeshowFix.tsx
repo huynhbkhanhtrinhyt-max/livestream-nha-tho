@@ -25,7 +25,7 @@ export function FreeshowFix({ title, showing }: Props) {
   const [open, setOpen] = useState(false)
   const fix = () => void run('fix', () => controlService.fixFreeshow(), 'Đã chỉnh xong. Chờ FreeShow mở lại, khoảng 10 giây là có bảng slide.')
   const button = (
-    <Button className="h-10 max-sm:w-full" disabled={busy !== null} onClick={showing ? undefined : fix}>
+    <Button className="h-10 desk:h-8 max-sm:w-full" disabled={busy !== null} onClick={showing ? undefined : fix}>
       {busy ? <LoaderCircle className="animate-spin" /> : <Wrench />} {busy ? 'Đang chỉnh FreeShow…' : 'Chỉnh giúp FreeShow'}
     </Button>
   )
