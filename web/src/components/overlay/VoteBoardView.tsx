@@ -30,27 +30,27 @@ function Row({ row, index, layout, top, flash, gone = false, onGone }: { row: Vo
     >
       <div
         className={cn(
-          'relative flex size-full items-center gap-[1cqw] overflow-hidden rounded-[0.6cqw] bg-slate-800 px-[1cqw] transition-colors duration-700',
-          row.result === 'elected' && 'bg-amber-400 text-slate-950',
-          row.result === 'tied' && 'outline-[0.25cqw] -outline-offset-[0.25cqw] outline-amber-400 outline-dashed',
+          'relative flex size-full items-center gap-[1cqw] overflow-hidden rounded-[0.6cqw] border-[0.12cqw] border-slate-200 bg-slate-100 px-[1cqw] transition-colors duration-700',
+          row.result === 'elected' && 'border-amber-600 bg-amber-300',
+          row.result === 'tied' && 'outline-[0.25cqw] -outline-offset-[0.25cqw] outline-amber-600 outline-dashed',
         )}
         style={{ fontSize: `${font}cqw` }}
       >
-        {flash && <span key={flash.turn} className={cn('vote-flash absolute inset-0', flash.way === 'up' ? 'bg-green-600' : 'bg-red-600')} />}
-        {!wide && <span className={cn('absolute bottom-0 left-0 h-[0.3cqw] transition-[width] duration-700', row.result === 'elected' ? 'bg-slate-950/40' : 'bg-sky-400')} style={{ width: `${share * 100}%` }} />}
+        {flash && <span key={flash.turn} className={cn('vote-flash absolute inset-0', flash.way === 'up' ? 'bg-green-300' : 'bg-red-300')} />}
+        {!wide && <span className={cn('absolute bottom-0 left-0 h-[0.3cqw] transition-[width] duration-700', row.result === 'elected' ? 'bg-slate-900/50' : 'bg-blue-700')} style={{ width: `${share * 100}%` }} />}
         <span className="relative w-[1.6em] shrink-0 text-center font-bold tabular-nums opacity-70">{row.rank}</span>
         <span className={cn('relative line-clamp-2 font-semibold wrap-anywhere', wide ? 'w-[46%] shrink-0' : 'min-w-0 flex-1')} style={{ lineHeight: 1.08 }}>
           {row.name}
         </span>
         {wide && (
-          <span className="relative h-[38%] min-w-0 flex-1 overflow-hidden rounded-full bg-black/25">
-            <span className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-700', row.result === 'elected' ? 'bg-slate-900' : 'bg-sky-400')} style={{ width: `${share * 100}%` }} />
+          <span className="relative h-[38%] min-w-0 flex-1 overflow-hidden rounded-full bg-slate-900/10">
+            <span className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-700', row.result === 'elected' ? 'bg-slate-900' : 'bg-blue-700')} style={{ width: `${share * 100}%` }} />
           </span>
         )}
         <span className="relative shrink-0 text-right leading-none">
           <span className="block min-w-[2em] text-[1.25em] font-bold tabular-nums">{row.votes}</span>
           {row.percent !== null && (
-            <span className={cn('block text-[0.55em] font-semibold tabular-nums', row.majority ? (row.result === 'elected' ? 'text-slate-950' : 'text-green-400') : 'opacity-70')}>
+            <span className={cn('block text-[0.55em] font-semibold tabular-nums', row.majority ? (row.result === 'elected' ? 'text-slate-900' : 'text-green-800') : 'opacity-75')}>
               {row.majority && '✓ '}
               {percentText(row.percent)}
             </span>
@@ -63,7 +63,7 @@ function Row({ row, index, layout, top, flash, gone = false, onGone }: { row: Vo
 
 /**
  * Bảng bầu cử trên máy chiếu + live (Daniel chốt 2/1/2027): ai nhiều phiếu trượt lên trên; cộng phiếu nền xanh, trừ phiếu nền đỏ rồi nhạt dần; xoá tên thì mờ
- * dần, các hàng dưới trượt lên. Chỉ để xem, không có nút nào. Tự so với bảng trước nên trang vừa mở không chớp gì.
+ * dần, các hàng dưới trượt lên. Chỉ để xem, không có nút nào. Nền trắng, thanh xanh dương (Daniel chốt 2/1/2027). Tự so với bảng trước nên trang vừa mở không chớp gì.
  */
 export function VoteBoardView({ board }: { board: VoteBoard }) {
   const [seen, setSeen] = useState(board)
@@ -89,10 +89,11 @@ export function VoteBoardView({ board }: { board: VoteBoard }) {
   const tied = board.rows.some(({ result }) => result === 'tied')
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-slate-950 text-white">
+    <div className="absolute inset-0 overflow-hidden bg-white text-slate-900">
       <h1 className="absolute inset-x-[4cqw] top-[2.2cqw] truncate text-center leading-[1.3] font-bold" style={{ fontSize: `${Math.min(4.2, 150 / board.title.length)}cqw` }}>
         {board.title}
       </h1>
+      <span className="absolute top-[8cqw] left-1/2 h-[0.35cqw] w-[12cqw] -translate-x-1/2 rounded-full bg-blue-700" />
       {gone.map(({ row, index, layout: old }) => (
         <Row key={`xoa-${row.id}`} row={row} index={index} layout={old} top={top} gone onGone={() => setGone((list) => list.filter((entry) => entry.row.id !== row.id))} />
       ))}
@@ -103,7 +104,7 @@ export function VoteBoardView({ board }: { board: VoteBoard }) {
       <p className="absolute inset-x-[4cqw] bottom-[1.1cqw] text-center text-[1.9cqw] font-medium">
         {board.finished ? 'Đã kiểm xong' : 'Đang kiểm phiếu'} · {board.total} phiếu bầu
         {board.ballots !== null && ` · ${board.ballots} lá phiếu hợp lệ`}
-        {tied && <span className="text-amber-400"> · Khung vàng: bằng phiếu, cần biểu quyết lại</span>}
+        {tied && <span className="text-amber-700"> · Khung vàng: bằng phiếu, cần biểu quyết lại</span>}
       </p>
     </div>
   )

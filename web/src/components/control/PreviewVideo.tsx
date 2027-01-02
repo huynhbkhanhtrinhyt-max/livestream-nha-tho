@@ -8,6 +8,7 @@ import { usePlayer } from '@/hooks/usePlayer'
 import { cn } from '@/lib/utils'
 import { USE_MOCK } from '@/services/serviceFactory'
 import { OfflinePreview, type OfflinePreviewProps } from './OfflinePreview'
+import { PreviewBadge } from './PreviewBadge'
 
 /** Máy khác vừa thấy bấm phát: giữ hình thẳng từ OBS tối đa chừng này, chờ video hiện ra. */
 const BRIDGE_MS = 5000
@@ -52,12 +53,12 @@ export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime
   if (nowPlaying !== playing) setPlaying(nowPlaying)
 
   return (
-    <div data-guide="picture" className={cn('@container relative aspect-video w-full overflow-hidden rounded-lg bg-black', className)}>
+    <div data-guide="picture" className={cn('@container relative aspect-video w-full overflow-hidden rounded-lg bg-black ring-1 ring-border', className)}>
       {show && <VideoStage videoRef={videoRef} mock={USE_MOCK} playing muted={muted} />}
       {/* Server thôi gửi hình thẳng (OBS hụt hình, hay gặp lúc rút dây HDMI) thì phải ẩn tấm hình cuối, không thì nó đè lên video: người vận hành thấy hình đứng yên (29/12). */}
       {direct && <canvas ref={canvasRef} role="img" aria-label="Hình từ OBS" className={cn('absolute inset-0 size-full object-contain', !painted && 'invisible')} />}
-      {painted && !online && <Badge text="XEM TRƯỚC · CHƯA PHÁT" />}
-      {painted && show && !playing && <Badge text="Đang kết nối hình…" />}
+      {painted && !online && <PreviewBadge text="XEM TRƯỚC · CHƯA PHÁT" lyrics={offline.lyrics} />}
+      {painted && show && !playing && <PreviewBadge text="Đang kết nối hình…" lyrics={offline.lyrics} />}
       {!online && !painted && (obsReady ? <Overlay text="Đang lấy hình từ OBS…" /> : active && <OfflinePreview {...offline} />)}
       {show && !playing && !painted && <Overlay text="Đang kết nối hình…" />}
       {/* Khung đang ẩn thì không chạy chữ (rộng 0 nên chạy xong ngay); hiện lại thì chữ chạy lại từ đầu. */}
@@ -68,9 +69,4 @@ export function PreviewVideo({ online, ticker, muted, obsReady = false, realtime
 
 function Overlay({ text }: { text: string }) {
   return <div className="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">{text}</div>
-}
-
-/** Nhãn góc trên trái: nói rõ "XEM TRƯỚC" để không lầm là đang lên sóng. */
-function Badge({ text }: { text: string }) {
-  return <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">{text}</span>
 }

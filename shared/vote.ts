@@ -46,10 +46,12 @@ export const voteStateSchema = z.object({
   /** Mọi cuộc bầu đã lưu, mới nhất trước. */
   elections: z.array(z.object({ id, title: z.string() })),
   canUndo: z.boolean(),
+  /** Vừa hoàn tác, Ctrl + Y làm lại được. */
+  canRedo: z.boolean().default(false),
   /** Bảng đang nằm trên máy chiếu + live. */
   showing: z.boolean(),
 })
-export const EMPTY_VOTES: VoteState = { current: null, elections: [], canUndo: false, showing: false }
+export const EMPTY_VOTES: VoteState = { current: null, elections: [], canUndo: false, canRedo: false, showing: false }
 
 /** POST /api/votes/action */
 export const voteActionSchema = z.discriminatedUnion('do', [
@@ -58,10 +60,12 @@ export const voteActionSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('delete'), id }),
   z.object({ do: z.literal('edit'), title: title.optional(), seats: count.optional(), ballots: count.optional() }),
   z.object({ do: z.literal('add'), names: z.array(personName).min(1).max(MAX_CANDIDATES) }),
+  z.object({ do: z.literal('rename'), id, name: personName }),
   z.object({ do: z.literal('remove'), id }),
   z.object({ do: z.literal('vote'), id, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ do: z.literal('finish'), on: z.boolean() }),
   z.object({ do: z.literal('undo') }),
+  z.object({ do: z.literal('redo') }),
 ])
 /** PUT /api/votes/show */
 export const voteShowBodySchema = z.object({ on: z.boolean() })

@@ -8,6 +8,8 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 **Đã hoàn thành:** T60, T61 (chi tiết ở kế hoạch). Mọi lựa chọn UI đã hỏi Daniel qua hộp câu hỏi. Đã thử giao diện bằng dữ liệu giả (máy tính, điện thoại, 20 người).
 
+**Bầu cử đợt 2 (cùng ngày):** Ctrl + N, thẻ điền tên, sửa tên, nhắc trùng, Ctrl + Y, nền trắng. Mới thử bằng dữ liệu giả.
+
 **Chưa làm:** thử T61 trên hệ thống thật + đo giật (hệ thống đang mở trên máy dev, chưa xin bật lại). T62, T63 mới ghi quyết định, chưa viết code.
 
 **Quyết định quan trọng & lý do:** bảng bầu cử đi đúng đường của bài tự chiếu (`ownShow`), nên không thêm gì vào OBS / máy chiếu. Trên bảng bấm, tên không đổi chỗ để đọc phiếu nhanh khỏi bấm nhầm. Bằng phiếu thì không tự chọn.

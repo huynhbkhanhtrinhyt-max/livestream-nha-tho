@@ -35,7 +35,7 @@ const sources = (configured: { facebook: boolean; youtube: boolean }) => ({
   getLyricsDelay: () => null,
   getLag: () => null,
   getRemoteView: () => REMOTE_VIEW_OFF,
-  getVotes: () => ({ current: null, elections: [], canUndo: false, showing: false }),
+  getVotes: () => ({ current: null, elections: [], canUndo: false, canRedo: false, showing: false }),
   getPower: () => ({ level: 'ok' as const, cpu: 12, ramUsedGb: 7.5, ramGb: 16 }),
 })
 

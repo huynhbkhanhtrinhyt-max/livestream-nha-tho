@@ -1,29 +1,32 @@
 import { useState } from 'react'
-import { Download, Flag, LoaderCircle, Play, Square, Undo2 } from 'lucide-react'
+import { Download, Flag, LoaderCircle, Play, Redo2, Square, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Candidate, VoteAction, VoteState } from '@shared/protocol'
 import { voteBoard } from '@shared/voteRules'
 import { Button } from '@/components/ui/button'
+import { useCtrlKey } from '@/hooks/useCtrlKey'
 import { useRunAction } from '@/hooks/useRunAction'
-import { useUndoKey } from '@/hooks/useUndoKey'
 import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 import { controlService } from '@/services/serviceFactory'
 import { ConfirmAction } from '../../ConfirmAction'
 import { ACTION } from '../../sources/compact'
-import { AddNamesDialog } from './AddNamesDialog'
+import { AddNamesMenu } from './AddNamesMenu'
 import { ElectionPicker } from './ElectionPicker'
 import { VoteCards } from './VoteCards'
 import { VoteNumbers } from './VoteNumbers'
 
 /**
- * Bầu cử: mục thứ 3 của bảng slide (Daniel chốt 2/1/2027). Bấm vào tên là +1, [−] trừ, [✕] xoá tên, Ctrl + Z lùi nhiều bước. [Chiếu] đưa bảng xếp hạng lên máy
+ * Bầu cử: mục thứ 3 của bảng slide (Daniel chốt 2/1/2027). Bấm vào tên là +1, [−] trừ, [✕] xoá tên, Ctrl + Z lùi nhiều bước, Ctrl + Y làm lại, Ctrl + N điền
+ * tên người mới. [Chiếu] đưa bảng xếp hạng lên máy
  * chiếu + live. Các phần tử xếp tiếp trong hàng của `SlideDeckPanel`.
  */
 export function VotePanel({ votes }: { votes: VoteState }) {
-  const { current, showing, canUndo } = votes
+  const { current, showing, canUndo, canRedo } = votes
   const { busy, run } = useRunAction()
   const [last, setLast] = useState('')
+  /** Cuộc bầu đang mở thẻ điền tên; đổi sang cuộc khác thì thẻ tự mất. */
+  const [addingTo, setAddingTo] = useState<string | null>(null)
 
   /** Không khoá nút trong lúc chờ: người đọc phiếu bấm rất nhanh. */
   const act = async (action: VoteAction, note = ''): Promise<boolean> => {
@@ -37,7 +40,12 @@ export function VotePanel({ votes }: { votes: VoteState }) {
     }
   }
   const undo = () => void act({ do: 'undo' }, 'Đã hoàn tác 1 bước')
-  useUndoKey(canUndo, undo)
+  const redo = () => void act({ do: 'redo' }, 'Đã làm lại 1 bước')
+  const addOne = () => setAddingTo(current?.id ?? null)
+  const add = (names: string[]) => act({ do: 'add', names }, names.length > 1 ? `Vừa thêm ${names.length} người` : `Vừa thêm ${names[0]}`)
+  useCtrlKey('KeyZ', canUndo, undo)
+  useCtrlKey('KeyY', canRedo, redo)
+  useCtrlKey('KeyN', current !== null && !current.finished, addOne, true)
 
   if (!current) {
     return (
@@ -49,6 +57,7 @@ export function VotePanel({ votes }: { votes: VoteState }) {
   }
 
   const { finished, candidates, ballots } = current
+  const adding = addingTo === current.id && !finished
   const nameOf = (id: string) => candidates.find((person) => person.id === id)?.name ?? ''
   const remove = async (person: Candidate) => {
     if (await act({ do: 'remove', id: person.id }, `Vừa xoá tên ${person.name}`)) toast.success(`Đã xoá ${person.name}`, { description: 'Lỡ tay thì bấm Hoàn tác, số phiếu vẫn còn.' })
@@ -62,9 +71,12 @@ export function VotePanel({ votes }: { votes: VoteState }) {
         {busy === 'show' ? <LoaderCircle className="animate-spin" /> : showing ? <Square className="fill-white" /> : <Play />} {showing ? 'Dừng chiếu' : 'Chiếu bảng này'}
       </Button>
       <div className="flex w-full flex-wrap items-center gap-2">
-        <AddNamesDialog disabled={finished} onAdd={(names) => act({ do: 'add', names }, `Vừa thêm ${names.length} người`)} />
+        <AddNamesMenu disabled={finished} taken={candidates.map(({ name }) => name)} onAddOne={addOne} onAdd={add} />
         <Button variant="outline" className={ACTION} disabled={!canUndo} title="Ctrl + Z" onClick={undo}>
           <Undo2 /> Hoàn tác <span className="text-xs font-normal text-muted-foreground max-md:hidden">Ctrl + Z</span>
+        </Button>
+        <Button variant="outline" className={ACTION} disabled={!canRedo} title="Ctrl + Y" onClick={redo}>
+          <Redo2 /> Làm lại <span className="text-xs font-normal text-muted-foreground max-md:hidden">Ctrl + Y</span>
         </Button>
         {finished ? (
           <Button variant="outline" className={ACTION} onClick={() => void act({ do: 'finish', on: false })}>
@@ -83,10 +95,10 @@ export function VotePanel({ votes }: { votes: VoteState }) {
       </div>
       <VoteNumbers election={current} onAct={act} />
       {over && <p className="w-full text-sm font-medium text-amber-700 dark:text-amber-400">Có người nhiều phiếu hơn số lá phiếu. Xem lại số lá phiếu hoặc số phiếu đã bấm.</p>}
-      {candidates.length === 0 ? (
-        <p className="w-full text-sm text-muted-foreground">Chưa có tên nào. Bấm Thêm tên.</p>
+      {candidates.length === 0 && !adding ? (
+        <p className="w-full text-sm text-muted-foreground">Chưa có tên nào. Bấm Thêm tên hoặc Ctrl + N.</p>
       ) : (
-        <VoteCards people={candidates} rows={voteBoard(current).rows} locked={finished} onVote={(id, by) => void act({ do: 'vote', id, by }, `Vừa bấm: ${nameOf(id)} ${by > 0 ? '+1' : '−1'}`)} onRemove={(person) => void remove(person)} />
+        <VoteCards people={candidates} rows={voteBoard(current).rows} locked={finished} onVote={(id, by) => void act({ do: 'vote', id, by }, `Vừa bấm: ${nameOf(id)} ${by > 0 ? '+1' : '−1'}`)} onRemove={(person) => void remove(person)} onRename={(person, name) => act({ do: 'rename', id: person.id, name }, `Đã sửa tên thành ${name}`)} adding={adding} onAdd={add} onAddClose={() => setAddingTo(null)} />
       )}
       <p className="w-full text-sm text-muted-foreground" role="status">
         {finished ? 'Đã kết thúc. Bấm Kiểm phiếu tiếp nếu cần sửa.' : last || 'Bấm vào tên là cộng 1 phiếu.'}

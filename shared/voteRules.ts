@@ -36,3 +36,15 @@ export const parseNames = (text: string): string[] =>
     .split(/\r?\n/)
     .map((line) => line.replace(/^\s*(\d+\s*[.)\-:]|[-•*+])\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 80))
     .filter(Boolean)
+
+const plain = (name: string): string => name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Những tên trong `names` đã có trong danh sách, hoặc gõ 2 lần. Chỉ để nhắc: có thể có 2 người trùng tên thật. */
+export function repeatedNames(names: string[], taken: string[]): string[] {
+  const seen = new Set(taken.map(plain))
+  return names.filter((name) => {
+    const again = seen.has(plain(name))
+    seen.add(plain(name))
+    return again
+  })
+}

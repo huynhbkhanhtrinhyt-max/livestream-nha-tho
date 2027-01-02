@@ -3,6 +3,7 @@ import { IdlePicture } from '@/components/idle/IdlePicture'
 import { OverlayStage } from '@/components/overlay/OverlayStage'
 import { USE_MOCK } from '@/services/serviceFactory'
 import { describeEmpty } from './projector/localText'
+import { PreviewBadge } from './PreviewBadge'
 
 export interface OfflinePreviewProps {
   lyrics: LyricsState
@@ -42,7 +43,7 @@ export function OfflinePreview({ lyrics, media, stage, audio, isMainPc }: Offlin
           <p>{empty.hint}</p>
         </div>
       )}
-      <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">XEM TRƯỚC · CHƯA MỞ OBS</span>
+      <PreviewBadge text="XEM TRƯỚC · CHƯA MỞ OBS" lyrics={lyrics} />
     </div>
   )
 }

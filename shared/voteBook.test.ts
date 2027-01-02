@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { VoteAction } from './vote'
 import { createVoteBook, type VoteBook } from './voteBook'
-import { parseNames } from './voteRules'
+import { parseNames, repeatedNames } from './voteRules'
 
 let book: VoteBook
 let n = 0
@@ -39,6 +39,24 @@ describe('kiểm phiếu', () => {
     expect(rows()[0]).toEqual(['Chi', 3, 1, null])
     act({ do: 'undo' }, { do: 'undo' })
     expect(rows()[0]).toEqual(['Chi', 1, 1, null])
+  })
+  it('Ctrl+Y làm lại bước vừa hoàn tác; bấm phiếu mới thì hết làm lại', () => {
+    vote('An', 3)
+    act({ do: 'undo' }, { do: 'undo' }, { do: 'redo' })
+    expect(rows()[0]).toEqual(['An', 2, 1, null])
+    expect(book.state(false)).toMatchObject({ canUndo: true, canRedo: true })
+    vote('Chi')
+    act({ do: 'redo' })
+    expect(book.state(false).canRedo).toBe(false)
+    expect(rows()[0]).toEqual(['An', 2, 1, null])
+  })
+  it('sửa tên giữ nguyên phiếu và chỗ đứng, hoàn tác được; tên y như cũ thì không tốn bước', () => {
+    vote('Bình', 2)
+    const id = idOf('Bình')
+    act({ do: 'rename', id, name: 'Bính' }, { do: 'rename', id, name: 'Bính' })
+    expect(book.current()!.candidates[1]).toEqual({ id, name: 'Bính', votes: 2 })
+    act({ do: 'undo' })
+    expect(rows()[0]).toEqual(['Bình', 2, 1, null])
   })
   it('hết bước thì hoàn tác không làm gì', () => {
     for (let i = 0; i < 10; i++) act({ do: 'undo' })
@@ -98,4 +116,8 @@ it('nhiều cuộc bầu: mỗi cuộc giữ phiếu và hoàn tác riêng, xoá
 
 it('dán danh sách tên: bỏ số thứ tự, gạch đầu dòng, dòng trống; giữ tên có số', () => {
   expect(parseNames('1. Nguyễn Văn A\n2) Trần  Thị B\n\n- Lê C\r\n  • Phạm D \nBan 3')).toEqual(['Nguyễn Văn A', 'Trần Thị B', 'Lê C', 'Phạm D', 'Ban 3'])
+})
+
+it('nhắc trùng tên: không kể chữ hoa, khoảng trắng; khác dấu là người khác', () => {
+  expect(repeatedNames(['nguyễn  văn an', 'Lê Tuấn', 'Lê Tuân', 'Lê Tuấn'], ['Nguyễn Văn An'])).toEqual(['nguyễn  văn an', 'Lê Tuấn'])
 })

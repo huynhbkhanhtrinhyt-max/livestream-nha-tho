@@ -908,6 +908,7 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [x] Máy chiếu + live: bảng xếp hạng có thanh, trượt khi đổi hạng, cộng nền xanh, trừ nền đỏ, xoá thì mờ dần; không có nút. 8 người mỗi cột, tối đa 4 cột.
 - [x] Cần bầu mấy người, số lá phiếu (phần trăm, quá bán), [Kết thúc kiểm phiếu] mới tô sáng; bằng phiếu ở vạch cuối thì khung vàng, không tự chọn.
 - [x] Lưu nhiều cuộc bầu, xuất Excel.
+- [x] Đợt 2 (Daniel chốt 2/1): Ctrl + N mở thẻ điền tên ở cuối bảng bấm, Enter lưu; [Thêm tên ▾] chọn từng người / nhiều người một lần; sửa tên tại chỗ giữ phiếu; nhắc trùng tên; Ctrl + Y làm lại; bảng trên hình nền trắng, thanh xanh dương.
 - [ ] Thử trên hệ thống thật (máy chiếu, OBS đang phát) + đo giật `do-giat.mjs`: chưa làm, cần bật lại hệ thống.
 
 ### T62. Tạo và chỉnh slide nhanh (Daniel chốt 2/1/2027, chưa làm)
