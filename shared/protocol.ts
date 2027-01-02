@@ -13,6 +13,7 @@ import { controllerSchema, tickerPresetSchema } from './settings'
 import { standbyStateSchema, standbyViewSchema } from './standby'
 import { streamLagSchema } from './streamHealth'
 import { studioStateSchema } from './studio'
+import { EMPTY_VOTES, voteStateSchema } from './vote'
 import { deviceInfoSchema, lostViewerSchema, tvIdSchema, tvPresenceSchema, viewerHelloSchema, viewerStatusSchema } from './viewer'
 
 export * from './cameraWindow'
@@ -31,6 +32,7 @@ export * from './streamHealth'
 export * from './studio'
 export * from './update'
 export * from './viewer'
+export * from './vote'
 
 // ---------- Kiểu dữ liệu chung ----------
 
@@ -95,6 +97,8 @@ export const dashboardSchema = z.object({
   remoteView: remoteViewSchema.default(REMOTE_VIEW_OFF),
   /** Sức máy chính (1/1/2027). */
   power: powerSchema.default(POWER_UNKNOWN),
+  /** Bầu cử (2/1/2027). */
+  votes: voteStateSchema.default(EMPTY_VOTES),
 })
 
 // ---------- WebSocket: trình duyệt → server ----------

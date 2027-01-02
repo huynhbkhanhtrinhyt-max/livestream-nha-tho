@@ -37,7 +37,13 @@ function localDisplay(lyrics: LyricsState): OverlayDisplay | null {
   return { kind: 'show', size: mode, corner, scale: size, key: `${slide.showName}|${slide.index}`, slide: { items: [item], color: '#0f172a', background: null } }
 }
 
+/** Bảng bầu cử đang chiếu (mockVotes.ts): đè lên mọi slide, như server. */
+let voteDisplay: (lyrics: LyricsState) => OverlayDisplay | null = () => null
+export const setMockVoteDisplay = (draw: typeof voteDisplay): void => void (voteDisplay = draw)
+
 function displayOf(lyrics: LyricsState): OverlayDisplay | null {
+  const vote = voteDisplay(lyrics)
+  if (vote) return vote
   if (lyrics.source === 'local') return localDisplay(lyrics)
   if (lyrics.source === 'hdmi') return hdmiDisplay(lyrics)
   const device = lyrics.projectors.find((p) => p.id === lyrics.activeId)

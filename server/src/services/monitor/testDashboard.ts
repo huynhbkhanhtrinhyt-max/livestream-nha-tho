@@ -28,6 +28,7 @@ export const testDashboard = (patch: Partial<Dashboard> = {}): Dashboard => ({
   controllers: [],
   lyrics: { activeId: null, projectors: [], display: null, inObs: null, scanning: false, source: 'network', hdmi: DEFAULT_HDMI_STATE, local: DEFAULT_LOCAL_STATE },
   lyricsDelay: null,
+  votes: { current: null, elections: [], canUndo: false, showing: false },
   studio: { audio: [{ name: 'Mixer', volumeDb: 0, muted: false }], cameras: [] },
   sources: EMPTY_OBS_SOURCES,
   cameraWindow: CAMERA_WINDOW_OFF,

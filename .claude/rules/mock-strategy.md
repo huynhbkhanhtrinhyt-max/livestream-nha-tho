@@ -60,6 +60,7 @@ Trang trí theo mùa (chạy cả ở bản thật): `?season=christmas` (tuyế
 
 Kết nối OBS và máy chủ hình:
 - `?obs=missing` (máy chưa cài OBS) · `?obs=hung` (OBS treo, có [Mở lại OBS]) · `?power=heavy` (máy quá tải) · `?style=light` (máy yếu, PowerPoint chiếu bằng ảnh; chọn bài "Rung chuông vàng" để thấy hộp hỏi game) (1/1/2027).
+- `?vote=20`: cuộc bầu cử giả có 20 người (mặc định 4), thử chia cột (2/1/2027).
 - `?obs=off`: OBS chưa mở. Bấm [Mở OBS] → "Đang mở OBS…" 3 giây → sẵn sàng.
 - `?obs=starting`: vào trang lúc OBS đang mở dở, 5 giây sau sẵn sàng.
 - `?obs=error`: OBS mở nhưng không nối được ("Sai mật khẩu kết nối OBS."). [Thử kết nối lại] → đang mở → sẵn sàng.

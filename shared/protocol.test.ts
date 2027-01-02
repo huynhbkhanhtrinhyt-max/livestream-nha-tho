@@ -59,6 +59,7 @@ const dashboard: Dashboard = {
     hdmi: DEFAULT_HDMI_STATE,
   local: DEFAULT_LOCAL_STATE,
   },
+  votes: { current: null, elections: [], canUndo: false, showing: false },
   power: { level: 'ok', cpu: 10, ramUsedGb: 6, ramGb: 16 },
   lyricsDelay: { state: 'slow', machine: 'LAPTOP-CHIEU', cause: 'camera', camera: { id: 'dt1', name: 'Điện thoại 1', quality: '2160', reduceTo: '1080' } },
   studio: {

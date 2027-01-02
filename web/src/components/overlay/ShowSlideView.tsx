@@ -4,6 +4,7 @@ import { frameStyle, loadShowFonts, SHOW_TEXT } from '@/lib/showStyle'
 import { cn } from '@/lib/utils'
 import { Fading } from './Fading'
 import { SlideBackground } from './SlideBackground'
+import { VoteBoardView } from './VoteBoardView'
 
 /** Chữ co giãn cho vừa khung ("auto size" của FreeShow): to nhất là chừng này lần cỡ mặc định. */
 const MAX_GROW = 2.5
@@ -47,7 +48,7 @@ function TextBox({ item }: { item: ShowItem }) {
  */
 export function ShowSlideView({ slide, id, className, onReady }: { slide: ShowSlide; id: string; className?: string; onReady?: () => void }) {
   useEffect(loadShowFonts, [])
-  const { background, color, items } = slide
+  const { background, color, items, vote } = slide
   const plain = background === null
   // Không có ảnh / video nền thì vẽ ra là đủ hình ngay.
   useEffect(() => {
@@ -58,6 +59,7 @@ export function ShowSlideView({ slide, id, className, onReady }: { slide: ShowSl
     <div className={cn('@container relative overflow-hidden bg-black', className)} style={color ? { backgroundColor: color } : undefined}>
       <SlideBackground background={background} onReady={onReady} />
       <Fading id={id} appear={false}>
+        {vote && <VoteBoardView key={vote.id} board={vote} />}
         {items.map((item, i) => (
           <TextBox key={i} item={item} />
         ))}

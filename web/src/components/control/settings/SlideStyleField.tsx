@@ -2,7 +2,7 @@ import type { MachinePower, SlideStyle } from '@shared/protocol'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { STYLE_HINT, STYLE_LABEL, STYLES } from '../projector/slideStyleText'
 
-/** Kiểu chiếu PowerPoint (Daniel chốt 1/1/2027: mặc định Tự động; thẻ Thiết bị trình chiếu cũng có ô này). */
+/** Kiểu chiếu PowerPoint (mặc định Nhẹ máy, Daniel chốt 2/1/2027; thẻ Thiết bị trình chiếu cũng có ô này). */
 export function SlideStyleField({ value, machine, onChange }: { value: SlideStyle; machine: MachinePower | null; onChange: (style: SlideStyle) => void }) {
   return (
     <section className="rounded-lg border p-3">

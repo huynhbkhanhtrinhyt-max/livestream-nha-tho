@@ -164,6 +164,24 @@ Camera hoặc video thu nhỏ vào 1 góc slide.
    - ✗ Không thấy hàng này: slide chưa ở **Toàn màn hình**, hoặc chưa bấm **Bắt đầu chiếu**.
 
 <!-- trang -->
+## Bầu cử: kiểm phiếu trên máy chiếu
+
+Dùng khi **Nhận slide qua** đang để **Máy này**.
+
+1. Ở thẻ **Thiết bị trình chiếu**, bấm nút **PowerPoint ▾** (hoặc **FreeShow ▾**), chọn **Bầu cử**.
+2. Gõ tên cuộc bầu, bấm **Tạo**.
+3. Bấm **Thêm tên**, dán danh sách, mỗi dòng 1 người.
+4. Điền **Cần bầu** (mấy người) và **Số lá phiếu hợp lệ**. Không cần thì để trống.
+5. Bấm **Chiếu bảng này**.
+   - **✓** Bảng xếp hạng hiện trên máy chiếu và live.
+6. Đọc tên ai thì bấm vào tên đó.
+   - **✓** Người đó thêm 1 phiếu, nhiều phiếu hơn thì tự lên trên.
+   - **✗** Bấm nhầm: bấm **Hoàn tác** hoặc **Ctrl + Z**.
+7. Đếm xong, bấm **Kết thúc kiểm phiếu**.
+   - **✓** Người đắc cử nền vàng. Khung vàng nét đứt là bằng phiếu, cần biểu quyết lại.
+8. Bấm **Xuất Excel** để lấy file làm biên bản. Bấm **Dừng chiếu** khi xong.
+
+<!-- trang -->
 ## Slide ở laptop khác
 
 **Hai máy cùng wifi:**

@@ -898,6 +898,34 @@ Cộng thêm ~0,2 giây chuyển đổi và ~0,5 giây đường hầm. Người
 - [ ] Thử trên laptop của Daniel (1 màn hình, máy yếu thật), file game thật, nút [Mở PowerPoint] rồi F5.
 - [ ] Ảnh trong 2 hướng dẫn + PDF còn theo giao diện cũ.
 
+### T60. Logo thập tự đỏ, mặc định Nhẹ máy, nhớ lựa chọn của thẻ trình chiếu (Daniel yêu cầu 2/1/2027)
+- [x] Thập tự giá trên nóc to, dày, đỏ tươi, viền trắng: logo trong phần mềm, biểu tượng tab, Desktop / taskbar (`.ico` có bản vẽ riêng cho cỡ 16–32 px).
+- [x] Kiểu chiếu mặc định Nhẹ máy cho mọi máy; ai đã tự chọn kiểu khác thì giữ nguyên.
+- [x] Mở lại như lần trước: PowerPoint / FreeShow / Bầu cử, tab FreeShow, bài đang chọn. Cách hiện, vị trí, cỡ, nguồn nhận slide, cỡ slide đã nhớ từ trước. Chỉ chọn sẵn, không tự chiếu.
+
+### T61. Bầu cử (Daniel yêu cầu 2/1/2027)
+- [x] Mục thứ 3 trong nút chọn PowerPoint / FreeShow. Bấm tên +1, [−] trừ, [✕] xoá tên, Hoàn tác / Ctrl+Z nhiều bước (kể cả lỡ xoá tên). Trên bảng bấm, tên giữ nguyên chỗ.
+- [x] Máy chiếu + live: bảng xếp hạng có thanh, trượt khi đổi hạng, cộng nền xanh, trừ nền đỏ, xoá thì mờ dần; không có nút. 8 người mỗi cột, tối đa 4 cột.
+- [x] Cần bầu mấy người, số lá phiếu (phần trăm, quá bán), [Kết thúc kiểm phiếu] mới tô sáng; bằng phiếu ở vạch cuối thì khung vàng, không tự chọn.
+- [x] Lưu nhiều cuộc bầu, xuất Excel.
+- [ ] Thử trên hệ thống thật (máy chiếu, OBS đang phát) + đo giật `do-giat.mjs`: chưa làm, cần bật lại hệ thống.
+
+### T62. Tạo và chỉnh slide nhanh (Daniel chốt 2/1/2027, chưa làm)
+- [ ] Nút [+] cạnh ô chọn bài → hộp "Tạo slide nhanh": dán lời bên trái, xem trước bên phải, dòng trống = slide mới, chọn FreeShow / PowerPoint (mặc định theo mục đang mở), [Huỷ] [Lưu] [Lưu và chỉnh chi tiết].
+- [ ] Lưu vào thư mục đang dùng (Documents\Powerpoint hoặc thư mục đã đổi; FreeShow: `Shows` của nó). Trùng tên thì thêm số, không ghi đè. Báo đã lưu ở đâu + [Mở thư mục].
+- [ ] Màn chỉnh: danh sách slide bên trái, slide to bên phải, thanh công cụ ở trên. Phông tiếng Việt, cỡ, màu, đậm, nghiêng, gạch chân, căn trái / giữa / phải, tách mỗi dòng thành 1 khung, áp dụng cho tất cả slide, Ctrl+Z.
+- [ ] Khung chữ: màu nền chỉnh được độ trong suốt (thấy nền phía sau), viền trắng quanh khung.
+- [ ] Nền slide: màu, ảnh, video có sẵn; viền chữ, bóng chữ, lớp tối.
+- [ ] Tự chia 2 / 4 dòng mỗi slide, chữ tự co vừa khung, nhận Câu / Điệp khúc, lặp lại điệp khúc.
+- [ ] Mẫu: Thánh ca, Kinh Thánh, Thông báo, Tựa đề; lưu kiểu riêng, tự dùng lại.
+- [ ] Slide: kéo đổi thứ tự, nhân đôi, xoá, gộp / tách, CHỮ HOA / thường, tìm và thay.
+- [ ] Sửa được cả bài có sẵn. Sửa xong thì hỏi: tạo file mới hay lưu vào file hiện tại (lưu vào file hiện tại thì tự sao lưu bản gốc trước).
+
+### T63. Bản máy Mac đầy đủ (Daniel chốt 2/1/2027, làm sau T62)
+- [ ] Hiện chưa chạy: điều khiển PowerPoint, máy chiếu, camera, cài đặt đều là PowerShell của Windows. Mac vẫn mở link để xem / điều khiển được.
+- [ ] Thử phần cài đặt + khởi động bằng máy Mac của GitHub Actions. Camera, máy chiếu, PowerPoint, độ mượt: Daniel mượn 1 máy Mac chip M. Trước đó ghi rõ là bản thử.
+- [ ] Ghi cấu hình Mac ở: README, HUONG-DAN-CAI-DAT + PDF, Cài đặt, bảng Sức máy chính. Dự kiến từ chip M1, RAM 16 GB; chưa đo nên chưa ghi cho người dùng. Không dùng máy ảo macOS trên PC (giấy phép Apple, không đo được gì).
+
 ## Để sau (không làm trước 24/12 trừ khi dư thời gian hoặc anh yêu cầu)
 - **Đổi mã PIN trên web** (lưu hash vào `data/settings.json`, ưu tiên hơn `.env` và mặc định).
 - ~~Xem trước OBS khi chưa phát (`GetSourceScreenshot`).~~ Đã làm 22/12 theo yêu cầu (T22).

@@ -63,7 +63,7 @@ export const settingsViewSchema = z.object({
   /** Tự làm bản nhẹ cho video nặng (4K, kiểu nén mới); Tắt = luôn chiếu file gốc (31/12). */
   lightVideos: z.boolean().default(true),
   /** Cách chiếu PowerPoint (1/1/2027). */
-  slideStyle: slideStyleSchema.default('auto'),
+  slideStyle: slideStyleSchema.default('light'),
   /** null = chưa đọc được. */
   machine: machinePowerSchema.nullable().default(null),
 })

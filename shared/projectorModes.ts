@@ -12,7 +12,7 @@ export const windowSizeSchema = z.enum(['small', 'medium', 'large'])
 
 /**
  * Cách chiếu PowerPoint (Daniel chốt 1/1/2027). `full`: PowerPoint thật, đủ hiệu ứng · `light`: chụp slide thành ảnh rồi phần mềm tự chiếu, không cần mở PowerPoint,
- * chuyển slide mờ dần · `auto`: máy mạnh thì `full`, máy yếu thì `light`.
+ * chuyển slide mờ dần · `auto`: máy mạnh thì `full`, máy yếu thì `light`. Mặc định `light` cho mọi máy (Daniel chốt 2/1/2027), ai đã tự chọn thì giữ nguyên.
  */
 export const slideStyleSchema = z.enum(['auto', 'full', 'light'])
 export type SlideStyle = z.infer<typeof slideStyleSchema>

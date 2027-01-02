@@ -38,6 +38,7 @@ import type { MediaControls } from './mediaControls'
 import type { ObsStartControls } from './obsStartControls'
 import type { SlideControls } from './slideControls'
 import type { UsbCameraControls } from './usbCameraControls'
+import type { VoteControls } from './voteControls'
 export type { RevokeReason }
 
 // ---------- Trang xem (TV) ----------
@@ -60,7 +61,7 @@ export type LoginResult =
   | { ok: true; isMainPc: boolean; deviceName: string; sessionId: string }
   | { ok: false; reason: 'pin-required' | 'wrong-pin' | 'too-many' | 'error'; message: string }
 
-export interface ControlService extends MediaControls, ObsStartControls, SlideControls, UsbCameraControls {
+export interface ControlService extends MediaControls, ObsStartControls, SlideControls, UsbCameraControls, VoteControls {
   /** Vào lại phiên cũ (token trong sessionStorage) nếu còn hiệu lực. */
   resume(): Promise<LoginResult | null>
   /** Máy chính gọi không cần PIN; máy khác phải có PIN. */

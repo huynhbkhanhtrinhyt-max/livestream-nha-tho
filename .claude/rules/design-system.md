@@ -70,6 +70,7 @@ Mẫu tham chiếu: https://ui.shadcn.com/examples/dashboard. Nền **sáng**, b
 - Trang trên điện thoại `/camera/<mã>` (https 8443, nền tối, `CameraPage`): tên camera → khung xem trước (viền đỏ dày + "ĐANG LÊN SÓNG" khi cảnh của nó đang phát) → Camera trước/sau (máy nhiều ống kính thì có thêm từng ống kính) · Số hình/giây 30/60 tuỳ máy (Daniel yêu cầu 24/12; ống kính đang mở không được 60 thì tự chuyển sang ống kính cùng phía được 60, không có thì ghi rõ lý do; cuối trang có "Chi tiết kỹ thuật" từng ống kính) → Độ nét 720p/1080p/2K/4K tuỳ máy + dòng "Đang quay: 1920×1080 · 30 hình/giây" → Gửi kèm tiếng [Tắt] → Zoom (thanh kéo, − / +, [Xa nhất] [Gần nhất]; máy không cho chỉnh thì ghi rõ; Daniel yêu cầu 23/12) → nút to BẮT ĐẦU GỬI HÌNH / DỪNG GỬI HÌNH → "Đang gửi · Mạng: Tốt" → nhắc xoay ngang, cắm sạc.
 
 - **Nút Kiểu chiếu** (Daniel chốt 1/1/2027, `projector/SlideStylePicker`): nằm cuối hàng Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, không chiếm dòng riêng; bảng slide đang ở FreeShow thì ẩn. Thanh "Đang chuẩn bị" lúc phải chờ thì hiện dấu tạm dừng, không xoay.
+- **Bầu cử** (Daniel chốt 2/1/2027, `projector/vote/VotePanel`): mục thứ 3 của nút chọn phần mềm. Bấm tên = +1, [−] [✕] chỉ có ở bảng bấm, tên không đổi chỗ khi đổi hạng. Trên hình: cộng nền xanh, trừ nền đỏ rồi nhạt dần, đổi hạng trượt 0,7 giây, xoá mờ dần 0,4 giây, không có nút. Tô vàng người đắc cử chỉ sau [Kết thúc kiểm phiếu].
 
 ## B. Màn hình TV `/` và `/kiem-tra` (dùng được bằng remote)
 

@@ -127,6 +127,11 @@ export function createSlideDeck({ freeshow, powerpoint, freeshowFiles, own, asPi
       else await onFreeshow((opened) => freeshow.show(showId, index, opened))
       own.stop() // slide mới đã nằm sẵn phía dưới, cửa sổ của phần mềm mờ dần đi là thấy
     },
+    /** Bảng bầu cử (voteService.ts): lên hình như bài tự chiếu. */
+    async playOwn(show: OwnShow): Promise<void> {
+      check()
+      await onOwn(async () => own.play(show, 1))
+    },
     /** POST /api/lyrics/freeshow-media/:id/play: ảnh / video nền của FreeShow (29/12). */
     async playMedia(id: string): Promise<void> {
       check()

@@ -1,6 +1,6 @@
 // Gom dữ liệu cho trang điều khiển từ các service (MediaMTX, OBS, thiết bị xem, chữ chạy, FB/YT, Internet,
 // máy đang điều khiển, lời bài hát).
-import type { CameraWindow, Controller, Dashboard, InternetState, LyricsDelay, LyricsState, MediaStage, MediaView, ObsSources, ObsState, Power, RemoteView, StandbyState, StreamLag, StudioState, Ticker, TickerPreset } from '../../../shared/protocol'
+import type { CameraWindow, Controller, Dashboard, InternetState, LyricsDelay, LyricsState, MediaStage, MediaView, ObsSources, ObsState, Power, RemoteView, StandbyState, StreamLag, StudioState, Ticker, TickerPreset, VoteState } from '../../../shared/protocol'
 import type { MediamtxService } from './mediamtxService'
 import type { PresenceService } from './presenceService'
 import { MEDIAMTX_PATHS } from '../config'
@@ -38,6 +38,7 @@ export interface DashboardDeps {
   getRemoteView: () => RemoteView
   /** Sức máy chính (powerWatch). */
   getPower: () => Power
+  getVotes: () => VoteState
 }
 
 export function createDashboardService(deps: DashboardDeps) {
@@ -73,6 +74,7 @@ export function createDashboardService(deps: DashboardDeps) {
         autoOpenObs: deps.getAutoOpenObs(),
         remoteView: deps.getRemoteView(),
         power: deps.getPower(),
+        votes: deps.getVotes(),
       }
     },
   }

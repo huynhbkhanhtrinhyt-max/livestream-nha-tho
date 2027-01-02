@@ -18,7 +18,8 @@ export function createSlideLinks(key = randomBytes(16).toString('hex')) {
     /** Ảnh slide `index` của file PowerPoint. `stamp`: file vừa sửa thì link đổi, trình duyệt lấy ảnh mới. */
     photo: (file: string, index: number, stamp: string): string => `${link('slide-photo', file, `/${index}`)}&v=${shortHash(stamp)}`,
     /** Slide FreeShow để trang vẽ. */
-    show: ({ items, color, background }: OwnSlide): ShowSlide => ({
+    show: ({ items, color, background, vote }: OwnSlide): ShowSlide => ({
+      ...(vote && { vote }),
       items,
       color,
       background: background && { url: link('slide-file', background.path), kind: background.kind, loop: background.loop, ...(background.fit && { fit: background.fit }) },

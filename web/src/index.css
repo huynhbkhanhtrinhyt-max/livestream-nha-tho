@@ -103,3 +103,12 @@
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+
+/* Bảng bầu cử: cộng / trừ phiếu thì nền sáng lên rồi nhạt dần; xoá tên thì mờ đi */
+@keyframes vote-flash {
+  0%, 35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.vote-flash { animation: vote-flash 1.5s ease-out forwards; }
+@keyframes vote-gone { to { opacity: 0; } }
+.vote-gone { animation: vote-gone 0.4s ease-out forwards; }

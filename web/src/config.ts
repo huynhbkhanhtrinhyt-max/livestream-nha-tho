@@ -81,6 +81,10 @@ export const STORAGE_KEYS = {
   leftColumn: 'livestream.left-column',
   /** Bảng slide: mấy ô mỗi hàng (lib/slideColumns.ts). */
   slideColumns: 'livestream.slide-columns',
+  /** Bảng slide đang ở phần mềm nào, tab nào của FreeShow, bài nào của từng phần mềm (Daniel chốt 2/1/2027: mở lại như lần trước). */
+  deckApp: 'livestream.deck-app',
+  freeshowTab: 'livestream.freeshow-tab',
+  deckShow: 'livestream.deck-show',
   /** Tên người xem từ xa đã nhập lần trước. */
   remoteName: 'livestream.remote-name',
 } as const

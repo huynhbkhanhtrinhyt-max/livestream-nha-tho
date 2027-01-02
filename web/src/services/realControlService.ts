@@ -30,6 +30,7 @@ import { realRemoteControls } from './realRemoteView'
 import { realSlideControls } from './slideControls'
 import type { ControlService, LoginResult, RevokeReason } from './types'
 import { realUsbCameraControls } from './usbCameraControls'
+import { realVoteControls } from './voteControls'
 
 /** Giữ phiên điều khiển: server mất liên lạc quá 30 giây thì cho thoát. */
 const PING_MS = 10_000
@@ -49,6 +50,7 @@ function loginFailure(error: unknown): LoginResult {
 const presetsSchema = tickerPresetSchema.array()
 
 export const realControlService: ControlService = {
+  ...realVoteControls,
   async resume() {
     const saved = token.get()
     if (!saved) return null

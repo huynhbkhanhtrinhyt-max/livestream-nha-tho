@@ -32,7 +32,8 @@ export function PreviewSources({ lyrics, media, stage, audio }: Props) {
   const sliding = playing && display !== null
   /** Slide phủ kín khung: ảnh / video vẫn chạy ở dưới mà không ai thấy. */
   const covered = sliding && display !== null && 'size' in display && display.size === 'full'
-  const place = device ? `${APP_LABEL[device.app]}${device.slide?.index ? ` ${slidePosition(device)}` : ''}` : ''
+  const voting = display?.kind === 'show' && display.slide.vote !== undefined
+  const place = voting ? 'Bảng bầu cử' : device ? `${APP_LABEL[device.app]}${device.slide?.index ? ` ${slidePosition(device)}` : ''}` : ''
   const items = stage.prepared.flatMap((id) => media.filter((item) => item.id === id))
 
   return (

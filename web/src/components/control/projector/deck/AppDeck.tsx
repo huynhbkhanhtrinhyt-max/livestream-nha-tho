@@ -45,7 +45,7 @@ export function AppDeck({ app, lyrics, size, folder }: AppDeckProps) {
   /** API của FreeShow (chỉ cần khi FreeShow đang mở): chưa bật thì khung chỉnh thay chỗ bảng slide; vừa bật xong thì tải bảng ngay. */
   const api = app === 'freeshow' && !ownShow ? lyrics.local.freeshowApi : 'on'
   const stamp = app === 'powerpoint' ? folderStamp : ownShow ? showsStamp : ''
-  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}|${app === 'freeshow' && ownShow}`, stamp)
+  const { deck, error, loading, load } = useSlideDeck(app, `${playingKey(device, playing)}|${api}|${app === 'freeshow' && ownShow}`, stamp, !device?.slide?.index)
   const { busy, run } = useRunAction()
   const [version, setVersion] = useState(0)
   /** Vừa bấm chiếu 1 bài chưa mở sẵn xong: tên bài đó, để báo "xong sẽ tự chiếu". */

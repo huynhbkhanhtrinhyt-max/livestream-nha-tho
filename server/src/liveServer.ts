@@ -19,6 +19,7 @@ import { createLiveMonitor } from './liveMonitor'
 import { wireObsState } from './liveObsEvents'
 import { createLiveRemote } from './liveRemote'
 import { createLiveServices, type HubLink } from './liveServices'
+import { createLiveVotes } from './liveVotes'
 import { createRequireControl } from './middleware/requireControl'
 import { createActionRoutes } from './routes/actionRoutes'
 import { createStageRoutes } from './routes/slideRoutes'
@@ -32,6 +33,7 @@ import { createPowerRoutes } from './routes/powerRoutes'
 import { createRemoteRoutes } from './routes/remoteRoutes'
 import { createStatusRoutes } from './routes/statusRoutes'
 import { createStudioRoutes } from './routes/studioRoutes'
+import { createVoteRoutes } from './routes/voteRoutes'
 import { createGoLive } from './services/goLive'
 import { createObsAutoStart } from './services/obsAutoStart'
 import { createWindowClose } from './services/windowClose'
@@ -60,7 +62,8 @@ export function createLiveServer(env: Env, lanUrl: string) {
     return s.system.shutdown()
   }
 
-  const dashboard = createLiveDashboard(s, lanUrl, autoStart, remote)
+  const votes = createLiveVotes(s, () => link.hub?.pushDashboard())
+  const dashboard = createLiveDashboard(s, lanUrl, autoStart, remote, votes)
   // Đang phát mà đóng cửa sổ điều khiển trên máy chính: dừng phát + tắt hệ thống (Daniel chốt 24/12).
   const windowClose = createWindowClose({
     // Đang chờ OBS mở để tự phát cũng tính: đóng cửa sổ rồi thì không được tự lên sóng.
@@ -113,6 +116,7 @@ export function createLiveServer(env: Env, lanUrl: string) {
       createMediaRoutes(createMediaController(s.media), requireControl),
       createRemoteRoutes(remote.service, requireControl),
       createPowerRoutes(s.powerDetail, requireControl),
+      createVoteRoutes(votes, requireControl),
       ...createStageRoutes(s.stage, s.decks.photo),
     ],
     rootRoutes: [createDownloadRoutes(lanUrl), createControlPageRoute({ onOpened: windowClose.opened, isStopping: s.system.isStopping })],

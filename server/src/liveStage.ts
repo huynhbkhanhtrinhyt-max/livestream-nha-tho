@@ -64,8 +64,11 @@ export function createLiveStage({ store, shows, lyrics, local, obsReady, getIdle
   function situation(device: Device | null, withoutObs: boolean): LocalPictureDeps {
     const current = own.current()
     const [file, index] = [local().playing(), device?.slide?.index]
+    const settings = store.local()
+    // Bảng bầu cử lúc nào cũng lên cả máy chiếu lẫn live (Daniel chốt 2/1/2027); dừng chiếu thì cách hiện về như cũ.
+    const forced = current?.vote !== undefined && settings.mode !== 'window'
     return {
-      settings: store.local(),
+      settings: forced ? { ...settings, mode: 'full' } : settings,
       alone: withoutObs,
       device,
       own: current && draw(current, own.key()),

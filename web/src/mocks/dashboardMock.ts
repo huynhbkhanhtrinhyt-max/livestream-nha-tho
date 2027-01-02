@@ -14,6 +14,7 @@ import { initialMockLyrics } from './lyricsMock'
 import { initialMockMedia } from './mediaMock'
 import { initialMockSources } from './sourcesMock'
 import { initialMockStudio, mockLyricsDelay } from './studioMock'
+import { mockVoteBook } from './votesMock'
 import { MOCK_OBS_PROBLEM, type MockObsScenario, type MockScenario } from './scenario'
 
 export const MOCK_LAN_URL = 'http://192.168.1.10'
@@ -122,5 +123,6 @@ export function createInitialDashboard(s: MockScenario, me: { sessionId: string;
     sources: initialMockSources(s.obs === 'ready', initialObs(s.obs).currentScene, s.camera !== null),
     cameraWindow: CAMERA_WINDOW_OFF,
     remoteView: REMOTE_VIEW_OFF,
+    votes: mockVoteBook.state(false),
   }
 }

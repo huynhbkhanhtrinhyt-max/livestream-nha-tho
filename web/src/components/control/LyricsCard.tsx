@@ -1,6 +1,6 @@
 import { Layers, LoaderCircle, Monitor, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import type { LyricsState, ProjectorSettingsPatch, SlideSource } from '@shared/protocol'
+import type { LyricsState, ProjectorSettingsPatch, SlideSource, VoteState } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRunAction } from '@/hooks/useRunAction'
@@ -24,6 +24,7 @@ const SOURCE_DONE: Record<SlideSource, string> = {
 
 interface Props {
   lyrics: LyricsState
+  votes: VoteState
   /** Link máy live (http://IP) để máy PowerPoint tải file gửi lời. */
   lanUrl: string
   obsReady: boolean
@@ -39,7 +40,7 @@ interface Props {
  * về FreeShow / PowerPoint (Daniel chốt 24/12). Nút "Ẩn slide này" bỏ 24/12: máy nhận sai thì bấm Tắt. Thẻ xếp thật gọn (Daniel chốt 26/12)
  * để bảng slide lên cao, ngang hình Xem live: thêm gì mới thì đặt ở cuối thẻ.
  */
-export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
+export function LyricsCard({ lyrics, votes, lanUrl, obsReady, isMainPc }: Props) {
   const { busy, run } = useRunAction()
   const { projectors, activeId, inObs, scanning, source } = lyrics
   const active = projectors.find((p) => p.id === activeId) ?? null
@@ -89,7 +90,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
         {/* Điện thoại: dòng trạng thái được cả bề ngang, nằm dưới ô chọn. */}
         {source === 'local' && (
           <CardDescription className="max-sm:col-span-2 max-sm:mt-1">
-            <LocalStatus lyrics={lyrics} />
+            <LocalStatus lyrics={lyrics} voting={votes.showing} />
           </CardDescription>
         )}
         <CardAction className="self-center max-sm:row-end-2">
@@ -116,7 +117,7 @@ export function LyricsCard({ lyrics, lanUrl, obsReady, isMainPc }: Props) {
           </div>
         )}
 
-        {source === 'local' && <LocalPanel lyrics={lyrics} obsReady={obsReady} isMainPc={isMainPc} />}
+        {source === 'local' && <LocalPanel lyrics={lyrics} votes={votes} obsReady={obsReady} isMainPc={isMainPc} />}
         {source === 'hdmi' && (
           <HdmiPanel
             hdmi={lyrics.hdmi}

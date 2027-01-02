@@ -5,10 +5,10 @@ import { LOCAL_NOTES_ID } from './LocalNotes'
 import { describeLocal, localDevice } from './localText'
 
 /** Dưới tên thẻ, kiểu "Máy này": phần mềm nào đang chiếu. Có việc cần làm thì thêm chữ dẫn tới câu báo ở cuối thẻ (màn thấp phải cuộn mới thấy). */
-export function LocalStatus({ lyrics }: { lyrics: LyricsState }) {
+export function LocalStatus({ lyrics, voting }: { lyrics: LyricsState; /** Bảng bầu cử đang trên hình. */ voting: boolean }) {
   const { problem, freeshowFix, freeshowApi, front } = lyrics.local
   const device = localDevice(lyrics)
-  const status = describeLocal(device, device?.app === 'freeshow' && front !== 'freeshow' && (freeshowFix || problem !== null))
+  const status = voting ? ({ tone: 'ok', text: 'Bảng bầu cử đang chiếu trên máy chính' } as const) : describeLocal(device, device?.app === 'freeshow' && front !== 'freeshow' && (freeshowFix || problem !== null))
   /** Chưa bật API thì khung chỉnh nằm ngay chỗ bảng slide, khỏi dẫn đường. */
   const notesBelow = problem !== null || (freeshowFix && freeshowApi !== 'off')
 

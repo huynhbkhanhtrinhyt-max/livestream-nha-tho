@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
-import type { ShowItem } from '../../../../shared/protocol'
+import type { ShowItem, VoteBoard } from '../../../../shared/protocol'
 import type { FolderFile } from '../../lib/folderFiles'
 import { log } from '../../lib/log'
 import { layoutRefs, readCurrentSlide, showSchema, type FreeshowSlideInfo } from './freeshowSlide'
@@ -27,6 +27,8 @@ export interface OwnSlide {
   background: ShowBackground | null
   /** Slide đang ẩn trong PowerPoint: qua slide thì bỏ qua, bấm thẳng vào ô thì vẫn chiếu. */
   hidden?: boolean
+  /** Bảng bầu cử (voteService.ts). */
+  vote?: VoteBoard
 }
 export interface OwnShow {
   id: string

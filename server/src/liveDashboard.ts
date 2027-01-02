@@ -4,8 +4,9 @@ import type { LiveServices } from './liveServices'
 import { createDashboardService } from './services/dashboardService'
 import { createLyricsDelay } from './services/lyricsDelay'
 import type { ObsAutoStart } from './services/obsAutoStart'
+import type { VoteService } from './services/voteService'
 
-export function createLiveDashboard(s: LiveServices, lanUrl: string, autoStart: Pick<ObsAutoStart, 'pending'>, remote: LiveRemote) {
+export function createLiveDashboard(s: LiveServices, lanUrl: string, autoStart: Pick<ObsAutoStart, 'pending'>, remote: LiveRemote, votes: Pick<VoteService, 'getState'>) {
   const lyricsDelay = createLyricsDelay({ getLyrics: s.lyrics.getState, lagOf: s.freeshow.lagOf, getCameras: s.cameras.views })
   return createDashboardService({
     lanUrl,
@@ -29,5 +30,6 @@ export function createLiveDashboard(s: LiveServices, lanUrl: string, autoStart: 
     getLag: s.obsHealth.getLag,
     getRemoteView: remote.service.getState,
     getPower: s.power.get,
+    getVotes: votes.getState,
   })
 }

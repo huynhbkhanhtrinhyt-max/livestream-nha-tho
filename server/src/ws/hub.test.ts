@@ -59,6 +59,7 @@ beforeEach(async () => {
     getLyricsDelay: () => null,
     getLag: () => null,
     getRemoteView: () => REMOTE_VIEW_OFF,
+    getVotes: () => ({ current: null, elections: [], canUndo: false, showing: false }),
     getPower: () => ({ level: 'ok' as const, cpu: 0, ramUsedGb: 0, ramGb: 0 }),
   })
   server = createServer()

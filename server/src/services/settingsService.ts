@@ -109,7 +109,7 @@ export function createSettingsService({ initial, save, env, readObsPassword, get
   /** Tự giảm video nặng (Daniel yêu cầu nút bật / tắt 31/12): mặc định Bật. */
   const lightVideos = (): boolean => stored.lightVideos ?? true
   /** Cách chiếu PowerPoint (Daniel chốt 1/1/2027): mặc định theo sức máy. */
-  const slideStyle = (): SlideStyle => stored.slideStyle ?? 'auto'
+  const slideStyle = (): SlideStyle => stored.slideStyle ?? 'light'
   /** Màn chờ TV: hộp "Sửa màn chờ" → dòng phụ nhập bản cũ / .env → mặc định. */
   const standby = (): StandbyLook =>
     stored.standby ?? { ...DEFAULT_STANDBY_LOOK, text: { show: true, text: stored.standbyText ?? env.STANDBY_TEXT } }

@@ -7,6 +7,7 @@ import { MOCK_LAG } from '@/mocks/scenario'
 import { initialMockSources, MOCK_HDMI_INPUTS } from '@/mocks/sourcesMock'
 import { initialMockStudio } from '@/mocks/studioMock'
 import { mockCameraWindow } from './mockCameraWindow'
+import { mockVotes } from './mockVotes'
 import { mockControlFeatures } from './mockControlFeatures'
 import { mockMediaControls, placeMockPrepared, tickMockMedia } from './mockMedia'
 import { createMockObsStart } from './mockObsStart'
@@ -194,7 +195,7 @@ const base: Omit<ControlService, keyof ObsStartControls> = {
 
   windowClosing() {}, ...mockControlFeatures,
   ...mockMediaControls,
-  ...mockRemoteControls, ...mockCameraWindow,
+  ...mockRemoteControls, ...mockCameraWindow, ...mockVotes,
 }
 
 export const mockControlService: ControlService = { ...base, ...createMockObsStart(base) }

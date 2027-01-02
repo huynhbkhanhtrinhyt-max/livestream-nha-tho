@@ -52,9 +52,11 @@ export function createOwnShow({ shows, onSlide, exists = existsSync }: OwnShowDe
   return {
     active: (): boolean => now !== null || media !== null,
     app,
+    /** Mã bài đang tự chiếu. */
+    showId: (): string | null => now?.show.id ?? null,
     /** File PowerPoint đang chiếu bằng ảnh. */
     file: (): string | null => (now?.show.app === 'powerpoint' ? now.show.id : null),
-    /** Chiếu 1 bài PowerPoint bằng ảnh. */
+    /** Chiếu 1 bài không có file .show: PowerPoint bằng ảnh, bảng bầu cử. Gọi lại với cùng mã bài là vẽ bản mới. */
     play(show: OwnShow, index: number): void {
       const first = show.slides.findIndex(({ hidden }) => !hidden)
       now = { show, index: index === 0 ? Math.max(first, 0) : Math.min(index, show.slides.length) - 1 }

@@ -4,6 +4,14 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 
 <!-- /end-session chèn entry mới ngay bên dưới dòng này -->
 
+### 2027-01-02 — T60 logo + nhớ lựa chọn, T61 Bầu cử
+
+**Đã hoàn thành:** T60, T61 (chi tiết ở kế hoạch). Mọi lựa chọn UI đã hỏi Daniel qua hộp câu hỏi. Đã thử giao diện bằng dữ liệu giả (máy tính, điện thoại, 20 người).
+
+**Chưa làm:** thử T61 trên hệ thống thật + đo giật (hệ thống đang mở trên máy dev, chưa xin bật lại). T62, T63 mới ghi quyết định, chưa viết code.
+
+**Quyết định quan trọng & lý do:** bảng bầu cử đi đúng đường của bài tự chiếu (`ownShow`), nên không thêm gì vào OBS / máy chiếu. Trên bảng bấm, tên không đổi chỗ để đọc phiếu nhanh khỏi bấm nhầm. Bằng phiếu thì không tự chọn.
+
 ### 2027-01-01 — T59: OBS treo / chưa cài, chiếu PowerPoint nhẹ máy, sức máy chính, nút gọn
 
 **Đã hoàn thành** (chi tiết ở mục T59 của kế hoạch):
@@ -31,17 +39,3 @@ Entry mới nhất ở trên cùng. `/start-session` đọc entry đầu tiên; 
 **Bước tiếp theo:** Daniel duyệt có sửa 2 lỗi có sẵn ở T58 không; chọn thêm cách làm máy nhẹ (camera). Sau đó C8 (báo tiếng im trước khi phát).
 
 **Quyết định quan trọng & lý do:** giảm xuống Full HD, không phải 2K: OBS và TV đều ở Full HD nên 2K không nét hơn mà máy nặng hơn.
-
-### 2026-12-31 — T57: hết giật khi đổi PowerPoint ↔ FreeShow, phần trăm tải FreeShow, hết chớp cửa sổ đen
-
-**Đã hoàn thành** (chi tiết ở mục T57 của kế hoạch):
-- Đổi PowerPoint ↔ FreeShow trên live: giật 11/12 → 0. Đo cả lúc chưa mở OBS, đang phát, bật cửa sổ nhỏ, FreeShow đang mở.
-- Sửa lỗi có sẵn: bật lại phần mềm lúc đang có slide thì bài cũ kẹt trên máy chiếu, live đen.
-- FreeShow có phần trăm chuẩn bị từng mục; mở và cập nhật không còn cửa sổ đen; thêm công cụ `scripts/do-giat.mjs`. /init: rule phủ đủ các file mới.
-- Daniel gửi video: 3 khung bên phải của màn hình điều khiển nhảy mỗi 5 giây, do dòng phần trăm FreeShow loé lên cả khi không có gì phải đọc. Đã sửa, đo lại 0 lần.
-
-**Trạng thái:** Daniel yêu cầu đưa lên `main` 31/12. Chưa thử với camera thật, bài hát có video nền, máy nhà thờ.
-
-**Bước tiếp theo:** cập nhật máy nhà thờ rồi thử. Cập nhật hướng dẫn sử dụng + PDF. Sau đó C8 (báo tiếng im trước khi phát).
-
-**Quyết định quan trọng & lý do:** sửa phần hình là phải tự đo giật trước khi báo xong (Daniel chốt), vì nhiều lần sửa chỗ này lại hỏng chỗ kia.

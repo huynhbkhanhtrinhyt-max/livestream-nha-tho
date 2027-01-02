@@ -30,6 +30,21 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
+/** Tải 1 file về máy đang bấm (cần token nên không dùng link thẳng được). */
+export async function apiDownload(path: string, token: string | null, fileName: string): Promise<void> {
+  const res = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+  if (!res?.ok) throw new ApiError(res?.status ?? 0, 'Chưa tải được file, thử lại sau.', null)
+  saveFile(await res.blob(), fileName)
+}
+
+export function saveFile(data: Blob, fileName: string): void {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(data)
+  link.download = fileName
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
+
 /** `body` là Blob (vd ảnh nền màn chờ) thì gửi nguyên ảnh kèm đúng loại; còn lại gửi JSON. */
 export async function apiRequest(method: string, path: string, { body, token, keepalive }: RequestOptions = {}): Promise<unknown> {
   const headers: Record<string, string> = {}

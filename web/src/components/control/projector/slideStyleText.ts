@@ -1,7 +1,7 @@
 // Chữ cho 2 kiểu chiếu PowerPoint (Daniel chốt 1/1/2027). Hàm thuần để test được.
 import type { DeckKind, SlideDeck, SlideStyle, SlideStyleState } from '@shared/protocol'
 
-export const STYLES: SlideStyle[] = ['auto', 'full', 'light']
+export const STYLES: SlideStyle[] = ['light', 'full', 'auto']
 export const STYLE_LABEL: Record<SlideStyle, string> = { auto: 'Tự động', full: 'Đủ hiệu ứng', light: 'Nhẹ máy' }
 export const STYLE_HINT: Record<SlideStyle, string> = {
   auto: 'Máy mạnh thì đủ hiệu ứng, máy yếu thì nhẹ máy.',

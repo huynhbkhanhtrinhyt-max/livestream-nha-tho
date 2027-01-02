@@ -12,6 +12,8 @@ interface Props {
   onChange: (patch: ProjectorSettingsPatch, done?: string) => void
   /** Chỉ hiện khi Cửa sổ nhỏ / Toàn màn hình, ngay dưới các nút cách hiện (ô chọn nguồn HDMI). */
   children?: ReactNode
+  /** Bảng bầu cử đang trên hình: nó luôn hiện, chỉ chọn được nhỏ hay phủ kín (2/1/2027). */
+  voting?: boolean
   /** Nút thêm ở cuối hàng (kiểu chiếu PowerPoint). */
   end?: ReactNode
 }
@@ -20,13 +22,14 @@ interface Props {
  * Cách hiện của máy đang lên hình (mỗi máy nhớ riêng): Tắt · Lời tự động · Cửa sổ nhỏ · Toàn màn hình, gọn trong 1 hàng (Daniel chốt 26/12);
  * Cửa sổ nhỏ có thêm nút chọn vị trí + cỡ. Giải thích từng cách nằm trong dấu ? của thẻ.
  */
-export function ProjectorOptions({ settings, disabled, onChange, children, end }: Props) {
-  const { mode } = settings
+export function ProjectorOptions({ settings, disabled, onChange, children, end, voting = false }: Props) {
+  const mode = voting && settings.mode !== 'window' ? 'full' : settings.mode
+  const modes = voting ? MODES.filter((m) => m.mode === 'window' || m.mode === 'full') : MODES
 
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Hiện lên hình">
-        {MODES.map((m) => (
+        {modes.map((m) => (
           <Button
             key={m.mode}
             variant={mode === m.mode ? 'default' : 'outline'}
